@@ -109,7 +109,7 @@ pub struct SubjectBinding[S] {
 
 #derive(@json.FromJson, @json.ToJson)
 type WireEdit
-pub fn WireEdit::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn WireEdit::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn WireEdit::to_json(Self) -> @json.Json
 
 // Type aliases

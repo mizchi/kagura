@@ -24,7 +24,7 @@ pub(all) struct Issue {
   severity : String
   scene : String
   // Zero-based index in the declaration, or -1 for a scene-level issue.
-  transition : Int
+  transition : Int32
 }
 
 ///|
@@ -38,7 +38,11 @@ pub(all) struct Report {
 ///|
 /// Check a state change owned by an enum, signal, or serialized game state.
 /// This keeps the game as the sole owner of its current state.
-pub fn Definition::require_transition(self : Definition, from : String, to : String) -> Unit raise {
+pub fn Definition::require_transition(
+  self : Definition,
+  from : String,
+  to : String,
+) -> Unit raise {
   if !self.analyze().valid {
     fail("Invalid scene flow definition")
   }
@@ -51,8 +55,13 @@ pub fn Definition::require_transition(self : Definition, from : String, to : Str
 /// Analyze structure, not the satisfiability of arbitrary gameplay conditions.
 pub fn Definition::analyze(self : Definition) -> Report {
   let issues : Array[Issue] = []
-  fn issue(code : String, scene : String, transition : Int, severity : String) {
-    issues.push({ code, severity, scene, transition })
+  fn issue(
+    code : String,
+    scene : String,
+    transition : Int32,
+    severity : String,
+  ) {
+    issues.push({ code, severity, scene, transition, })
   }
   let ids : Array[String] = []
   for id in self.scenes {
@@ -173,15 +182,16 @@ fn mermaid_label(source : String) -> String {
       '|' => out.write_string("#124;")
       '\n' | '\r' => out.write_string(" ")
       '\\' => out.write_string("#92;")
-      _ => {
+      _ =>
         if (char >= 'a' && char <= 'z') ||
           (char >= 'A' && char <= 'Z') ||
-          (char >= '0' && char <= '9') || char == ' ' || char == '_' {
+          (char >= '0' && char <= '9') ||
+          char == ' ' ||
+          char == '_' {
           out.write_char(char)
         } else {
           out.write_string("#\{char.to_int()};")
         }
-      }
     }
   }
   out.to_string()
@@ -212,13 +222,18 @@ pub fn Definition::to_mermaid(self : Definition) -> String {
 
 ///|
 pub extend Transition with @moonbitlang/core/json.FromJson::{from_json}
+
 ///|
 pub extend Transition with ToJson::{to_json}
+
 ///|
 pub extend Definition with @moonbitlang/core/json.FromJson::{from_json}
+
 ///|
 pub extend Definition with ToJson::{to_json}
+
 ///|
 pub extend Issue with ToJson::{to_json}
+
 ///|
 pub extend Report with ToJson::{to_json}

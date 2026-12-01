@@ -59,9 +59,9 @@ test "bench gfx queue enqueue+flush 10000 same state" (b : @bench.T) {
   b.bench(name="gfx_queue/flush_same_state_10000", fn() {
     let queue = @gfx.new_simple_command_queue()
     for cmd in commands {
-      queue.enqueue_draw_triangles(cmd)
+      @gfx.CommandQueue::enqueue_draw_triangles(queue, cmd)
     }
-    let flushed = queue.flush()
+    let flushed = @gfx.CommandQueue::flush(queue)
     b.keep(flushed.length())
   })
 }
@@ -77,9 +77,9 @@ test "bench gfx queue enqueue+flush 10000 alternating state" (b : @bench.T) {
   b.bench(name="gfx_queue/flush_alt_state_10000", fn() {
     let queue = @gfx.new_simple_command_queue()
     for cmd in commands {
-      queue.enqueue_draw_triangles(cmd)
+      @gfx.CommandQueue::enqueue_draw_triangles(queue, cmd)
     }
-    let flushed = queue.flush()
+    let flushed = @gfx.CommandQueue::flush(queue)
     b.keep(flushed.length())
   })
 }

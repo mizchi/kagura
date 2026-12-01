@@ -1,9 +1,53 @@
 // Published dependencies may still contain JSON manifests. Current MoonBit
 // requires migrating the downloaded copy before it can resolve the next edge.
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import {
+  existsSync, mkdirSync, mkdtempSync, readdirSync,
+  renameSync, rmSync, writeFileSync,
+} from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+// RC1 validates a registry archive while it is still in a temporary .source-*
+// directory. A legacy archive never reaches the installed tree scanned below.
+function stageLegacyArchives(cache, invoke) {
+  const tree = invoke(["tree", "--json"]);
+  if (tree.status !== 0) throw new Error(tree.output);
+  const stage = mkdtempSync(join(cache, ".prepare-"));
+  let installed = false;
+  try {
+    writeFileSync(join(stage, "moon.mod"), 'name = "local/staging"\n');
+    writeFileSync(join(stage, "moon.work"), 'members = ["."]\n');
+    for (const { name, version, source } of JSON.parse(tree.stdout).modules) {
+      if (source.kind !== "registry") continue;
+      const [owner, ...parts] = name.split("/");
+      const destination = join(cache, owner, parts.join("+"));
+      if (existsSync(destination)) continue;
+      const pkg = join(stage, ".repos", name, version);
+      const fetch = invoke([
+        "-C", stage, "fetch", "--no-update", name + "@" + version,
+      ]);
+      if (fetch.status === 0) continue;
+      if (!existsSync(join(pkg, "moon.mod.json")) ||
+          !fetch.output.includes("moon.mod.json")) {
+        throw new Error(fetch.output);
+      }
+      const fmt = invoke(["-C", pkg, "fmt"]);
+      if (fmt.status !== 0) throw new Error(fmt.output);
+      rmSync(join(pkg, "_build"), { recursive: true, force: true });
+      mkdirSync(dirname(destination), { recursive: true });
+      try {
+        renameSync(pkg, destination);
+      } catch (error) {
+        if (!["ENOTEMPTY", "EEXIST"].includes(error.code)) throw error;
+      }
+      installed = true;
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+  return installed;
+}
 
 export function prepareMoonDeps(
   directory = ".",
@@ -11,6 +55,7 @@ export function prepareMoonDeps(
 ) {
   const cwd = resolve(directory);
   const migrated = new Set();
+  let triedStaging = false;
   function invoke(args) {
     const result = run("moon", args, {
       cwd,
@@ -48,6 +93,12 @@ export function prepareMoonDeps(
     }
     if (cache) scan(cache);
     if (!legacy.length && result.status === 0) return;
+    if (!legacy.length && cache && !triedStaging &&
+        result.output.includes(".source-") &&
+        result.output.includes("moon.mod.json")) {
+      triedStaging = true;
+      if (stageLegacyArchives(cache, invoke)) continue;
+    }
     if (!legacy.length)
       throw new Error(
         result.output || `moon check --dry-run failed (${result.status})`,

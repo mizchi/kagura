@@ -104,3 +104,38 @@ test("project manifests are never migrated and unrelated failures are not hidden
   );
   assert.equal(calls, 1);
 });
+
+test("RC1 migration installs the selected archive when validation fails before rename", (t) => {
+  const { root } = fixture(t);
+  const destination = join(root, ".mooncakes/test/old");
+  const legacyError = { status: 1, stderr: "moon.mod.json at .mooncakes/.source-random" };
+  prepareMoonDeps(root, { run(_command, args) {
+    if (args[0] === "check") {
+      try {
+        assert.equal(readFileSync(join(destination, "moon.mod"), "utf8"), "converted");
+      } catch (error) {
+        if (error.code === "ENOENT") return legacyError;
+        throw error;
+      }
+      return ok;
+    }
+    if (args[0] === "tree") return {
+      ...ok, stdout: JSON.stringify({ modules: [
+        { source: { kind: "local" }, name: "test/app" },
+        { source: { kind: "registry" }, name: "test/old", version: "1.0.0" },
+      ] }),
+    };
+    const [, dir, command] = args;
+    if (command === "fetch") {
+      assert.equal(args.at(-1), "test/old@1.0.0");
+      const pkg = join(dir, ".repos/test/old/1.0.0");
+      mkdirSync(pkg, { recursive: true });
+      writeFileSync(join(pkg, "moon.mod.json"), "{}");
+      return legacyError;
+    }
+    assert.equal(command, "fmt");
+    unlinkSync(join(dir, "moon.mod.json"));
+    writeFileSync(join(dir, "moon.mod"), "converted");
+    return ok;
+  } });
+});

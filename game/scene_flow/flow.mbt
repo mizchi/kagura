@@ -23,7 +23,13 @@ pub fn Flow::new(ids : Array[String], entry : String) -> Flow raise {
       }
     }
   }
-  { ids: ids.copy(), scene: entry, serial: 0, pending: None, transitions: None }
+  {
+    ids: ids.copy(),
+    scene: entry,
+    serial: 0,
+    pending: None,
+    transitions: None,
+  }
 }
 
 ///|
@@ -31,10 +37,16 @@ pub fn Flow::new(ids : Array[String], entry : String) -> Flow raise {
 pub fn Flow::from_definition(definition : Definition) -> Flow raise {
   let report = definition.analyze()
   if !report.valid {
-    fail("Invalid scene flow: " + report.issues.filter(i => i.severity == "error").map(i => i.code).join(", "))
+    fail(
+      "Invalid scene flow: " +
+      report.issues
+      .filter(i => i.severity == "error")
+      .map(i => i.code)
+      .join(", "),
+    )
   }
   let flow = Flow::new(definition.scenes, definition.entry)
-  { ..flow, transitions: Some(definition.transitions.copy()) }
+  { ..flow, transitions: Some(definition.transitions.copy()), }
 }
 
 ///|

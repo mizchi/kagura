@@ -15,22 +15,22 @@ function $panic(message) {
 function _M0TPB13StringBuilder(param0) {
   this.val = param0;
 }
-const _M0FPB19int__to__string__js = (x, radix) => {
+var _M0FPB19int__to__string__js = (x, radix) => {
   return x.toString(radix);
-};
-const _M0FPB22js__code__unit__string = (c) => String.fromCharCode(c);
-const _M0FPB13js__index__of = (s, start, end, p) => {
-  if (end - start < p.length) return -1;
-  if (end === s.length) return s.indexOf(p, start);
-  const i = s.substring(start, end).indexOf(p);
-  return i < 0 ? i : start + i;
 };
 function $make_array_len_and_init(a, b) {
   const arr = new Array(a);
   arr.fill(b);
   return arr;
 }
-const _M0FPB13js__substring = (s, start, end) => start === 0 && end === s.length ? s : s.substring(start, end);
+var _M0FPB13js__index__of = (s, start, end, p) => {
+  if (end - start < p.length) return -1;
+  if (end === s.length) return s.indexOf(p, start);
+  const i = s.substring(start, end).indexOf(p);
+  return i < 0 ? i : start + i;
+};
+var _M0FPB13js__substring = (s, start, end) => start === 0 && end === s.length ? s : s.substring(start, end);
+var _M0FPB22js__code__unit__string = (c) => String.fromCharCode(c);
 function _M0TPB5ArrayGdE(param0, param1) {
   this.buf = param0;
   this.len = param1;
@@ -43,7 +43,7 @@ function _M0TPB5ArrayGRP26mizchi8js__core3AnyE(param0, param1) {
   this.buf = param0;
   this.len = param1;
 }
-const _M0MPC16double6Double8mod__ffi = (a, b) => (a % b);
+var _M0MPC16double6Double8mod__ffi = (a, b) => (a % b);
 function _M0TPB12MutArrayViewGUisEE(param0, param1, param2) {
   this.buf = param0;
   this.start = param1;
@@ -59,7 +59,7 @@ function _M0TPB8MutLocalGiE(param0) {
 }
 function _M0DTPC16option6OptionGdE4None() {}
 _M0DTPC16option6OptionGdE4None.prototype.$tag = 0;
-const _M0DTPC16option6OptionGdE4None__ = new _M0DTPC16option6OptionGdE4None();
+var _M0DTPC16option6OptionGdE4None__ = new _M0DTPC16option6OptionGdE4None();
 function _M0DTPC16option6OptionGdE4Some(param0) {
   this._0 = param0;
 }
@@ -67,30 +67,30 @@ _M0DTPC16option6OptionGdE4Some.prototype.$tag = 1;
 function _M0TPC13ref3RefGORP26mizchi8js__core3AnyE(param0) {
   this.val = param0;
 }
-const _M0FP26mizchi8js__core9undefined = () => undefined;
-const _M0MP26mizchi8js__core3Any16__get__by__index = (obj, key) => obj[key];
-const _M0MP26mizchi8js__core3Any5__get = (obj, key) => obj[key];
-const _M0MP26mizchi8js__core3Any6__call = (obj, key, args) => obj[key](...args);
-const _M0FP26mizchi8js__core11is__nullish = (v) => v == null;
-const _M0FP26mizchi8js__core12throw__error = (msg) => { throw new Error(msg); };
-const _M0MP26mizchi8js__core3Any5__set = (obj, key, value) => { obj[key] = value };
-const _M0FP26mizchi8js__core12global__this = () => globalThis;
-const _M0FP26mizchi8js__core4null = () => null;
-const _M0FP26mizchi8js__core13is__undefined = (v) => v === undefined;
-const _M0FP26mizchi8js__core8typeof__ = (v) => typeof v;
-const _M0FP26mizchi8js__core5equal = (a, b) => a === b;
-const _M0FP26mizchi8js__core18ffi__from__entries = (entries) => Object.fromEntries(entries.map(e => [e._0, e._1]));
+var _M0FP26mizchi8js__core9undefined = () => undefined;
+var _M0MP26mizchi8js__core3Any16__get__by__index = (obj, key) => obj[key];
+var _M0MP26mizchi8js__core3Any5__get = (obj, key) => obj[key];
+var _M0MP26mizchi8js__core3Any6__call = (obj, key, args) => obj[key](...args);
+var _M0FP26mizchi8js__core11is__nullish = (v) => v == null;
+var _M0FP26mizchi8js__core12throw__error = (msg) => { throw new Error(msg); };
+var _M0MP26mizchi8js__core3Any5__set = (obj, key, value) => { obj[key] = value };
+var _M0FP26mizchi8js__core12global__this = () => globalThis;
+var _M0FP26mizchi8js__core4null = () => null;
+var _M0FP26mizchi8js__core13is__undefined = (v) => v === undefined;
+var _M0FP26mizchi8js__core8typeof__ = (v) => typeof v;
+var _M0FP26mizchi8js__core5equal = (a, b) => a === b;
+var _M0FP26mizchi8js__core18ffi__from__entries = (entries) => Object.fromEntries(entries.map(e => [e._0, e._1]));
 function _M0TPB9ArrayViewGUsRP26mizchi8js__core3AnyEE(param0, param1, param2) {
   this.buf = param0;
   this.start = param1;
   this.end = param2;
 }
-const _M0FP26mizchi8js__core16ffi__array__from = (v) => Array.from(v);
-const _M0MP26mizchi8js__core3Any10to__string = (self) => self == null ? String(self) : self.toString();
-const _M0MP36mizchi11js__builtin4math4Math5round = (x) => Math.round(x);
-const _M0MP36mizchi11js__builtin4math4Math6fround = (x) => Math.fround(x);
-const _M0MP36mizchi11js__builtin4math4Math5hypot = (values) => Math.hypot(...values);
-const _M0FP36mizchi11js__builtin6object13object__class = () => Object;
+var _M0FP26mizchi8js__core16ffi__array__from = (v) => Array.from(v);
+var _M0MP26mizchi8js__core3Any10to__string = (self) => self == null ? String(self) : self.toString();
+var _M0MP36mizchi11js__builtin4math4Math5round = (x) => Math.round(x);
+var _M0MP36mizchi11js__builtin4math4Math6fround = (x) => Math.fround(x);
+var _M0MP36mizchi11js__builtin4math4Math5hypot = (values) => Math.hypot(...values);
+var _M0FP36mizchi11js__builtin6object13object__class = () => Object;
 function _M0TP36mizchi12kagura__core10statistics15IntervalSummary(param0, param1, param2, param3, param4) {
   this.frames = param0;
   this.elapsed_ms = param1;
@@ -98,13 +98,13 @@ function _M0TP36mizchi12kagura__core10statistics15IntervalSummary(param0, param1
   this.p50_ms = param3;
   this.p95_ms = param4;
 }
-const _M0FP36mizchi21kagura__platform__web7interop6finite = (value) => Number.isFinite(value);
-const _M0FP36mizchi21kagura__platform__web7interop13safe__integer = (value) => Number.isSafeInteger(value);
-const _M0FP36mizchi21kagura__platform__web7interop6truthy = (value) => !!value;
-const _M0FP36mizchi21kagura__platform__web7interop12range__error = (message) => { throw new RangeError(message); };
-const _M0FP36mizchi21kagura__platform__web7interop14object__spread = (left, right) => ({...left, ...right});
-const _M0FP36mizchi21kagura__platform__web7interop11delete__key = (value, key) => { delete value[key]; };
-const _M0FP36mizchi21kagura__platform__web7interop14fixed__decimal = (value, digits) => Number(value.toFixed(digits));
+var _M0FP36mizchi21kagura__platform__web7interop6finite = (value) => Number.isFinite(value);
+var _M0FP36mizchi21kagura__platform__web7interop13safe__integer = (value) => Number.isSafeInteger(value);
+var _M0FP36mizchi21kagura__platform__web7interop6truthy = (value) => !!value;
+var _M0FP36mizchi21kagura__platform__web7interop12range__error = (message) => { throw new RangeError(message); };
+var _M0FP36mizchi21kagura__platform__web7interop14object__spread = (left, right) => ({...left, ...right});
+var _M0FP36mizchi21kagura__platform__web7interop11delete__key = (value, key) => { delete value[key]; };
+var _M0FP36mizchi21kagura__platform__web7interop14fixed__decimal = (value, digits) => Number(value.toFixed(digits));
 function _M0TPB5ArrayGUsRP26mizchi8js__core3AnyEE(param0, param1) {
   this.buf = param0;
   this.len = param1;
@@ -124,15 +124,15 @@ function _M0TPB9ArrayViewGRP26mizchi8js__core3AnyE(param0, param1, param2) {
   this.start = param1;
   this.end = param2;
 }
-const _M0FP36mizchi11js__builtin6regexp16ffi__regexp__new = (s, flags) => new RegExp(s, flags);
-const _M0MP36mizchi11js__builtin6regexp6RegExp17ffi__regexp__test = (re, string) => re.test(string);
+var _M0FP36mizchi11js__builtin6regexp16ffi__regexp__new = (s, flags) => new RegExp(s, flags);
+var _M0MP36mizchi11js__builtin6regexp6RegExp17ffi__regexp__test = (re, string) => re.test(string);
 function _M0TPB5ArrayGiE(param0, param1) {
   this.buf = param0;
   this.len = param1;
 }
 function _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4None() {}
 _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4None.prototype.$tag = 0;
-const _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4None__ = new _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4None();
+var _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4None__ = new _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4None();
 function _M0DTPC16option6OptionGRP26mizchi8js__core3AnyE4Some(param0) {
   this._0 = param0;
 }
@@ -171,8 +171,8 @@ function _M0TP36mizchi21kagura__platform__web8playback12MotionPlayer(param0, par
   this.clip = param1;
   this.timeline = param2;
 }
-const _M0FP36mizchi11js__builtin10collection13ffi__new__map = () => new Map();
-const _M0FP36mizchi11js__builtin4weak17ffi__new__weakmap = () => new WeakMap();
+var _M0FP36mizchi11js__builtin10collection13ffi__new__map = () => new Map();
+var _M0FP36mizchi11js__builtin4weak17ffi__new__weakmap = () => new WeakMap();
 function _M0TPB5ArrayGUisEE(param0, param1) {
   this.buf = param0;
   this.len = param1;
@@ -180,35 +180,35 @@ function _M0TPB5ArrayGUisEE(param0, param1) {
 function $compare_int(a, b) {
   return (a >= b) - (a <= b);
 }
-const _M0FP36mizchi21kagura__platform__web6render7to__i32 = (value) => value | 0;
-const _M0FP36mizchi21kagura__platform__web6render14replace__first = (source, from, to) => source.replace(from, to);
-const _M0FP36mizchi21kagura__platform__web6render13float32__copy = (source) => new Float32Array(source);
-const _M0FP36mizchi21kagura__platform__web6render12uint32__copy = (source) => new Uint32Array(source);
-const _M0FP36mizchi21kagura__platform__web6render10to__uint32 = (source) => source >>> 0;
-const _M0FP36mizchi21kagura__platform__web6render14unique__symbol = () => Symbol("static geometry");
-const _M0FP36mizchi21kagura__platform__web6render11type__error = (message) => { throw new TypeError(message); };
-const _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
-const _M0FP36mizchi21kagura__platform__web6render17position__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("position\\s*:\\s*vec3<f32>", undefined);
-const _M0FP36mizchi21kagura__platform__web6render16weights__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("weights\\s*:\\s*vec4<f32>", undefined);
-const _M0FP36mizchi21kagura__platform__web6render15joints__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("joints\\s*:\\s*vec4<f32>", undefined);
-const _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS962 = { _0: 0, _1: 0 };
-const _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS915 = "i";
-const _M0FP36mizchi21kagura__platform__web5input11victrix__id = _M0MP36mizchi11js__builtin6regexp6RegExp3new("\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b", _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS915);
-const _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS923 = { _0: 3, _1: 6 };
-const _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS924 = { _0: 4, _1: 7 };
-const _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS869 = { _0: "renderCpuMs", _1: "_lastRenderCpuMs" };
-const _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS870 = { _0: "renderUploadCpuMs", _1: "_lastRenderUploadCpuMs" };
-const _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS871 = { _0: "renderBindGroupCpuMs", _1: "_lastRenderBindGroupCpuMs" };
-const _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS872 = { _0: "renderEncodeCpuMs", _1: "_lastRenderEncodeCpuMs" };
-const _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS873 = { _0: "renderSubmitCpuMs", _1: "_lastRenderSubmitCpuMs" };
-const _M0MPC16string10StringView4findN6constrS340 = 0;
-const _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1169 = { _0: "@group(0) @binding(0) var<uniform> uniforms: Uniforms;", _1: "struct InstanceUniforms { values: array<Uniforms, 32>, };\n@group(0) @binding(0) var<uniform> instance_uniforms: InstanceUniforms;\nvar<private> uniforms: Uniforms;" };
-const _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1170 = { _0: "struct VertexOutput {", _1: "struct VertexOutput {\n  @location(7) @interpolate(flat) instance_id: u32," };
-const _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1171 = { _0: "@vertex fn vs_main(input: VertexInput) -> VertexOutput {", _1: "@vertex fn vs_main(input: VertexInput, @builtin(instance_index) instance_id: u32) -> VertexOutput {\n  uniforms = instance_uniforms.values[instance_id];" };
-const _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1172 = { _0: "var out: VertexOutput;", _1: "var out: VertexOutput;\n  out.instance_id = instance_id;" };
-const _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1173 = { _0: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {", _1: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {\n  uniforms = instance_uniforms.values[in.instance_id];" };
-const _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1137 = "g";
-const _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1138 = new _M0TPC16string10StringView("texture", 0, 7);
+var _M0FP36mizchi21kagura__platform__web6render7to__i32 = (value) => value | 0;
+var _M0FP36mizchi21kagura__platform__web6render14replace__first = (source, from, to) => source.replace(from, to);
+var _M0FP36mizchi21kagura__platform__web6render13float32__copy = (source) => new Float32Array(source);
+var _M0FP36mizchi21kagura__platform__web6render12uint32__copy = (source) => new Uint32Array(source);
+var _M0FP36mizchi21kagura__platform__web6render10to__uint32 = (source) => source >>> 0;
+var _M0FP36mizchi21kagura__platform__web6render14unique__symbol = () => Symbol("static geometry");
+var _M0FP36mizchi21kagura__platform__web6render11type__error = (message) => { throw new TypeError(message); };
+var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
+var _M0FP36mizchi21kagura__platform__web6render17position__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("position\\s*:\\s*vec3<f32>", undefined);
+var _M0FP36mizchi21kagura__platform__web6render16weights__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("weights\\s*:\\s*vec4<f32>", undefined);
+var _M0FP36mizchi21kagura__platform__web6render15joints__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("joints\\s*:\\s*vec4<f32>", undefined);
+var _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS964 = { _0: 0, _1: 0 };
+var _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS917 = "i";
+var _M0FP36mizchi21kagura__platform__web5input11victrix__id = _M0MP36mizchi11js__builtin6regexp6RegExp3new("\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b", _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS917);
+var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS925 = { _0: 3, _1: 6 };
+var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS926 = { _0: 4, _1: 7 };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS871 = { _0: "renderCpuMs", _1: "_lastRenderCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS872 = { _0: "renderUploadCpuMs", _1: "_lastRenderUploadCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS873 = { _0: "renderBindGroupCpuMs", _1: "_lastRenderBindGroupCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS874 = { _0: "renderEncodeCpuMs", _1: "_lastRenderEncodeCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS875 = { _0: "renderSubmitCpuMs", _1: "_lastRenderSubmitCpuMs" };
+var _M0MPC16string10StringView4findN6constrS343 = 0;
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1171 = { _0: "@group(0) @binding(0) var<uniform> uniforms: Uniforms;", _1: "struct InstanceUniforms { values: array<Uniforms, 32>, };\n@group(0) @binding(0) var<uniform> instance_uniforms: InstanceUniforms;\nvar<private> uniforms: Uniforms;" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1172 = { _0: "struct VertexOutput {", _1: "struct VertexOutput {\n  @location(7) @interpolate(flat) instance_id: u32," };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1173 = { _0: "@vertex fn vs_main(input: VertexInput) -> VertexOutput {", _1: "@vertex fn vs_main(input: VertexInput, @builtin(instance_index) instance_id: u32) -> VertexOutput {\n  uniforms = instance_uniforms.values[instance_id];" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1174 = { _0: "var out: VertexOutput;", _1: "var out: VertexOutput;\n  out.instance_id = instance_id;" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1175 = { _0: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {", _1: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {\n  uniforms = instance_uniforms.values[in.instance_id];" };
+var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1139 = "g";
+var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1140 = new _M0TPC16string10StringView("texture", 0, 7);
 function _M0MPC15array10FixedArray12unsafe__blitGRPB17UnsafeMaybeUninitGUdRP26mizchi8js__core3AnyEEE(dst, dst_offset, src, src_offset, len) {
   if (dst === src && dst_offset < src_offset) {
     let _tmp = 0;
@@ -438,16 +438,21 @@ function _M0MPB18UninitializedArray23make__and__blit_2einnerGUisEE(src, allocate
   if (_tmp) {
     return _M0MPB18UninitializedArray23unsafe__make__and__blitGUisEE(src, allocate_len, src_offset, dst_offset, len);
   } else {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(89);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, "bounds check failed: allocate_len = ");
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "bounds check failed: allocate_len = ";
+    _string_builder.val = `${_string_builder.val}${_p}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, allocate_len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src_offset = ");
+    const _p$2 = ", src_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", dst_offset = ");
+    const _p$3 = ", dst_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$3}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, dst_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", len = ");
+    const _p$4 = ", len = ";
+    _string_builder.val = `${_string_builder.val}${_p$4}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src.length = ");
+    const _p$5 = ", src.length = ";
+    _string_builder.val = `${_string_builder.val}${_p$5}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src.length);
     return $panic(_string_builder.val);
   }
@@ -475,16 +480,21 @@ function _M0MPB18UninitializedArray23make__and__blit_2einnerGiE(src, allocate_le
   if (_tmp) {
     return _M0MPB18UninitializedArray23unsafe__make__and__blitGiE(src, allocate_len, src_offset, dst_offset, len);
   } else {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(89);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, "bounds check failed: allocate_len = ");
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "bounds check failed: allocate_len = ";
+    _string_builder.val = `${_string_builder.val}${_p}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, allocate_len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src_offset = ");
+    const _p$2 = ", src_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", dst_offset = ");
+    const _p$3 = ", dst_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$3}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, dst_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", len = ");
+    const _p$4 = ", len = ";
+    _string_builder.val = `${_string_builder.val}${_p$4}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src.length = ");
+    const _p$5 = ", src.length = ";
+    _string_builder.val = `${_string_builder.val}${_p$5}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src.length);
     return $panic(_string_builder.val);
   }
@@ -512,16 +522,21 @@ function _M0MPB18UninitializedArray23make__and__blit_2einnerGdE(src, allocate_le
   if (_tmp) {
     return _M0MPB18UninitializedArray23unsafe__make__and__blitGdE(src, allocate_len, src_offset, dst_offset, len);
   } else {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(89);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, "bounds check failed: allocate_len = ");
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "bounds check failed: allocate_len = ";
+    _string_builder.val = `${_string_builder.val}${_p}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, allocate_len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src_offset = ");
+    const _p$2 = ", src_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", dst_offset = ");
+    const _p$3 = ", dst_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$3}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, dst_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", len = ");
+    const _p$4 = ", len = ";
+    _string_builder.val = `${_string_builder.val}${_p$4}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src.length = ");
+    const _p$5 = ", src.length = ";
+    _string_builder.val = `${_string_builder.val}${_p$5}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src.length);
     return $panic(_string_builder.val);
   }
@@ -549,16 +564,21 @@ function _M0MPB18UninitializedArray23make__and__blit_2einnerGRP26mizchi8js__core
   if (_tmp) {
     return _M0MPB18UninitializedArray23unsafe__make__and__blitGRP26mizchi8js__core3AnyE(src, allocate_len, src_offset, dst_offset, len);
   } else {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(89);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, "bounds check failed: allocate_len = ");
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "bounds check failed: allocate_len = ";
+    _string_builder.val = `${_string_builder.val}${_p}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, allocate_len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src_offset = ");
+    const _p$2 = ", src_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", dst_offset = ");
+    const _p$3 = ", dst_offset = ";
+    _string_builder.val = `${_string_builder.val}${_p$3}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, dst_offset);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", len = ");
+    const _p$4 = ", len = ";
+    _string_builder.val = `${_string_builder.val}${_p$4}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ", src.length = ");
+    const _p$5 = ", src.length = ";
+    _string_builder.val = `${_string_builder.val}${_p$5}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, src.length);
     return $panic(_string_builder.val);
   }
@@ -590,8 +610,8 @@ function _M0MPB18UninitializedArray36unsafe__make__and__blit__from__fixedGRP26mi
   _M0MPB18UninitializedArray19unsafe__blit__fixedGRP26mizchi8js__core3AnyE(dst, dst_offset, src, src_offset, blit_len);
   return dst;
 }
-function _M0MPB13StringBuilder21StringBuilder_2einner(size_hint) {
-  return size_hint >= 0 ? new _M0TPB13StringBuilder("") : $panic("size_hint must be non-negative");
+function _M0MPB13StringBuilder21StringBuilder_2einner(capacity) {
+  return capacity >= 0 ? new _M0TPB13StringBuilder("") : $panic("capacity must be non-negative");
 }
 function _M0IPB13StringBuilderPB6Logger11write__char(self, ch) {
   self.val = `${self.val}${String.fromCodePoint(ch)}`;
@@ -696,29 +716,6 @@ function _M0MPC16string6String20unsafe__range__equal(self, start, other, other_s
 }
 function _M0IPB13StringBuilderPB6Logger11write__view(self, str) {
   self.val = `${self.val}${_M0MPC16string10StringView9to__owned(str)}`;
-}
-function _M0FPB24find__code__unit__scalar(data, start, end, code) {
-  let _tmp = start;
-  while (true) {
-    const pos = _tmp;
-    if (pos < end) {
-      if (data.charCodeAt(pos) === code) {
-        return pos;
-      }
-      _tmp = pos + 1 | 0;
-      continue;
-    } else {
-      return -1;
-    }
-  }
-}
-function _M0FPB30find__code__unit__from__string(data, start, end, code) {
-  return (end - start | 0) <= 8 ? _M0FPB24find__code__unit__scalar(data, start, end, code) : _M0FPB13js__index__of(data, start, end, _M0FPB22js__code__unit__string(code));
-}
-function _M0FPB28find__code__unit__from__view(target, start, end, code) {
-  const target_start = target.start;
-  const found = _M0FPB30find__code__unit__from__string(target.str, target_start + start | 0, target_start + end | 0, code);
-  return found < 0 ? -1 : found - target_start | 0;
 }
 function _M0FPB19kmp__failure__table(pattern) {
   const m = pattern.end - pattern.start | 0;
@@ -867,15 +864,41 @@ function _M0FPB13find__pattern(target, pattern) {
     return _M0FPB22find__by__two__anchors(target, pattern);
   }
 }
+function _M0FPB24find__code__unit__scalar(data, start, end, code) {
+  let _tmp = start;
+  while (true) {
+    const pos = _tmp;
+    if (pos < end) {
+      if (data.charCodeAt(pos) === code) {
+        return pos;
+      }
+      _tmp = pos + 1 | 0;
+      continue;
+    } else {
+      return -1;
+    }
+  }
+}
+function _M0FPB30find__code__unit__from__string(data, start, end, code) {
+  return (end - start | 0) <= 8 ? _M0FPB24find__code__unit__scalar(data, start, end, code) : _M0FPB13js__index__of(data, start, end, _M0FPB22js__code__unit__string(code));
+}
+function _M0FPB28find__code__unit__from__view(target, start, end, code) {
+  const target_start = target.start;
+  const found = _M0FPB30find__code__unit__from__string(target.str, target_start + start | 0, target_start + end | 0, code);
+  return found < 0 ? -1 : found - target_start | 0;
+}
+function _M0MPC16string10StringView16find__code__unit(self, code) {
+  const found = _M0FPB28find__code__unit__from__view(self, 0, self.end - self.start | 0, code);
+  return found < 0 ? undefined : found;
+}
 function _M0MPC16string10StringView4find(self, str) {
   const pattern_len = str.end - str.start | 0;
   switch (pattern_len) {
     case 0: {
-      return _M0MPC16string10StringView4findN6constrS340;
+      return _M0MPC16string10StringView4findN6constrS343;
     }
     case 1: {
-      const found = _M0FPB28find__code__unit__from__view(self, 0, self.end - self.start | 0, str.str.charCodeAt(str.start));
-      return found < 0 ? undefined : found;
+      return _M0MPC16string10StringView16find__code__unit(self, str.str.charCodeAt(str.start));
     }
     default: {
       return pattern_len > (self.end - self.start | 0) ? undefined : _M0FPB13find__pattern(self, str);
@@ -1226,35 +1249,24 @@ function _M0MPC15array12MutArrayView5sliceGdE(arr, start, end) {
   }
   return new _M0TPB12MutArrayViewGdE(arr.buf, start + arr.start | 0, end + arr.start | 0);
 }
-function _M0MPC15array5Array28unsafe__truncate__to__lengthGUdRP26mizchi8js__core3AnyEE(self, new_len) {
-  if (new_len <= self.len) {
-    self.len = new_len;
-    return;
-  } else {
-    $panic();
-    return;
-  }
-}
-function _M0MPC15array5Array28unsafe__truncate__to__lengthGRP26mizchi8js__core3AnyE(self, new_len) {
-  if (new_len <= self.len) {
-    self.len = new_len;
-    return;
-  } else {
-    $panic();
-    return;
-  }
-}
 function _M0MPC15array5Array6removeGUdRP26mizchi8js__core3AnyEE(self, index) {
   if (index >= 0 && index < self.len) {
     const value = self.buf[index];
     _M0MPB18UninitializedArray12unsafe__blitGUisEE(self.buf, index, self.buf, index + 1 | 0, (self.len - index | 0) - 1 | 0);
-    _M0MPC15array5Array28unsafe__truncate__to__lengthGUdRP26mizchi8js__core3AnyEE(self, self.len - 1 | 0);
+    const _p = self.len - 1 | 0;
+    if (_p <= self.len) {
+      self.len = _p;
+    } else {
+      $panic();
+    }
     return value;
   } else {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(60);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, "index out of bounds: the len is from 0 to ");
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "index out of bounds: the len is from 0 to ";
+    _string_builder.val = `${_string_builder.val}${_p}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, self.len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, " but the index is ");
+    const _p$2 = " but the index is ";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, index);
     return $panic(_string_builder.val);
   }
@@ -1263,13 +1275,20 @@ function _M0MPC15array5Array6removeGRP26mizchi8js__core3AnyE(self, index) {
   if (index >= 0 && index < self.len) {
     const value = self.buf[index];
     _M0MPB18UninitializedArray12unsafe__blitGRP26mizchi8js__core3AnyE(self.buf, index, self.buf, index + 1 | 0, (self.len - index | 0) - 1 | 0);
-    _M0MPC15array5Array28unsafe__truncate__to__lengthGRP26mizchi8js__core3AnyE(self, self.len - 1 | 0);
+    const _p = self.len - 1 | 0;
+    if (_p <= self.len) {
+      self.len = _p;
+    } else {
+      $panic();
+    }
     return value;
   } else {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(60);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, "index out of bounds: the len is from 0 to ");
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "index out of bounds: the len is from 0 to ";
+    _string_builder.val = `${_string_builder.val}${_p}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, self.len);
-    _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, " but the index is ");
+    const _p$2 = " but the index is ";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
     _M0MPB13StringBuilder13write__objectGiE(_string_builder, index);
     return $panic(_string_builder.val);
   }
@@ -1349,7 +1368,7 @@ function _M0FPB19fixed__bubble__sortGdE(arr) {
     }
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__2S544GdE(_env, a, b) {
+function _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b) {
   const arr = _env._1;
   const swaps = _env._0;
   if (arr.buf[arr.start + a | 0] > arr.buf[arr.start + b | 0]) {
@@ -1360,10 +1379,10 @@ function _M0FPB20fixed__choose__pivotN7sort__2S544GdE(_env, a, b) {
     return;
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__3S545GdE(_env, a, b, c) {
-  _M0FPB20fixed__choose__pivotN7sort__2S544GdE(_env, a, b);
-  _M0FPB20fixed__choose__pivotN7sort__2S544GdE(_env, b, c);
-  _M0FPB20fixed__choose__pivotN7sort__2S544GdE(_env, a, b);
+function _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, a, b, c) {
+  _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b);
+  _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, b, c);
+  _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b);
 }
 function _M0FPB20fixed__choose__pivotGdE(arr) {
   const len = arr.end - arr.start | 0;
@@ -1374,11 +1393,11 @@ function _M0FPB20fixed__choose__pivotGdE(arr) {
     const c = Math.imul(len / 4 | 0, 3) | 0;
     const _env = { _0: swaps, _1: arr };
     if (len > 50) {
-      _M0FPB20fixed__choose__pivotN7sort__3S545GdE(_env, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S545GdE(_env, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S545GdE(_env, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB20fixed__choose__pivotN7sort__3S545GdE(_env, a, b, c);
+    _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGdE(arr);
@@ -1623,7 +1642,7 @@ function _M0FPB23fixed__bubble__sort__byGUisEE(arr, cmp) {
     }
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__2S629GUisEE(_env, a, b) {
+function _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b) {
   const swaps = _env._2;
   const cmp = _env._1;
   const arr = _env._0;
@@ -1635,10 +1654,10 @@ function _M0FPB24fixed__choose__pivot__byN7sort__2S629GUisEE(_env, a, b) {
     return;
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__3S630GUisEE(_env, a, b, c) {
-  _M0FPB24fixed__choose__pivot__byN7sort__2S629GUisEE(_env, a, b);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S629GUisEE(_env, b, c);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S629GUisEE(_env, a, b);
+function _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, a, b, c) {
+  _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, b, c);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b);
 }
 function _M0FPB24fixed__choose__pivot__byGUisEE(arr, cmp) {
   const len = arr.end - arr.start | 0;
@@ -1649,11 +1668,11 @@ function _M0FPB24fixed__choose__pivot__byGUisEE(arr, cmp) {
     const c = Math.imul(len / 4 | 0, 3) | 0;
     const _env = { _0: arr, _1: cmp, _2: swaps };
     if (len > 50) {
-      _M0FPB24fixed__choose__pivot__byN7sort__3S630GUisEE(_env, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S630GUisEE(_env, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S630GUisEE(_env, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB24fixed__choose__pivot__byN7sort__3S630GUisEE(_env, a, b, c);
+    _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGUisEE(arr);
@@ -1900,10 +1919,22 @@ function _M0MPC15array5Array18from__fixed__arrayGRP26mizchi8js__core3AnyE(arr) {
   return _M0MPC15array5Array44unsafe__make__and__blit__from__fixed_2einnerGRP26mizchi8js__core3AnyE(arr, len, len, 0, 0);
 }
 function _M0MPC15array5Array5clearGUdRP26mizchi8js__core3AnyEE(self) {
-  _M0MPC15array5Array28unsafe__truncate__to__lengthGUdRP26mizchi8js__core3AnyEE(self, 0);
+  if (0 <= self.len) {
+    self.len = 0;
+    return;
+  } else {
+    $panic();
+    return;
+  }
 }
 function _M0MPC15array5Array5clearGRP26mizchi8js__core3AnyE(self) {
-  _M0MPC15array5Array28unsafe__truncate__to__lengthGRP26mizchi8js__core3AnyE(self, 0);
+  if (0 <= self.len) {
+    self.len = 0;
+    return;
+  } else {
+    $panic();
+    return;
+  }
 }
 function _M0MPC15array5Array8containsGiE(self, value) {
   const _bind = self.len;
@@ -2032,14 +2063,14 @@ function _M0FP36mizchi12kagura__core10statistics20summarize__intervals(values) {
 function _M0FP36mizchi21kagura__platform__web7interop5field(value, key) {
   return _M0FP26mizchi8js__core11is__nullish(value) ? _M0FP26mizchi8js__core9undefined() : _M0MP26mizchi8js__core3Any5__get(value, key);
 }
-function _M0FP36mizchi21kagura__platform__web7interop8fallback(value, default_) {
-  return _M0FP26mizchi8js__core11is__nullish(value) ? default_ : value;
+function _M0FP36mizchi21kagura__platform__web7interop8fallback(value, default$$) {
+  return _M0FP26mizchi8js__core11is__nullish(value) ? default$$ : value;
 }
-function _M0FP36mizchi21kagura__platform__web7interop8argument(value, default_) {
-  return _M0FP26mizchi8js__core13is__undefined(value) ? default_ : value;
+function _M0FP36mizchi21kagura__platform__web7interop8argument(value, default$$) {
+  return _M0FP26mizchi8js__core13is__undefined(value) ? default$$ : value;
 }
-function _M0FP36mizchi21kagura__platform__web7interop13number__field(value, key, default_) {
-  return _M0FP36mizchi21kagura__platform__web7interop8fallback(_M0FP36mizchi21kagura__platform__web7interop5field(value, key), default_);
+function _M0FP36mizchi21kagura__platform__web7interop13number__field(value, key, default$$) {
+  return _M0FP36mizchi21kagura__platform__web7interop8fallback(_M0FP36mizchi21kagura__platform__web7interop5field(value, key), default$$);
 }
 function _M0FP36mizchi21kagura__platform__web7interop13array__values(value) {
   return _M0FP26mizchi8js__core11is__nullish(value) ? new _M0TPB5ArrayGRP26mizchi8js__core3AnyE([], 0) : _M0FP26mizchi8js__core11array__from(value);
@@ -2156,7 +2187,7 @@ function _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profile
       break;
     }
   }
-  let _bind_buf$2 = [_M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS869, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS870, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS871, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS872, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS873];
+  let _bind_buf$2 = [_M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS871, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS872, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS873, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS874, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS875];
   let _bind_len$2 = 5;
   const _bind$5 = _bind_len$2;
   const _bind$6 = _bind_buf$2;
@@ -2244,7 +2275,7 @@ function _M0FP36mizchi21kagura__platform__web5input18normalize__gamepad(pad) {
     }
   }
   const buttons = _p$2;
-  let _bind_buf = [_M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS923, _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS924];
+  let _bind_buf = [_M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS925, _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS926];
   let _bind_len = 2;
   const _bind = _bind_len;
   const _bind$2 = _bind_buf;
@@ -2336,23 +2367,25 @@ function _M0FP36mizchi21kagura__platform__web5input11device__key(pad) {
   const index = _M0MP26mizchi8js__core3Any10to__string(_M0MP26mizchi8js__core3Any5__get(pad, "index"));
   const id = _M0MP26mizchi8js__core3Any5__get(pad, "id");
   const profile = _M0FP36mizchi21kagura__platform__web7interop8fallback(_M0MP26mizchi8js__core3Any5__get(pad, "profile"), _M0MP26mizchi8js__core3Any5__get(pad, "mapping"));
-  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(2);
+  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
   _M0MPB13StringBuilder13write__objectGsE(_string_builder, index);
-  _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ":");
+  const _p = ":";
+  _string_builder.val = `${_string_builder.val}${_p}`;
   _M0MPB13StringBuilder13write__objectGsE(_string_builder, id);
-  _M0IPB13StringBuilderPB6Logger13write__string(_string_builder, ":");
+  const _p$2 = ":";
+  _string_builder.val = `${_string_builder.val}${_p$2}`;
   _M0MPB13StringBuilder13write__objectGsE(_string_builder, profile);
   return _string_builder.val;
 }
 function _M0FP36mizchi21kagura__platform__web5input13radial__stick(dx, dy, radius, dead_zone) {
   const length = _M0MP36mizchi11js__builtin4math4Math5hypot([dx, dy]);
   if (length === 0 || length < radius * dead_zone) {
-    return _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS962;
+    return _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS964;
   }
   const magnitude = _M0MPC16double6Double3min((length / radius - dead_zone) / (1 - dead_zone), 1);
   return { _0: dx / length * magnitude, _1: dy / length * magnitude };
 }
-function _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS969(axes, i) {
+function _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, i) {
   return _M0FP36mizchi21kagura__platform__web5input9pad__axis(_M0FP26mizchi8js__core11is__nullish(axes) ? _M0FP26mizchi8js__core9undefined() : _M0MP26mizchi8js__core3Any16__get__by__index(axes, i));
 }
 function _M0MP36mizchi21kagura__platform__web5input12GamepadState4step(self, pads, options) {
@@ -2470,10 +2503,10 @@ function _M0MP36mizchi21kagura__platform__web5input12GamepadState4step(self, pad
     self.direction = undefined;
   }
   const axes = _M0FP36mizchi21kagura__platform__web7interop5field(pad, "axes");
-  const _bind$5 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS969(axes, 0), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS969(axes, 1), 1, self.dead_zone);
+  const _bind$5 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 0), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 1), 1, self.dead_zone);
   const _mx = _bind$5._0;
   const _my = _bind$5._1;
-  const _bind$6 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS969(axes, 2), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS969(axes, 3), 1, self.dead_zone);
+  const _bind$6 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 2), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 3), 1, self.dead_zone);
   const _lx = _bind$6._0;
   const _ly = _bind$6._1;
   const _p$13 = _M0FP36mizchi21kagura__platform__web7interop13array__values(_M0FP36mizchi21kagura__platform__web7interop5field(pad, "buttons"));
@@ -2823,12 +2856,6 @@ function _M0MP36mizchi6anim3d8playback8Timeline15advance_2einner(self, delta, du
     }
   }
 }
-function _M0MP36mizchi6anim3d8playback8Timeline12play_2einner(self, duration, restart_at_end) {
-  if (restart_at_end && self.time >= duration) {
-    self.time = 0;
-  }
-  self.playing = true;
-}
 function _M0MP36mizchi6anim3d8playback8Timeline4seek(self, time, duration) {
   self.time = _M0MPC16double6Double3min(_M0MPC16double6Double3max(time, 0), _M0MPC16double6Double3max(duration, 0));
   self.playing = false;
@@ -2876,7 +2903,12 @@ function _M0FP36mizchi21kagura__platform__web8playback22create__motion__player(a
     }
     _M0FP26mizchi8js__core12throw__error("Unknown motion clip");
   } }, { _0: "play", _1: () => {
-    _M0MP36mizchi6anim3d8playback8Timeline12play_2einner(state.timeline, _M0MP36mizchi21kagura__platform__web8playback12MotionPlayer8duration(state), true);
+    const _p = state.timeline;
+    const _p$2 = _M0MP36mizchi21kagura__platform__web8playback12MotionPlayer8duration(state);
+    if (true && _p.time >= _p$2) {
+      _p.time = 0;
+    }
+    _p.playing = true;
   } }, { _0: "pause", _1: () => {
     state.timeline.playing = false;
   } }, { _0: "seek", _1: (value) => {
@@ -2950,7 +2982,7 @@ function _M0FP36mizchi21kagura__platform__web6render21command__needs__depth(comm
   return _M0FP36mizchi21kagura__platform__web7interop6truthy(_M0MP26mizchi8js__core3Any5__get(command, "isCustom")) && (hint > 0 ? hint >= 8 : _M0FP36mizchi21kagura__platform__web6render14is__3d__shader(_M0MP26mizchi8js__core3Any5__get(command, "shaderSource")));
 }
 function _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindings(source) {
-  const pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)", _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1137);
+  const pattern = _M0MP36mizchi11js__builtin6regexp6RegExp3new("@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)", _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1139);
   const bindings = new _M0TPB5ArrayGUisEE([], 0);
   while (true) {
     const matched = _M0MP26mizchi8js__core3Any6__call(pattern, "exec", [source]);
@@ -2999,7 +3031,7 @@ function _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindings(s
       }
     }
     const raw = _M0MP26mizchi8js__core3Any16__get__by__index(matched, 2);
-    _M0MPC15array5Array4pushGUisEE(bindings, { _0: index, _1: _M0MPC16string6String11has__prefix(raw, _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1138) ? "texture" : "sampler" });
+    _M0MPC15array5Array4pushGUisEE(bindings, { _0: index, _1: _M0MPC16string6String11has__prefix(raw, _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1140) ? "texture" : "sampler" });
     continue;
   }
   _M0MPC15array5Array8sort__byGUisEE(bindings, (a, b) => $compare_int(a._0, b._0));
@@ -3072,7 +3104,7 @@ function _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shader(
   if (!_M0FP36mizchi21kagura__platform__web7interop13safe__integer(dwords) || (dwords < 4 || (dwords > 128 || _M0IPC16double6DoublePB3Mod3mod(dwords, 4) !== 0))) {
     _M0FP36mizchi21kagura__platform__web7interop12range__error("Invalid instance uniform layout");
   }
-  let replacements_buf = [_M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1169, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1170, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1171, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1172, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1173];
+  let replacements_buf = [_M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1171, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1172, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1173, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1174, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1175];
   let replacements_len = 5;
   let result = source;
   const _bind = replacements_len;

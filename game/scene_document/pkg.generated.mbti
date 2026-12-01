@@ -19,20 +19,20 @@ pub(all) struct Action {
   recoilDuration : Double
   recoilStrength : Double
 }
-pub fn Action::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Action::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Action::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson)
 type Binding
-pub fn Binding::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Binding::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 type Bindings
-pub fn Bindings::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Bindings::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 type Destination
-pub fn Destination::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Destination::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Document {
@@ -46,7 +46,7 @@ pub(all) struct Document {
   resources : Array[Resource]
 }
 pub fn Document::compile_entities(Self, String) -> @scene_data.Definition raise
-pub fn Document::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Document::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Document::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -60,7 +60,7 @@ pub(all) struct Node {
   scale : Array[Double]
   color : Int32
 }
-pub fn Node::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Node::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Node::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -70,7 +70,7 @@ pub(all) struct Resource {
   version : Int32
   data : @json.Json
 }
-pub fn Resource::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Resource::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Resource::to_json(Self) -> @json.Json
 
 // Type aliases

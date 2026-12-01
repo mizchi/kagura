@@ -17,8 +17,22 @@ test "external enum and signal owners can enforce the same declaration without d
   let definition = sample_definition()
   definition.require_transition("title", "play")
   definition.require_transition("play", "play")
-  assert_true(try { definition.require_transition("title", "result"); false } catch { _ => true })
-  assert_true(try { definition.require_transition("missing", "play"); false } catch { _ => true })
+  assert_true(
+    try {
+      definition.require_transition("title", "result")
+      false
+    } catch {
+      _ => true
+    },
+  )
+  assert_true(
+    try {
+      definition.require_transition("missing", "play")
+      false
+    } catch {
+      _ => true
+    },
+  )
 }
 
 ///|

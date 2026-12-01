@@ -218,7 +218,7 @@ fn run_native_gpu_capture(
     request.width,
     request.height,
   )
-  let graphics = @gfx.create_wgpu_native_graphics(
+  let graphics : &@gfx.GraphicsDriver = @gfx.create_wgpu_native_graphics(
     surface,
     @gfx.default_graphics_backend_options(),
   )

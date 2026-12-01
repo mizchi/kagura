@@ -16,7 +16,7 @@ pub(all) enum Shape {
   Box(
     center~ : @math3d.Vec3,
     half_extents~ : @math3d.Vec3,
-    rotation~ : @math3d.Quaternion
+    rotation~ : @math3d.Quaternion,
   )
   /// Line segment from `start` to `end`.
   Segment(start~ : @math3d.Vec3, end~ : @math3d.Vec3)

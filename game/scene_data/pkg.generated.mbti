@@ -17,7 +17,7 @@ pub(all) struct Definition {
   entities : Array[Entity]
 }
 pub fn Definition::blocked(Self, Double, Double, Double) -> Bool
-pub fn Definition::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Definition::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Definition::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -29,7 +29,7 @@ pub(all) struct Entity {
   color : Int32
   target : String
 }
-pub fn Entity::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Entity::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Entity::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -37,7 +37,7 @@ pub(all) struct Entry {
   id : String
   data : Definition
 }
-pub fn Entry::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Entry::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Entry::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -46,7 +46,7 @@ pub(all) struct Project {
   scenes : Array[Entry]
 }
 pub fn Project::flow_definition(Self) -> @scene_flow.Definition
-pub fn Project::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Project::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Project::to_json(Self) -> @json.Json
 
 pub struct Session {

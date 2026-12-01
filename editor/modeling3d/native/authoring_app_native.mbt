@@ -151,7 +151,7 @@ pub fn run_authoring_native(doc : @modeling3d.ModelDocument) -> Unit {
   let surface = @gfx.create_offscreen_surface_token(
     native_tile_w, native_tile_h,
   )
-  let graphics = @gfx.create_wgpu_native_graphics(
+  let graphics : &@gfx.GraphicsDriver = @gfx.create_wgpu_native_graphics(
     surface,
     @gfx.default_graphics_backend_options(),
   )

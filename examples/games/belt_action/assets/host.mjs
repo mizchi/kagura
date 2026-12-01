@@ -1,4 +1,40 @@
 /** Browser presentation only. Combat, input interpretation and progression live in MoonBit. */
+const cues = {
+  hit:   ['triangle', 250, 75, .080],
+  heavy: ['sine', 150, 38, .128],
+  break: ['triangle', 540, 85, .128],
+  block: ['triangle', 920, 380, .050],
+  hurt:  ['square', 90, 32, .16],
+  evade: ['square', 420, 180, .06],
+  gate:  ['square', 440, 660, .14],
+  clear: ['square', 520, 1040, .35],
+};
+
+// Both layers share one onset; the short transient stays audible on small speakers.
+export function playCue(audio, kind) {
+  const preset = cues[kind];
+  if (!preset) return;
+  const t = audio.currentTime;
+  function tone(wave, from, to, duration, peak) {
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+    gain.gain.setValueAtTime(.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + .003);
+    gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+  }
+  tone(...preset, .045);
+  if (kind === 'heavy' || kind === 'break') {
+    tone('square', kind === 'break' ? 1700 : 760, 220, .024, .020);
+  }
+}
+
 export function install({snapshot, input, command}) {
   const canvas = document.querySelector('#app');
   canvas.setAttribute('role','application');
@@ -76,19 +112,7 @@ export function install({snapshot, input, command}) {
   };
   const sound = kind => {
     if (!audio || muted || audio.state !== 'running') return;
-    const presets = {hit:[220,75,.10], heavy:[130,35,.18], break:[440,85,.18],
-      block:[720,260,.07], hurt:[90,32,.16], evade:[420,180,.06], gate:[440,660,.14], clear:[520,1040,.35]};
-    const [from,to,length] = presets[kind] || presets.hit;
-    const oscillator = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
-    oscillator.type = kind === 'block' ? 'triangle' : 'square';
-    oscillator.frequency.setValueAtTime(from,t);
-    oscillator.frequency.exponentialRampToValueAtTime(to,t+length);
-    gain.gain.setValueAtTime(.0001,t);
-    gain.gain.exponentialRampToValueAtTime(.045,t+.005);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-    oscillator.connect(gain);gain.connect(audio.destination);
-    oscillator.start(t);oscillator.stop(t+length+.01);
-    oscillator.onended = () => {oscillator.disconnect();gain.disconnect();};
+    playCue(audio, kind);
   };
   for (const button of root.querySelectorAll('[data-action]')) {
     const action = button.dataset.action;

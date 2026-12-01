@@ -130,30 +130,39 @@ test('configured response delays still permit a complete shift',async({page})=>{
 });
 
 test('a visible windup and OPEN each allow the configured response budget',async({page})=>{
-  await boot(page);await page.locator('#shift-start').click();
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await boot(page);
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  await page.keyboard.press('Enter');
   const reactionMs=(await snapshot(page)).timing.responseBudgetMs;
+  async function advanceUntil(predicate) {
+    for(let i=0;i<180;i++){
+      const s=await snapshot(page);
+      if(predicate(s))return s;
+      await page.clock.runFor(16);
+    }
+    throw new Error('Expected combat state within three seconds: '+JSON.stringify(await snapshot(page)));
+  }
+  // A counter needs striking distance; enemies can start a telegraph outside it.
   await page.keyboard.down('d');
-  await expect.poll(async()=>(await snapshot(page)).player.x).toBeGreaterThan(270);
+  await advanceUntil(s=>s.enemies[0].x-s.player.x<70);
   await page.keyboard.up('d');
-  await page.waitForFunction(()=>aftershift.snapshot().enemies[0].action==='windup');
-  await page.waitForTimeout(reactionMs);
+  await advanceUntil(s=>s.enemies[0].action==='windup');
+  await page.clock.runFor(reactionMs);
   const noticed=await snapshot(page);
   expect(noticed.hp).toBe(6);expect(noticed.enemies[0].action).toBe('windup');
   await page.screenshot({path:'output/belt_action/recognition-window.png'});
   await page.keyboard.down('w');await page.keyboard.down('Space');
-  await expect.poll(async()=>{
-    const s=await snapshot(page);return s.enemies[0].aimZ-s.player.z;
-  }).toBeGreaterThan(48);
+  await advanceUntil(s=>s.enemies[0].aimZ-s.player.z>48);
   await page.keyboard.up('w');await page.keyboard.up('Space');
-  await page.waitForFunction(()=>aftershift.snapshot().enemies[0].action==='recover');
-  await page.waitForTimeout(reactionMs);
+  await advanceUntil(s=>s.enemies[0].action==='recover');
+  await page.clock.runFor(reactionMs);
+  expect((await snapshot(page)).enemies[0].open).toBe(true);
   await page.keyboard.down('s');
-  await expect.poll(async()=>{
-    const s=await snapshot(page);return Math.abs(s.enemies[0].z-s.player.z);
-  },{intervals:[20]}).toBeLessThan(24);
+  await advanceUntil(s=>Math.abs(s.enemies[0].z-s.player.z)<24);
   await page.keyboard.up('s');await page.keyboard.down('j');
-  await expect.poll(async()=>(await snapshot(page)).hits).toBeGreaterThan(0);
-  await page.keyboard.up('j');expect((await snapshot(page)).hp).toBe(6);
+  const hit=await advanceUntil(s=>s.hits>0);
+  await page.keyboard.up('j');expect(hit.hp).toBe(6);
 });
 
 test.describe('touch',()=>{

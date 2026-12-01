@@ -46,6 +46,9 @@ pub fn Game::resolve_strike(self : Game) -> Unit {
   let heavy = p.action == "breaker"
   let finisher = !heavy && p.combo == 2
   let reach = if heavy { 105.0 } else if finisher { 100.0 } else { 88.0 }
+  let mut hit = false
+  let mut blocked = false
+  let mut broke_guard = false
   for e in self.enemies {
     let forward = (e.x - p.x) * p.facing
     if e.hp <= 0 ||
@@ -56,10 +59,13 @@ pub fn Game::resolve_strike(self : Game) -> Unit {
       continue
     }
     e.last_hit = p.serial
+    // Capture the near edge of the target before knockback moves it.
+    let contact_x = e.x - p.facing * 15.0
+    let contact_y = e.z - 56.0
     if guarded(e, p) && (!heavy || e.braced()) {
       self.blocks += 1
-      self.hit_stop = 3
-      self.effect(e.x - e.facing * 15.0, e.z - 38.0, "block")
+      blocked = true
+      self.burst(contact_x, contact_y, "block")
       continue
     }
     let broke = guarded(e, p) && heavy && e.kind == 1
@@ -85,11 +91,11 @@ pub fn Game::resolve_strike(self : Game) -> Unit {
     self.chain_timer = 120
     self.best_combo = self.best_combo.max(self.chain)
     self.score += if broke { 80 } else { 30 }
-    self.hit_stop = if heavy || finisher { 8 } else { 5 }
-    self.shake = if heavy || finisher { 9 } else { 4 }
-    self.effect(
-      e.x - p.facing * 18.0,
-      e.z - 42.0,
+    hit = true
+    broke_guard = broke_guard || broke
+    self.burst(
+      contact_x,
+      contact_y,
       if broke {
         "break"
       } else if heavy || finisher {
@@ -98,6 +104,23 @@ pub fn Game::resolve_strike(self : Game) -> Unit {
         "hit"
       },
     )
+  }
+  // Marks belong to individual targets. Time, camera and sound are shared.
+  if hit {
+    self.hit_stop = self.hit_stop.max(if heavy || finisher { 8 } else { 5 })
+    self.shake = self.shake.max(if heavy || finisher { 9 } else { 4 })
+    self.play_cue(
+      if broke_guard {
+        "break"
+      } else if heavy || finisher {
+        "heavy"
+      } else {
+        "hit"
+      },
+    )
+  } else if blocked {
+    self.hit_stop = self.hit_stop.max(3)
+    self.play_cue("block")
   }
 }
 
@@ -122,9 +145,9 @@ pub fn Game::hurt_player(
   )
   self.taken += damage
   self.chain = 0
-  self.hit_stop = 7
+  self.hit_stop = self.hit_stop.max(7)
   self.shake = 12
-  self.effect(p.x, p.z - 36.0, "hurt")
+  self.effect(p.x, p.z - 56.0, "hurt")
   if p.hp == 0 {
     self.set_mode("lost")
   }

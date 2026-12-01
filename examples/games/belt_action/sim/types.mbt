@@ -259,11 +259,21 @@ pub fn Game::start(self : Game) -> Unit {
 }
 
 ///|
-fn Game::effect(self : Game, x : Double, z : Double, kind : String) -> Unit {
+fn Game::burst(self : Game, x : Double, z : Double, kind : String) -> Unit {
   self.bursts.push({ x, z, kind, age: 0, })
   if self.bursts.length() > 20 {
     ignore(self.bursts.remove(0))
   }
+}
+
+///|
+fn Game::play_cue(self : Game, kind : String) -> Unit {
   self.sound_id += 1
   self.sound = kind
+}
+
+///|
+fn Game::effect(self : Game, x : Double, z : Double, kind : String) -> Unit {
+  self.burst(x, z, kind)
+  self.play_cue(kind)
 }

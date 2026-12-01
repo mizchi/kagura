@@ -1,4 +1,8 @@
 ///|
+extern "js" fn is_frame_capture() -> Bool =
+  #| () => !!globalThis.__kaguraHeadless
+
+///|
 fn install_platform() -> Unit {
   @hooks.install("#app")
 }

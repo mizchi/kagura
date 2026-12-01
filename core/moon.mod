@@ -1,6 +1,6 @@
 name = "mizchi/kagura_core"
 
-version = "0.7.1"
+version = "0.7.2"
 
 readme = "README.md"
 
@@ -14,9 +14,9 @@ warnings = "-6-29-53-68"
 
 import {
   "mizchi/terrain@0.1.1",
-  "mizchi/anim3d@0.7.1",
-  "mizchi/mesh3d@0.7.1",
-  "mizchi/geom@0.7.1",
+  "mizchi/anim3d@0.7.2",
+  "mizchi/mesh3d@0.7.2",
+  "mizchi/geom@0.7.2",
 }
 
 preferred_target = "js"

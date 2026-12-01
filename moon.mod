@@ -1,11 +1,11 @@
 name = "mizchi/kagura"
 
-version = "0.7.1"
+version = "0.7.2"
 
 import {
-  "mizchi/kagura_core@0.7.1",
-  "mizchi/kagura_platform@0.7.1",
-  "mizchi/kagura_engine@0.7.1",
+  "mizchi/kagura_core@0.7.2",
+  "mizchi/kagura_platform@0.7.2",
+  "mizchi/kagura_engine@0.7.2",
   "mizchi/image@0.5.0",
   "mizchi/font@0.7.4",
   "mizchi/audio@0.1.1",

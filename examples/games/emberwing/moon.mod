@@ -7,12 +7,12 @@ preferred_target = "js"
 warnings = "-6-29-53-68"
 
 import {
-  "mizchi/web_runtime_hooks@0.7.1",
-  "mizchi/kagura_engine@0.7.1",
-  "mizchi/kagura_game@0.7.1",
+  "mizchi/web_runtime_hooks@0.7.2",
+  "mizchi/kagura_engine@0.7.2",
+  "mizchi/kagura_game@0.7.2",
   "mizchi/gfx@0.1.1",
-  "mizchi/mesh3d@0.7.1",
-  "mizchi/geom@0.7.1",
+  "mizchi/mesh3d@0.7.2",
+  "mizchi/geom@0.7.2",
 }
 
 options(

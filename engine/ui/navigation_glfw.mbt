@@ -9,7 +9,8 @@ pub fn navigation_input_from_glfw(
     let buttons : Array[Int32] = []
     for button in pad.pressed_buttons {
       let standard = match button {
-        0..<=5 => button
+        // moon_cove in RC1 cannot parse inclusive range patterns.
+        0 | 1 | 2 | 3 | 4 | 5 => button
         6 => 8 // Back
         7 => 9 // Start
         8 => 16 // Guide

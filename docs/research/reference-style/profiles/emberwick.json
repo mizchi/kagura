@@ -1,0 +1,50 @@
+{
+  "study": {
+    "name": "Emberwick",
+    "action": "grounded attack, no target",
+    "source": "https://github.com/xikhar/emberwick-demo/tree/4bb37e759fa641f1f7154f3ab2af61da4b113302",
+    "start_s": 0,
+    "cue_s": 0.166666667,
+    "end_s": 0.55,
+    "roi_xyxy": [
+      0.583,
+      0.442,
+      0.646,
+      0.566
+    ],
+    "cue_basis": "recorded input, 10th zero-based frame",
+    "capture": "mw_01_wake, seed 47, low quality, 90 warmup ticks, 60 simulation ticks/s"
+  },
+  "measured": {
+    "onset_ms": 33,
+    "peak_ms": 50,
+    "above_half_peak_ms": 50,
+    "first_90pct_ms": 33,
+    "end_ms": 133,
+    "bright_duration_ms": 100,
+    "peak_changed_screen_pct": 0.1901,
+    "pulse_9": [
+      0.993,
+      0.997,
+      0.88,
+      0.581,
+      0.465,
+      0.394,
+      0.319,
+      0.22,
+      0.105
+    ],
+    "scene_luma_p10_p50_p90": [
+      0.131,
+      0.262,
+      0.54
+    ],
+    "scene_median_chroma": 0.086,
+    "sample_interval_ms": 16.67,
+    "luma_threshold_255": 16.0,
+    "hitstop_ms": null,
+    "input_recovery_ms": null,
+    "audio_track_present": false,
+    "audio_onset_minus_visual_peak_ms": null
+  }
+}

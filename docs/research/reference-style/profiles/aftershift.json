@@ -1,0 +1,50 @@
+{
+  "study": {
+    "name": "AFTERSHIFT",
+    "action": "grounded light attack, no target",
+    "source": "https://github.com/mizchi/kagura/tree/d305770d/examples/games/belt_action",
+    "start_s": 0,
+    "cue_s": 0.166666667,
+    "end_s": 0.55,
+    "roi_xyxy": [
+      0.183,
+      0.474,
+      0.25,
+      0.68
+    ],
+    "cue_basis": "recorded input, 10th zero-based frame",
+    "capture": "Enter at step 1, J at step 17, first captured state step 7; native headless JS replay, 60 simulation ticks/s"
+  },
+  "measured": {
+    "onset_ms": 67,
+    "peak_ms": 100,
+    "above_half_peak_ms": 117,
+    "first_90pct_ms": 67,
+    "end_ms": 183,
+    "bright_duration_ms": 117,
+    "peak_changed_screen_pct": 0.1836,
+    "pulse_9": [
+      0.95,
+      0.969,
+      0.988,
+      1.0,
+      1.0,
+      0.997,
+      0.996,
+      0.996,
+      0.996
+    ],
+    "scene_luma_p10_p50_p90": [
+      0.1,
+      0.213,
+      0.289
+    ],
+    "scene_median_chroma": 0.09,
+    "sample_interval_ms": 16.67,
+    "luma_threshold_255": 16.0,
+    "hitstop_ms": null,
+    "input_recovery_ms": null,
+    "audio_track_present": false,
+    "audio_onset_minus_visual_peak_ms": null
+  }
+}

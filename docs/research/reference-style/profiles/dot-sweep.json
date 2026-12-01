@@ -1,0 +1,50 @@
+{
+  "study": {
+    "name": "Dot Sweep",
+    "action": "round-complete menu enters, holds, leaves",
+    "source": "https://github.com/avvprime/Dot-Sweep/blob/a66527fbda2f3fe6eb784f9ea28a3a6af923d2b4/dotsweep-gameplay.gif",
+    "start_s": 14.3,
+    "cue_s": 14.9,
+    "end_s": 17.6,
+    "roi_xyxy": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "cue_basis": "first visible transition in the author's recording; player input time unknown",
+    "capture": "author's published 600 by 276 GIF at 10 fps, analyzed directly"
+  },
+  "measured": {
+    "onset_ms": 0,
+    "peak_ms": 1900,
+    "above_half_peak_ms": 2000,
+    "first_90pct_ms": 200,
+    "end_ms": 2200,
+    "bright_duration_ms": 2200,
+    "peak_changed_screen_pct": 96.1787,
+    "pulse_9": [
+      0.489,
+      0.987,
+      0.998,
+      0.998,
+      0.998,
+      0.998,
+      0.998,
+      0.999,
+      0.16
+    ],
+    "scene_luma_p10_p50_p90": [
+      0.013,
+      0.013,
+      0.029
+    ],
+    "scene_median_chroma": 0.157,
+    "sample_interval_ms": 100.0,
+    "luma_threshold_255": 16.0,
+    "hitstop_ms": null,
+    "input_recovery_ms": null,
+    "audio_track_present": false,
+    "audio_onset_minus_visual_peak_ms": null
+  }
+}

@@ -1,5 +1,6 @@
 import {copyWebRuntimeAssets} from '../../../scripts/web-runtime-assets.mjs';
 import {buildWebRuntime} from '../../../scripts/build-web-runtime.mjs';
+import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.mjs';
 
 import { packagedPath } from '../examples/files.mjs';
 import { runtimeEntry, projectBuild } from '../projects/settings.mjs';
@@ -48,6 +49,7 @@ for (const item of catalog.filter((e) => !selected.length || selected.includes(e
     (!manifest.runtime && item.id !== 'iron_yard' && item.preview === 'webgpu')
   ) {
     console.log('Building Studio example: ' + item.id);
+    prepareMoonDeps(dir, { target: 'js' });
     const result = spawnSync(
       'moon',
       ['build', settings.package, '--target', 'js', '--' + (settings.editorMode ?? 'release')],

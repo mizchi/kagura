@@ -329,12 +329,14 @@ iron-yard-dev:
     node examples/games/iron_yard/scripts/dev.mjs
 
 iron-yard-build:
+    node scripts/prepare-moon-deps.mjs examples/games/iron_yard
     node engine/draw3d/scripts/embed-wgsl.mjs
     node examples/games/iron_yard/scripts/convert-assets.mjs
     moon -C examples/games/iron_yard build --target js --release
     pnpm exec vite build --config examples/games/iron_yard/vite.config.mjs
 
 iron-yard-test:
+    node scripts/prepare-moon-deps.mjs examples/games/iron_yard
     node engine/draw3d/scripts/embed-wgsl.mjs
     moon -C examples/games/iron_yard check --target js --deny-warn
     moon -C examples/games/iron_yard test sim app --target js

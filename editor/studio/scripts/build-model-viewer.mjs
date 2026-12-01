@@ -1,5 +1,6 @@
 import {copyWebRuntimeAssets} from '../../../scripts/web-runtime-assets.mjs';
 import {buildWebRuntime} from '../../../scripts/build-web-runtime.mjs';
+import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.mjs';
 
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir } from 'node:fs/promises';
@@ -8,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 buildWebRuntime();
 
 const moduleRoot = new URL('../../model-viewer/', import.meta.url);
+prepareMoonDeps(fileURLToPath(moduleRoot), { target: 'js' });
 const result = spawnSync('moon', ['build', '.', '--target', 'js', '--release'], {
   cwd: moduleRoot,
   stdio: 'inherit',

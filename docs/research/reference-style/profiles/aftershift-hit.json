@@ -1,0 +1,50 @@
+{
+  "study": {
+    "name": "AFTERSHIFT / connected light attack",
+    "action": "first contact with moving target",
+    "source": "https://github.com/mizchi/kagura/tree/d305770d/examples/games/belt_action",
+    "start_s": 0,
+    "cue_s": 0.166666667,
+    "end_s": 0.65,
+    "roi_xyxy": [
+      0.402,
+      0.53,
+      0.437,
+      0.65
+    ],
+    "cue_basis": "recorded attack input; opponent torso ROI",
+    "capture": "Replay starts at step 46. Enter, D until step 55, J at step 56. Audio rendered offline by the original playCue on the soundId transition."
+  },
+  "measured": {
+    "onset_ms": 67,
+    "peak_ms": 150,
+    "above_half_peak_ms": 233,
+    "first_90pct_ms": 100,
+    "end_ms": 350,
+    "bright_duration_ms": 283,
+    "peak_changed_screen_pct": 0.1124,
+    "pulse_9": [
+      0.823,
+      0.907,
+      0.945,
+      0.998,
+      0.972,
+      0.976,
+      0.954,
+      0.189,
+      0.188
+    ],
+    "scene_luma_p10_p50_p90": [
+      0.1,
+      0.213,
+      0.289
+    ],
+    "scene_median_chroma": 0.094,
+    "sample_interval_ms": 16.67,
+    "luma_threshold_255": 126.44,
+    "hitstop_ms": null,
+    "input_recovery_ms": null,
+    "audio_track_present": true,
+    "audio_onset_minus_visual_peak_ms": -87
+  }
+}

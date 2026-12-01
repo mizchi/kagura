@@ -1,0 +1,33 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>共鳴灯 | 演出比較</title>
+<style>*{box-sizing:border-box}body{background:#112326;color:#f2ecd7;margin:0;font:16px system-ui,sans-serif}main{max-width:920px;margin:auto;padding:clamp(16px,3vw,36px)}h1{font:600 clamp(24px,4vw,38px) Georgia,serif;margin:0 0 8px}p{line-height:1.6;margin:.5em 0 1em}canvas{width:100%;height:auto;display:block;border-radius:10px;background:#203437}.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}button,select{border:1px solid #87958a;border-radius:5px;background:#eee5c8;color:#162b2b;padding:8px;font-size:15px}input{flex:1;min-width:100px;accent-color:#efb55e}output{font-variant-numeric:tabular-nums;min-width:6ch}small{color:#c2ccbb}</style>
+<main><h1>共鳴灯</h1><p>同じランプを同時に点灯します。ゲーム映像から測った、光り始める時刻と明るさの推移を比較できます。</p>
+<canvas width="860" height="374" aria-label="左右のランプと、入力後の明るさの時間変化"></canvas>
+<div class="controls"><button id="fire">同時に点灯</button><label>速度 <select id="speed"><option value="1">等速</option><option value=".25" selected>¼速</option></select></label><label for="time">入力後</label><input id="time" type="range" min="0" max="250" value="0"><output>0 ms</output></div></main>
+<script id="profiles" type="application/json">__PROFILES__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.querySelector('#profiles').textContent),cv=document.querySelector('canvas'),g=cv.getContext('2d'),slider=document.querySelector('#time'),speed=document.querySelector('#speed');let playId=0,t=0;
+function pulse(p,t){if(t<p.onset_ms||t>=p.end_ms)return 0;const span=Math.max(1,p.bright_duration_ms-p.sample_interval_ms);const u=8*Math.min(1,(t-p.onset_ms)/span),i=Math.floor(u),v=u-i;return p.pulse_9[i]*(1-v)+p.pulse_9[Math.min(i+1,8)]*v}
+function shape(pts,col){g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+function label(txt,x,y,size,col){g.fillStyle=col;g.font=size+'px system-ui,sans-serif';g.fillText(txt,x,y)}
+function panel(x,y,d){
+ g.save();g.translate(x,y);const p=d.measured,k=pulse(p,t);
+ g.fillStyle='#203538';g.fillRect(0,0,410,350);label(d.study.name,20,33,22,'#f5ead1');
+ const cx=205,cy=125;g.strokeStyle='#496364';g.lineWidth=1;
+ for(const r of [54,72]){g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke()}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;g.beginPath();g.moveTo(cx+Math.cos(a)*64,cy+Math.sin(a)*64);g.lineTo(cx+Math.cos(a)*70,cy+Math.sin(a)*70);g.stroke()}
+ shape([[cx-42,cy+70],[cx+42,cy+70],[cx+26,cy+81],[cx-26,cy+81]],'#a3a38a');
+ shape([[cx-18,cy+46],[cx+18,cy+46],[cx+23,cy+69],[cx-23,cy+69]],'#596f6a');
+ const crystal=(r,h,col)=>shape([[cx,cy-h],[cx+r,cy],[cx,cy+h],[cx-r,cy]],col);
+ crystal(36,49,'#c4ad75');crystal(30,43,'#466f70');
+ shape([[cx,cy-43],[cx+30,cy],[cx,cy+43]],'#345455');
+ if(k>0){g.save();g.globalAlpha=k;crystal(30,43,'#ffcf72');g.strokeStyle='#ffda91';g.lineWidth=3;
+ for(let i=0;i<8;i++){const a=Math.PI*i/4+Math.PI/8;g.beginPath();g.moveTo(cx+Math.cos(a)*52,cy+Math.sin(a)*52);g.lineTo(cx+Math.cos(a)*63,cy+Math.sin(a)*63);g.stroke()}g.restore()}
+ const x0=22,w=366,y0=295,h=51;g.strokeStyle='#5c7270';g.lineWidth=1;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+w,y0);g.stroke();
+ g.beginPath();for(let ms=0;ms<=250;ms++){let xx=x0+w*ms/250,yy=y0-h*pulse(p,ms);if(ms)g.lineTo(xx,yy);else g.moveTo(xx,yy)}g.strokeStyle='#f2b960';g.lineWidth=2;g.stroke();
+ let cursor=x0+w*t/250;g.strokeStyle='#cde0cf';g.lineWidth=1;g.beginPath();g.moveTo(cursor,y0-h-5);g.lineTo(cursor,y0+4);g.stroke();
+ label('0',x0,y0+20,12,'#b7c6b9');label('250 ms',x0+w-46,y0+20,12,'#b7c6b9');label('Onset '+p.onset_ms+' ms     Half-peak duration '+p.above_half_peak_ms+' ms',x0,339,14,'#f0e6c8');g.restore()}
+function draw(ms){t=Math.min(250,Math.max(0,ms));slider.value=Math.round(t);document.querySelector('output').value=Math.round(t)+' ms';g.fillStyle='#112326';g.fillRect(0,0,cv.width,cv.height);panel(12,12,data[0]);panel(438,12,data[1])}
+function fire(){const id=++playId,start=performance.now();function tick(now){if(id!==playId)return;draw((now-start)*Number(speed.value));if(t<250)requestAnimationFrame(tick)}requestAnimationFrame(tick)}
+document.querySelector('#fire').onclick=fire;slider.oninput=()=>{playId++;draw(+slider.value)};draw(0);
+</script></html>

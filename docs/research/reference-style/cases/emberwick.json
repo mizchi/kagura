@@ -1,0 +1,1 @@
+{"name":"Emberwick","action":"grounded attack, no target","source":"https://github.com/xikhar/emberwick-demo/tree/4bb37e759fa641f1f7154f3ab2af61da4b113302","start_s":0,"cue_s":0.166666667,"end_s":0.55,"roi_xyxy":[0.583,0.442,0.646,0.566],"cue_basis":"recorded input, 10th zero-based frame","capture":"mw_01_wake, seed 47, low quality, 90 warmup ticks, 60 simulation ticks/s"}

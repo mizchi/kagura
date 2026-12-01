@@ -230,3 +230,22 @@ test "continuing from a result preserves the outgoing screen while fading" {
   settle_presentation(game)
   assert_eq(game.snapshot_state(), "card_reward")
 }
+
+///|
+test "placement feedback follows the accepted target for attack and non-target cards" {
+  for (slot, expected) in [(0, Some(1)), (1, None)] {
+    let game = interaction_game()
+    let battle = game.run.get().battle.unwrap()
+    game.commit_card(battle, slot, 1)
+    guard game.presentation is Some({ step: CardPlay(flight, _), .. }) else {
+      fail("card not accepted")
+    }
+    assert_eq(flight.target_enemy, expected)
+    let _ = game.advance_presentation(50)
+    let _ = game.advance_presentation(25)
+    let _ = game.view_combat_effects(battle)
+  }
+  let rejected = interaction_game()
+  rejected.commit_card(rejected.run.get().battle.unwrap(), 0, 99)
+  assert_true(rejected.presentation is None)
+}

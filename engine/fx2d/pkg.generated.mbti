@@ -1,0 +1,79 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura_engine/fx2d"
+
+import {
+  "mizchi/kagura_engine/scene",
+  "mizchi/signals/ui",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub let card_placed : Recipe
+
+pub let metal_guard : Recipe
+
+pub let quick : Pulse
+
+pub fn render(Array[Stamp]) -> @ui.Node[Unit, @scene.SceneAttrValue]
+
+pub let sustained : Pulse
+
+// Errors
+
+// Types and methods
+pub(all) struct Anchor {
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+  angle : Double
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) enum Brush {
+  Border(stroke~ : Double)
+  Sparks(count~ : Int32, reach~ : Double, size~ : Double)
+  Flipbook(frames~ : Array[Array[Array[Int32]]], pixel~ : Double)
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) enum Clock {
+  Presentation
+  Simulation
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Layer {
+  brush : Brush
+  pulse : Pulse
+  clock : Clock
+  color : Int32
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Pulse {
+  onset_ms : Double
+  duration_ms : Double
+  sampled_ms : Double
+  samples : Array[Double]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Recipe {
+  layers : Array[Layer]
+}
+pub fn Recipe::sample(Self, Anchor, presentation_ms~ : Double, simulation_ms~ : Double, strength? : Double) -> Array[Stamp]
+
+#derive(@json.ToJson)
+pub(all) struct Stamp {
+  x : Double
+  y : Double
+  w : Double
+  h : Double
+  color : Int32
+  alpha : Double
+}
+
+// Type aliases
+
+// Traits

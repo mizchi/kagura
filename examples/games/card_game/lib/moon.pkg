@@ -5,6 +5,7 @@ import {
   "moonbitlang/core/math",
   "mizchi/signals",
   "mizchi/kagura_engine/scene",
+  "mizchi/kagura_engine/fx2d",
   "mizchi/kagura_ui" @ui,
   "mizchi/kagura_engine/runtime",
   "mizchi/kagura_engine/capture",

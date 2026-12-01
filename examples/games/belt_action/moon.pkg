@@ -2,6 +2,7 @@ import {
   "mizchi/belt_action/sim",
   "mizchi/kagura_core" @core,
   "mizchi/kagura_engine/scene",
+  "mizchi/kagura_engine/fx2d",
   "mizchi/kagura_engine/inspection",
   "mizchi/kagura_engine/runtime",
   "mizchi/renderer2d",

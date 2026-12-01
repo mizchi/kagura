@@ -38,6 +38,8 @@ pub let visual_reaction_ms : Int32
 
 // Types and methods
 pub(all) struct Burst {
+  start_tick : Int32
+  normal_x : Double
   x : Double
   z : Double
   kind : String

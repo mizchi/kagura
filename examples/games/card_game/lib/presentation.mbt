@@ -29,6 +29,7 @@ fn CombatFeedback::capture(state : BattleState) -> CombatFeedback {
 
 ///|
 priv struct CardFlight {
+  target_enemy : Int32?
   card : CardId
   slot : Int32
   hand_count : Int32

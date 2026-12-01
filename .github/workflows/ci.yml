@@ -2,8 +2,11 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/kagura-pr54-current-ci]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   # The example projects, sharded across runners.

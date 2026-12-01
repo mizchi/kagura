@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { prepareMoonDeps } from './prepare-moon-deps.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -9,6 +10,7 @@ import { resolveBuildArtifact } from './moon-build-artifact-utils.mjs';
 const target = process.argv[2] ?? 'js';
 if (!['js', 'native'].includes(target)) throw Error('Expected js or native');
 const dir = resolve(import.meta.dirname, '../examples/demos-2d/ui_demo');
+prepareMoonDeps(dir, { target });
 function build(target, mode) {
   execFileSync('moon', ['build', '.', '--target', target, '--' + mode, '--deny-warn'], { cwd: dir, stdio: 'inherit' });
   const artifact = resolveBuildArtifact(resolve(dir, `_build/${target}/${mode}/build/ui_demo.${target === 'js' ? 'js' : 'c'}`));

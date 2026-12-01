@@ -16,6 +16,7 @@
  * asks a VLM about what is left.
  */
 
+import { prepareMoonDeps } from './prepare-moon-deps.mjs';
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -51,6 +52,7 @@ export function prepareBundle(exampleName, { build = true } = {}) {
     : join(exampleDir, "moon.mod.json");
   const moduleName = parseModuleName(readFileSync(moonModPath, "utf8"));
   if (build) {
+    prepareMoonDeps(exampleDir, { target: "js" });
     execFileSync("moon", ["build", "--target", "js"], {
       cwd: exampleDir,
       stdio: "inherit",

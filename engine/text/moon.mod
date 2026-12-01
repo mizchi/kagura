@@ -1,6 +1,6 @@
 name = "mizchi/text"
 
-version = "0.7.1"
+version = "0.7.2"
 
 description = "Text rendering helpers (glyph cache, batch builder, font engine) on top of mizchi/gfx and mizchi/font, extracted from kagura"
 

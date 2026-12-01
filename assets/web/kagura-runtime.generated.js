@@ -1,5 +1,5 @@
 // Generated from platform_web/web_core/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: aadfd79267b7fc43abe704ec208919a7bc4c9683d1c4abbda1aaf6f2ac4b75e1
+// Source SHA-256: ce22a2c6c7441c99e8f23630a42d1238ef81087dd61d14c674711b8196437b42
 function _M0TPC16string10StringView(param0, param1, param2) {
   this.str = param0;
   this.start = param1;

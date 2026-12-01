@@ -77,9 +77,9 @@ fn particle_pipeline_checksum(
 ) -> Int32 {
   let queue = @gfx.new_simple_command_queue()
   for command in commands {
-    queue.enqueue_draw_triangles(command)
+    @gfx.CommandQueue::enqueue_draw_triangles(queue, command)
   }
-  let flushed = queue.flush()
+  let flushed = @gfx.CommandQueue::flush(queue)
   let mut checksum = flushed.length()
   for command in flushed {
     checksum = checksum +
@@ -255,8 +255,8 @@ test "bench particle pipeline batched 10000" (b : @bench.T) {
       dst, shader, dst_region, 7, 11, blend, source, rects, uniform_dwords,
     )
     let queue = @gfx.new_simple_command_queue()
-    queue.enqueue_draw_triangles(cmd)
-    let flushed = queue.flush()
+    @gfx.CommandQueue::enqueue_draw_triangles(queue, cmd)
+    let flushed = @gfx.CommandQueue::flush(queue)
     b.keep(flushed.length() + cmd.resource_cache_key)
   })
 }

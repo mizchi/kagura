@@ -13,7 +13,7 @@ test "distance report names both nodes and the gap" {
   let reply = @json.parse(analyze_scene3d(request, sample_snapshot))
   guard reply
     is Object(
-      { "ok": True, "text": String(text), "exitCode": Number(0.0, ..), .. }
+      { "ok": True, "text": String(text), "exitCode": Number(0.0, ..), .. },
     ) else {
     fail(reply.stringify())
   }

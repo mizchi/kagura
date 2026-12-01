@@ -288,7 +288,7 @@ fn main {
   ) catch {
     _ => ()
   }
-  graphics.initialize() catch {
+  @gfx.GraphicsDriver::initialize(graphics) catch {
     _ => ()
   }
   run_draw_payload_probe(graphics) catch {

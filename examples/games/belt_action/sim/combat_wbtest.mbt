@@ -290,3 +290,43 @@ test "holding an attack cannot skip the result screen" {
   g.step(input)
   assert_eq(g.mode, "playing")
 }
+
+///|
+test "simultaneous contacts keep local marks and one order-independent impact cue" {
+  for shield_first in [true, false] {
+    for heavy in [true, false] {
+      let g = arena()
+      let first = g.enemies[0]
+      g.spawn(0, first.x + 5, first.z)
+      let shield = g.enemies[if shield_first { 0 } else { 1 }]
+      shield.kind = 1
+      shield.facing = -1
+      shield.action = "windup"
+      let other = g.enemies[if shield_first { 1 } else { 0 }]
+      let contact = other.x - 15
+      g.begin_attack(heavy)
+      g.resolve_strike()
+      assert_eq(g.blocks, 1)
+      assert_eq(g.hits, 1)
+      assert_eq(g.hit_stop, if heavy { 8 } else { 5 })
+      assert_eq(g.sound, if heavy { "heavy" } else { "hit" })
+      assert_eq(g.sound_id, 1)
+      assert_eq(g.bursts.length(), 2)
+      assert_true(g.bursts.any(b => b.kind == "block"))
+      assert_true(g.bursts.any(b => b.kind == g.sound && b.x == contact))
+      g.resolve_strike()
+      assert_eq(g.sound_id, 1)
+      let tick = g.tick
+      let age = g.player.age
+      let hold = g.hit_stop
+      for _ in 0..<hold {
+        g.step(idle_input())
+      }
+      assert_eq(g.tick, tick)
+      assert_eq(g.player.age, age)
+      assert_eq(g.bursts[0].age, hold)
+      g.step(idle_input())
+      assert_eq(g.tick, tick + 1)
+    }
+  }
+}

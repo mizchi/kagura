@@ -138,11 +138,13 @@ fn App::command(self : App, command : String) -> Unit {
     }
     "pause" => if self.game.mode == "playing" { self.game.set_mode("paused") }
     "toggle-pause" =>
-      self.game.set_mode(match self.game.mode {
-        "playing" => "paused"
-        "paused" => "playing"
-        other => other
-      })
+      self.game.set_mode(
+        match self.game.mode {
+          "playing" => "paused"
+          "paused" => "playing"
+          other => other
+        },
+      )
     _ => ()
   }
   self.web = @sim.idle_input()
@@ -163,16 +165,25 @@ fn main {
     accumulator: 0,
   }
   app.register_inspection()
-  install_host(
-    () => app.game.snapshot(),
-    (x, z, strike, breaker, evade) => {
-      app.accept_input(x, z, strike, breaker, evade)
-    },
-    action => app.command(action),
-  )
+  let capture = is_frame_capture()
+  if !capture {
+    install_host(
+      () => app.game.snapshot(),
+      (x, z, strike, breaker, evade) => {
+        app.accept_input(x, z, strike, breaker, evade)
+      },
+      action => app.command(action),
+    )
+  }
   @scene.run(
     view=() => view(app.game),
-    update=raw => app.update(raw),
+    update=raw => {
+      if capture {
+        app.advance(raw, @sim.simulation_step_ms)
+      } else {
+        app.update(raw)
+      }
+    },
     width=960,
     height=540,
     title="AFTERSHIFT",

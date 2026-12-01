@@ -125,6 +125,7 @@ fn fighter(
   kind : Int32,
   flash : Bool,
   tick : Int32,
+  recoil~ : Double = 0.0,
 ) -> @scene.SceneNode {
   let n : Array[@scene.SceneNode] = []
   let boss = kind == 3
@@ -158,15 +159,16 @@ fn fighter(
     action == "stunned" ||
     action == "hurt" ||
     action == "recover"
-  let lean = if extended {
-    10.0
-  } else if windup {
-    -7.0
-  } else if low {
-    9.0
-  } else {
-    0.0
-  }
+  let lean = recoil +
+    (if extended {
+      10.0
+    } else if windup {
+      -7.0
+    } else if low {
+      9.0
+    } else {
+      0.0
+    })
   fn px(v : Double) -> Double {
     facing * v * scale
   }
@@ -314,7 +316,15 @@ fn enemy_view(g : @sim.Game, e : @sim.Enemy) -> @scene.SceneNode {
       stroke(n, -28, -3, 27, -3, 0xc7b4a4, width=5)
     }
   } else {
-    n.push(fighter(0, 0, e.facing, e.action, 0, e.kind, e.flash > 0, g.tick))
+    // Shift the upper body back on contact, keeping feet and collision fixed.
+    let recoil = if e.flash > 0 && e.last_hit == g.player.serial {
+      g.player.facing * e.facing * g.hit_stop.to_double()
+    } else {
+      0.0
+    }
+    n.push(
+      fighter(0, 0, e.facing, e.action, 0, e.kind, e.flash > 0, g.tick, recoil~),
+    )
     let w = if e.kind == 3 { 70.0 } else { 42.0 }
     let top = if e.kind == 3 { -169.0 } else { -137.0 }
     if e.kind == 3 {
@@ -450,12 +460,14 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
       b.kind == "block" ||
       b.kind == "hurt" {
       let x = b.x - g.camera
-      let y = b.z - 58
-      let r = 13.0 + b.age.to_double() * 1.8
+      let y = b.z
+      let strong = b.kind == "heavy" || b.kind == "break"
+      let r = (if strong { 19.0 } else { 13.0 }) + b.age.to_double() * 1.8
       let c = if b.kind == "block" || b.kind == "break" { cyan } else { cream }
       if b.age < 12 {
-        for i = 0; i < 8; i = i + 1 {
-          let a = i.to_double() * @math.PI / 4
+        let rays = if b.kind == "block" { 4 } else { 8 }
+        for i in 0..<rays {
+          let a = i.to_double() * 2 * @math.PI / rays.to_double()
           stroke(
             world,
             x + @math.cos(a) * r * 0.5,

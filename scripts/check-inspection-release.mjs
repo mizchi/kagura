@@ -1,3 +1,4 @@
+import { prepareMoonDeps } from './prepare-moon-deps.mjs';
 import assert from 'node:assert/strict';
 import { renderHeadlessFrame } from '../assets/web/kagura-headless-frame.js';
 import { spawnSync } from 'node:child_process';
@@ -11,6 +12,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dir = resolve(root, 'examples/games/flappy_bird');
 const target = process.argv[2] ?? 'js';
 if (!['js', 'native'].includes(target)) throw Error('Expected js or native');
+prepareMoonDeps(dir, { target });
 for (const [module, file] of [
   ['engine', 'inspection/control_release_wbtest.mbt'],
   ['engine', 'scene/inspection_release_wbtest.mbt'],

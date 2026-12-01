@@ -197,6 +197,9 @@ export async function renderHeadlessFrame(bundlePath, options = {}) {
   });
   const previousRequest = globalThis.__kaguraHeadless;
   globalThis.__kaguraHeadless = request;
+  // Each imported game registers its own inspection callbacks.
+  delete globalThis.kaguraSceneRuntime;
+  delete globalThis.kaguraDebugAdapter;
   globalThis.__kaguraHeadlessFrame = undefined;
   globalThis.__kaguraHeadlessError = undefined;
   globalThis.__kaguraUISnapshot = undefined;

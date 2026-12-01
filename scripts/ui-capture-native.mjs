@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { prepareMoonDeps } from './prepare-moon-deps.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -48,6 +49,7 @@ export function prepareNativeCapture(example, { build = true, backend = 'cpu' } 
   const manifest = join(exampleDir, existsSync(join(exampleDir, 'moon.mod')) ? 'moon.mod' : 'moon.mod.json');
   const moduleName = parseModuleName(readFileSync(manifest, 'utf8'));
   if (build) {
+    prepareMoonDeps(exampleDir, { target: 'native' });
     execFileSync('moon', ['build', '.', '--target', 'native', '--debug'], { cwd: exampleDir, stdio: 'inherit' });
     if (backend === 'gpu' && existsSync(join(exampleDir, 'native/moon.pkg'))) {
       execFileSync('moon', ['build', 'native', '--target', 'native', '--debug'], { cwd: exampleDir, stdio: 'inherit' });

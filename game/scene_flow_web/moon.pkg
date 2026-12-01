@@ -11,7 +11,10 @@ options(
   link: {
     "js": {
       "format": "esm",
-      "exports": ["inspect_json:inspectJSON", "inspect_documents_json:inspectDocumentsJSON"],
+      "exports": [
+        "inspect_json:inspectJSON",
+        "inspect_documents_json:inspectDocumentsJSON",
+      ],
     },
   },
 )

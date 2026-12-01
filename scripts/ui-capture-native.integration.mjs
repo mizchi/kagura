@@ -52,7 +52,8 @@ try {
 
   writeFileSync(request, JSON.stringify({ width: 320, height: 240, frames: 1, inputs: [], initial_state: 'unhandled' }));
   assert.throws(() => execFileSync(sprite.binaryPath, [], { cwd: sprite.exampleDir,
-    env: { ...process.env, KAGURA_CAPTURE_CONFIG: config }, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }), error => /not applied/.test(error.stdout?.toString()));
+    env: { ...process.env, KAGURA_CAPTURE_CONFIG: config }, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }),
+    error => [error.stdout, error.stderr].some(stream => stream?.includes('Requested initial state was not applied by the game')));
   await assert.rejects(renderHeadlessFrame(spriteJs.bundlePath, { initialState: 'unhandled' }), /not applied/);
 
   for (const bad of ['missing', 'bad-request', 'bad-config']) {

@@ -19,7 +19,7 @@ pub(all) struct Document {
   objects : Array[Element]
 }
 pub fn Document::element(Self, String) -> Element raise
-pub fn Document::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Document::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Document::to_json(Self) -> @json.Json
 pub fn Document::validate(Self) -> Unit raise
 
@@ -34,7 +34,7 @@ pub(all) struct Element {
   height : Double
   color : Int32
 }
-pub fn Element::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Element::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Element::to_json(Self) -> @json.Json
 
 // Type aliases

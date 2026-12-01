@@ -66,10 +66,19 @@ pub fn Project::flow_definition(self : Project) -> @scene_flow.Definition {
       terminal.push(scene.id)
     }
     for portal in portals {
-      transitions.push({ from: scene.id, event: "portal:" + portal.id, to: portal.target })
+      transitions.push({
+        from: scene.id,
+        event: "portal:" + portal.id,
+        to: portal.target,
+      })
     }
   }
-  { entry: self.entry, scenes: self.scenes.map(s => s.id), terminal, transitions }
+  {
+    entry: self.entry,
+    scenes: self.scenes.map(s => s.id),
+    terminal,
+    transitions,
+  }
 }
 
 ///|

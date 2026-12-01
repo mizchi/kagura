@@ -29,7 +29,7 @@ fn report(operation : String, value : Json) -> String {
           "unused_allow": Array(unused),
           "failed": failed,
           ..
-        }
+        },
       ),
     ) => {
       let lines = []
@@ -41,7 +41,7 @@ fn report(operation : String, value : Json) -> String {
               "message": String(message),
               "allowed": allowed,
               ..
-            }
+            },
           ) else {
           continue
         }
@@ -74,7 +74,7 @@ fn report(operation : String, value : Json) -> String {
           "point_a": pa,
           "point_b": pb,
           ..
-        }
+        },
       ),
     ) =>
       if hit is True {

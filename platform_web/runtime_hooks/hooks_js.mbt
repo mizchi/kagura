@@ -2515,7 +2515,7 @@ test "bridge_web_gfx_on_draw emits draw commands via new FFI" {
   js_ensure_window_state("#app")
   install("#app")
   let surface = @gfx.create_webgpu_surface_token(1, 320, 240, 1.0)
-  let driver = @gfx.create_webgpu_graphics(
+  let driver : &@gfx.GraphicsDriver = @gfx.create_webgpu_graphics(
     surface,
     @gfx.default_graphics_backend_options(),
   )

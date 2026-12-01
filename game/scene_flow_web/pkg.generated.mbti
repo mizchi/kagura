@@ -15,11 +15,11 @@ pub fn inspect_json(String) -> String
 // Types and methods
 #derive(@json.FromJson)
 type Documents
-pub fn Documents::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Documents::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 type SceneDocument
-pub fn SceneDocument::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneDocument::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 // Type aliases
 

@@ -25,9 +25,9 @@ fn pipeline_dispatch_checksum(
 ) -> Int32 {
   let queue = @gfx.new_simple_command_queue()
   for command in commands {
-    queue.enqueue_draw_triangles(command)
+    @gfx.CommandQueue::enqueue_draw_triangles(queue, command)
   }
-  let flushed = queue.flush()
+  let flushed = @gfx.CommandQueue::flush(queue)
   let mut checksum = flushed.length()
   for command in flushed {
     checksum = checksum +

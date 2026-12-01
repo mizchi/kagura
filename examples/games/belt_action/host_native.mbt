@@ -1,4 +1,9 @@
 ///|
+fn is_frame_capture() -> Bool {
+  false
+}
+
+///|
 fn install_platform() -> Unit {
   ()
 }

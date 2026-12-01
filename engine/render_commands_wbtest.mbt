@@ -21,9 +21,11 @@ fn test_draw_command(
 ///|
 test "render_commands flushes draw commands through graphics driver" {
   let graphics = @gfx.create_null_graphics(320, 240)
-  graphics.initialize()
-  let dst = graphics.new_image(64, 64)
-  let shader = graphics.new_shader("engine-render-command")
+  @gfx.GraphicsDriver::initialize(graphics)
+  let dst = @gfx.GraphicsDriver::new_image(graphics, 64, 64)
+  let shader = @gfx.GraphicsDriver::new_shader(
+    graphics, "engine-render-command",
+  )
   render_commands(graphics, [test_draw_command(dst, shader)]) catch {
     _ => panic()
   }

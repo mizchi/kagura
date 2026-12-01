@@ -56,7 +56,7 @@ pub(all) struct TerrainConfig {
 }
 pub fn TerrainConfig::default() -> Self
 pub fn TerrainConfig::equal(Self, Self) -> Bool
-pub fn TerrainConfig::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TerrainConfig::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn TerrainConfig::not_equal(Self, Self) -> Bool
 pub fn TerrainConfig::to_json(Self) -> @json.Json
 pub fn TerrainConfig::validated(Self) -> Self
@@ -79,7 +79,7 @@ pub(all) enum TerrainPattern {
   Hybrid
 }
 pub fn TerrainPattern::equal(Self, Self) -> Bool
-pub fn TerrainPattern::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TerrainPattern::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn TerrainPattern::not_equal(Self, Self) -> Bool
 pub fn TerrainPattern::to_json(Self) -> @json.Json
 pub fn TerrainPattern::to_repr(Self) -> @debug.Repr

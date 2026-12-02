@@ -7,13 +7,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from PIL import Image
 
 from bundle import load
 from factories import FRAMES, PULSE, RECIPE, make_pulse
-from pipeline import run
+from pipeline import FACTORIES, Factory, run
 
 HERE = Path(__file__).resolve().parent
 EXAMPLE = HERE / "example" / "pipeline.json"
@@ -35,6 +36,19 @@ class FactoryContract(unittest.TestCase):
         a, b = (load(p, RECIPE).manifest["provenance"]["inputs"] for p in (tap, confirm))
         self.assertEqual(a["images"], b["images"])
         self.assertNotEqual(a["timing"], b["timing"])
+
+    def test_another_recipe_producer_dispatches_by_id(self):
+        graph_path = self.root / "pipeline.json"
+        source = load(run(EXAMPLE, "tap", self.store), RECIPE)
+        graph_path.write_text(json.dumps({"format": "kagura.pipeline/1", "nodes": {
+            "source": {"asset": str(self.store / (source.id + ".kasset")), "kind": RECIPE},
+            "result": {"factory": "reuse-recipe/1", "inputs": {"recipe": "source"},
+                       "parameters": {}},
+        }}))
+        reuse = Factory({"recipe": RECIPE}, RECIPE,
+                        lambda root, files, params, out: files["recipe"])
+        with patch.dict(FACTORIES, {"reuse-recipe/1": reuse}):
+            self.assertEqual(load(run(graph_path, "result", self.store), RECIPE).id, source.id)
 
     def test_alpha_masks_match_legacy_cli_and_packed_recipe(self):
         cli = HERE / "alpha_frames.py"

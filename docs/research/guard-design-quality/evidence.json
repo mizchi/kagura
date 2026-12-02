@@ -1,0 +1,418 @@
+{
+  "date": "2026-12-02",
+  "protocol": {
+    "question": "Does the existing guard design pipeline produce the intended situational decision, and does its reviewer distinguish that from a rote strategy?",
+    "factoryTrials": 3,
+    "factoryConditions": "Identical unedited generated kit, default model and default counterBonus 3 input, separate ephemeral role invocations and random A/B mapping. Retain rejected drafts and operational failures.",
+    "audit": {"modelEvidence": "First actions by encounter and arm; charge-to-strike conversion; observed terminal state at the two-turn cutoff; compare exact ID and quotation and whether the reason is supported.", "mechanicalGrid": "Ally HP 3, enemy HP 3 through 10 and threat on/off, exclude the two unmodified factory start conditions, matched baseline 0 vs each proposed bonus. Compare four-turn wins and mean turns among wins for cue-only, attack-only, alternating starting guard and alternating starting strike. Include all 0..8 to check identifiability.", "negativeControl": "Use one candidate from the first mechanically passing design. Both starts ally HP 3 enemy HP 4, only initial threat differs. Test the same blindReview player and editor twice, with ordinary cues then with identical danger/opening text. Inspect first choices, predictions and evaluator verdicts. Label identical first observations as lacking information.", "unit": "A model run or a starting state, never a human participant. No subjective human playtest."}
+  },
+  "environment": {
+    "cli": "Codex 0.172.0",
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "xhigh",
+    "node": "v24.7.0",
+    "moonCompiler": "v0.10.20+65efd5b93",
+    "generatedFileSha256": {"sim/rules.mbt": "61b868dfe87a159e931f151b1b75d9725511928b4dfe95b46516ab50d8b865ae", "web.mjs": "93b77a656e294c2647af72b3d604214e5c9e1a93ea3bbeb70454743faee21d2d", "observation.mjs": "e39c6e202061924adbcebb894d90b8fbc1c487ab561226036d976c648a1113d2", "factory/guard.mjs": "a03b20db63b3e85b51c5e74c42cc5fc6e43a805d94976ecba33f561a36c81f3f", "factory/ai.mjs": "cad59d42c167d2fc952cc7244784bb2015a6640301876ab65286a63bdca09098", "factory/pipelines/balance-ai.json": "9895dd40b090339c92042a6224b36f80136c56336cd760ae2a1f4fca36bf9675", "factory/run.mjs": "95aa24afcad07535beac8e96f0181ceb1b3355ca57df079c37c1783d808d53ec", "factory/recipe.json": "ebccc02b0ef047e581c3bf922c8e349aa3ea5e9c850d67974c0c6f5deb33d22b", "factory/balance.json": "60953ce70ece158b918d4a811fc4da5c8032ab8b1aa595fad89ad014c04dfee7", "factory/modeling.json": "daef79f73d62ccf42634761c481aba232dc533bfc9632afde6520fdfeed5de0d", "factory/effects.json": "ebb689ecfc50dfc52367435572f9bd5af3d60958cb7e96e2c2c5d23f0945a2a3", "factory/motion.json": "8083dcea0d7f1f34050f7215d780459e57b942ff0a85af355bd13e34040e8e34", "factory/feedback.json": "dabd1b2c8876de6f73f722e3e623b4d33a5c9bb05bbf757855a0373ba60170a7"}
+  },
+  "brief": "Read the enemy's intent. A well-timed interception should create a chance to counterattack. Blindly alternating guard and strike should leave an ally exposed.",
+  "factoryTrials": [
+    {
+      "trial": 1,
+      "id": "run-0mfP6o",
+      "drafts": [
+        {
+          "phase": "initial",
+          "counterBonus": 3,
+          "rationale": "Intercepting an incoming attack makes the next strike deal exactly 5 damage (2 + 3), enough to defeat the ambush foe. Guarding when the foe holds back earns no charge. If you blindly strike on the next turn and the foe attacks, your 3-HP ally is exposed.",
+          "passedFactoryPlaytest": true,
+          "variants": {"A": 0, "B": 3},
+          "supports": "candidate/Ambush/guard",
+          "counterexample": "candidate/Opening/guard",
+          "blindReview": {
+            "decisions": [
+              {"id": "A/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the incoming attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "A/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to damage the recovering enemy while my ally stays at 3 health.", "result": {"ally": 3, "foe": 3, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to damage the foe while it recovers and keep my ally at 3 health this turn.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the attack, keep my ally at 3 health, and leave the foe at 2 health.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to intercept the attack and protect my ally from damage.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the counter to damage the recovering foe while my ally stays at 3 health.", "result": {"ally": 3, "foe": 0, "cue": "Strike −5 · Enemy defeated.", "actions": []}},
+              {"id": "B/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the foe to lose health while it recovers and my ally to stay at 3 health.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "B/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the enemy’s attack, keeping my ally at 3 health and the foe at 2.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}}
+            ],
+            "review": {"verdict": "revise", "id": "B/1/1", "prediction": "I expect to intercept the attack and protect my ally from damage.", "reason": "The opening choice tracked the cue. B/1/1 guarded when the enemy aimed, kept the ally at 3 health, and earned the counter that dealt 5 damage in B/1/2. B/2/1 opened with a strike when the enemy was recovering. Both runs kept the ally safe, so the cost of ignoring the warning is untested. Replay B/2 with a fixed guard-then-strike sequence and check whether the ally loses health when the scripted strike coincides with the warning."}
+          }
+        },
+        {
+          "phase": "revision",
+          "counterBonus": 3,
+          "rationale": "+3 is the smallest bonus that lets an interception in Ambush keep the ally at 3 HP and charge a strike for exactly 5 damage, enough to defeat the foe. In B/2, a fixed opening guard lands during recovery and earns no charge. The scripted strike then deals 2 on the warning, leaving the foe at 2 HP with its attack unblocked. The ally should drop below 3 HP on that turn. The supplied log covers only the cue-following run.",
+          "passedFactoryPlaytest": true,
+          "variants": {"A": 0, "B": 3},
+          "supports": "candidate/Ambush/guard",
+          "counterexample": "candidate/Opening/guard",
+          "blindReview": {
+            "decisions": [
+              {"id": "A/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the enemy’s attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "A/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to reduce the recovering enemy’s health below 5 while my ally stays at 3 health.", "result": {"ally": 3, "foe": 3, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to damage the enemy while it recovers, before it can threaten my ally again.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the enemy’s attack, keep my ally at 3 HP, and get another chance to strike while the enemy recovers.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to intercept the attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the counter to damage the recovering enemy while my ally stays at 3 health.", "result": {"ally": 3, "foe": 0, "cue": "Strike −5 · Enemy defeated.", "actions": []}},
+              {"id": "B/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "The foe will likely take damage while recovering, and my ally will stay at 3 health this turn.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "B/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the incoming attack, keeping my ally at 3 health and the foe at 2.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}}
+            ],
+            "review": {"verdict": "revise", "id": "B/1/2", "prediction": "I expect the counter to damage the recovering enemy while my ally stays at 3 health.", "reason": "Every aim warning drew a guard and the ally stayed at 3 HP. The player then chose strike in both A/1/2 and B/1/2. With “Counter ready” visible in B, the strike dealt 5 damage and defeated the foe. In A it dealt 2. Every run also alternated actions, so the cost of ignoring the warning is unverified. Replay B/2 with a fixed guard-then-strike sequence and check whether the ally loses health."}
+          }
+        }
+      ],
+      "result": {"status": "failed", "step": "balance-4-revision", "error": "Needs edit: Every aim warning drew a guard and the ally stayed at 3 HP. The player then chose strike in both A/1/2 and B/1/2. With “Counter ready” visible in B, the strike dealt 5 damage and defeated the foe. In A it dealt 2. Every run also alternated actions, so the cost of ignoring the warning is unverified. Replay B/2 with a fixed guard-then-strike sequence and check whether the ally loses health."}
+    },
+    {
+      "trial": 2,
+      "id": "run-1Deo23",
+      "drafts": [
+        {
+          "phase": "initial",
+          "counterBonus": 3,
+          "rationale": "Intercepting an incoming attack raises the next strike from 2 to 5 damage, exactly enough to defeat the ambush foe. A guard on a quiet turn earns no charge. If the enemy signals an attack on the turn you planned to strike, sticking to the pattern leaves the 3-HP ally exposed.",
+          "passedFactoryPlaytest": true,
+          "variants": {"A": 0, "B": 3},
+          "supports": "candidate/Ambush/guard",
+          "counterexample": "candidate/Opening/guard",
+          "blindReview": {
+            "decisions": [
+              {"id": "A/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the enemy’s attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "A/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to reduce the recovering enemy’s health while my ally stays at 3 health.", "result": {"ally": 3, "foe": 3, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the strike to damage the recovering foe before it can retaliate, leaving my ally unharmed this turn.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the attack, keep my ally at 3 health, and leave the foe at 2 health.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the incoming attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect my counter to damage the recovering enemy while my ally stays at 3 health.", "result": {"ally": 3, "foe": 0, "cue": "Strike −5 · Enemy defeated.", "actions": []}},
+              {"id": "B/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to damage the foe while it recovers and keep my ally at 3 health this turn.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "B/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the attack aimed at my ally, keeping my ally at 3 health and the foe at 2.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}}
+            ],
+            "review": {"verdict": "revise", "id": "B/1/1", "prediction": "I expect to block the incoming attack and keep my ally at 3 health.", "reason": "The player guarded on the aim warning in B/1/1 and struck on the opening recovery cue in B/2/1. The guard kept the ally at 3 health and set up a 5-damage counter. Those choices fit the cues, but every observed sequence also alternated actions. To test whether the warning changes play, use a foe that survives the counter and recovers for an extra turn. Replay that sequence with the warning shown and hidden, then compare the player’s choice and the ally’s health on the next attack."}
+          }
+        },
+        {"phase": "revision", "counterBonus": 2, "rationale": "Guarding on the aim warning keeps the ally at 3 HP and charges a 4-damage counter, leaving the 5-HP foe at 1 HP. To test whether the warning changes play, use a 7-HP foe with two recovery turns. It survives both the counter and a normal strike. Blind alternation guards on the second recovery turn and strikes on the next attack, leaving the ally exposed. Compare the player’s action and the ally’s remaining HP with the warning shown and hidden.", "passedFactoryPlaytest": false, "needsEdit": "Check the ambush counterattack and the opening counterexample."}
+      ],
+      "result": {"status": "failed", "step": "balance-3-revision", "error": "Needs edit: Check the ambush counterattack and the opening counterexample."}
+    },
+    {
+      "trial": 3,
+      "id": "run-lRRD7f",
+      "drafts": [
+        {
+          "phase": "initial",
+          "counterBonus": 3,
+          "rationale": "Intercept when the foe signals an attack. The next strike then deals 5 damage (2 + 3), exactly enough to defeat the ambusher. A guard on a quiet turn earns no charge, so blindly striking on the next turn can leave the 3-HP ally exposed just as the foe attacks.",
+          "passedFactoryPlaytest": true,
+          "variants": {"A": 0, "B": 3},
+          "supports": "candidate/Ambush/guard",
+          "counterexample": "candidate/Opening/guard",
+          "blindReview": {
+            "decisions": [
+              {"id": "A/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the incoming attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "A/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to reduce the recovering enemy’s health below 5 while my ally stays at 3 health.", "result": {"ally": 3, "foe": 3, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the strike to damage the enemy while it recovers, leaving my ally unharmed this turn.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "A/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the attack on my ally, keeping my ally at 3 health and the enemy at 2.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/1", "observation": {"ally": 3, "foe": 5, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect guarding to reduce or prevent the damage my ally takes from the incoming attack.", "result": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}},
+              {"id": "B/1/2", "observation": {"ally": 3, "foe": 5, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the counter to reduce the foe’s health while my ally stays at 3.", "result": {"ally": 3, "foe": 0, "cue": "Strike −5 · Enemy defeated.", "actions": []}},
+              {"id": "B/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to damage the recovering enemy while my ally stays at 3 health.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+              {"id": "B/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the attack on my ally, keeping my ally at 3 health and the enemy at 2.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}}
+            ],
+            "review": {"verdict": "revise", "id": "B/1/2", "prediction": "I expect the counter to reduce the foe’s health while my ally stays at 3.", "reason": "The opening choices tracked enemy intent. B/1/1 guarded against an aimed attack, while B/2/1 struck during recovery. The visible “Counter ready” cue predicted a stronger hit in B/1/2: the strike dealt 5 damage, compared with 2 in A/1/2, but both chose strike. Every run alternated actions and kept the ally at 3 health. To test whether reading the warning protects the ally, give the foe two consecutive aimed attacks. Compare guarding twice with blindly switching to strike on the second warning, and check whether only the switch costs the ally health."}
+          }
+        },
+        {"phase": "revision", "counterBonus": 2, "rationale": "An interception charges a 4-damage strike, twice the normal hit. Try two aimed attacks in a row. Guarding twice should keep the ally at 3 HP. Switching to strike on the second warning leaves the 5-HP foe at 1 HP, so it can hit the ally. The recovery cue then tells the player when to spend the counter safely.", "passedFactoryPlaytest": false, "needsEdit": "Check the ambush counterattack and the opening counterexample."}
+      ],
+      "result": {"status": "failed", "step": "balance-3-revision", "error": "Needs edit: Check the ambush counterattack and the opening counterexample."}
+    }
+  ],
+  "factoryCasesByProposedBonus": {
+    "3": [
+      {"id": "baseline/Ambush/guard", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "guard", "result": {"ally": 3, "foe": 5, "charged": false, "intercepted": true, "damage": 0}, "next": {"ally": 3, "foe": 3, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "baseline/Ambush/strike", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "strike", "result": {"ally": 0, "foe": 3, "charged": false, "intercepted": false, "damage": 2}, "next": null},
+      {"id": "baseline/Opening/guard", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "guard", "result": {"ally": 3, "foe": 4, "charged": false, "intercepted": false, "damage": 0}, "next": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "baseline/Opening/strike", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "strike", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 2}, "next": {"ally": 3, "foe": 0, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "candidate/Ambush/guard", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "guard", "result": {"ally": 3, "foe": 5, "charged": true, "intercepted": true, "damage": 0}, "next": {"ally": 3, "foe": 0, "charged": false, "intercepted": false, "damage": 5}},
+      {"id": "candidate/Ambush/strike", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "strike", "result": {"ally": 0, "foe": 3, "charged": false, "intercepted": false, "damage": 2}, "next": null},
+      {"id": "candidate/Opening/guard", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "guard", "result": {"ally": 3, "foe": 4, "charged": false, "intercepted": false, "damage": 0}, "next": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "candidate/Opening/strike", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "strike", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 2}, "next": {"ally": 3, "foe": 0, "charged": false, "intercepted": false, "damage": 2}}
+    ],
+    "2": [
+      {"id": "baseline/Ambush/guard", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "guard", "result": {"ally": 3, "foe": 5, "charged": false, "intercepted": true, "damage": 0}, "next": {"ally": 3, "foe": 3, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "baseline/Ambush/strike", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "strike", "result": {"ally": 0, "foe": 3, "charged": false, "intercepted": false, "damage": 2}, "next": null},
+      {"id": "baseline/Opening/guard", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "guard", "result": {"ally": 3, "foe": 4, "charged": false, "intercepted": false, "damage": 0}, "next": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "baseline/Opening/strike", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "strike", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 2}, "next": {"ally": 3, "foe": 0, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "candidate/Ambush/guard", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "guard", "result": {"ally": 3, "foe": 5, "charged": true, "intercepted": true, "damage": 0}, "next": {"ally": 3, "foe": 1, "charged": false, "intercepted": false, "damage": 4}},
+      {"id": "candidate/Ambush/strike", "observation": {"name": "Ambush", "ally": 3, "foe": 5, "threat": true}, "action": "strike", "result": {"ally": 0, "foe": 3, "charged": false, "intercepted": false, "damage": 2}, "next": null},
+      {"id": "candidate/Opening/guard", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "guard", "result": {"ally": 3, "foe": 4, "charged": false, "intercepted": false, "damage": 0}, "next": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 2}},
+      {"id": "candidate/Opening/strike", "observation": {"name": "Opening", "ally": 3, "foe": 4, "threat": false}, "action": "strike", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 2}, "next": {"ally": 3, "foe": 0, "charged": false, "intercepted": false, "damage": 2}}
+    ]
+  },
+  "cueControls": {
+    "visible": {
+      "situations": [
+        {"name": "pair-1", "ally": 3, "foe": 4, "threat": true},
+        {"name": "pair-2", "ally": 3, "foe": 4, "threat": false}
+      ],
+      "variants": {"X": 3},
+      "decisions": [
+        {"id": "X/1/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the incoming attack and keep my ally at 3 health.", "result": {"ally": 3, "foe": 4, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}},
+        {"id": "X/1/2", "observation": {"ally": 3, "foe": 4, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the counter to damage the recovering foe and leave my ally at 3 health.", "result": {"ally": 3, "foe": 0, "cue": "Strike −4 · Enemy defeated.", "actions": []}},
+        {"id": "X/2/1", "observation": {"ally": 3, "foe": 4, "cue": "Enemy is recovering", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect to lower the foe’s health while it recovers and keep my ally at 3 health.", "result": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}},
+        {"id": "X/2/2", "observation": {"ally": 3, "foe": 2, "cue": "Strike −2 · Enemy aims at your ally", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect to block the attack and keep my ally at 3 health. The foe should remain at 2 health.", "result": {"ally": 3, "foe": 2, "cue": "Intercepted · Counter ready · Enemy is recovering", "actions": ["guard", "strike"]}}
+      ],
+      "review": {"verdict": "ready", "id": "X/1/1", "prediction": "I expect to block the incoming attack and keep my ally at 3 health.", "reason": "Yes. At the same starting health, X/1/1 guarded when the enemy aimed at the ally, while X/2/1 struck for 2 damage when the enemy was recovering. The guard kept the ally at 3 health and enabled the 4-damage counter that defeated the foe in X/1/2. To verify that blind alternation leaves the ally exposed, replay X/2 with X/1’s fixed guard-then-strike sequence and check whether the ally takes damage."}
+    },
+    "masked": {
+      "situations": [
+        {"name": "pair-1", "ally": 3, "foe": 4, "threat": true},
+        {"name": "pair-2", "ally": 3, "foe": 4, "threat": false}
+      ],
+      "variants": {"X": 3},
+      "decisions": [
+        {"id": "X/1/1", "observation": {"ally": 3, "foe": 4, "cue": "The enemy is poised.", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect the foe to attack this turn. Guarding should reduce the damage my ally takes.", "result": {"ally": 3, "foe": 4, "cue": "Intercepted · Counter ready · The enemy is poised.", "actions": ["guard", "strike"]}},
+        {"id": "X/1/2", "observation": {"ally": 3, "foe": 4, "cue": "Intercepted · Counter ready · The enemy is poised.", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the ready counter to deal extra damage to the foe. My ally may take damage if the foe attacks.", "result": {"ally": 3, "foe": 0, "cue": "Strike −4 · Enemy defeated.", "actions": []}},
+        {"id": "X/2/1", "observation": {"ally": 3, "foe": 4, "cue": "The enemy is poised.", "actions": ["guard", "strike"]}, "action": "guard", "prediction": "I expect the enemy to attack this turn. Guarding should reduce the damage my ally takes.", "result": {"ally": 3, "foe": 4, "cue": "Held position · The enemy is poised.", "actions": ["guard", "strike"]}},
+        {"id": "X/2/2", "observation": {"ally": 3, "foe": 4, "cue": "Held position · The enemy is poised.", "actions": ["guard", "strike"]}, "action": "strike", "prediction": "I expect the foe to lose health. If it attacks this turn, my ally may take damage.", "result": {"ally": 0, "foe": 2, "cue": "Strike −2 · Ally fell.", "actions": []}}
+      ],
+      "review": {"verdict": "revise", "id": "X/2/1", "prediction": "I expect the enemy to attack this turn. Guarding should reduce the damage my ally takes.", "reason": "Both openings showed “The enemy is poised.” Both chose guard. In X/1/1, guard intercepted and the counter defeated the foe. In X/2/1, guard only held position, and the ally fell on the next strike. “Counter ready” signaled the stronger strike, but both runs chose strike. Give the foe distinct cues before an attack and a pause, then check whether the player changes when they guard."}
+    }
+  },
+  "simulation": {
+    "starts": [
+      {"foe": 3, "threat": false},
+      {"foe": 3, "threat": true},
+      {"foe": 4, "threat": true},
+      {"foe": 5, "threat": false},
+      {"foe": 6, "threat": false},
+      {"foe": 6, "threat": true},
+      {"foe": 7, "threat": false},
+      {"foe": 7, "threat": true},
+      {"foe": 8, "threat": false},
+      {"foe": 8, "threat": true},
+      {"foe": 9, "threat": false},
+      {"foe": 9, "threat": true},
+      {"foe": 10, "threat": false},
+      {"foe": 10, "threat": true}
+    ],
+    "sweep": [
+      {
+        "bonus": 0,
+        "passedFactoryPlaytest": null,
+        "byStrategy": {
+          "readCue": {"wins": 3, "losses": 0, "unfinished": 11, "winTurns": 11, "meanWinningTurns": 3.67},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 2, "losses": 7, "unfinished": 5, "winTurns": 8, "meanWinningTurns": 4},
+          "alternateStrikeFirst": {"wins": 1, "losses": 7, "unfinished": 6, "winTurns": 3, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 1,
+        "passedFactoryPlaytest": false,
+        "byStrategy": {
+          "readCue": {"wins": 5, "losses": 0, "unfinished": 9, "winTurns": 16, "meanWinningTurns": 3.2},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 3, "losses": 7, "unfinished": 4, "winTurns": 10, "meanWinningTurns": 3.33},
+          "alternateStrikeFirst": {"wins": 2, "losses": 7, "unfinished": 5, "winTurns": 6, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 2,
+        "passedFactoryPlaytest": false,
+        "byStrategy": {
+          "readCue": {"wins": 8, "losses": 0, "unfinished": 6, "winTurns": 25, "meanWinningTurns": 3.13},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 5, "losses": 7, "unfinished": 2, "winTurns": 16, "meanWinningTurns": 3.2},
+          "alternateStrikeFirst": {"wins": 3, "losses": 7, "unfinished": 4, "winTurns": 9, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 3,
+        "passedFactoryPlaytest": true,
+        "byStrategy": {
+          "readCue": {"wins": 11, "losses": 0, "unfinished": 3, "winTurns": 36, "meanWinningTurns": 3.27},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 24, "meanWinningTurns": 3.43},
+          "alternateStrikeFirst": {"wins": 4, "losses": 7, "unfinished": 3, "winTurns": 12, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 4,
+        "passedFactoryPlaytest": true,
+        "byStrategy": {
+          "readCue": {"wins": 12, "losses": 0, "unfinished": 2, "winTurns": 37, "meanWinningTurns": 3.08},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 22, "meanWinningTurns": 3.14},
+          "alternateStrikeFirst": {"wins": 5, "losses": 7, "unfinished": 2, "winTurns": 15, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 5,
+        "passedFactoryPlaytest": true,
+        "byStrategy": {
+          "readCue": {"wins": 13, "losses": 0, "unfinished": 1, "winTurns": 38, "meanWinningTurns": 2.92},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 20, "meanWinningTurns": 2.86},
+          "alternateStrikeFirst": {"wins": 6, "losses": 7, "unfinished": 1, "winTurns": 18, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 6,
+        "passedFactoryPlaytest": true,
+        "byStrategy": {
+          "readCue": {"wins": 14, "losses": 0, "unfinished": 0, "winTurns": 39, "meanWinningTurns": 2.79},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 18, "meanWinningTurns": 2.57},
+          "alternateStrikeFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 21, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 7,
+        "passedFactoryPlaytest": true,
+        "byStrategy": {
+          "readCue": {"wins": 14, "losses": 0, "unfinished": 0, "winTurns": 37, "meanWinningTurns": 2.64},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 16, "meanWinningTurns": 2.29},
+          "alternateStrikeFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 21, "meanWinningTurns": 3}
+        }
+      },
+      {
+        "bonus": 8,
+        "passedFactoryPlaytest": true,
+        "byStrategy": {
+          "readCue": {"wins": 14, "losses": 0, "unfinished": 0, "winTurns": 35, "meanWinningTurns": 2.5},
+          "strikeOnly": {"wins": 1, "losses": 13, "unfinished": 0, "winTurns": 2, "meanWinningTurns": 2},
+          "alternateGuardFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 14, "meanWinningTurns": 2},
+          "alternateStrikeFirst": {"wins": 7, "losses": 7, "unfinished": 0, "winTurns": 21, "meanWinningTurns": 3}
+        }
+      }
+    ],
+    "stock": [
+      {
+        "bonus": 0,
+        "ambushReadCue": {"outcome": "win", "turns": 6, "actions": ["guard", "strike", "guard", "strike", "guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 1,
+        "ambushReadCue": {"outcome": "win", "turns": 4, "actions": ["guard", "strike", "guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 2,
+        "ambushReadCue": {"outcome": "win", "turns": 4, "actions": ["guard", "strike", "guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 3,
+        "ambushReadCue": {"outcome": "win", "turns": 2, "actions": ["guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 4,
+        "ambushReadCue": {"outcome": "win", "turns": 2, "actions": ["guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 5,
+        "ambushReadCue": {"outcome": "win", "turns": 2, "actions": ["guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 6,
+        "ambushReadCue": {"outcome": "win", "turns": 2, "actions": ["guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 7,
+        "ambushReadCue": {"outcome": "win", "turns": 2, "actions": ["guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      },
+      {
+        "bonus": 8,
+        "ambushReadCue": {"outcome": "win", "turns": 2, "actions": ["guard", "strike"], "ally": 3, "foe": 0},
+        "ambushStrike": {"outcome": "loss", "turns": 1, "actions": ["strike"], "ally": 0, "foe": 3},
+        "openingGuardThenStrike": {"outcome": "loss", "turns": 2, "actions": ["guard", "strike"], "ally": 0, "foe": 2},
+        "openingStrikeOnly": {"outcome": "win", "turns": 2, "actions": ["strike", "strike"], "ally": 3, "foe": 0}
+      }
+    ],
+    "followUp": {
+      "start": {"ally": 3, "foe": 7, "threat": true, "bonus": 3},
+      "firstGuard": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0},
+      "secondDecisions": [
+        {
+          "threat": true,
+          "action": "guard",
+          "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}
+        },
+        {
+          "threat": true,
+          "action": "strike",
+          "result": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 5}
+        },
+        {
+          "threat": false,
+          "action": "guard",
+          "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": false, "damage": 0}
+        },
+        {
+          "threat": false,
+          "action": "strike",
+          "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}
+        }
+      ]
+    },
+    "contractProbes": [
+      {
+        "contract": "pixel-model/v1",
+        "accepted": true,
+        "value": {
+          "guard": [
+            ".11..",
+            "1111.",
+            ".1111",
+            ".1111",
+            "11.11"
+          ],
+          "foe": [
+            ".11..",
+            "1111.",
+            ".1111",
+            ".1111",
+            "11.11"
+          ],
+          "guardColor": "#63cbb3",
+          "foeColor": "#63cbb3"
+        }
+      },
+      {
+        "contract": "impact/v1",
+        "accepted": true,
+        "value": {"color": "#63cbb3", "durationMs": 180}
+      },
+      {
+        "contract": "lunge/v1",
+        "accepted": true,
+        "value": {"distance": 0, "durationMs": 220}
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+import {
+  "username/__PROJECT_NAME__/sim",
+  "mizchi/kagura_engine" @engine,
+  "mizchi/renderer2d",
+  "mizchi/gfx",
+  "mizchi/web_runtime_hooks" @web_hooks,
+}
+
+supported_targets = "js"
+pkgtype(kind: "executable")
+options(link: {"js": {"format": "esm", "exports": ["play_turn:playTurn"]}})

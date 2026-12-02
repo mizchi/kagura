@@ -18,6 +18,7 @@ options(
         "parse_cli:parseCli",
         "help_text:helpText",
         "scaffold_files:scaffoldFiles",
+        "factory_files:factoryFiles",
         "project_name:projectName",
       ],
     },

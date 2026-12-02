@@ -1,6 +1,6 @@
 # kagura
 
-A 2D-first (with future 3D) game engine for [MoonBit](https://www.moonbitlang.com/), inspired by [Ebiten](https://github.com/hajimehoshi/ebiten).
+Kagura is a MoonBit game engine and a meta-factory for generating games. Each game can ship with its own implementation environment and production pipelines for modeling, effects, motion, balance and player feedback. The engine's design is inspired by Ebiten.
 
 [日本語](README_ja.md)
 
@@ -57,6 +57,25 @@ just dev flappy_bird
 ```
 
 Builds and serves at `http://localhost:8080`. Browser demos currently require WebGPU (Chrome 113+, Edge 113+).
+
+### Generate a game and its factory
+
+With MoonBit 1.0.0-rc1 and Node.js 24+, create a playable guard encounter and its five production pipelines from this checkout.
+
+```sh
+node scripts/prepare-moon-deps.mjs
+moon install ./cmd/kagura
+kagura new guard-trial --web --factory guard
+cd guard-trial
+pnpm install
+pnpm factory
+kagura dev
+```
+
+Try both variants in the ambush and opening encounters. To replace the motion pipeline, run
+`pnpm factory --use motion=factory/pipelines/reduced-motion.json`. A project can select its own
+pipeline graph, workers, artifact contracts and game sources with `--factory ./my-kit`.
+[Game-specific factories](docs/design/game-factory.md)
 
 ### Development CLI
 

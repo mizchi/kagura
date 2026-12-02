@@ -1,0 +1,61 @@
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {describe} from '../observation.mjs';
+import {loadTurn} from './guard.mjs';
+
+const text = {type:'string', minLength:1};
+function ask(role, input, fields) {
+  const cwd = mkdtempSync(join(tmpdir(), 'kagura-' + role + '-'));
+  try {
+    writeFileSync(join(cwd, 'schema.json'), JSON.stringify({
+      type:'object', properties:fields, required:Object.keys(fields), additionalProperties:false,
+    }));
+    execFileSync('codex', ['exec','--skip-git-repo-check','--ephemeral','--sandbox','read-only',
+      '--output-schema','schema.json','--output-last-message','reply.json','-'], {
+      cwd, input:JSON.stringify({role, ...input}), stdio:['pipe','ignore','inherit'], timeout:120000,
+    });
+    return JSON.parse(readFileSync(join(cwd,'reply.json'),'utf8'));
+  } finally { rmSync(cwd,{recursive:true, force:true}); }
+}
+
+export function design({brief, previous, revision, instruction}) {
+  const {counterBonus, rationale} = ask('designer', {brief, previous, revision, instruction},
+    {counterBonus:{type:'integer', minimum:1, maximum:8}, rationale:text});
+  return {value:{counterBonus}, evidence:{rationale}};
+}
+
+export async function blindReview({brief, previous, inputs}) {
+  const turn = await loadTurn();
+  const decisions = [];
+  for (const [arm, bonus] of Object.entries(previous.variants)) {
+    for (const [index, situation] of previous.situations.entries()) {
+      let state = {ally:situation.ally, foe:situation.foe, charged:false};
+      let threat = situation.threat;
+      const history = [];
+      let lastAction;
+      for (let round = 1; round <= 2 && state.ally && state.foe; round++) {
+        const observation = describe(state, threat, inputs.feedback, lastAction);
+        const answer = ask('player', {goal:'Protect your ally and defeat the enemy.', history, observation,
+          instruction:'Choose your action and predict its effect before learning the result.'},
+          {action:{type:'string', enum:['guard','strike']}, prediction:text});
+        if (!['guard','strike'].includes(answer.action) || !answer.prediction?.trim()) throw new Error('Invalid player answer');
+        state = turn(state.ally, state.foe, state.charged, threat, answer.action === 'guard', bonus);
+        threat = !threat;
+        lastAction = answer.action;
+        const result = describe(state, threat, inputs.feedback, lastAction);
+        const decision = {observation, action:answer.action, prediction:answer.prediction, result};
+        history.push(decision);
+        decisions.push({id:`${arm}/${index + 1}/${round}`, ...decision});
+      }
+    }
+  }
+  const review = ask('editor', {brief, decisions, instruction:'Did the visible warning affect the choice and outcome? Cite a decision ID and its exact prediction. Explain a change if evidence is insufficient.'},
+    {verdict:{type:'string', enum:['ready','revise']}, id:text, prediction:text, reason:text});
+  const cited = decisions.find(d => d.id === review.id);
+  if (!cited || review.prediction !== cited.prediction || !['ready','revise'].includes(review.verdict) || !review.reason?.trim()) {
+    throw new Error('Unverified editor assessment: ' + JSON.stringify({review, decisions}));
+  }
+  return {value:previous, evidence:{decisions, review}, needsEdit:review.verdict === 'revise' ? review.reason : null};
+}

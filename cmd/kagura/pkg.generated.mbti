@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn factory_files(String, String) -> String
+
 pub fn help_text() -> String
 
 pub fn parse_args(Array[String]) -> Result[Command, String]
@@ -42,6 +44,7 @@ pub enum Command {
   Build(String?, String?)
   Studio(Int32?, String)
   NewWeb(String)
+  NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)

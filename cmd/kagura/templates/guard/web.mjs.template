@@ -1,0 +1,82 @@
+import {initWebGPU, setupGlobalState, showStartupError} from './runtime/kagura-init.js';
+import {installAudioHelpers} from './runtime/kagura-audio.js';
+import {installGfxHelpers} from './runtime/kagura-gfx.js';
+import bundle from './factory-output.json';
+import {describe} from './observation.mjs';
+
+const {modeling, effects, motion, balance, feedback} = bundle.artifacts;
+const el = id => document.getElementById(id);
+const situation = el('situation'), variant = el('variant');
+let state, threat, turn, lastAction, trial, actionAt = -Infinity;
+const trials = [];
+for (const [i, s] of balance.situations.entries()) situation.add(new Option(s.name, i));
+function paint() {
+  const observed = describe(state, threat, feedback, lastAction);
+  el('status').textContent = `Ally HP ${observed.ally} · Enemy HP ${observed.foe}`;
+  el('cue').textContent = observed.cue;
+  el('cue').style.color = state.charged ? feedback.chargeColor : '';
+  el('guard').disabled = el('strike').disabled = !observed.actions.length || !turn;
+  el('reset').disabled = !turn;
+}
+function reset() {
+  const s = balance.situations[situation.selectedIndex];
+  state = {ally:s.ally, foe:s.foe, charged:false};
+  threat = s.threat;
+  trial = null;
+  lastAction = null;
+  actionAt = -Infinity;
+  paint();
+}
+function play(guard) {
+  if (!trial) {
+    trial = {variant:variant.value, situation:situation.selectedIndex, decisions:[]};
+    trials.push(trial);
+  }
+  const before = describe(state, threat, feedback, lastAction);
+  state = JSON.parse(turn(state.ally, state.foe, state.charged, threat, guard, balance.variants[variant.value]));
+  threat = !threat;
+  lastAction = guard ? 'guard' : 'strike';
+  actionAt = performance.now();
+  trial.decisions.push({before, action:lastAction, after:describe(state, threat, feedback, lastAction)});
+  el('save').disabled = false;
+  paint();
+}
+el('review').onsubmit = event => {
+  event.preventDefault();
+  const record = {version:1, run:bundle.run, source:'human', preferred:el('preferred').value, reason:el('reason').value, trials};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `review-${bundle.run}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+const tint = hex => parseInt(hex.slice(1), 16);
+function sprite(rows, x, color) {
+  return rows.flatMap((row, y) => Array.from(row, (pixel, col) =>
+    pixel === '1' ? [x + col * 10, 120 + (y - rows.length) * 10, 10, 10, tint(color)] : null).filter(Boolean));
+}
+globalThis.guardSprites = () => {
+  const age = performance.now() - actionAt;
+  const hit = age < effects.durationMs;
+  const lunge = age < motion.durationMs ? motion.distance * Math.sin(age / motion.durationMs * Math.PI) : 0;
+  return [[0,0,640,200,0x1d2934],[40,122,560,2,0x78858a],
+    ...sprite(modeling.guard, 155 + (lastAction === 'strike' ? lunge : 0), hit && state.intercepted ? effects.color : modeling.guardColor),
+    ...sprite(modeling.foe, 430, hit && lastAction === 'strike' ? effects.color : modeling.foeColor)];
+};
+reset();
+try {
+  const gpu = await initWebGPU('#app');
+  if (!gpu) throw new Error('WebGPU is required');
+  setupGlobalState(gpu.canvas, gpu.device, gpu.format, gpu.context);
+  installAudioHelpers(); installGfxHelpers();
+  ({playTurn: turn} = await import('mbt:username/__PROJECT_NAME__'));
+  situation.onchange = variant.onchange = el('reset').onclick = reset;
+  el('guard').onclick = () => play(true);
+  el('strike').onclick = () => play(false);
+  reset();
+} catch (error) {
+  el('cue').textContent = error.message;
+  showStartupError('#app', 'Unable to start the game', error.message);
+  throw error;
+}

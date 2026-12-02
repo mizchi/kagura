@@ -39,6 +39,7 @@ WASD / 矢印キーで四角を動かす小さなゲームを起点に開発で�
 | コマンド | 動作 |
 | --- | --- |
 | `kagura new [directory] --web` | Web ゲームを生成。省略時は現在地 |
+| `kagura new [directory] --web --factory <guard またはキットのパス>` | ゲームと差し替え可能な制作パイプラインを生成。[レシピとキット](../../docs/design/game-factory.md) |
 | `kagura dev [project]` | MoonBit の変更監視とブラウザの再読み込み。既定ポート 8080 |
 | `kagura build [project]` | JS release と静的サイトを `<project>/dist/` に出力 |
 | `kagura studio` | チェックアウトの Studio を起動。既定ポート 5190 |

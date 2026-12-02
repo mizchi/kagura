@@ -8,6 +8,7 @@ pub enum Command {
   Build(String?, String?)
   Studio(Int32?, String)
   NewWeb(String)
+  NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)
@@ -70,6 +71,7 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   let mut host : String? = None
   let mut out_dir : String? = None
   let mut positional = false
+  let mut factory : String? = None
   let mut web = false
   let mut index = 1
   while index < args.length() {
@@ -88,6 +90,17 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
           return Err("--web is only supported once by new")
         }
         web = true
+        continue
+      }
+      if command == "new" && argument == "--factory" {
+        if factory is Some(_) ||
+          index >= args.length() ||
+          args[index].is_empty() ||
+          args[index].has_prefix("-") {
+          return Err("Specify --factory once with guard or a kit directory")
+        }
+        factory = Some(args[index])
+        index += 1
         continue
       }
       if command == "new" {
@@ -141,7 +154,11 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   }
   if command == "new" {
     return if web {
-      Ok(NewWeb(project.unwrap_or(".")))
+      let directory = project.unwrap_or(".")
+      match factory {
+        Some(kit) => Ok(NewFactory(directory, kit))
+        None => Ok(NewWeb(directory))
+      }
     } else {
       Err("Specify a template: kagura new [directory] --web")
     }
@@ -194,6 +211,13 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
       }
     Ok(NewWeb(directory)) =>
       { "ok": true, "command": "new", "directory": Json(directory) }
+    Ok(NewFactory(directory, factory)) =>
+      {
+        "ok": true,
+        "command": "new",
+        "directory": Json(directory),
+        "factory": Json(factory),
+      }
     Ok(Capture(options)) => browser_request("capture", options)
     Ok(Profile(options)) => browser_request("profile", options)
     Ok(Scene3D(options)) => scene3d_request(options)
@@ -207,7 +231,7 @@ pub fn help_text() -> String {
     #|Kagura development tools (Node.js 24+, pnpm, MoonBit)
     #|
     #|Usage:
-    #|  kagura new [directory] --web
+    #|  kagura new [directory] --web [--factory guard|kit-directory]
     #|  kagura dev [project] [--port 8080] [--host 127.0.0.1]
     #|  kagura build [project] [--out-dir directory]
     #|  kagura studio [--port 5190] [--host 127.0.0.1]
@@ -221,6 +245,7 @@ pub fn help_text() -> String {
     #|
     #|project: example name or MoonBit project directory; defaults to the current project.
     #|new --web: generate a Web game in an empty directory (default: current directory).
+    #|           --factory adds game-specific production pipelines. Run pnpm factory to build them.
     #|           Then: pnpm install, kagura dev.
     #|dev: watch MoonBit sources and serve the game with browser reload.
     #|build: compile a JS release and package a static website in <project>/dist.

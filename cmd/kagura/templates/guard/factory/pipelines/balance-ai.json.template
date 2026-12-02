@@ -1,0 +1,25 @@
+{
+  "contract": "encounter/v1",
+  "steps": [
+    {
+      "read": "factory/balance.json"
+    },
+    {
+      "module": "factory/ai.mjs",
+      "export": "design",
+      "instruction": "Choose a counter bonus from 1 to 8. A normal strike deals 2, intercepting an incoming attack charges the next strike. The ambush foe has 5 HP and the ally has 3 HP. Explain how the rule supports the requested decision."
+    },
+    {
+      "module": "factory/guard.mjs",
+      "export": "playtest"
+    },
+    {
+      "module": "factory/ai.mjs",
+      "export": "blindReview"
+    }
+  ],
+  "reviseFrom": 2,
+  "needs": [
+    "feedback"
+  ]
+}

@@ -2,6 +2,7 @@
 import {constants as fsConstants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, writeFileSync} from 'node:fs';
 import {basename, dirname, isAbsolute, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {readFactoryKit} from './factory-kit.mjs';
 import {runProcess} from './process.mjs';
 import {captureWeb, profileWeb} from './browser.mjs';
 import {analyzeScene3d} from '../inspect3d/inspect3d.generated.js';
@@ -10,7 +11,7 @@ export function createWebProject(destination, files, runtime) {
   const output = resolve(destination);
   const entries = Object.entries({...files, ...runtime});
   for (const [name, content] of entries) {
-    if (typeof content !== 'string' || isAbsolute(name) || name.includes('\\') ||
+    if ((typeof content !== 'string' && !Buffer.isBuffer(content)) || isAbsolute(name) || name.includes('\\') ||
         name.split('/').some(part => !part || part === '..' || part === '.')) {
       throw new Error(`Invalid template path: ${name}`);
     }
@@ -78,8 +79,18 @@ export async function executeRequest(request, {files = {}, runtime = {}, checkou
     return 2;
   }
   if (request.command === 'new') {
+    if (request.factory) {
+      const pkg = JSON.parse(files['package.json']);
+      if (request.factory !== 'guard') {
+        files = {...files, ...readFactoryKit(request.factory, pkg.name)};
+      }
+      const projectPackage = JSON.parse(files['package.json']);
+      projectPackage.scripts = {...projectPackage.scripts, factory: 'node factory/run.mjs'};
+      files['package.json'] = JSON.stringify(projectPackage, null, 2) + '\n';
+      files['.gitignore'] = (files['.gitignore'] ?? '') + '\n.factory-runs/\n';
+    }
     const output = createWebProject(request.directory, files, runtime);
-    console.log(`Created ${output}\n\nNext: cd ${JSON.stringify(output)}\n      pnpm install\n      kagura dev`);
+    console.log(`Created ${output}\n\nNext: cd ${JSON.stringify(output)}\n      pnpm install${request.factory ? "\n      pnpm factory" : ""}\n      kagura dev`);
     return 0;
   }
   if (request.command === 'scene3d') {

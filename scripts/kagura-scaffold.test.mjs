@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync, existsSync, statSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync, existsSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -71,4 +71,69 @@ test('scaffolding accepts an empty current directory and rejects unsafe template
   createWebProject(temporary, JSON.parse(scaffoldFiles('game')), runtime);
   assert.equal(statSync(temporary).ino, inode, 'preserve the shell current directory');
   assert.ok(existsSync(join(temporary, 'moon.mod')));
+});
+
+test('a game kit can replace a production pipeline and publish its assets and dependent feedback together', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'kagura-kit-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const kit = join(dir, 'kit'), game = join(dir, 'my-game');
+  mkdirSync(join(kit, 'factory'), {recursive:true});
+  function json(path, data) { writeFileSync(path, JSON.stringify(data)); }
+  const model = {contract:'sprite/v1', steps:[{module:'factory/model.mjs'}]};
+  const recipe = {version:1, brief:'Catch the lantern', pipelines:{
+    feedback:{use:'factory/feedback.json', contract:'text/v1'},
+    modeling:{use:'factory/model.json', contract:'sprite/v1'},
+  }};
+  json(join(kit,'factory/recipe.json'), recipe);
+  json(join(kit,'factory/model.json'), model);
+  json(join(kit,'factory/feedback.json'), {contract:'text/v1', needs:['modeling'], steps:[{
+    command:[process.execPath, '-e', "let s='';process.stdin.on('data',c=>s+=c).on('end',()=>console.log(JSON.stringify({value:JSON.parse(s).inputs.modeling.name})))"],
+  }]});
+  writeFileSync(join(kit,'factory/model.mjs'), `
+    import {writeFileSync} from 'node:fs';
+    export default ({assetDir, assetBase}) => {
+      writeFileSync(assetDir+'/sprite.bin', Buffer.from([0,255,1]));
+      return {value:{name:'sun', file:assetBase+'sprite.bin'}, evidence:'model built'};
+    };`);
+  writeFileSync(join(kit,'title.txt.template'),'__PROJECT_NAME__');
+  json(join(kit,'kit.json'), {version:1, files:['factory/recipe.json','factory/model.json','factory/feedback.json','factory/model.mjs','title.txt.template']});
+  const create = spawnSync(process.execPath, [join(root,'cmd/kagura/main.mjs'),'new',game,'--web','--factory',kit], {encoding:'utf8'});
+  assert.equal(create.status,0,create.stderr);
+  assert.equal(readFileSync(join(game,'title.txt'),'utf8'),'my_game');
+  assert.equal(existsSync(join(game,'factory/guard.mjs')),false);
+  const run = (...args) => spawnSync(process.execPath,['factory/run.mjs',...args],{cwd:game,encoding:'utf8'});
+  const current = () => JSON.parse(readFileSync(join(game,'factory-output.json'),'utf8'));
+  const initial = run();
+  assert.equal(initial.status,0, initial.stderr);
+  assert.equal(current().artifacts.feedback, 'sun');
+  assert.deepEqual(readFileSync(join(game,'public',current().artifacts.modeling.file)), Buffer.from([0,255,1]));
+  json(join(game,'factory/night.json'), {name:'moon'});
+  json(join(game,'factory/alternate.json'), {...model, steps:[{read:'factory/night.json'}]});
+  const replace = run('--use','modeling=factory/alternate.json');
+  assert.equal(replace.status,0,replace.stderr);
+  const after = current();
+  assert.deepEqual(after.artifacts,{modeling:{name:'moon'},feedback:'moon'});
+  for (const [definition, expected] of [
+    [{...model, contract:'mesh/v1'}, /must produce/],
+    [{...model, needs:['feedback']}, /cycle/],
+    [{...model, needs:['missing']}, /Unknown pipeline/],
+    [{...model, steps:[{command:[process.execPath,'-e','process.exit(2)']}]}, /modeling-1/],
+  ]) {
+    json(join(game,'factory/alternate.json'), definition);
+    const failure = run('--use','modeling=factory/alternate.json');
+    assert.notEqual(failure.status,0);
+    assert.match(failure.stderr,expected);
+    assert.deepEqual(current(),after);
+  }
+});
+
+test('factory kit files stay in the kit and a failed import leaves the destination absent', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'kagura-invalid-kit-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  writeFileSync(join(dir,'kit.json'),JSON.stringify({version:1, files:['../out.txt']}));
+  const game = join(dir,'my-game');
+  const r = spawnSync(process.execPath,[join(root,'cmd/kagura/main.mjs'),'new',game,'--web','--factory',dir],{encoding:'utf8'});
+  assert.equal(r.status,1);
+  assert.match(r.stderr,/Invalid kit path/);
+  assert.equal(existsSync(game),false);
 });

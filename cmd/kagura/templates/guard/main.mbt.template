@@ -1,0 +1,30 @@
+///|
+pub fn play_turn(ally : Int, foe : Int, charged : Bool, threat : Bool, defending : Bool, bonus : Int) -> String {
+  @sim.turn(ally, foe, charged, threat, defending, bonus)
+}
+
+///|
+extern "js" fn sprites() -> FixedArray[FixedArray[Double]] =
+  #| () => globalThis.guardSprites()
+
+///|
+fn main {
+  @web_hooks.install("#app")
+  @engine.run(
+    update=fn(_) { () },
+    draw=fn(ctx) {
+      let commands : Array[@gfx.DrawTrianglesCommand] = []
+      let frame = @renderer2d.RenderFrame2D::new(
+        dst=ctx.dst, shader=ctx.shader, screen_w=640, screen_h=200,
+      )
+      for rect in sprites() {
+        @renderer2d.append_rect_fill(commands, frame, @renderer2d.RectFill2D::new(
+          x=rect[0], y=rect[1], w=rect[2], h=rect[3],
+          color=@renderer2d.color_from_hex(rect[4].to_int()),
+        ))
+      }
+      commands
+    },
+    width=640, height=200, title="__PROJECT_NAME__", canvas="#app",
+  )
+}

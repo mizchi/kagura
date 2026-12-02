@@ -1,0 +1,17 @@
+///|
+/// Both the browser and the factory resolve a decision with this function.
+pub fn turn(
+  ally : Int, foe : Int, charged : Bool, threat : Bool,
+  defending : Bool, counter_bonus : Int,
+) -> String {
+  let damage = if defending { 0 } else { 2 + (if charged { counter_bonus } else { 0 }) }
+  let enemy = (foe - damage).max(0)
+  let intercepted = defending && threat && enemy > 0
+  let health = if enemy > 0 && threat && !defending { (ally - 3).max(0) } else { ally }
+  let result : Json = {
+    "ally": health, "foe": enemy,
+    "charged": if defending { charged || (intercepted && counter_bonus > 0) } else { false },
+    "intercepted": intercepted, "damage": foe - enemy,
+  }
+  result.stringify()
+}

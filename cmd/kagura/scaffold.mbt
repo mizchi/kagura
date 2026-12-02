@@ -48,9 +48,26 @@ pub fn project_name(directory : String, current_dir : String) -> String {
 ///|
 /// Template selection and substitutions stay in the portable command layer.
 pub fn scaffold_files(name : String) -> String {
+  project_files(name, None)
+}
+
+///|
+pub fn factory_files(name : String, kit : String) -> String {
+  project_files(name, Some(kit))
+}
+
+///|
+fn project_files(name : String, factory : String?) -> String {
   let name = project_slug(name)
   let files : Map[String, Json] = Map([])
-  for (path, content) in web_template_files {
+  let entries = web_template_files.copy()
+  if factory is Some(kit) {
+    entries.append(factory_template_files)
+    if kit == "guard" {
+      entries.append(guard_template_files)
+    }
+  }
+  for (path, content) in entries {
     files[path] = Json(content.replace_all(old="__PROJECT_NAME__", new=name))
   }
   Json(files).stringify()

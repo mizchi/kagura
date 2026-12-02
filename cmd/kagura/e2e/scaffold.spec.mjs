@@ -40,6 +40,7 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
       writeFileSync(join(project, 'moon.work'), 'members = ' + JSON.stringify(['.', ...members.map(dir => resolve(root, dir))], null, 2) + '\n');
     }
     run('pnpm', ['install'], project);
+    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), project], project);
     run('moon', ['check', '--target', 'js', '--deny-warn'], project);
 
     const reserve = createServer();
@@ -98,7 +99,7 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
 
     // The installed executable must use only its bundled host and the caller's
     // optional Playwright dependency; KAGURA_ROOT deliberately points nowhere.
-    const playwrightVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies['@playwright/test'];
+    const playwrightVersion = JSON.parse(readFileSync(join(root, 'node_modules/@playwright/test/package.json'), 'utf8')).version;
     run('pnpm', ['add', '-D', `@playwright/test@${playwrightVersion}`], project);
     const runBrowserTool = (command, args) => new Promise((resolve, reject) => {
       const child = spawn(command, args, {cwd:project,env,stdio:['ignore','pipe','pipe']});
@@ -114,12 +115,13 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     await page.goto(gameUrl);
     await page.waitForFunction(() => globalThis.__kaguraPresentation?.captureTarget().renderedFrames > 0);
     const selector = await page.evaluate(() => globalThis.__kaguraPresentation.captureTarget().selector);
-    const surface = await page.locator(selector).boundingBox();
+    // An element with a fractional origin can cover an extra physical pixel.
+    const surface = PNG.sync.read(await page.locator(selector).screenshot());
     for (const [label, command, prefix] of [['installed', executable, []], ['node', process.execPath, [join(root,'cmd/kagura/main.mjs')]]]) {
       const png = join(project, `${label}.png`);
       await runBrowserTool(command, [...prefix, 'capture', gameUrl, '--output', png, '--width', '390', '--height', '844']);
       const captured = PNG.sync.read(readFileSync(png));
-      expect([captured.width, captured.height]).toEqual([Math.ceil(surface.width),Math.ceil(surface.height)]);
+      expect([captured.width, captured.height]).toEqual([surface.width,surface.height]);
       expect(captured.width).toBeLessThan(390); // Template's surrounding page padding is excluded.
       const colors = new Set();
       for (let i = 0; i < captured.data.length; i += 4) colors.add(captured.data.readUInt32BE(i));

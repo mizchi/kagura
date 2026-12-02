@@ -125,8 +125,10 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
       for (let i = 0; i < captured.data.length; i += 4) colors.add(captured.data.readUInt32BE(i));
       expect(colors.size).toBeGreaterThan(2);
       const reportDir = join(project, `${label}-profile`);
-      await runBrowserTool(command, [...prefix, 'profile', gameUrl, '--out-dir', reportDir, '--samples', '6', '--profile-ms', '100', '--warmup-ms', '0']);
+      await runBrowserTool(command, [...prefix, 'profile', gameUrl, '--out-dir', reportDir, '--samples', '6', '--target-fps', '120', '--profile-ms', '100', '--warmup-ms', '0']);
       const summary = JSON.parse(readFileSync(join(reportDir, 'summary.json'), 'utf8'));
+      expect(summary.frameLoad.targetFps).toBe(120);
+      expect(summary.frameLoad.skippedSubmissions).toBe(summary.renderedFrames - 6);
       expect(summary.sampleCount).toBe(6);
       expect(summary.renderedFrames).toBeGreaterThanOrEqual(6);
       expect(summary.cpuMsPerFrame.TaskDuration).toBeGreaterThanOrEqual(0);

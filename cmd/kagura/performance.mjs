@@ -11,4 +11,5 @@ export const mapCdpPerformanceMetrics = metrics => analyze('metrics', metrics);
 export const summarizeBrowserMetrics = (before = {}, after = {}) => analyze('browser', {before, after});
 export const summarizeChromeTraceEvents = events => analyze('trace', events);
 export const summarizeCpuProfile = profile => analyze('cpu', profile);
+export const summarizeFrameLoad = (samples, targetFps) => analyze('frameLoad', {samples, targetFps});
 export const cpuPerFrame = (before, after, frames) => analyze('perFrame', {before, after, frames});

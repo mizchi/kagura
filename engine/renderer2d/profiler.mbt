@@ -42,239 +42,56 @@ pub fn build_profiler_hud(
   screen_w : Double,
   screen_h : Double,
 ) -> Unit {
-  let scale = 1.0
-  let line_h = 20.0
-  let margin = 8.0
+  let frame = RenderFrame2D::new(
+    dst~,
+    shader~,
+    screen_w=screen_w.to_int(),
+    screen_h=screen_h.to_int(),
+  )
   let x = screen_w - 80.0
-  let mut y = margin + 10.0
-  let bg_color = color_from_hex_alpha(0x000000, 0.5)
   let text_color = color_from_hex_alpha(0x00FF00, 0.9)
-  let warn_color = color_from_hex_alpha(0xFFFF00, 0.9)
-  // Background
-  cmds.push(
-    new_ndc_rect_fill_command(
-      dst,
-      shader,
-      screen_w - 160.0,
-      0.0,
-      160.0,
-      margin + line_h * 8.0 + margin,
-      screen_w,
-      screen_h,
-      bg_color,
-      0,
+  append_rect_fill(
+    cmds,
+    frame,
+    RectFill2D::new(
+      x=screen_w - 160.0,
+      y=0.0,
+      w=160.0,
+      h=176.0,
+      color=color_from_hex_alpha(0x000000, 0.5),
     ),
   )
-  // FPS (yellow if < 30)
-  let fps_int = profile.fps.to_int()
-  let fps_color = if fps_int < 30 { warn_color } else { text_color }
-  // "FPS" label + number
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
+  let mut y = 18.0
+  fn row(label : Array[Int32], value : Int32, color : @gfx.Color) -> Unit {
+    append_dot_text(
+      cmds,
+      frame,
+      DotText2D::new(chars=label, cx=x - 30.0, cy=y, color=text_color),
+    )
+    append_number(
+      cmds,
+      frame,
+      Number2D::new(number=value, cx=x + 20.0, cy=y, color~),
+    )
+    y += 20.0
+  }
+  let fps = profile.fps.to_int()
+  row(
     [70, 80, 83],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
+    fps,
+    if fps < 30 {
+      color_from_hex_alpha(0xFFFF00, 0.9)
+    } else {
+      text_color
+    },
   )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    fps_int,
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    fps_color,
-    scale,
-  )
-  y = y + line_h
-  // Frame time
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [70, 84],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.frame_time_ms.to_int(),
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  y = y + line_h
-  // Update ms
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [85, 80],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.update_ms.to_int(),
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  y = y + line_h
-  // Draw ms
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [68, 82],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.draw_ms.to_int(),
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  y = y + line_h
-  // GPU frame ms
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [71, 80],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.gpu_frame_ms.to_int(),
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  y = y + line_h
-  // Draw calls
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [68, 67],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.draw_calls,
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  y = y + line_h
-  // Vertices
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [86, 84],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.vertex_count,
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  y = y + line_h
-  // Asset inflight
-  draw_dot_text(
-    cmds,
-    dst,
-    shader,
-    [65, 83],
-    x - 30.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
-  draw_number(
-    cmds,
-    dst,
-    shader,
-    profile.asset_inflight,
-    x + 20.0,
-    y,
-    screen_w,
-    screen_h,
-    text_color,
-    scale,
-  )
+  row([70, 84], profile.frame_time_ms.to_int(), text_color)
+  row([85, 80], profile.update_ms.to_int(), text_color)
+  row([68, 82], profile.draw_ms.to_int(), text_color)
+  row([71, 80], profile.gpu_frame_ms.to_int(), text_color)
+  row([68, 67], profile.draw_calls, text_color)
+  row([86, 84], profile.vertex_count, text_color)
+  row([65, 83], profile.asset_inflight, text_color)
 }
 
 ///|

@@ -26,7 +26,8 @@ test "build_profiler_hud appends overlay draw commands" {
     320.0,
     240.0,
   )
-  assert_true(cmds.length() > 8)
+  // One background and one batched command for each label and value.
+  assert_eq(cmds.length(), 17)
   assert_eq(cmds[0].dst.id, 1)
   assert_eq(cmds[0].shader.id, 2)
 }

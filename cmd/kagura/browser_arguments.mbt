@@ -8,6 +8,7 @@ pub(all) struct BrowserOptions {
   headed : Bool
   timeout : Int32
   samples : Int32
+  target_fps : Int32
   profile_ms : Int32
   warmup_ms : Int32
 }
@@ -75,6 +76,7 @@ fn parse_browser_args(args : Array[String]) -> Result[Command, String] {
           (
             arg == "--out-dir" ||
             arg == "--samples" ||
+            arg == "--target-fps" ||
             arg == "--profile-ms" ||
             arg == "--warmup-ms"
           )
@@ -116,6 +118,7 @@ fn parse_browser_args(args : Array[String]) -> Result[Command, String] {
       ("--width", if capture { 1600 } else { 1280 }, 1, 16384),
       ("--height", 900, 1, 16384),
       ("--timeout", 30000, 1, 300000),
+      ("--target-fps", 60, 1, 1000),
       ("--samples", 240, 1, 3600),
       ("--profile-ms", 4000, 1, 60000),
       ("--warmup-ms", 1000, 0, 60000),
@@ -144,6 +147,7 @@ fn parse_browser_args(args : Array[String]) -> Result[Command, String] {
     height: numbers["--height"],
     headed,
     timeout: numbers["--timeout"],
+    target_fps: numbers["--target-fps"],
     samples: numbers["--samples"],
     profile_ms: numbers["--profile-ms"],
     warmup_ms: numbers["--warmup-ms"],
@@ -161,6 +165,7 @@ fn browser_request(command : String, options : BrowserOptions) -> Json {
     "viewport": { "width": Json(options.width), "height": Json(options.height) },
     "headed": Json(options.headed),
     "timeout": Json(options.timeout),
+    "targetFps": Json(options.target_fps),
     "samples": Json(options.samples),
     "profileMs": Json(options.profile_ms),
     "warmupMs": Json(options.warmup_ms),

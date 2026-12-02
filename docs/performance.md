@@ -46,6 +46,21 @@ await profileWeb({
 ASHEN REALMSの `just hunter-cpu-profile` はseed=42で画面を固定するアダプター。
 `--moving` は移動・アニメーション・地形の切り替えを含める。
 
+## フレーム予算の読み方
+
+たとえば `pnpm kagura profile http://localhost:8080/ --target-fps 120 --samples 240` なら、予算は 1000 / 120 ≈ 8.33 ms。既定は 60 FPS。スクリプトでは `profileWeb({url, targetFps: 120})` で指定する。CLI と `summary.json` に同じ `frameLoad` が出る。
+
+| 指標 | 読み方 |
+| --- | --- |
+| `interval` | 連続した送信フレームを観測した RAF 時刻の差。開始直後の不完全な区間と、複数の送信にまたがる区間は除外する |
+| `engineCpu` | 同一観測の update、描画コマンド生成、送信の CPU 側経過時間の合計。3 項目がすべて取れたフレームが対象。内側の WebGPU 処理時間は送信に含まれる |
+| `worstEnginePhases` | エンジン側で合計が最大だったフレームの 3 項目。フレーム番号 `engineCpu.worstFrame` で `samples.json` を引くと、draw call 数なども確認できる |
+| `skippedSubmissions` | 観測の間に送信され、スナップショットを取得できなかったフレーム数 |
+
+各指標の `overBudget / observations` が予算超過の件数とその分母。`p95Ms` と `maxMs` は外れ値を含む。判定は丸める前の値で行うため、60 Hz 付近の RAF の揺れでも超過しうる。画面に表示されたフレームのドロップ率はこの値から直接求められない。観測数 0 のとき時間・割合・フレーム番号は `null` になる。
+
+たとえば `interval.p95Ms` が大きく `engineCpu.p95Ms` が小さい場合は、`timings.gpuFrameMs` の計測方式とブラウザ側の `cpuMsPerFrame` も確認する。GPU 時間には非同期の完了値を使う。エンジンの合計には入力取得、音声処理、ブラウザの他のタスクは含まれない。集計は計測終了後に MoonBit で行い、通常のゲームループにはタイマーや履歴を追加しない。
+
 ## 共通フレーム情報
 
 Web描画ヘルパーを導入すると `globalThis.__kaguraProfiler` を利用できる。

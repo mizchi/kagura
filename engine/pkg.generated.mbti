@@ -6,16 +6,17 @@ import {
   "mizchi/kagura_audio",
   "mizchi/kagura_core",
   "mizchi/kagura_platform/services",
+  "mizchi/renderer2d",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
 
 // Values
-pub fn build_profiler_hud(Array[@gfx.DrawTrianglesCommand], @gfx.ImageHandle, @gfx.ShaderHandle, FrameProfile, Double, Double) -> Unit
+pub fn build_profiler_hud(Array[@gfx.DrawTrianglesCommand], @gfx.ImageHandle, @gfx.ShaderHandle, @renderer2d.FrameProfile, Double, Double) -> Unit
 
 pub fn capture_viewport(Int32, Int32) -> (Int32, Int32)
 
-pub fn default_frame_profile() -> FrameProfile
+pub fn default_frame_profile() -> @renderer2d.FrameProfile
 
 pub fn default_headless_input() -> HeadlessInput
 
@@ -59,22 +60,6 @@ pub(all) struct EngineContext {
   mut screen_w : Int32
   mut screen_h : Int32
 }
-
-#derive(@debug.Debug)
-pub(all) struct FrameProfile {
-  fps : Double
-  frame_time_ms : Double
-  update_ms : Double
-  draw_ms : Double
-  gpu_frame_ms : Double
-  draw_calls : Int32
-  vertex_count : Int32
-  asset_inflight : Int32
-}
-pub fn FrameProfile::output(Self, &Logger) -> Unit
-pub fn FrameProfile::to_repr(Self) -> @debug.Repr
-pub fn FrameProfile::to_string(Self) -> String
-pub impl Show for FrameProfile
 
 pub(all) struct HeadlessFrame {
   width : Int32
@@ -190,6 +175,7 @@ pub(all) enum StartupReadiness {
 pub fn StartupReadiness::to_repr(Self) -> @debug.Repr
 
 // Type aliases
+pub using @renderer2d {type FrameProfile}
 
 // Traits
 pub(open) trait EngineGame {

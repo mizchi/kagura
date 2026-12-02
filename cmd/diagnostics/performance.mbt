@@ -362,6 +362,13 @@ pub fn analyze_performance(operation : String, source : String) -> String {
       }
       summarize_numeric(values)
     }
+    "frameLoad" => {
+      let fps = number(field(input, "targetFps"))
+      if fps < 1 || fps > 1000 || fps.floor() != fps {
+        return "{\"ok\":false,\"error\":\"targetFps must be an integer from 1 to 1000\"}"
+      }
+      summarize_frame_load(array(field(input, "samples")), fps)
+    }
     "metrics" => map_metrics(input)
     "browser" => summarize_browser(input)
     "cpu" => summarize_cpu(input)

@@ -7,7 +7,7 @@ fn geometry_pairs(
   if !@core.is_nullish(current) {
     return current.cast()
   }
-  let pairs : @weak.WeakMap[@core.Any, @weak.WeakMap[@core.Any, @core.Any]] = @weak.WeakMap::new()
+  let pairs : @weak.WeakMap[@core.Any, @weak.WeakMap[@core.Any, @core.Any]] = @weak.WeakMap()
   gpu._set("_registeredGeometry", @core.any(pairs))
   pairs
 }
@@ -63,7 +63,7 @@ pub fn register_geometry(
   let registry : @collection.JsMap[@core.Any, @core.Any] = if @core.is_nullish(
       gpu._get("_geometryRegistry"),
     ) {
-    let registry : @collection.JsMap[@core.Any, @core.Any] = @collection.JsMap::new()
+    let registry : @collection.JsMap[@core.Any, @core.Any] = @collection.JsMap()
     gpu._set("_geometryRegistry", @core.any(registry))
     registry
   } else {
@@ -86,7 +86,7 @@ pub fn register_geometry(
   }
   let by_index = match pairs.get(vertices) {
     Some(map) => map
-    None => @weak.WeakMap::new()
+    None => @weak.WeakMap()
   }
   if by_index.get(indices) is Some(owner) && !@core.equal(owner._get("id"), id) {
     @core.throw_error("Geometry arrays already registered with another ID")
@@ -136,7 +136,7 @@ pub fn register_static_geometry(
   let pairs = geometry_pairs(gpu)
   let by_index = match pairs.get(vertices) {
     Some(map) => map
-    None => @weak.WeakMap::new()
+    None => @weak.WeakMap()
   }
   if by_index.get(indices) is Some(registered) {
     return registered._get("snapshot")
@@ -222,8 +222,8 @@ pub fn snapshot_draw_geometry(
   }
   let mut cache = gpu._get("_geometrySnapshots")
   if @core.is_nullish(cache) {
-    let vertices : @weak.WeakMap[@core.Any, @core.Any] = @weak.WeakMap::new()
-    let indices : @weak.WeakMap[@core.Any, @core.Any] = @weak.WeakMap::new()
+    let vertices : @weak.WeakMap[@core.Any, @core.Any] = @weak.WeakMap()
+    let indices : @weak.WeakMap[@core.Any, @core.Any] = @weak.WeakMap()
     cache = @core.from_entries([
       ("vertices", @core.any(vertices)),
       ("indices", @core.any(indices)),

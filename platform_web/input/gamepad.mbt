@@ -1,6 +1,6 @@
 ///|
 /// Known raw HID layouts only; browser standard mappings always take priority.
-let victrix_id : @regexp.RegExp = @regexp.RegExp::new(
+let victrix_id : @regexp.RegExp = @regexp.RegExp(
   "\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b",
   flags="i",
 )

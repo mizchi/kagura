@@ -19,6 +19,6 @@ import {
   "mizchi/kagura_platform@0.7.2",
   "mizchi/kagura_core@0.7.2",
   "mizchi/gfx@0.1.1",
-  "mizchi/js_core@0.13.0",
-  "mizchi/js_builtin@0.13.0",
+  "mizchi/js_core@0.13.1",
+  "mizchi/js_builtin@0.13.1",
 }

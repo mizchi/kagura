@@ -11,5 +11,5 @@ license = "Apache-2.0"
 warnings = "-6-29-53-68"
 
 import {
-  "mizchi/terrain@0.1.1",
+  "mizchi/terrain@0.1.2",
 }

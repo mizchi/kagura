@@ -7,10 +7,10 @@ import {
   "mizchi/kagura_platform@0.7.2",
   "mizchi/kagura_engine@0.7.2",
   "mizchi/image@0.5.0",
-  "mizchi/font@0.7.4",
-  "mizchi/audio@0.1.1",
-  "mizchi/svg@0.2.3",
-  "mizchi/glfw@0.2.3",
+  "mizchi/font@0.8.1",
+  "mizchi/audio@0.1.2",
+  "mizchi/svg@0.2.4",
+  "mizchi/glfw@0.2.4",
   "mizchi/gfx@0.1.1",
 }
 

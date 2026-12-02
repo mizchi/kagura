@@ -15,5 +15,5 @@ import {
   "mizchi/atlas@0.7.2",
   "mizchi/kagura_core@0.7.2",
   "mizchi/geom@0.7.2",
-  "mizchi/svg@0.2.3",
+  "mizchi/svg@0.2.4",
 }

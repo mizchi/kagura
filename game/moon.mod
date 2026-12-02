@@ -13,8 +13,8 @@ license = "Apache-2.0"
 warnings = "-6-29-53-68-deprecated"
 
 import {
-  "mizchi/js_core@0.13.0",
-  "mizchi/terrain@0.1.1",
+  "mizchi/js_core@0.13.1",
+  "mizchi/terrain@0.1.2",
   "mizchi/kagura_core@0.7.2",
   "mizchi/kagura_engine@0.7.2",
   "mizchi/gfx@0.1.1",

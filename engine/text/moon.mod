@@ -4,7 +4,7 @@ version = "0.7.2"
 
 description = "Text rendering helpers (glyph cache, batch builder, font engine) on top of mizchi/gfx and mizchi/font, extracted from kagura"
 
-repository = "https://github.com/mizchi/text-mbt"
+repository = "https://github.com/mizchi/kagura"
 
 license = "Apache-2.0"
 
@@ -12,5 +12,5 @@ warnings = "-6-29-53-68"
 
 import {
   "mizchi/gfx@0.1.1",
-  "mizchi/font@0.7.4",
+  "mizchi/font@0.8.1",
 }

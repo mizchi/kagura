@@ -12,6 +12,6 @@ warnings = "-6-29-53-68"
 
 import {
   "mizchi/gfx@0.1.1",
-  "mizchi/font@0.7.4",
+  "mizchi/font@0.8.1",
   "mizchi/text@0.7.2",
 }

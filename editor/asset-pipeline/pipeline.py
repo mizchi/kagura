@@ -9,7 +9,7 @@ from zipfile import BadZipFile
 
 from bundle import digest, load, publish, store_asset
 from cues import CUES, MARKERS, PCM, bind_cues, import_pcm, motion_markers
-from factories import FRAMES, PULSE, RECIPE, make_frames, make_pulse, make_recipe
+from factories import FRAMES, PULSE, RECIPE, check_recipe, make_frames, make_pulse, make_recipe
 
 
 # Named input ports and one output per factory. Versions are part of the type.
@@ -75,8 +75,7 @@ def run(graph_path, target, out):
                 path = bind_cues(inputs, p["event"], out)
             elif factory == "fx2d-json/1":
                 raw = (root / p["file"]).read_bytes()
-                if not isinstance(json.loads(raw)["layers"], list):
-                    raise ValueError("expected fx2d recipe layers")
+                check_recipe(json.loads(raw))
                 path = publish(out, RECIPE, {"recipe.json": raw}, {}, factory,
                                {"recipe": {"sha256": digest(raw)}}, {})
             elif kind == PULSE:

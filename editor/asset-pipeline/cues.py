@@ -7,7 +7,7 @@ from pathlib import Path
 import wave
 
 from bundle import digest, json_bytes, load, publish
-from factories import RECIPE
+from factories import RECIPE, check_recipe
 
 MARKERS = "kagura.motion.markers/1"
 PCM = "kagura.audio.pcm16/1"
@@ -75,6 +75,7 @@ def bind_cues(inputs, event, out):
     markers = load(inputs["markers"], MARKERS)
     sound = load(inputs["sound"], PCM)
     effect = load(inputs["effect"], RECIPE)
+    check_recipe(json.loads(effect.files["recipe.json"]))
     track = json.loads(markers.files["markers.json"])
     check_markers(track)
     if pcm_info(sound.files["sound.wav"]) != sound.manifest["metadata"]:

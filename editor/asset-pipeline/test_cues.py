@@ -40,6 +40,24 @@ class CueTrackContract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one usable clip"):
             motion_markers(path, "missing", self.root)
 
+    def test_import_checks_layers_before_publishing(self):
+        work = self.root / "example"
+        shutil.copytree(EXAMPLE, work)
+        graph = work / "pipeline.json"
+        source = work / "dust.json"
+        layer = json.loads(source.read_bytes())["layers"][0]
+        objects = self.root / "objects"
+        for patch in (None, {"pulse": {}}, {"clock": "Wall"},
+                      {"brush": ["Flipbook", {"frames": [[["x"]]], "pixel": 2}]}):
+            with self.subTest(patch=patch):
+                source.write_text(json.dumps({"layers": [{} if patch is None else layer | patch]}))
+                with self.assertRaisesRegex(ValueError, "layer 0"):
+                    run(graph, "dust", objects)
+                self.assertEqual(list(objects.glob("*.kasset")), [])
+        source.write_text(json.dumps({"layers": [layer, layer | {
+            "clock": ["Simulation"], "brush": ["Border", {"stroke": 1}]}]}))
+        self.assertEqual(load(run(graph, "dust", objects)).files["recipe.json"], source.read_bytes())
+
     def test_fractional_rates_zero_and_coincident_events(self):
         positions = cue_positions({"trigger": "landing", "end_us": 1000001,
                                    "events": [{"event": "landing", "at_us": t}

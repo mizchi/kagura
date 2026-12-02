@@ -1404,10 +1404,53 @@ extern "js" fn js_is_custom_shader(source : String) -> Bool =
   #| source => source.includes("@vertex")
 
 ///|
-// Growable MoonBit arrays have an opaque runtime representation. Materialize
-// fixed arrays at the JavaScript boundary, once per command.
-fn pack_doubles(values : Array[Double]) -> FixedArray[Double] {
-  FixedArray::from_array(values[:])
+#external
+priv type GeometryKey
+
+///|
+/// Only compare object identity in JS. Read all elements through MoonBit.
+fn[T] geometry_key(values : Array[T]) -> GeometryKey = "%identity"
+
+///|
+extern "js" fn new_vertices(n : Int32) -> FixedArray[Float] =
+  #| n => new Float32Array(n)
+
+///|
+extern "js" fn new_indices(n : Int32) -> FixedArray[UInt32] =
+  #| n => new Uint32Array(n)
+
+///|
+fn copy_vertices(values : Array[Double]) -> FixedArray[Float] {
+  let out = new_vertices(values.length())
+  for i, value in values {
+    out[i] = Float::from_double(value)
+  }
+  out
+}
+
+///|
+fn copy_indices(values : Array[Int32]) -> FixedArray[UInt32] {
+  let out = new_indices(values.length())
+  for i, value in values {
+    out[i] = value.reinterpret_as_uint()
+  }
+  out
+}
+
+///|
+fn snapshot_indices(
+  values : Array[Int32],
+  previous : FixedArray[UInt32],
+) -> FixedArray[UInt32] {
+  if previous.length() == values.length() {
+    for i, value in values {
+      if previous[i] != value.reinterpret_as_uint() {
+        return copy_indices(values)
+      }
+    }
+    return previous
+  }
+  copy_indices(values)
 }
 
 ///|
@@ -1419,8 +1462,10 @@ fn pack_ints(values : Array[Int32]) -> FixedArray[Int32] {
 extern "js" fn js_gfx_custom_draw_submit(
   shader_id : Int32,
   shader_source : String,
-  vertices : FixedArray[Double],
-  indices : FixedArray[Int32],
+  vertex_key : GeometryKey,
+  index_key : GeometryKey,
+  vertices : () -> FixedArray[Float],
+  indices : (FixedArray[UInt32]) -> FixedArray[UInt32],
   uniforms : FixedArray[Int32],
   sources : FixedArray[Int32],
   dst_id : Int32,
@@ -1432,23 +1477,27 @@ extern "js" fn js_gfx_custom_draw_submit(
   first_index : Int32,
   index_count : Int32,
 ) -> Unit =
-  #| (shaderId, shaderSource, vertices, indices, uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount) => {
+  #| (shaderId, shaderSource, vertexKey, indexKey, vertices, indices, uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount) => {
   #|   const gpu = globalThis.__kaguraWebRuntime?.webgpu;
-  #|   if (gpu == null) return;
+  #|   if (!gpu) return;
   #|   const gfx = globalThis.__kaguraGfx;
-  #|   if (gfx?.submitCustomDraw) {
-  #|     gfx.submitCustomDraw(gpu, shaderId, shaderSource, vertices, indices, uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount);
-  #|     return;
+  #|   let geometry = gpu._registeredGeometry?.get(vertexKey)?.get(indexKey)?.snapshot;
+  #|   if (!geometry) {
+  #|     const cache = gpu._moonIndexSnapshots ??= new WeakMap();
+  #|     const previous = cache.get(indexKey) ?? (gpu._emptyIndexSnapshot ??= new Uint32Array(0));
+  #|     const packed = indices(previous);
+  #|     if (packed !== previous) cache.set(indexKey, packed);
+  #|     geometry = {vertexData: vertices(), indices: packed, immutableGeometry: true};
   #|   }
-  #|   const geometry = globalThis.__kaguraGfx?.snapshotDrawGeometry?.(gpu, vertices, indices)
-  #|     ?? {vertexData: new Float32Array(vertices), indices: new Uint32Array(indices)};
   #|   const command = {
   #|     isCustom: true, shaderId, shaderSource, ...geometry,
   #|     uniformDwords: uniforms, srcImageIds: sources,
   #|     dstImageId: dstId, dstWidth: Math.max(1,dstW), dstHeight: Math.max(1,dstH),
   #|     blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount,
   #|   };
-  #|   if (globalThis.__kaguraGfx?.enqueueCustomDraw) globalThis.__kaguraGfx.enqueueCustomDraw(gpu, command);
+  #|   if (gfx?.enqueueCustomDraw) gfx.enqueueCustomDraw(gpu, command);
+  #|   else if (gfx?.submitCustomDraw) gfx.submitCustomDraw(gpu, shaderId, shaderSource, geometry.vertexData, geometry.indices,
+  #|     uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount);
   #|   else (gpu.commands ??= []).push({...command, uniformDwords:new Int32Array(uniforms), srcImageIds:new Int32Array(sources)});
   #| }
 
@@ -2739,8 +2788,10 @@ fn bridge_web_gfx_on_draw(
       js_gfx_custom_draw_submit(
         command.shader.id,
         command.shader.source,
-        pack_doubles(command.vertex_data),
-        pack_ints(command.indices),
+        geometry_key(command.vertex_data),
+        geometry_key(command.indices),
+        () => copy_vertices(command.vertex_data),
+        previous => snapshot_indices(command.indices, previous),
         pack_ints(command.uniform_dwords),
         pack_ints(command.src_image_ids),
         command.dst.id,

@@ -1,5 +1,7 @@
 """Run a typed graph or inspect a portable asset without the producing project."""
 import argparse
+from collections.abc import Callable
+from dataclasses import dataclass
 from fractions import Fraction
 import json
 from pathlib import Path
@@ -12,15 +14,35 @@ from cues import CUES, MARKERS, PCM, bind_cues, import_pcm, motion_markers
 from factories import FRAMES, PULSE, RECIPE, check_recipe, make_frames, make_pulse, make_recipe
 
 
-# Named input ports and one output per factory. Versions are part of the type.
-PORTS = {
-    "motion-report/1": ({}, MARKERS),
-    "wav-import/1": ({}, PCM),
-    "bind-cues/1": ({"markers": MARKERS, "sound": PCM, "effect": RECIPE}, CUES),
-    "fx2d-json/1": ({}, RECIPE),
-    "reference-profile/1": ({}, PULSE),
-    "png-sequence/1": ({}, FRAMES),
-    "fx2d-flipbook/1": ({"timing": PULSE, "images": FRAMES}, RECIPE),
+@dataclass(frozen=True)
+class Factory:
+    inputs: dict[str, str]
+    output: str
+    build: Callable
+
+
+def import_recipe(root, files, params, out):
+    raw = (root / params["file"]).read_bytes()
+    check_recipe(json.loads(raw))
+    return publish(out, RECIPE, {"recipe.json": raw}, {}, "fx2d-json/1",
+                   {"recipe": {"sha256": digest(raw)}}, {})
+
+
+FACTORIES = {
+    "motion-report/1": Factory({}, MARKERS, lambda root, files, p, out:
+        motion_markers(root / p["report"], p["clip"], out)),
+    "wav-import/1": Factory({}, PCM, lambda root, files, p, out:
+        import_pcm(root / p["file"], out)),
+    "bind-cues/1": Factory({"markers": MARKERS, "sound": PCM, "effect": RECIPE}, CUES,
+        lambda root, files, p, out: bind_cues(files, p["event"], out)),
+    "fx2d-json/1": Factory({}, RECIPE, import_recipe),
+    "reference-profile/1": Factory({}, PULSE, lambda root, files, p, out:
+        make_pulse(root / p["profile"], Fraction(p["fps"]), out)),
+    "png-sequence/1": Factory({}, FRAMES, lambda root, files, p, out:
+        make_frames([root / f for f in p["files"]], out)),
+    "fx2d-flipbook/1": Factory({"timing": PULSE, "images": FRAMES}, RECIPE,
+        lambda root, files, p, out: make_recipe(files["timing"], files["images"], out,
+                                                p["pixel"], p["color"], p["clock"])),
 }
 
 
@@ -46,7 +68,8 @@ def run(graph_path, target, out):
                 raise ValueError(f"{name}: external node needs asset and kind")
             ports, kind = {}, node["kind"]
         else:
-            ports, kind = PORTS[node["factory"]]
+            factory = FACTORIES[node["factory"]]
+            ports, kind = factory.inputs, factory.output
         if expected is not None and expected != kind:
             raise ValueError(f"{name}: expected {expected}, got {kind}")
         if name in built:
@@ -65,26 +88,7 @@ def run(graph_path, target, out):
             # can open it later even if the producer replaces its original file.
             path = store_asset(out, asset)
         else:
-            p = node["parameters"]
-            factory = node["factory"]
-            if factory == "motion-report/1":
-                path = motion_markers(root / p["report"], p["clip"], out)
-            elif factory == "wav-import/1":
-                path = import_pcm(root / p["file"], out)
-            elif factory == "bind-cues/1":
-                path = bind_cues(inputs, p["event"], out)
-            elif factory == "fx2d-json/1":
-                raw = (root / p["file"]).read_bytes()
-                check_recipe(json.loads(raw))
-                path = publish(out, RECIPE, {"recipe.json": raw}, {}, factory,
-                               {"recipe": {"sha256": digest(raw)}}, {})
-            elif kind == PULSE:
-                path = make_pulse(root / p["profile"], Fraction(p["fps"]), out)
-            elif kind == FRAMES:
-                path = make_frames([root / f for f in p["files"]], out)
-            elif kind == RECIPE:
-                path = make_recipe(inputs["timing"], inputs["images"], out, p["pixel"],
-                            p["color"], p["clock"])
+            path = factory.build(root, inputs, node["parameters"], out)
         visiting.remove(name)
         built[name] = path
         return path

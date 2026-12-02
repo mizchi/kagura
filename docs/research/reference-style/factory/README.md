@@ -13,7 +13,7 @@ AFTERSHIFT はガード成立地点に金属光と火花を出す。カードゲ
 レシピは MoonBit の JSON 往復に対応する。プリセットの quick / sustained は上位ディレクトリの2本の空振りプロファイルに基づく。onset_ms は開始、duration_ms は最初の非表示時刻までの長さ、sampled_ms は最初から最後の可視サンプルまでの長さ。外部で作った等寸の透過 PNG 連番は次のコマンドで Flipbook の frames 配列に変換できる。小さい単色マスク向けで、大きな多色素材には既存の sprite sheet 再生 API が適する。
 
 ~~~sh
-python docs/research/reference-style/factory/alpha_frames.py frame_*.png > frames.json
+python editor/asset-pipeline/alpha_frames.py frame_*.png > frames.json
 ~~~
 
 ## 比較と再測定

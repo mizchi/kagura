@@ -6,6 +6,8 @@
 
 シーンエディタの画面は汎用スロット（`hierarchy` / `resources` / `viewport` / `timeline` / `inspector` / `tools`）でできている。Luna の 3D 編集はそのデフォルト view。2D やゲーム拡張は `workspace.slot(id).adopt()` でスロットを埋める。CSS クラスを occupy して奪わない。`window.kagura.workspace.list()` / `active(id)` が同じ契約。
 
+モデル生成・演出制作のツールを選ぶには [アセット制作ガイド](../README.md) を参照。
+
 ## 起動
 
 Node.js 24+、pnpm、MoonBit、just が必要です。リポジトリのルートで:
@@ -164,7 +166,7 @@ Command consoleにも同じトランザクションJSONを貼り付けられま�
 [設計・移植方針](../../docs/design/studio-authoring.md) を参照してください。
 汎用シーンはプリミティブの配置・階層・材質と、単一ターゲットの閃光／反動プレビューに対応します。
 IRON YARDは以下の専用シーン編集に対応し、modeling-playgroundのScene Studio v1 JSONを直接Importできます。
-汎用GLB読込、人体・IK・モーション編集、音声合成、複数アクション、Transformギズモ、任意ペーン分割、既存modeling3d/effect-studioドキュメントとの変換は未実装です。
+GLB の閲覧は [Models ペーン](../../docs/editor/model-assets.md)、クリップの再生は [Motions ペーン](../../docs/editor/motion-viewer.md) で行えます。汎用シーンへの GLB 取り込み、人体・IK・モーション編集、音声合成、複数アクション、Transformギズモ、任意ペーン分割、既存modeling3d/effect-studioドキュメントとの変換は未実装です。
 2000ノードの上限は入力制限であり、大規模シーンの性能保証ではありません。
 
 ## プロジェクトとゲーム固有の拡張

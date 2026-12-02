@@ -3,9 +3,13 @@ from fractions import Fraction
 from pathlib import Path
 import json
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from zipfile import ZipFile
+
+from PIL import Image
 
 from bundle import load
 from factories import FRAMES, PULSE, RECIPE, make_pulse
@@ -31,6 +35,26 @@ class FactoryContract(unittest.TestCase):
         a, b = (load(p, RECIPE).manifest["provenance"]["inputs"] for p in (tap, confirm))
         self.assertEqual(a["images"], b["images"])
         self.assertNotEqual(a["timing"], b["timing"])
+
+    def test_alpha_masks_match_legacy_cli_and_packed_recipe(self):
+        cli = HERE / "alpha_frames.py"
+        legacy = HERE.parents[1] / "docs/research/reference-style/factory/alpha_frames.py"
+
+        def masks(command, *images):
+            return json.loads(subprocess.check_output([sys.executable, command, *images]))
+
+        images = sorted(EXAMPLE.parent.glob("spark-*.png"))
+        recipe = json.loads(load(run(EXAMPLE, "tap", self.store)).files["recipe.json"])
+        expected = recipe["layers"][0]["brush"][1]["frames"]
+        self.assertEqual(masks(cli, *images), expected)
+        self.assertEqual(masks(legacy, *images), expected)
+
+        indexed = self.root / "indexed.png"
+        im = Image.new("P", (2, 2))
+        im.putpalette([0, 0, 0, 255, 255, 255])
+        im.putdata([1, 0, 0, 1])
+        im.save(indexed, transparency=0)
+        self.assertEqual(masks(legacy, indexed), [[[255, 0], [0, 255]]])
 
     def test_foreign_writer_and_relocation(self):
         glyph = load(run(EXAMPLE, "glyph", self.store))

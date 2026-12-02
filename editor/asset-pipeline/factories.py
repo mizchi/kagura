@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 from PIL import Image
+from alpha_frames import alpha_rows
 from bundle import digest, json_bytes, load, publish
 
 PULSE = "kagura.fx.pulse/1"
@@ -141,8 +142,7 @@ def make_recipe(pulse_path, frames_path, out, pixel, color, clock):
         with open_png(data) as im:
             if im.size != (meta["width"], meta["height"]):
                 raise ValueError("PNG size differs from manifest")
-            alpha = im.getchannel("A").tobytes()
-            masks.append([list(alpha[i:i+im.width]) for i in range(0, len(alpha), im.width)])
+            masks.append(alpha_rows(im))
     layer = {"pulse": timing, "clock": clock, "color": color,
              "brush": ["Flipbook", {"frames": masks, "pixel": pixel}]}
     return publish(out, RECIPE, {"recipe.json": json_bytes({"layers": [layer]})},

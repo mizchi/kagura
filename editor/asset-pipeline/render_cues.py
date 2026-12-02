@@ -62,8 +62,9 @@ def render(asset_path, output, fps):
         active = times[bisect_right(times, now-life_us):bisect_right(times, now)]
         ages.append([float((now-t)/1000) for t in active])
     root = Path(__file__).resolve().parents[2]
-    result = subprocess.run(["moon", "run", "editor/asset-pipeline/sample_cues", "--target", "js"],
-                            input=json.dumps({"recipe": recipe, "ages_ms": ages}), cwd=root,
+    anchor = {"x": 0, "y": 0, "width": 14, "height": 8, "angle": -math.pi / 2}
+    result = subprocess.run(["moon", "run", "editor/asset-pipeline/sample", "--target", "js"],
+                            input=json.dumps({"recipe": recipe, "ages_ms": ages, "anchor": anchor}), cwd=root,
                             text=True, stdout=subprocess.PIPE, check=True)
     frames = json.loads(result.stdout)
     if len(frames) != count:

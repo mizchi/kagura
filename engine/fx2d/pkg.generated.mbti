@@ -21,6 +21,7 @@ pub let sustained : Pulse
 // Errors
 
 // Types and methods
+#derive(@json.FromJson)
 pub(all) struct Anchor {
   x : Double
   y : Double

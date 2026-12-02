@@ -1,8 +1,0 @@
-import {
-  "mizchi/kagura_engine/fx2d",
-  "moonbitlang/core/json",
-}
-
-pkgtype(kind: "executable")
-
-supported_targets = "js"

@@ -40,6 +40,7 @@ pub(all) struct Recipe {
 
 ///|
 /// In destination coordinates. Hosts project world positions or resolve UI bounds.
+#derive(FromJson)
 pub(all) struct Anchor {
   x : Double
   y : Double

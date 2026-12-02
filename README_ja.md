@@ -18,7 +18,7 @@
 現在は開発途中で、未完成の機能や操作手順があり、今後変更される可能性があります。
 シーン・プリミティブ・演出を編集し、UIとAIが同じ検証・Undo/Redoを使います。
 `just studio-install` → `just studio-dev` で起動します。
-[設計と移植方針](docs/design/studio-authoring.md)。
+用途別の入口は [アセット制作ガイド](editor/README.md)、Studio の構成は [設計と移植方針](docs/design/studio-authoring.md) を参照してください。
 
 ## AC風ロボットTPS
 

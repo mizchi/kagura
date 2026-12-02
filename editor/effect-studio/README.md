@@ -2,7 +2,7 @@
 
 Kagura 上で AI 編集前提の timeline-driven effect を作る workspace です。
 
-- core package: `editor/effect-studio/src`
+- ドキュメント形式と再生処理は [effect_doc.mbt](effect_doc.mbt) と [effect_runtime.mbt](effect_runtime.mbt) にある。
 - editor example: `editor/effect-studio/examples/effect_studio`
 - todo: `editor/effect-studio/TODO.md`
 

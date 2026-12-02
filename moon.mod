@@ -22,7 +22,7 @@ license = "Apache-2.0"
 
 keywords = [ "game-engine", "wgpu", "webgl", "moonbit" ]
 
-description = "2D-first game engine for MoonBit inspired by Ebiten"
+description = "MoonBit game engine and meta-factory for game-specific production pipelines"
 
 warnings = "-6-29-53-68"
 

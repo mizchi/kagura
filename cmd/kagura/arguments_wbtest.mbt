@@ -66,9 +66,16 @@ test "web scaffolding is explicit and rejects conflicting options" {
       ["new", "--web", "a", "b"],
       ["new", "--web", "--port", "8080"],
       ["dev", "--web"],
+      ["new", "--factory", "guard"],
+      ["new", "--web", "--factory"],
+      ["new", "--web", "--factory", "guard", "--factory", "other"],
     ] {
     assert_true(parse_args(args) is Err(_))
   }
+  assert_eq(
+    parse_args(["new", "game", "--factory", "guard", "--web"]),
+    Ok(NewFactory("game", "guard")),
+  )
   assert_eq(project_slug("my-game"), "my_game")
   assert_eq(project_slug("123 game"), "game_123_game")
   assert_eq(project_slug("日本語"), "game")

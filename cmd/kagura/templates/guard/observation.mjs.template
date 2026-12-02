@@ -1,0 +1,11 @@
+// Public feedback used by the browser and by a first-time playtester.
+export function describe(state, threat, feedback, action) {
+  const ended = state.ally === 0 || state.foe === 0;
+  let result = '';
+  if (action === 'guard') result = state.intercepted ? feedback.block : feedback.wait;
+  if (action === 'strike') result = `${feedback.strike} −${state.damage}`;
+  const intent = ended ? (state.ally === 0 ? 'Ally fell.' : 'Enemy defeated.') :
+    (threat ? feedback.danger : feedback.opening);
+  const cue = [result, state.charged ? feedback.charge : '', intent].filter(Boolean).join(' · ');
+  return {ally:state.ally, foe:state.foe, cue, actions:ended ? [] : ['guard','strike']};
+}

@@ -1,0 +1,15 @@
+{
+  "contract": "cues/v1",
+  "steps": [
+    {
+      "read": "factory/feedback.json"
+    },
+    {
+      "module": "factory/guard.mjs",
+      "export": "feedback"
+    }
+  ],
+  "needs": [
+    "effects"
+  ]
+}

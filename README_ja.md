@@ -1,6 +1,6 @@
 # kagura
 
-[MoonBit](https://www.moonbitlang.com/) 向け 2D（将来 3D）ゲームエンジン。[Ebiten](https://github.com/hajimehoshi/ebiten) の設計に着想を得ています。
+Kagura は MoonBit のゲームエンジンであり、ゲームを生成するメタファクトリーです。ゲームごとに実装環境と制作ファクトリーを生成し、モデリング、エフェクト、モーション、バランス調整、フィードバック設計のパイプラインを組み替えられます。[Ebiten](https://github.com/hajimehoshi/ebiten) の設計に着想を得ています。
 
 [English](README.md)
 
@@ -11,6 +11,22 @@
 - **契約先行アーキテクチャ** -- API の契約を先に定義し、実装を差し替え可能に保つ
 - **クロスプラットフォーム** -- デスクトップは wgpu-native、ブラウザは WebGPU
 - **Pure MoonBit** -- グラフィクスバックエンド境界以外の FFI なし
+
+## ゲームと専用ファクトリーを作る
+
+MoonBit 1.0.0-rc1 と Node.js 24 以上を使い、護衛の判断を試す小さなゲームを生成します。
+
+```sh
+node scripts/prepare-moon-deps.mjs
+moon install ./cmd/kagura
+kagura new guard-trial --web --factory guard
+cd guard-trial
+pnpm install
+pnpm factory
+kagura dev
+```
+
+待ち伏せと隙ができた場面で A/B を遊び比べられます。`pnpm factory --use motion=factory/pipelines/reduced-motion.json` で踏み込みを止めるモーションに交換できます。別のゲームでは `--factory ./my-kit` にゲーム固有のソースと工程表を渡します。[ゲーム別ファクトリーの作り方](docs/design/game-factory.md)
 
 ## 統合オーサリングエディタ
 

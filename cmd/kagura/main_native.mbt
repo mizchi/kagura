@@ -6,14 +6,20 @@ extern "C" fn launch_node(script : Bytes, payload : Bytes) -> Unit = "kagura_lau
 fn main {
   let raw = @env.args()
   let args = [ for i in 1..<raw.length() => raw[i] ]
-  if parse_args(args) is Ok(Help(_)) {
+  let command = parse_args(args)
+  if command is Ok(Help(_)) {
     println(help_text())
     return
   }
-  let files = match parse_args(args) {
-    Ok(NewWeb(directory)) => {
+  let template = match command {
+    Ok(NewWeb(directory)) => Some((directory, None))
+    Ok(NewFactory(directory, kit)) => Some((directory, Some(kit)))
+    _ => None
+  }
+  let files = match template {
+    Some((directory, factory)) => {
       let name = project_name(directory, @env.current_dir().unwrap_or("game"))
-      @json.parse(scaffold_files(name)) catch {
+      @json.parse(project_files(name, factory)) catch {
         _ => Json::null()
       }
     }
@@ -25,7 +31,7 @@ fn main {
   let payload : Json = {
     "request": request,
     "files": files,
-    "runtime": if parse_args(args) is Ok(NewWeb(_)) {
+    "runtime": if template is Some(_) {
       Json(runtime_payload)
     } else {
       Json::null()

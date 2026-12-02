@@ -30,16 +30,23 @@ export function validateBrowserOptions({url, viewport, samples = 240, profileMs 
   return target.toString();
 }
 
-async function launchBrowser({headed = false, dependencyRoot} = {}) {
-  const chromium = await loadChromium(dependencyRoot);
+export function chromiumLaunchOptions() {
   const metal = process.platform === 'darwin';
   const executablePath = process.env.KAGURA_PLAYWRIGHT_CHROMIUM_PATH;
-  return chromium.launch({headless: !headed,
+  return {
     ...(executablePath ? {executablePath} : metal ? {channel: 'chrome'} : {}),
     args: [...(metal ? ['--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=metal']
       : ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      // On headless Linux, enable Vulkan compositing as well as the WebGPU adapter.
+      // Otherwise SwiftShader can submit every draw while screenshots stay white.
+      ...(process.platform === 'linux' ? ['--enable-gpu', '--use-vulkan=swiftshader', '--enable-features=Vulkan', '--disable-vulkan-surface'] : []),
       ...(process.env.KAGURA_PLAYWRIGHT_CHROMIUM_ARGS ?? '').split(/\s+/).filter(Boolean)],
-  });
+  };
+}
+
+async function launchBrowser({headed = false, dependencyRoot} = {}) {
+  const chromium = await loadChromium(dependencyRoot);
+  return chromium.launch({...chromiumLaunchOptions(), headless: !headed});
 }
 
 export async function captureWeb({url = 'http://localhost:8080/', output = 'output/game.png',

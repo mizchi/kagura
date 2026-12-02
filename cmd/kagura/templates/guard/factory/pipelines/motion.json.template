@@ -1,0 +1,8 @@
+{
+  "contract": "lunge/v1",
+  "steps": [
+    {
+      "read": "factory/motion.json"
+    }
+  ]
+}

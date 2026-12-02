@@ -1,0 +1,8 @@
+{
+  "danger": "Enemy aims at your ally",
+  "opening": "Enemy is recovering",
+  "block": "Intercepted",
+  "charge": "Counter ready",
+  "strike": "Strike",
+  "wait": "Held position"
+}

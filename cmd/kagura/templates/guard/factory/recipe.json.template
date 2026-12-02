@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "brief": "Read the enemy's intent. A well-timed interception should create a chance to counterattack. Blindly alternating guard and strike should leave an ally exposed.",
+  "pipelines": {
+    "modeling": {"use":"factory/pipelines/modeling.json", "contract":"pixel-model/v1", "validate":"factory/guard.mjs"},
+    "effects": {"use":"factory/pipelines/effects.json", "contract":"impact/v1", "validate":"factory/guard.mjs"},
+    "motion": {"use":"factory/pipelines/motion.json", "contract":"lunge/v1", "validate":"factory/guard.mjs"},
+    "balance": {"use":"factory/pipelines/balance.json", "contract":"encounter/v1", "validate":"factory/guard.mjs"},
+    "feedback": {"use":"factory/pipelines/feedback.json", "contract":"cues/v1", "validate":"factory/guard.mjs"}
+  }
+}

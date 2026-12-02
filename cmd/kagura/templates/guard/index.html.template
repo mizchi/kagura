@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__PROJECT_NAME__ · Guard trial</title>
+<style>
+  :root {color-scheme:dark;font:16px/1.5 system-ui;color:#f2e9d5;background:#161d28}
+  body {max-width:45rem;margin:auto;padding:clamp(1rem,5vw,3rem)}
+  h1 {font-family:Georgia,serif;font-weight:500;font-size:2.5rem;margin:0 0 1rem}
+  canvas {display:block;width:100%;height:auto;background:#1d2934;margin:1rem 0}
+  button,select {font:inherit;padding:.45rem .8rem} label {display:inline-flex;align-items:center;gap:.4rem;margin-right:.5rem}
+  details {margin-top:1.5rem} form {display:grid;gap:.7rem;margin-top:.75rem} textarea {font:inherit;width:100%}
+  #status {font-variant-numeric:tabular-nums} #actions {display:flex;gap:.5rem;flex-wrap:wrap}
+</style>
+<main>
+<h1>Guard trial</h1>
+<label>Version <select id="variant"><option>A</option><option>B</option></select></label>
+<label>Encounter <select id="situation"></select></label>
+<canvas id="app" width="640" height="200" aria-label="Guard facing the enemy"></canvas>
+<p id="status"></p><p id="cue" aria-live="polite">Loading encounter…</p>
+<div id="actions"><button id="guard" disabled>Guard</button><button id="strike" disabled>Strike</button><button id="reset" disabled>Restart</button></div>
+<details><summary>Record playtest</summary>
+<form id="review"><label>Preferred version <select id="preferred" required><option value="">Choose</option><option>A</option><option>B</option><option>No preference</option></select></label>
+<label for="reason">Which cue changed your choice?</label><textarea id="reason" required></textarea>
+<button id="save" disabled>Save review and replay</button></form></details>
+</main><script type="module" src="./web.mjs"></script>
+</html>

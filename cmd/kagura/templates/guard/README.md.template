@@ -1,0 +1,45 @@
+# __PROJECT_NAME__
+
+A Kagura implementation environment and design factory for a short guard encounter.
+Use MoonBit 1.0.0-rc1, Node 24+, pnpm and a WebGPU browser.
+
+```sh
+pnpm install
+pnpm factory
+pnpm dev
+pnpm build
+```
+
+The factory compiles the same MoonBit turn function used by the browser. Compare
+A and B in both encounters. Which cue made you change your first move? Restart
+either battle to try the other action. Open **Record playtest** to save your
+preference, reason and played decisions as JSON for the next design round. The mapping and actual outcomes are in
+`.factory-runs/<run>/balance-2.json` for the default pipeline.
+
+Edit the brief and pipeline bindings in `factory/recipe.json`. Each slot has an
+output contract and a game-owned validator. For example, edit the two sprite
+masks in `factory/modeling.json`, or duplicate `factory/pipelines/modeling.json`
+and replace its steps with a model generator. Run a one-off replacement with
+`pnpm factory --use modeling=factory/pipelines/my-model.json`.
+
+A step reads project-relative JSON (`read`), calls a project module (`module`
+and optional `export`), or runs a command (`command`, an argv array). Workers
+receive `{version, brief, pipeline, contract, previous, inputs, instruction}`.
+Return `{value, evidence?}`; program workers read JSON on stdin and return JSON
+on stdout. Workers can write binary assets into their `assetDir` and return a URL
+under `assetBase`; Vite serves and packages these files. List upstream slots in `needs` to receive their finished values.
+The runner records each step and publishes all validated outputs together
+to `factory-output.json`. Run the factory again after editing its sources.
+
+The default run uses local fixtures and deterministic rule checks. An optional
+designer stage uses your authenticated Codex CLI to propose the rule parameter:
+
+```sh
+pnpm factory --use balance=factory/pipelines/balance-ai.json
+```
+
+The AI response goes through the same simulation and acceptance checks. A fresh
+player sees the browser's public cues and predicts each action before resolution.
+The editor cites a recorded prediction. A rejected candidate goes back to the
+designer once. The last playable bundle survives an unsuccessful run. Use the A/B selector
+to play the candidate before adopting a rule.

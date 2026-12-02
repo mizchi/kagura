@@ -1,0 +1,8 @@
+{
+  "contract": "pixel-model/v1",
+  "steps": [
+    {
+      "read": "factory/modeling.json"
+    }
+  ]
+}

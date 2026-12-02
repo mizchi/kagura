@@ -1,0 +1,158 @@
+// Run from any directory. Each project owns its recipe, workers and artifact contracts.
+import {execFileSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {basename, isAbsolute, relative, resolve, sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const root = resolve(import.meta.dirname, '..');
+const read = path => JSON.parse(readFileSync(path, 'utf8'));
+const write = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+const idPattern = /^[a-z][a-z0-9-]*$/;
+function local(path) {
+  if (typeof path !== 'string' || !path || isAbsolute(path)) throw new Error(`Expected project-relative path: ${path}`);
+  const file = resolve(root, path);
+  const rel = relative(root, file);
+  if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) throw new Error(`Outside project: ${path}`);
+  return file;
+}
+
+function plan(recipe, args) {
+  if (recipe.version !== 1 || typeof recipe.brief !== 'string' || !recipe.brief.trim() ||
+      !recipe.pipelines || !Object.keys(recipe.pipelines).length) throw new Error('Expected a brief and pipelines in recipe version 1');
+  const replacements = new Map();
+  for (let i = 0; i < args.length; i += 2) {
+    const match = /^([a-z][a-z0-9-]*)=(.+)$/.exec(args[i + 1] ?? '');
+    if (args[i] !== '--use' || !match || !Object.hasOwn(recipe.pipelines, match[1]) || replacements.has(match[1])) {
+      throw new Error('Usage: pnpm factory [--use pipeline=path/to/pipeline.json]...');
+    }
+    replacements.set(match[1], match[2]);
+  }
+  const definitions = new Map();
+  for (const [id, slot] of Object.entries(recipe.pipelines)) {
+    if (!idPattern.test(id) || !slot || typeof slot.contract !== 'string' || !slot.contract) throw new Error(`Invalid pipeline slot: ${id}`);
+    const path = replacements.get(id) ?? slot.use;
+    const pipeline = read(local(path));
+    if (pipeline.contract !== slot.contract || !Array.isArray(pipeline.steps) || !pipeline.steps.length) {
+      throw new Error(`Pipeline ${id} must produce ${slot.contract} and declare steps: ${path}`);
+    }
+    const needs = pipeline.needs ?? [];
+    if (!Array.isArray(needs) || new Set(needs).size !== needs.length) throw new Error(`Invalid dependencies: ${id}`);
+    for (const step of pipeline.steps) {
+      if (!step || ['read', 'module', 'command'].filter(key => Object.hasOwn(step, key)).length !== 1) throw new Error(`Invalid step: ${id}`);
+      if (step.command !== undefined) {
+        if (!Array.isArray(step.command) || !step.command.length || !step.command.every(x => typeof x === 'string' && x)) throw new Error(`Invalid command: ${id}`);
+      } else {
+        local(step.read ?? step.module);
+      }
+    }
+    const reviseFrom = pipeline.reviseFrom;
+    if (reviseFrom !== undefined && (!Number.isInteger(reviseFrom) || reviseFrom < 1 || reviseFrom >= pipeline.steps.length)) {
+      throw new Error(`Invalid revision step: ${id}`);
+    }
+    definitions.set(id, {id, path, reviseFrom, contract: slot.contract, needs, steps: pipeline.steps, validate: slot.validate});
+  }
+  const ordered = [], visiting = new Set(), done = new Set();
+  function visit(id) {
+    if (done.has(id)) return;
+    if (visiting.has(id)) throw new Error(`Pipeline cycle at ${id}`);
+    const pipeline = definitions.get(id);
+    if (!pipeline) throw new Error(`Unknown pipeline dependency: ${id}`);
+    visiting.add(id);
+    for (const dependency of pipeline.needs) visit(dependency);
+    visiting.delete(id);
+    done.add(id);
+    ordered.push(pipeline);
+  }
+  for (const id of definitions.keys()) visit(id);
+  return ordered;
+}
+
+async function invoke(step, request) {
+  if (step.read) return {value: read(local(step.read))};
+  if (step.module) {
+    const worker = await import(pathToFileURL(local(step.module)));
+    const handler = worker[step.export ?? 'default'];
+    if (typeof handler !== 'function') throw new Error(`Missing worker export: ${step.module}#${step.export ?? 'default'}`);
+    return handler(request);
+  }
+  const [exe, ...args] = step.command;
+  const stdout = execFileSync(exe, args, {cwd: root, input: JSON.stringify(request),
+    encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024, stdio: ['pipe', 'pipe', 'inherit']});
+  return JSON.parse(stdout);
+}
+
+async function run(args) {
+  const recipe = read(local('factory/recipe.json'));
+  const pipelines = plan(recipe, args);
+  const runs = local('.factory-runs');
+  mkdirSync(runs, {recursive: true});
+  const runDir = mkdtempSync(resolve(runs, 'run-'));
+  const artifacts = Object.create(null);
+  const assetRoot = resolve(runDir, 'assets');
+  let hasAssets = false;
+  let location = 'setup';
+  try {
+    write(resolve(runDir, 'plan.json'), {brief: recipe.brief, pipelines});
+    for (const p of pipelines) {
+      const inputs = Object.fromEntries(p.needs.map(id => [id, artifacts[id]]));
+      let value = null;
+      let revision = null, revisionInput;
+      let index = 0;
+      while (index < p.steps.length) {
+        const step = p.steps[index];
+        if (index + 1 === p.reviseFrom) revisionInput = value;
+        location = `${p.id}-${index + 1}${revision ? '-revision' : ''}`;
+        const assetDir = resolve(assetRoot, location);
+        mkdirSync(assetDir, {recursive: true});
+        const assetBase = `factory-assets/${basename(runDir)}/${location}/`;
+        const reply = await invoke(step, {revision, assetDir, assetBase, assetRoot, version: 1, brief: recipe.brief, pipeline: p.id, contract: p.contract,
+          inputs, previous: value, instruction: step.instruction ?? ''});
+        if (readdirSync(assetDir).length) hasAssets = true;
+        if (!reply || reply.value === undefined) throw new Error('Worker must return {value, evidence?}');
+        // Persist exactly what downstream workers will read. Evidence stays in this run.
+        write(resolve(runDir, location + '.json'), reply);
+        value = read(resolve(runDir, location + '.json')).value;
+        if (reply.needsEdit) {
+          if (!p.reviseFrom || revision || index + 1 <= p.reviseFrom) throw new Error(`Needs edit: ${reply.needsEdit}`);
+          revision = {reason: reply.needsEdit, evidence: reply.evidence, candidate: value};
+          // Archive superseded files alongside the rejected evidence. Only the
+          // replacement files should reach the public assets directory.
+          const restart = p.reviseFrom - 1;
+          const rejectedAssets = resolve(runDir, 'rejected-assets');
+          mkdirSync(rejectedAssets, {recursive: true});
+          for (let old = restart; old <= index; old++) {
+            const stage = `${p.id}-${old + 1}`;
+            renameSync(resolve(assetRoot, stage), resolve(rejectedAssets, stage));
+          }
+          index = restart;
+          value = revisionInput;
+          continue;
+        }
+        index++;
+      }
+      if (p.validate) {
+        const validator = await import(pathToFileURL(local(p.validate)));
+        await validator.validate(p.contract, value);
+      }
+      artifacts[p.id] = value;
+    }
+    if (hasAssets) {
+      const publicRoot = local('public/factory-assets');
+      mkdirSync(publicRoot, {recursive: true});
+      renameSync(assetRoot, resolve(publicRoot, basename(runDir)));
+    }
+    const bundle = {version: 1, run: basename(runDir), artifacts};
+    write(resolve(runDir, 'game.json'), bundle);
+    // Both paths are on the project filesystem. Concurrent runs publish whole bundles.
+    write(resolve(runDir, 'publish.tmp'), bundle);
+    renameSync(resolve(runDir, 'publish.tmp'), local('factory-output.json'));
+    write(resolve(runDir, 'result.json'), {status: 'ready-for-human'});
+    console.log(`Ready for playtest. Evidence: ${relative(root, runDir)}`);
+  } catch (error) {
+    write(resolve(runDir, 'result.json'), {status: 'failed', step: location, error: error.message});
+    throw new Error(`${location}: ${error.message}\nEvidence: ${runDir}`, {cause: error});
+  }
+}
+
+try { await run(process.argv.slice(2)); }
+catch (error) { console.error(error.message); process.exitCode = 1; }

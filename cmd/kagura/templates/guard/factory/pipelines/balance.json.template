@@ -1,0 +1,12 @@
+{
+  "contract": "encounter/v1",
+  "steps": [
+    {
+      "read": "factory/balance.json"
+    },
+    {
+      "module": "factory/guard.mjs",
+      "export": "playtest"
+    }
+  ]
+}

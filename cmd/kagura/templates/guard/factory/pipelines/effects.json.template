@@ -1,0 +1,8 @@
+{
+  "contract": "impact/v1",
+  "steps": [
+    {
+      "read": "factory/effects.json"
+    }
+  ]
+}

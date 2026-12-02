@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kagura asset handoff manifest v1",
+  "type": "object",
+  "required": ["format", "kind", "metadata", "files", "provenance"],
+  "properties": {
+    "format": {"const": "kagura.asset/1"},
+    "kind": {"type": "string", "minLength": 1},
+    "metadata": {"type": "object"},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "sha256"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["producer", "inputs", "parameters"],
+      "properties": {
+        "producer": {"type": "string"},
+        "inputs": {"type": "object"},
+        "parameters": {"type": "object"}
+      }
+    }
+  }
+}

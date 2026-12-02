@@ -1,0 +1,9 @@
+{
+  "format": "kagura.pipeline/1",
+  "nodes": {
+    "jump": {"factory":"motion-report/1","parameters":{"report":"report.json","clip":"motion-01"}},
+    "dust": {"factory":"fx2d-json/1","parameters":{"file":"dust.json"}},
+    "thud": {"factory":"wav-import/1","parameters":{"file":"thud.wav"}},
+    "landing": {"factory":"bind-cues/1","inputs":{"markers":"jump","sound":"thud","effect":"dust"},"parameters":{"event":"landing"}}
+  }
+}

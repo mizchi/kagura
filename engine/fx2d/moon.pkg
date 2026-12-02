@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+  "mizchi/kagura_engine/scene",
+}
+
+supported_targets = "js+native+wasm-gc"

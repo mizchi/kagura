@@ -1,0 +1,8 @@
+{
+  "layers": [{
+    "brush": ["Sparks", {"count": 13, "reach": 47, "size": 5.5}],
+    "pulse": {"onset_ms": 0, "duration_ms": 180, "sampled_ms": 160, "samples": [1, 0.84, 0.63, 0.31, 0.12]},
+    "clock": "Presentation",
+    "color": 14855556
+  }]
+}

@@ -169,6 +169,11 @@ fn Game::commit_card(
       card: state.hand[index],
       slot: index,
       hand_count: state.hand.length(),
+      target_enemy: if card_needs_target(state.hand[index]) {
+        Some(target)
+      } else {
+        None
+      },
     })
   } else {
     None

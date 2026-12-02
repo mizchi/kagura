@@ -454,18 +454,42 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
     }
   }
   for b in g.bursts {
+    if b.kind == "block" {
+      let x = b.x - g.camera
+      let y = b.z
+      let anchor : @fx2d.Anchor = {
+        x,
+        y,
+        width: 10,
+        height: 16,
+        angle: if b.normal_x < 0 {
+          @math.PI
+        } else {
+          0
+        },
+      }
+      let stamps = @fx2d.metal_guard.sample(
+        anchor,
+        presentation_ms=b.age.to_double() * 1000 / 60,
+        simulation_ms=(g.tick - b.start_tick).to_double() * 1000 / 60,
+      )
+      world.push(@fx2d.render(stamps))
+      if b.age < 12 {
+        text(world, x - 25, y - 41, "GUARD", color=cyan, scale=1.5)
+      }
+      continue
+    }
     if b.kind == "hit" ||
       b.kind == "heavy" ||
       b.kind == "break" ||
-      b.kind == "block" ||
       b.kind == "hurt" {
       let x = b.x - g.camera
       let y = b.z
       let strong = b.kind == "heavy" || b.kind == "break"
       let r = (if strong { 19.0 } else { 13.0 }) + b.age.to_double() * 1.8
-      let c = if b.kind == "block" || b.kind == "break" { cyan } else { cream }
+      let c = if b.kind == "break" { cyan } else { cream }
       if b.age < 12 {
-        let rays = if b.kind == "block" { 4 } else { 8 }
+        let rays = 8
         for i in 0..<rays {
           let a = i.to_double() * 2 * @math.PI / rays.to_double()
           stroke(
@@ -477,9 +501,6 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
             c,
             width=if i % 2 == 0 { 4.0 } else { 2.0 },
           )
-        }
-        if b.kind == "block" {
-          text(world, x - 25, y - 41, "GUARD", color=cyan, scale=1.5)
         }
         if b.kind == "break" {
           text(world, x - 25, y - 41, "BREAK!", color=cyan, scale=1.5)

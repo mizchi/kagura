@@ -1,0 +1,27 @@
+{
+  "format": "kagura.pipeline/1",
+  "nodes": {
+    "quick": {
+      "factory": "reference-profile/1",
+      "parameters": {"profile": "../../../docs/research/reference-style/profiles/emberwick.json", "fps": "60"}
+    },
+    "hold": {
+      "factory": "reference-profile/1",
+      "parameters": {"profile": "../../../docs/research/reference-style/profiles/aftershift.json", "fps": "60"}
+    },
+    "glyph": {
+      "factory": "png-sequence/1",
+      "parameters": {"files": ["spark-0.png", "spark-1.png"]}
+    },
+    "tap": {
+      "factory": "fx2d-flipbook/1",
+      "inputs": {"timing": "quick", "images": "glyph"},
+      "parameters": {"clock": "Presentation", "pixel": 3, "color": 16773831}
+    },
+    "confirm": {
+      "factory": "fx2d-flipbook/1",
+      "inputs": {"timing": "hold", "images": "glyph"},
+      "parameters": {"clock": "Presentation", "pixel": 3, "color": 16773831}
+    }
+  }
+}

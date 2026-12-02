@@ -256,6 +256,26 @@ fn Game::view_combat_effects(
     match p.step {
       CardPlay(flight, _) =>
         if !self.reduced_motion {
+          let target = match flight.target_enemy {
+            Some(enemy) => self.layout.enemy_rect(enemy, state.enemies.length())
+            None => self.layout.play_area()
+          }
+          let anchor : @fx2d.Anchor = {
+            x: target.x + target.w / 2,
+            y: target.y + target.h / 2,
+            width: target.w,
+            height: target.h,
+            angle: 0,
+          }
+          nodes.push(
+            @fx2d.render(
+              @fx2d.card_placed.sample(
+                anchor,
+                presentation_ms=p.elapsed_ms,
+                simulation_ms=p.elapsed_ms,
+              ),
+            ),
+          )
           let start = self.layout.card_rect(flight.slot, flight.hand_count)
           let t = ease_out(p.progress())
           let size = 30.0 * (1.0 - t) + 3.0

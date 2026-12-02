@@ -1,0 +1,112 @@
+{
+  "status": "ok",
+  "discarded": {},
+  "clips": [
+    {
+      "source_start": 0.0,
+      "source_end": 2.96,
+      "frames": 75,
+      "keys": 43,
+      "contact_status": "estimated",
+      "events": [
+        {
+          "type": "takeoff",
+          "time": 0.08
+        },
+        {
+          "type": "apex",
+          "time": 0.24
+        },
+        {
+          "type": "landing",
+          "time": 0.4
+        },
+        {
+          "type": "max_knee_flexion",
+          "time": 0.56
+        },
+        {
+          "type": "takeoff",
+          "time": 0.6
+        },
+        {
+          "type": "apex",
+          "time": 0.76
+        },
+        {
+          "type": "landing",
+          "time": 0.92
+        },
+        {
+          "type": "max_knee_flexion",
+          "time": 1.04
+        },
+        {
+          "type": "takeoff",
+          "time": 1.08
+        },
+        {
+          "type": "apex",
+          "time": 1.24
+        },
+        {
+          "type": "landing",
+          "time": 1.4
+        },
+        {
+          "type": "max_knee_flexion",
+          "time": 1.44
+        },
+        {
+          "type": "takeoff",
+          "time": 1.56
+        },
+        {
+          "type": "apex",
+          "time": 1.76
+        },
+        {
+          "type": "landing",
+          "time": 1.84
+        },
+        {
+          "type": "max_knee_flexion",
+          "time": 1.84
+        },
+        {
+          "type": "takeoff",
+          "time": 2.04
+        },
+        {
+          "type": "apex",
+          "time": 2.16
+        },
+        {
+          "type": "landing",
+          "time": 2.36
+        },
+        {
+          "type": "max_knee_flexion",
+          "time": 2.48
+        },
+        {
+          "type": "takeoff",
+          "time": 2.52
+        },
+        {
+          "type": "apex",
+          "time": 2.72
+        },
+        {
+          "type": "landing",
+          "time": 2.96
+        }
+      ],
+      "max_contact_drift_before_after_ik_m": [
+        0.0368497584978256,
+        0.0002874244419191891
+      ],
+      "clip": "motion-01"
+    }
+  ]
+}

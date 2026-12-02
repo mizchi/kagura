@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kagura | エフェクト比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#12202a;color:#edf4f3;font:16px system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:clamp(16px,4vw,36px)}h1{font-size:1.6rem;margin:0 0 .55em}
+p{line-height:1.6;color:#c7d6dc}fieldset{border:1px solid #4e6371;margin:12px 0;padding:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+select,button{font:inherit;border:1px solid #67818a;border-radius:4px;padding:.4em;background:#eef4f0;color:#18272b}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0}canvas{width:100%;image-rendering:pixelated;background:#243541}figcaption{font-weight:bold;margin:.45rem 0}input{width:48%}output{font-variant-numeric:tabular-nums}
+</style><main>
+<h1>エフェクト比較</h1>
+<p>同じイベントを左右で同時に再生します。開始フレームか描画方式の一方を変えて比較できます。</p>
+<fieldset><legend>比較条件</legend><label>場面 <select id="scene"><option value="guard">金属ガード</option><option value="card">カード配置</option></select></label>
+<label>比較する項目 <select id="axis"><option value="delay">開始フレーム</option><option value="brush">描画方式</option></select></label>
+<label>描画 A <select id="a"></select></label><label>描画 B <select id="b"></select></label></fieldset>
+<div class="panels"><figure><figcaption id="la"></figcaption><canvas width="160" height="104"></canvas></figure>
+<figure><figcaption id="lb"></figcaption><canvas width="160" height="104"></canvas></figure></div>
+<fieldset><legend>再生</legend><button id="play">同時に再生</button><label>速度 <select id="speed"><option value="1">等速</option><option value=".25">¼速</option></select></label>
+<input type="range" id="frame" aria-label="イベントからのフレーム数" min="0" max="23" value="4"><output id="time"></output></fieldset></main>
+<script id="samples" type="application/json">__SAMPLES__</script>
+<script>
+const samples=JSON.parse(document.querySelector('#samples').textContent);
+const el=id=>document.getElementById(id);
+const names={mixed:'合成',border:'図形',sparks:'粒子',frames:'連番'};
+for(const id of ['a','b']) for(const [key,name] of Object.entries(names)) el(id).add(new Option(name,key));
+el('b').value='sparks';
+let playback=0;
+function panel(canvas,scene,stamps){
+  const ctx=canvas.getContext('2d');
+  ctx.globalAlpha=1;ctx.fillStyle='#152733';ctx.fillRect(0,0,160,104);
+  if(scene==='guard'){
+    ctx.fillStyle='#2f4450';ctx.fillRect(26,70,108,2);
+    ctx.fillStyle='#78919c';ctx.fillRect(66,42,11,20);
+    ctx.fillStyle='#465c66';ctx.fillRect(61,46,5,12);
+  }else{
+    ctx.fillStyle='#425a65';ctx.fillRect(38,25,84,54);
+    ctx.fillStyle='#243743';ctx.fillRect(40,27,80,50);
+    ctx.fillStyle='#78909b';ctx.fillRect(74,41,12,11);ctx.fillRect(70,54,20,11);
+  }
+  for(const s of stamps){
+    ctx.globalAlpha=s.alpha;
+    ctx.fillStyle='#'+s.color.toString(16).padStart(6,'0');
+    ctx.fillRect(s.x,s.y,s.w,s.h);
+  }
+  ctx.globalAlpha=1;
+}
+function draw(){
+  const scene=el('scene').value, delay=el('axis').value==='delay', frame=Number(el('frame').value);
+  const first=el('a').value, second=delay?first:el('b').value;
+  const base=scene==='guard'?'early':'late', pairs=[[delay?'early':base,first],[delay?'late':base,second]];
+  el('b').disabled=delay;
+  pairs.forEach(([timing,brush],index)=>{
+    el(index?'lb':'la').textContent=(index?'B':'A')+' · '+(timing==='early'?'33':'67')+' ms · '+names[brush];
+    panel(document.querySelectorAll('canvas')[index],scene,samples[[scene,timing,brush].join('-')][frame]);
+  });
+  el('time').textContent=frame+' f / '+Math.round(frame*1000/60)+' ms';
+}
+for(const id of ['a','b','axis','scene','frame']) el(id).oninput=()=>{cancelAnimationFrame(playback);draw()};
+el('play').onclick=()=>{
+  cancelAnimationFrame(playback);const start=performance.now(),rate=Number(el('speed').value);
+  function step(now){const f=Math.min(23,Math.floor((now-start)*rate*60/1000));el('frame').value=Math.max(0,f);draw();if(f<23)playback=requestAnimationFrame(step)}
+  step(start);
+};
+draw();
+</script></html>

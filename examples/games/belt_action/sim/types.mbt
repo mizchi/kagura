@@ -66,6 +66,8 @@ pub(all) struct Enemy {
 
 ///|
 pub(all) struct Burst {
+  start_tick : Int32
+  normal_x : Double
   x : Double
   z : Double
   kind : String
@@ -260,7 +262,14 @@ pub fn Game::start(self : Game) -> Unit {
 
 ///|
 fn Game::burst(self : Game, x : Double, z : Double, kind : String) -> Unit {
-  self.bursts.push({ x, z, kind, age: 0, })
+  self.bursts.push({
+    x,
+    z,
+    kind,
+    age: 0,
+    start_tick: self.tick,
+    normal_x: -self.player.facing,
+  })
   if self.bursts.length() > 20 {
     ignore(self.bursts.remove(0))
   }

@@ -21,10 +21,13 @@ test('browser tools validate their contract before loading a browser', () => {
   const profile = JSON.parse(parseCli(['profile', '--samples', '12', '--profile-ms', '100', '--warmup-ms', '0']));
   assert.equal(profile.command, 'profile');
   assert.equal(profile.samples, 12);
+  assert.equal(profile.targetFps, 60);
+  assert.equal(JSON.parse(parseCli(['profile', '--target-fps', '120'])).targetFps, 120);
   assert.equal(profile.profileMs, 100);
   assert.equal(profile.warmupMs, 0);
   for (const args of [
     ['capture', '--width', '0'], ['capture', '--height', '1.5'], ['capture', '--width', '999999999999999'],
+    ['capture', '--target-fps', '60'], ['profile', '--target-fps', '0'], ['profile', '--target-fps', '1001'],
     ['capture', '--samples', '1'], ['profile', '--samples', '3601'], ['profile', '--profile-ms', '-1'],
     ['profile', '--warmup-ms', 'bad'], ['capture', '--output'], ['capture', '--timeout', '0'],
     ['capture', '--headed', '--headed'], ['capture', '--url', 'file:///tmp/a'],

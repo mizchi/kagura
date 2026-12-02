@@ -1,3 +1,4 @@
+import { unpackGLB } from '../../../../editor/studio/assets/glb.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -20,8 +21,9 @@ function normal(m,v) {
 const check = (ok,message) => {if(!ok)throw Error(message);};
 /** Asset-specific rigid-skin import into Kagura batches. No Three.js or new renderer. */
 export function convertGLB(bytes) {
-  const file = Buffer.from(bytes); check(file.readUInt32LE(0)===0x46546c67&&file.readUInt32LE(4)===2,'Expected GLB v2');
-  const jsonLength=file.readUInt32LE(12), doc=JSON.parse(file.subarray(20,20+jsonLength)), data=file.subarray(28+jsonLength);
+  const { json, binary } = unpackGLB(Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
+  const doc = JSON.parse(json);
+  const data = binary ?? Buffer.alloc(0);
   function accessor(index) {
     const a=doc.accessors[index],v=doc.bufferViews[a.bufferView];check(!a.sparse&&v.buffer===0,'Unsupported accessor');
     const readers={5121:['readUInt8',1],5123:['readUInt16LE',2],5125:['readUInt32LE',4],5126:['readFloatLE',4]}, [read,size]=readers[a.componentType]??[];

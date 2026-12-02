@@ -43,3 +43,64 @@ test "CPU accounting preserves absent counters and merges call sites" {
   assert_eq(field(rows[0], "selfMs"), Json(0.4))
   assert_eq(field(rows[0], "line"), Json(13.0))
 }
+
+///|
+test "budget uses complete intervals and independent engine phases" {
+  let summary = summarize_frame_load(
+    [
+      {
+        "frame": 10,
+        "frameDelta": 1,
+        "rafMs": 90,
+        "updateMs": 0,
+        "drawCallbackMs": 5,
+        "renderCommandsMs": 5,
+        "renderCpuMs": 4,
+        "gpuFrameMs": 90,
+      },
+      {
+        "frame": 12,
+        "frameDelta": 2,
+        "rafMs": 100,
+        "updateMs": 5,
+        "drawCallbackMs": 7,
+        "renderCommandsMs": 3,
+      },
+      {
+        "frame": 13,
+        "frameDelta": 1,
+        "rafMs": 10,
+        "updateMs": 0,
+        "drawCallbackMs": null,
+        "renderCommandsMs": 3,
+      },
+      { "frame": 14, "frameDelta": 1, "rafMs": 11 },
+    ],
+    100,
+  )
+  let load = field(summary, "frameLoad")
+  assert_eq(field(load, "skippedSubmissions"), Json(1))
+  let interval = field(load, "interval")
+  assert_eq(field(interval, "observations"), Json(2))
+  assert_eq(field(interval, "overBudget"), Json(1))
+  assert_eq(field(interval, "worstFrame"), Json(14))
+  let engine = field(load, "engineCpu")
+  assert_eq(field(engine, "observations"), Json(2))
+  assert_eq(field(engine, "overBudgetPct"), Json(50))
+  assert_eq(field(engine, "worstFrame"), Json(12))
+  assert_eq(field(engine, "maxMs"), Json(15))
+  assert_eq(field(field(load, "worstEnginePhases"), "drawCallbackMs"), Json(7))
+}
+
+///|
+test "one incomplete sample has no measured interval or engine time" {
+  let reply = summarize_frame_load(
+    [{ "frame": 7, "frameDelta": 1, "rafMs": 1, "gpuFrameMs": null }],
+    60,
+  )
+  let load = field(reply, "frameLoad")
+  assert_eq(field(field(load, "engineCpu"), "overBudgetPct"), Json::null())
+  assert_eq(field(field(load, "interval"), "observations"), Json(0))
+  assert_eq(field(load, "worstEnginePhases"), Json::null())
+  assert_eq(field(field(reply, "timings"), "gpuFrameMs"), Json::null())
+}

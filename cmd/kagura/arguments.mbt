@@ -236,7 +236,7 @@ pub fn help_text() -> String {
     #|  kagura build [project] [--out-dir directory]
     #|  kagura studio [--port 5190] [--host 127.0.0.1]
     #|  kagura capture [url] [--output game.png] [--width 1600] [--height 900] [--headed]
-    #|  kagura profile [url] [--out-dir directory] [--samples 240] [--profile-ms 4000]
+    #|  kagura profile [url] [--out-dir directory] [--samples 240] [--profile-ms 4000] [--target-fps 60]
     #|  kagura scene3d check <snapshot.json> [--allow kind[@path]]... [--tolerance 0.01] [--json]
     #|  kagura scene3d distance <snapshot.json> <path-a> <path-b> [--json]
     #|  kagura scene3d overlaps <snapshot.json> [--tolerance 0.01] [--json]

@@ -32,6 +32,7 @@ pub(all) struct BrowserOptions {
   headed : Bool
   timeout : Int32
   samples : Int32
+  target_fps : Int32
   profile_ms : Int32
   warmup_ms : Int32
 }

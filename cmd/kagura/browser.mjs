@@ -2,7 +2,7 @@ import {mkdirSync, writeFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
-import {cpuPerFrame, mapCdpPerformanceMetrics, summarizeNumericSamples, summarizeCpuProfile} from './performance.mjs';
+import {cpuPerFrame, mapCdpPerformanceMetrics, summarizeFrameLoad, summarizeCpuProfile} from './performance.mjs';
 
 /** Resolve the optional tool from the caller's project, also for moon install. */
 export async function loadChromium(dependencyRoot = process.cwd()) {
@@ -19,12 +19,12 @@ export async function loadChromium(dependencyRoot = process.cwd()) {
   throw new Error('Browser tools require Playwright in the calling project. Run: pnpm add -D @playwright/test; pnpm exec playwright install chromium');
 }
 
-export function validateBrowserOptions({url, viewport, samples = 240, profileMs = 4000, timeout = 30000, warmupMs = 1000}) {
+export function validateBrowserOptions({url, viewport, samples = 240, profileMs = 4000, timeout = 30000, warmupMs = 1000, targetFps = 60}) {
   const target = new URL(url);
   if (!['http:', 'https:'].includes(target.protocol)) throw new Error('URL must use http:// or https://');
   for (const [name, value, min, max] of [
     ['width', viewport?.width, 1, 16384], ['height', viewport?.height, 1, 16384],
-    ['samples', samples, 1, 3600], ['profileMs', profileMs, 1, 60000],
+    ['targetFps', targetFps, 1, 1000], ['samples', samples, 1, 3600], ['profileMs', profileMs, 1, 60000],
     ['timeout', timeout, 1, 300000], ['warmupMs', warmupMs, 0, 60000],
   ]) if (!Number.isInteger(value) || value < min || value > max) throw new RangeError(`${name} must be ${min}..${max}`);
   return target.toString();
@@ -95,9 +95,10 @@ export async function captureGameFrame(page, { path, timeout = 30_000 } = {}) {
 
 
 /** Measures submitted frames; duplicate RAF observations are skipped. */
-export async function measureWebPage(page, session, {samples = 240, profileMs = 4000} = {}) {
+export async function measureWebPage(page, session, {samples = 240, profileMs = 4000, targetFps = 60} = {}) {
   if (!Number.isInteger(samples) || samples < 1 || samples > 3600) throw new RangeError('samples must be 1..3600');
   if (!Number.isInteger(profileMs) || profileMs < 1 || profileMs > 60000) throw new RangeError('profileMs must be 1..60000');
+  if (!Number.isInteger(targetFps) || targetFps < 1 || targetFps > 1000) throw new RangeError('targetFps must be 1..1000');
   await session.send('Performance.enable');
   const metrics = async () => mapCdpPerformanceMetrics((await session.send('Performance.getMetrics')).metrics);
   const before = await metrics();
@@ -144,21 +145,17 @@ export async function measureWebPage(page, session, {samples = 240, profileMs = 
   } finally {
     ({profile} = await session.send('Profiler.stop'));
   }
-  const keys = [...new Set(frames.samples.flatMap(sample => Object.keys(sample).filter(key => key.endsWith('Ms'))))];
-  const timings = Object.fromEntries(keys.map(key => {
-    const values = frames.samples.map(sample => sample[key]).filter(Number.isFinite);
-    return [key, values.length ? summarizeNumericSamples(values) : null];
-  }));
+  const {timings, frameLoad} = summarizeFrameLoad(frames.samples, targetFps);
   return {samples:frames.samples, renderedFrames:frames.renderedFrames,
-    cpuMsPerFrame:cpuPerFrame(before, after, frames.renderedFrames), timings, profile,
+    cpuMsPerFrame:cpuPerFrame(before, after, frames.renderedFrames), timings, frameLoad, profile,
     hot:summarizeCpuProfile(profile)};
 }
 
 /** Game adapters own only URL/scenario setup; all measurement stays here. */
 export async function profileWeb({url, outDir = `output/cpu/${Date.now()}`,
-  viewport = {width:1280,height:900}, samples = 240, profileMs = 4000,
+  viewport = {width:1280,height:900}, samples = 240, profileMs = 4000, targetFps = 60,
   prepare = async () => {}, metadata = {}, headed = false, timeout = 30000, warmupMs = 1000, dependencyRoot = process.cwd()}) {
-  const target = validateBrowserOptions({url, viewport, samples, profileMs, timeout, warmupMs});
+  const target = validateBrowserOptions({url, viewport, samples, profileMs, timeout, warmupMs, targetFps});
   const directory = resolve(outDir);
   mkdirSync(directory, {recursive:true});
   const browser = await launchBrowser({headed, dependencyRoot});
@@ -173,7 +170,7 @@ export async function profileWeb({url, outDir = `output/cpu/${Date.now()}`,
     await prepare(page);
     await page.waitForTimeout(warmupMs);
     const session = await page.context().newCDPSession(page);
-    const measured = await measureWebPage(page, session, {samples, profileMs});
+    const measured = await measureWebPage(page, session, {samples, profileMs, targetFps});
     const {profile, samples:frameSamples, ...stats} = measured;
     const summary = {version:1, url:target, browser:await browser.version(),
       gpuBackendRequest:process.platform === 'darwin' ? 'Metal' : 'SwiftShader', viewport, metadata,
@@ -181,7 +178,7 @@ export async function profileWeb({url, outDir = `output/cpu/${Date.now()}`,
     writeFileSync(resolve(directory,'profile.cpuprofile'), JSON.stringify(profile));
     writeFileSync(resolve(directory,'samples.json'), JSON.stringify(frameSamples));
     writeFileSync(resolve(directory,'summary.json'), JSON.stringify(summary,null,2));
-    console.log(JSON.stringify({outDir:directory, cpuMsPerFrame:summary.cpuMsPerFrame, errors},null,2));
+    console.log(JSON.stringify({outDir:directory, cpuMsPerFrame:summary.cpuMsPerFrame, frameLoad:summary.frameLoad, errors},null,2));
     if (errors.length) throw new Error(`Page errors during profile: ${errors.join('; ')}`);
     return summary;
   } finally {

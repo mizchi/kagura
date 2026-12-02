@@ -12,6 +12,7 @@ export interface BrowserOptions {
   headed: boolean;
   timeout: number;
   samples: number;
+  targetFps: number;
   profileMs: number;
   warmupMs: number;
 }

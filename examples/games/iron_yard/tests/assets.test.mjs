@@ -44,3 +44,18 @@ test('BASTION keeps the GLB sampler contract for all 18 images', async()=>{
  const doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12))),asset=convertGLB(bytes);
  for(const t of doc.textures)assert.deepEqual(asset.images[t.source].sampler,doc.samplers[t.sampler]);
 });
+
+test('converter uses GLB chunk boundaries and validates declared sizes', async () => {
+  const source = await readFile(new URL('../assets/source/bastion.glb', import.meta.url));
+  const unknown = Buffer.alloc(12);
+  unknown.writeUInt32LE(4, 0);
+  unknown.write('TEST', 4);
+  const extended = Buffer.concat([source, unknown]);
+  extended.writeUInt32LE(extended.length, 8);
+  assert.deepEqual(convertGLB(extended), convertGLB(source));
+
+  const bad = Buffer.from(source);
+  bad.writeUInt32LE(bad.length, 12);
+  assert.throws(() => convertGLB(bad), /chunk length/);
+  assert.throws(() => convertGLB(source.subarray(0, -4)), /header\/version\/length/);
+});

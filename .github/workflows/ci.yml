@@ -155,6 +155,8 @@ jobs:
           git diff --exit-code
       - name: Check
         run: moon check --deny-warn --target js
+      - name: Compare fx2d JSON import with the MoonBit decoder
+        run: python3 -m unittest discover -s editor/asset-pipeline -p test_recipe_contract.py
       - name: Check standalone MoonBit modules
         run: just check-extra-modules
       - name: Test
@@ -215,7 +217,7 @@ jobs:
         # never set). So neither a screenshot nor a readback gate is possible on
         # Linux yet; --update-snapshots keeps it green (non-gating) until the
         # Dawn readback is fixed. Tracked for follow-up.
-        run: pnpm exec playwright test e2e/vrt.spec.ts --update-snapshots
+        run: pnpm exec playwright test -c playwright.vrt.config.ts --update-snapshots
       - name: API Info
         run: moon info
 

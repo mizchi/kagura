@@ -8,11 +8,9 @@ let screen_h : Int32 = 480
 struct DemoState {
   mut camera : @camera3d.OrbitCamera
   emitters : Array[@particle3d.ParticleEmitter]
+  meshes : Array[(Array[Double], Array[Int32])]
   particle_shader : @gfx.ShaderHandle
   mut time : Double
-  mut frame_count : Int32
-  mut fps_timer : Double
-  mut last_fps : Double
   mut prev_cursor_x : Double
   mut prev_cursor_y : Double
 }
@@ -32,15 +30,26 @@ fn DemoState::new() -> DemoState {
   )
   // Create multiple emitters for stress test
   let emitters : Array[@particle3d.ParticleEmitter] = []
-  let emitter_count = 50
+  let requested = stress_particle_count()
+  let emitter_count = if requested > 0 { requested.min(8) } else { 50 }
   for i = 0; i < emitter_count; i = i + 1 {
     let angle = i.to_double() / emitter_count.to_double() * @math.PI * 2.0
     let radius = 2.0 + (i % 3).to_double()
     let x = @math.cos(angle) * radius
     let z = @math.sin(angle) * radius
+    let cap = if requested > 0 {
+      requested / emitter_count +
+      (if i < requested % emitter_count { 1 } else { 0 })
+    } else {
+      2048
+    }
     let config : @particle3d.EmitterConfig = {
       position: @math3d.Vec3::new(x, 0.0, z),
-      spawn_rate: 500.0,
+      spawn_rate: if requested > 0 {
+        cap.to_double() * 60.0 + 1.0
+      } else {
+        500.0
+      },
       initial_velocity_min: @math3d.Vec3::new(-0.5, 2.0, -0.5),
       initial_velocity_max: @math3d.Vec3::new(0.5, 5.0, 0.5),
       lifetime_min: 0.5,
@@ -50,9 +59,23 @@ fn DemoState::new() -> DemoState {
       color_start: @math3d.Vec4::new(1.0, 0.9, 0.3, 1.0),
       color_end: @math3d.Vec4::new(1.0, 0.1, 0.0, 0.0),
       gravity: @math3d.Vec3::new(0.0, -3.0, 0.0),
-      max_particles: 2048,
+      max_particles: cap,
     }
-    emitters.push(@particle3d.ParticleEmitter::new(config))
+    let emitter = @particle3d.ParticleEmitter::new(config)
+    if requested > 0 {
+      // Fill to exactly the requested count, stagger the initial burst, and
+      // replenish expired particles during the normal fixed-step simulation.
+      emitter.update(1.0 / 60.0)
+      for j, particle in emitter.particles {
+        let age = (j.to_double() + 0.5) / cap.to_double() * particle.max_age
+        particle.age = age
+        particle.position = particle.position
+          .add(particle.velocity.scale(age))
+          .add(config.gravity.scale(0.5 * age * age))
+        particle.velocity = particle.velocity.add(config.gravity.scale(age))
+      }
+    }
+    emitters.push(emitter)
   }
   let particle_shader = @gfx.new_shader_handle(
     20,
@@ -60,12 +83,10 @@ fn DemoState::new() -> DemoState {
   )
   {
     camera,
+    meshes: Array::makei(emitter_count, _ => ([], [])),
     emitters,
     particle_shader,
     time: 0.0,
-    frame_count: 0,
-    fps_timer: 0.0,
-    last_fps: 0.0,
     prev_cursor_x: 0.0,
     prev_cursor_y: 0.0,
   }
@@ -75,26 +96,6 @@ fn DemoState::new() -> DemoState {
 fn DemoState::update(self : DemoState, input : @core.InputSnapshot) -> Unit {
   let dt = 1.0 / 60.0
   self.time = self.time + dt
-  self.frame_count = self.frame_count + 1
-  self.fps_timer = self.fps_timer + dt
-  // Report FPS every second
-  if self.fps_timer >= 1.0 {
-    self.last_fps = self.frame_count.to_double() / self.fps_timer
-    let mut total_particles = 0
-    for emitter in self.emitters {
-      total_particles = total_particles + emitter.particle_count()
-    }
-    println(
-      "[particle_bench] fps=" +
-      self.last_fps.to_int().to_string() +
-      " particles=" +
-      total_particles.to_string() +
-      " emitters=" +
-      self.emitters.length().to_string(),
-    )
-    self.frame_count = 0
-    self.fps_timer = 0.0
-  }
   // Camera orbit with left mouse drag
   let dx = input.cursor_x - self.prev_cursor_x
   let dy = input.cursor_y - self.prev_cursor_y
@@ -139,9 +140,10 @@ fn DemoState::draw(
     view.elements[9],
   )
   let commands : Array[@gfx.DrawTrianglesCommand] = []
-  for emitter in self.emitters {
-    let (vertex_data, indices) = @particle3d.build_billboard_vertices(
-      emitter, cam_right, cam_up,
+  for i, emitter in self.emitters {
+    let (vertex_data, indices) = self.meshes[i]
+    @particle3d.fill_billboard_vertices(
+      emitter, cam_right, cam_up, vertex_data, indices,
     )
     if indices.length() > 0 {
       let region = @gfx.new_dst_region(

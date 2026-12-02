@@ -44,3 +44,79 @@ test "build_billboard_vertices encodes color in normal channels" {
   assert_true((b - 0.25).abs() < 0.01)
   assert_true((a - 0.8).abs() < 0.01)
 }
+
+///|
+test "billboard batch preserves an offset, corner order, and interpolated color" {
+  let emitter = ParticleEmitter::new({
+    ..default_emitter_config(),
+    spawn_rate: 1.0,
+    max_particles: 1,
+    size_min: 0.5,
+    size_max: 0.5,
+    lifetime_min: 2,
+    lifetime_max: 2,
+    position: @math3d.Vec3::new(-4, 5, 6),
+    color_start: @math3d.Vec4::new(1, 0, 0.25, 1),
+    color_end: @math3d.Vec4::new(0, 1, 0.75, 0),
+  })
+  emitter.update(1.0)
+  emitter.particles[0].age = 1.0
+  let vertices = Array::make(64, -99.0)
+  let indices = Array::make(12, -1)
+  let right = @math3d.Vec3::new(0.6, 0, 0.8)
+  let up = @math3d.Vec3::new(-0.8, 0, 0.6)
+  write_billboard_vertices(emitter, right, up, vertices, indices, 1)
+  let p = emitter.particles[0].position
+  let r = right.scale(0.25)
+  let u = up.scale(0.25)
+  assert_eq(vertices[:32].to_array(), Array::make(32, -99.0))
+  for
+    i, corner in [
+      p.sub(r).sub(u),
+      p.add(r).sub(u),
+      p.add(r).add(u),
+      p.sub(r).add(u),
+    ] {
+    let start = 32 + i * 8
+    assert_eq(vertices[start:start + 8].to_array(), [
+      corner.x,
+      corner.y,
+      corner.z,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0,
+    ])
+  }
+  assert_eq(indices, [-1, -1, -1, -1, -1, -1, 4, 5, 6, 4, 6, 7])
+}
+
+///|
+test "reusing billboard buffers truncates stale geometry and preserves owned frames" {
+  let emitter = ParticleEmitter::new({
+    ..default_emitter_config(),
+    spawn_rate: 5,
+    max_particles: 5,
+  })
+  let right = @math3d.Vec3::unit_x()
+  let up = @math3d.Vec3::unit_y()
+  let vertices : Array[Double] = []
+  let indices : Array[Int32] = []
+  for n in [5, 2, 0, 3] {
+    emitter.particles.clear()
+    emitter.update(n.to_double() / 5.0)
+    fill_billboard_vertices(emitter, right, up, vertices, indices)
+    let (owned_vertices, owned_indices) = build_billboard_vertices(
+      emitter, right, up,
+    )
+    assert_eq(vertices, owned_vertices)
+    assert_eq(indices, owned_indices)
+    assert_eq(vertices.length(), n * 32)
+    assert_eq(indices.length(), n * 6)
+    if n > 0 {
+      indices[0] = -7
+      assert_eq(owned_indices[0], 0)
+    }
+  }
+}

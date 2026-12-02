@@ -61,6 +61,8 @@ ASHEN REALMSの `just hunter-cpu-profile` はseed=42で画面を固定するア�
 
 たとえば `interval.p95Ms` が大きく `engineCpu.p95Ms` が小さい場合は、`timings.gpuFrameMs` の計測方式とブラウザ側の `cpuMsPerFrame` も確認する。GPU 時間には非同期の完了値を使う。エンジンの合計には入力取得、音声処理、ブラウザの他のタスクは含まれない。集計は計測終了後に MoonBit で行い、通常のゲームループにはタイマーや履歴を追加しない。
 
+大量描画の負荷は [3D パーティクルの個数別ベンチ](performance/particle-load.md) で測れる。個数を固定し、描画コマンド生成・送信・フレーム間隔を変更前後で比較する。
+
 ## 共通フレーム情報
 
 Web描画ヘルパーを導入すると `globalThis.__kaguraProfiler` を利用できる。

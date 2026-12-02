@@ -17,6 +17,7 @@ supported_targets = "js+native"
 pkgtype(kind: "executable")
 
 options(
+  targets: { "stress_js.mbt": [ "js" ], "stress_native.mbt": [ "native" ] },
   link: {
     "native": {
       "cc": "${build.KAGURA_NATIVE_CC}",

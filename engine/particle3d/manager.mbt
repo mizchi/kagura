@@ -87,9 +87,10 @@ pub fn ParticleManager::append_draw_commands(
   screen_h : Int32,
   frame_count : Int32,
 ) -> Unit {
-  self.vertex_scratch.clear()
-  self.index_scratch.clear()
-  if self.emitters.length() == 0 {
+  let count = self.total_particle_count()
+  self.vertex_scratch.resize(count * 4 * @mesh3d.vertex3d_stride, 0.0)
+  self.index_scratch.resize(count * 6, 0)
+  if count == 0 {
     return
   }
   let vp = camera.view_projection_matrix()
@@ -104,38 +105,39 @@ pub fn ParticleManager::append_draw_commands(
     view.elements[5],
     view.elements[9],
   )
+  let mut offset = 0
   for be in self.emitters {
-    append_billboard_vertices(
+    write_billboard_vertices(
       be.emitter,
       cam_right,
       cam_up,
       self.vertex_scratch,
       self.index_scratch,
+      offset,
     )
+    offset += be.emitter.particle_count()
   }
-  if self.index_scratch.length() > 0 {
-    let region = @gfx.new_dst_region(
-      0,
-      0,
-      screen_w,
-      screen_h,
-      self.index_scratch.length(),
-    )
-    let cmd = @draw3d.new_particle_draw_command(
-      dst,
-      self.particle_shader,
-      region,
-      0,
-      self.particle_shader.id,
-      frame_count,
-      @gfx.BlendMode::from_int(2), // Additive blending
-      self.vertex_scratch,
-      self.index_scratch,
-      vp,
-      [],
-    )
-    cmds.push(cmd)
-  }
+  let region = @gfx.new_dst_region(
+    0,
+    0,
+    screen_w,
+    screen_h,
+    self.index_scratch.length(),
+  )
+  let cmd = @draw3d.new_particle_draw_command(
+    dst,
+    self.particle_shader,
+    region,
+    0,
+    self.particle_shader.id,
+    frame_count,
+    @gfx.BlendMode::from_int(2), // Additive blending
+    self.vertex_scratch,
+    self.index_scratch,
+    vp,
+    [],
+  )
+  cmds.push(cmd)
 }
 
 ///|

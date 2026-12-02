@@ -8,4 +8,4 @@ import {
 
 supported_targets = "js"
 pkgtype(kind: "executable")
-options(link: {"js": {"format": "esm", "exports": ["play_turn:playTurn"]}})
+options(link: {"js": {"format": "esm", "exports": ["play_turn:playTurn", "strike_damage:strikeDamage"]}})

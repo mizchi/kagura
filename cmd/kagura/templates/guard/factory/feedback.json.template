@@ -2,7 +2,7 @@
   "danger": "Enemy aims at your ally",
   "opening": "Enemy is recovering",
   "block": "Intercepted",
-  "charge": "Counter ready",
+  "charge": "Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack.",
   "strike": "Strike",
   "wait": "Held position"
 }

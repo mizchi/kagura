@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {randomInt} from 'node:crypto';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {prepareMoonDeps} from './prepare-moon-deps.mjs';
+import {enemyThreat} from '../observation.mjs';
 
 const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
@@ -17,7 +18,9 @@ export function validate(contract, v) {
     'encounter/v1': () => v.variants && ['A','B'].every(k => integer(v.variants[k], 0, 8)) &&
       [v.variants.A, v.variants.B].includes(0) && v.variants.A !== v.variants.B &&
       [true, false].every(threat => v.situations?.some(s => s.threat === threat)) &&
-      v.situations.every(s => typeof s.name === 'string' && typeof s.threat === 'boolean' && integer(s.ally, 1, 100) && integer(s.foe, 1, 100)),
+      v.situations.every(s => typeof s.name === 'string' && typeof s.threat === 'boolean' &&
+        (s.secondThreat === undefined || typeof s.secondThreat === 'boolean') &&
+        integer(s.ally, 1, 100) && integer(s.foe, 1, 100)),
     'cues/v1': () => cueNames.every(k => typeof v[k] === 'string' && v[k].trim()) && color(v.chargeColor),
   };
   if (!v || !cases[contract]?.()) throw new Error(`Invalid ${contract} artifact`);
@@ -27,14 +30,19 @@ export function feedback({previous, inputs}) {
   return {value: {...previous, chargeColor: inputs.effects.color}};
 }
 
-export async function loadTurn() {
+export async function loadRules() {
   prepareMoonDeps(fileURLToPath(new URL('../', import.meta.url)), {target:'js'});
   const out = execFileSync('moon', ['build', 'sim', '--target', 'js', '--release', '--output-json'],
     {cwd: new URL('../', import.meta.url), encoding:'utf8'});
   const artifact = out.trim().split('\n').map(line => JSON.parse(line)).find(x => x.$message_type === 'artifact' && x.package.endsWith('/sim'));
   if (!artifact) throw new Error('MoonBit did not emit the sim artifact');
-  const {turn} = await import(pathToFileURL(artifact.path));
-  return (...args) => JSON.parse(turn(...args));
+  const {turn, strikeDamage} = await import(pathToFileURL(artifact.path));
+  return {turn:(...args) => JSON.parse(turn(...args)), strikeDamage};
+}
+
+export async function loadTurn() {
+  const {turn} = await loadRules();
+  return turn;
 }
 
 export async function playtest({previous}) {
@@ -50,7 +58,7 @@ export async function playtest({previous}) {
     for (const s of situations) {
       for (const first of ['guard','strike']) {
         const result = turn(s.ally, s.foe, false, s.threat, first === 'guard', power);
-        const next = result.ally && result.foe ? turn(result.ally, result.foe, result.charged, !s.threat, false, power) : null;
+        const next = result.ally && result.foe ? turn(result.ally, result.foe, result.charged, enemyThreat(s, 1), false, power) : null;
         cases.push({id:`${version}/${s.name}/${first}`, observation:s, action:first, result, next});
       }
     }
@@ -64,6 +72,12 @@ export async function playtest({previous}) {
   if (!supported) return {value:previous, evidence:cases, needsEdit:'Check the ambush counterattack and the opening counterexample.'};
   const candidate = randomInt(2) ? 'A' : 'B';
   const variants = candidate === 'A' ? {A:bonus, B:0} : {A:0, B:bonus};
+  // Both enemies survive a charged strike so it cannot preempt an incoming hit.
+  const watch = {ally:3, foe:Math.max(7, bonus + 3), threat:true};
+  situations.push(
+    {name:'Watch I', ...watch, secondThreat:true},
+    {name:'Watch II', ...watch, secondThreat:false},
+  );
   return {value:{situations, variants}, evidence:{candidate, cases, supports:supports.id, counterexample:counterexample.id}};
 }
 

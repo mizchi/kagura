@@ -1,1 +1,1 @@
-options(link: {"js": {"format": "esm", "exports": ["turn:turn"]}})
+options(link: {"js": {"format": "esm", "exports": ["turn:turn", "strike_damage:strikeDamage"]}})

@@ -215,7 +215,7 @@ jobs:
         # never set). So neither a screenshot nor a readback gate is possible on
         # Linux yet; --update-snapshots keeps it green (non-gating) until the
         # Dawn readback is fixed. Tracked for follow-up.
-        run: pnpm exec playwright test e2e/vrt.spec.ts --update-snapshots
+        run: pnpm exec playwright test -c playwright.vrt.config.ts --update-snapshots
       - name: API Info
         run: moon info
 

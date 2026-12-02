@@ -9,6 +9,16 @@ const chromiumArgs = [
     .filter(Boolean),
 ];
 
+export function serverFor(suite: "all" | "smoke" | "vrt") {
+  return {
+    command: `node scripts/serve-wasm-smoke.mjs ${suite}`,
+    env: { PORT: String(e2ePort) },
+    url: `${e2eBaseURL}/healthz/${suite}`,
+    timeout: 120_000,
+    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === "1",
+  };
+}
+
 export default defineConfig({
   testDir: "./e2e",
   // Public release pages use playwright.pages.config.mjs and a static site.
@@ -28,10 +38,5 @@ export default defineConfig({
         : {}),
     },
   },
-  webServer: {
-    command: `PORT=${e2ePort} node scripts/serve-wasm-smoke.mjs`,
-    url: `${e2eBaseURL}/healthz`,
-    timeout: 120_000,
-    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === "1",
-  },
+  webServer: serverFor("all"),
 });

@@ -14,6 +14,14 @@ const PORT = Number.parseInt(process.env.PORT ?? "4173", 10);
 // The modeling3d authoring examples are deliberately not served here.
 const EXAMPLE_ROOTS = [EXAMPLE_ROOT.examples, EXAMPLE_ROOT.effectStudio];
 
+const suite = process.argv[2] ?? "all";
+if (!["smoke", "vrt", "all"].includes(suite)) {
+  throw new Error("Expected server suite: smoke, vrt, or all");
+}
+const update = spawnSync("moon", ["update"], { cwd: ROOT, stdio: "inherit" });
+if (update.error) throw update.error;
+if (update.status !== 0) process.exit(update.status ?? 1);
+
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -49,8 +57,10 @@ const buildRuntimeSmoke = (target) => {
   }
 };
 
-buildRuntimeSmoke("wasm");
-buildRuntimeSmoke("wasm-gc");
+if (suite !== "vrt") {
+  buildRuntimeSmoke("wasm");
+  buildRuntimeSmoke("wasm-gc");
+}
 
 const examplePublicPath = (name) => {
   const dir = resolveExampleDir(name);
@@ -66,8 +76,6 @@ const buildJsExample = (name) => {
     console.log(`[e2e] skipping ${name} (not found)`);
     return;
   }
-  // Ensure dependencies are resolved (CI may not have run moon update in example dirs)
-  spawnSync("moon", ["update"], { cwd: dir, stdio: "inherit" });
   prepareMoonDeps(dir);
   const result = spawnSync("moon", ["build", existsSync(join(dir, "moon.pkg")) ? "." : "src", "--target", "js"], {
     cwd: dir,
@@ -85,9 +93,8 @@ const VRT_EXAMPLES = [
   "hacknslash_3d", "effect_studio", "draw2d_ui_demo",
 ];
 
-for (const name of VRT_EXAMPLES) {
-  buildJsExample(name);
-}
+const vrtNameSet = new Set(suite === "smoke" ? [] : VRT_EXAMPLES);
+for (const name of vrtNameSet) buildJsExample(name);
 
 const resolvePath = (pathname) => {
   const normalized = normalize(pathname).replace(/^(\.\.[/\\])+/, "");
@@ -210,11 +217,15 @@ const generateVrtHtml = (name) => {
 </html>`;
 };
 
-const vrtNameSet = new Set(VRT_EXAMPLES);
+const healthPaths = new Set(["/healthz", "/healthz/" + suite]);
+if (suite === "all") {
+  healthPaths.add("/healthz/smoke");
+  healthPaths.add("/healthz/vrt");
+}
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://${HOST}:${PORT}`);
-  if (url.pathname === "/healthz") {
+  if (healthPaths.has(url.pathname)) {
     res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
     res.end("ok");
     return;

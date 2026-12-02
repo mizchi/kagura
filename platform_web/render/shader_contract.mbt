@@ -1,16 +1,14 @@
 ///|
 /// Shader layout/command policy, independent of WebGPU device ownership.
-let position_pattern : @regexp.RegExp = @regexp.RegExp::new(
+let position_pattern : @regexp.RegExp = @regexp.RegExp(
   "position\\s*:\\s*vec3<f32>",
 )
 
 ///|
-let joints_pattern : @regexp.RegExp = @regexp.RegExp::new(
-  "joints\\s*:\\s*vec4<f32>",
-)
+let joints_pattern : @regexp.RegExp = @regexp.RegExp("joints\\s*:\\s*vec4<f32>")
 
 ///|
-let weights_pattern : @regexp.RegExp = @regexp.RegExp::new(
+let weights_pattern : @regexp.RegExp = @regexp.RegExp(
   "weights\\s*:\\s*vec4<f32>",
 )
 
@@ -44,7 +42,7 @@ pub fn command_needs_depth(command : @core.Any) -> Bool {
 
 ///|
 pub fn parse_texture_bindings(source : String) -> @core.Any {
-  let pattern = @regexp.RegExp::new(
+  let pattern = @regexp.RegExp(
     "@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)",
     flags="g",
   )

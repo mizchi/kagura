@@ -7,7 +7,8 @@ from pathlib import Path
 import wave
 
 from bundle import digest, json_bytes, load, publish
-from factories import RECIPE, check_recipe
+from recipe_contract import check_recipe
+from factories import RECIPE
 
 MARKERS = "kagura.motion.markers/1"
 PCM = "kagura.audio.pcm16/1"

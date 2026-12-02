@@ -9,7 +9,8 @@ from zipfile import BadZipFile
 
 from bundle import digest, load, publish, store_asset
 from cues import CUES, MARKERS, PCM, bind_cues, import_pcm, motion_markers
-from factories import FRAMES, PULSE, RECIPE, check_recipe, make_frames, make_pulse, make_recipe
+from recipe_contract import check_recipe
+from factories import FRAMES, PULSE, RECIPE, make_frames, make_pulse, make_recipe
 
 
 # Named input ports and one output per factory. Versions are part of the type.

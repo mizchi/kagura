@@ -12,6 +12,8 @@ pub fn build_billboard_vertices(@mizchi/kagura_core/particle3d.ParticleEmitter, 
 
 pub fn default_emitter_config() -> @mizchi/kagura_core/particle3d.EmitterConfig
 
+pub fn fill_billboard_vertices(@mizchi/kagura_core/particle3d.ParticleEmitter, @math3d.Vec3, @math3d.Vec3, Array[Double], Array[Int32]) -> Unit
+
 // Errors
 
 // Types and methods

@@ -8,6 +8,7 @@ let screen_h : Int32 = 480
 struct DemoState {
   mut camera : @camera3d.OrbitCamera
   emitters : Array[@particle3d.ParticleEmitter]
+  meshes : Array[(Array[Double], Array[Int32])]
   particle_shader : @gfx.ShaderHandle
   mut time : Double
   mut prev_cursor_x : Double
@@ -82,6 +83,7 @@ fn DemoState::new() -> DemoState {
   )
   {
     camera,
+    meshes: Array::makei(emitter_count, _ => ([], [])),
     emitters,
     particle_shader,
     time: 0.0,
@@ -138,9 +140,10 @@ fn DemoState::draw(
     view.elements[9],
   )
   let commands : Array[@gfx.DrawTrianglesCommand] = []
-  for emitter in self.emitters {
-    let (vertex_data, indices) = @particle3d.build_billboard_vertices(
-      emitter, cam_right, cam_up,
+  for i, emitter in self.emitters {
+    let (vertex_data, indices) = self.meshes[i]
+    @particle3d.fill_billboard_vertices(
+      emitter, cam_right, cam_up, vertex_data, indices,
     )
     if indices.length() > 0 {
       let region = @gfx.new_dst_region(

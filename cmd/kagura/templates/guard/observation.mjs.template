@@ -1,11 +1,20 @@
+export function enemyThreat(situation, turnIndex) {
+  if (turnIndex === 0) return situation.threat;
+  const second = situation.secondThreat ?? !situation.threat;
+  return turnIndex % 2 === 1 ? second : !second;
+}
+
 // Public feedback used by the browser and by a first-time playtester.
-export function describe(state, threat, feedback, action) {
+export function describe(state, threat, feedback, action, strikeDamage) {
   const ended = state.ally === 0 || state.foe === 0;
   let result = '';
   if (action === 'guard') result = state.intercepted ? feedback.block : feedback.wait;
   if (action === 'strike') result = `${feedback.strike} −${state.damage}`;
   const intent = ended ? (state.ally === 0 ? 'Ally fell.' : 'Enemy defeated.') :
     (threat ? feedback.danger : feedback.opening);
-  const cue = [result, state.charged ? feedback.charge : '', intent].filter(Boolean).join(' · ');
+  const charge = !ended && state.charged ? feedback.charge : '';
+  const preview = charge && strikeDamage !== undefined ?
+    `Strike damage ${strikeDamage} / Enemy HP ${state.foe}` : '';
+  const cue = [intent, preview, charge, result].filter(Boolean).join(' · ');
   return {ally:state.ally, foe:state.foe, cue, actions:ended ? [] : ['guard','strike']};
 }

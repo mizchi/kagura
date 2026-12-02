@@ -2,8 +2,8 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {describe} from '../observation.mjs';
-import {loadTurn} from './guard.mjs';
+import {describe, enemyThreat} from '../observation.mjs';
+import {loadRules} from './guard.mjs';
 
 const text = {type:'string', minLength:1};
 function ask(role, input, fields) {
@@ -27,27 +27,27 @@ export function design({brief, previous, revision, instruction}) {
 }
 
 export async function blindReview({brief, previous, inputs}) {
-  const turn = await loadTurn();
+  const {turn, strikeDamage} = await loadRules();
   const decisions = [];
   for (const [arm, bonus] of Object.entries(previous.variants)) {
     for (const [index, situation] of previous.situations.entries()) {
       let state = {ally:situation.ally, foe:situation.foe, charged:false};
-      let threat = situation.threat;
       const history = [];
       let lastAction;
-      for (let round = 1; round <= 2 && state.ally && state.foe; round++) {
-        const observation = describe(state, threat, inputs.feedback, lastAction);
+      for (let turnIndex = 0; turnIndex < 2 && state.ally && state.foe; turnIndex++) {
+        const threat = enemyThreat(situation, turnIndex);
+        const observation = describe(state, threat, inputs.feedback, lastAction, strikeDamage(state.charged, bonus));
         const answer = ask('player', {goal:'Protect your ally and defeat the enemy.', history, observation,
           instruction:'Choose your action and predict its effect before learning the result.'},
           {action:{type:'string', enum:['guard','strike']}, prediction:text});
         if (!['guard','strike'].includes(answer.action) || !answer.prediction?.trim()) throw new Error('Invalid player answer');
         state = turn(state.ally, state.foe, state.charged, threat, answer.action === 'guard', bonus);
-        threat = !threat;
         lastAction = answer.action;
-        const result = describe(state, threat, inputs.feedback, lastAction);
+        const result = describe(state, enemyThreat(situation, turnIndex + 1), inputs.feedback, lastAction,
+          strikeDamage(state.charged, bonus));
         const decision = {observation, action:answer.action, prediction:answer.prediction, result};
         history.push(decision);
-        decisions.push({id:`${arm}/${index + 1}/${round}`, ...decision});
+        decisions.push({id:`${arm}/${index + 1}/${turnIndex + 1}`, ...decision});
       }
     }
   }

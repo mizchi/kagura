@@ -2,16 +2,23 @@ import {initWebGPU, setupGlobalState, showStartupError} from './runtime/kagura-i
 import {installAudioHelpers} from './runtime/kagura-audio.js';
 import {installGfxHelpers} from './runtime/kagura-gfx.js';
 import bundle from './factory-output.json';
-import {describe} from './observation.mjs';
+import {describe, enemyThreat} from './observation.mjs';
 
 const {modeling, effects, motion, balance, feedback} = bundle.artifacts;
 const el = id => document.getElementById(id);
 const situation = el('situation'), variant = el('variant');
-let state, threat, turn, lastAction, trial, actionAt = -Infinity;
+let state, turnIndex, turn, strikeDamage, lastAction, trial, actionAt = -Infinity;
 const trials = [];
 for (const [i, s] of balance.situations.entries()) situation.add(new Option(s.name, i));
+function currentThreat() {
+  return enemyThreat(balance.situations[situation.selectedIndex], turnIndex);
+}
+function currentObservation() {
+  const damage = strikeDamage?.(state.charged, balance.variants[variant.value]);
+  return describe(state, currentThreat(), feedback, lastAction, damage);
+}
 function paint() {
-  const observed = describe(state, threat, feedback, lastAction);
+  const observed = currentObservation();
   el('status').textContent = `Ally HP ${observed.ally} · Enemy HP ${observed.foe}`;
   el('cue').textContent = observed.cue;
   el('cue').style.color = state.charged ? feedback.chargeColor : '';
@@ -21,7 +28,7 @@ function paint() {
 function reset() {
   const s = balance.situations[situation.selectedIndex];
   state = {ally:s.ally, foe:s.foe, charged:false};
-  threat = s.threat;
+  turnIndex = 0;
   trial = null;
   lastAction = null;
   actionAt = -Infinity;
@@ -32,12 +39,13 @@ function play(guard) {
     trial = {variant:variant.value, situation:situation.selectedIndex, decisions:[]};
     trials.push(trial);
   }
-  const before = describe(state, threat, feedback, lastAction);
+  const threat = currentThreat();
+  const before = currentObservation();
   state = JSON.parse(turn(state.ally, state.foe, state.charged, threat, guard, balance.variants[variant.value]));
-  threat = !threat;
+  turnIndex += 1;
   lastAction = guard ? 'guard' : 'strike';
   actionAt = performance.now();
-  trial.decisions.push({before, action:lastAction, after:describe(state, threat, feedback, lastAction)});
+  trial.decisions.push({before, action:lastAction, after:currentObservation()});
   el('save').disabled = false;
   paint();
 }
@@ -70,7 +78,7 @@ try {
   if (!gpu) throw new Error('WebGPU is required');
   setupGlobalState(gpu.canvas, gpu.device, gpu.format, gpu.context);
   installAudioHelpers(); installGfxHelpers();
-  ({playTurn: turn} = await import('mbt:username/__PROJECT_NAME__'));
+  ({playTurn: turn, strikeDamage} = await import('mbt:username/__PROJECT_NAME__'));
   situation.onchange = variant.onchange = el('reset').onclick = reset;
   el('guard').onclick = () => play(true);
   el('strike').onclick = () => play(false);

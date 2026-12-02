@@ -1,10 +1,15 @@
 ///|
+pub fn strike_damage(charged : Bool, counter_bonus : Int) -> Int {
+  if charged { 2 + counter_bonus } else { 2 }
+}
+
+///|
 /// Both the browser and the factory resolve a decision with this function.
 pub fn turn(
   ally : Int, foe : Int, charged : Bool, threat : Bool,
   defending : Bool, counter_bonus : Int,
 ) -> String {
-  let damage = if defending { 0 } else { 2 + (if charged { counter_bonus } else { 0 }) }
+  let damage = if defending { 0 } else { strike_damage(charged, counter_bonus) }
   let enemy = (foe - damage).max(0)
   let intercepted = defending && threat && enemy > 0
   let health = if enemy > 0 && threat && !defending { (ally - 3).max(0) } else { ally }

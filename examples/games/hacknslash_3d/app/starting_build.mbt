@@ -9,6 +9,7 @@ struct StartingBuildView {
   weapon : String
   equipment : Array[String]
   skills : Array[String]
+  signature : String
 }
 
 ///|
@@ -31,7 +32,10 @@ fn GameState::starting_build_views(
       .starting_equipment()
       .filter(item => item.slot != @game.Weapon)
       .map(item => item.name),
-      skills: preset.keys.map(key => self.hunter_action_view(key).name),
+      skills: @game.road_starting_slots().map(key => {
+        self.hunter_action_view(key).name
+      }),
+      signature: hunter_skill_name(archetype.signature_skill()),
     }
   })
 }

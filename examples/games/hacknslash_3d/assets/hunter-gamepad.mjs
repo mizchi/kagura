@@ -37,7 +37,7 @@ export function createHunterGamepad({reader,input,camera,view,navigate,confirm,i
       const slotButton=(index,button,allowed=true)=>{
         const slot=hunterSlot(hud,index),id=slotIds[index];
         if(slot.hold&&allowed)hold(id,button,slot.hold);
-        else {input.release(id);if(allowed)press(button,slot.key);}
+        else {input.release(id);if(allowed&&slot.key)press(button,slot.key);}
       };
       slotButton(0,3);slotButton(1,7);slotButton(2,4);slotButton(3,13,down.includes(6));
       if(pressed.includes(0))input.pickupItem();

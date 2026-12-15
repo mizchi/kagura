@@ -88,7 +88,8 @@ fn GameState::update_hunter_art_input(
       self.play_sound_cue(SfxDodge)
     }
   }
-  if @inputstate.is_key_just_pressed(self.input.key_state, 84) {
+  if w.can_use_action(84) &&
+    @inputstate.is_key_just_pressed(self.input.key_state, 84) {
     if self.ground_targeting {
       self.ground_targeting = false
       return true

@@ -226,16 +226,11 @@ fn GameState::hunter_tree_nodes(self : GameState) -> Array[HunterNodeView] {
         (node.level + 1).min(node.max_level),
       ),
       glyph: hunter_skill_glyph(node.id),
-      kind: match node.id {
-        Whirlwind
-        | Counter
-        | ChainLightning
-        | SplittingFireball
-        | IceNova
-        | HomingMissile
-        | RaiseZombie
-        | SummonFlamingSkull => "発動技"
-        _ => "常時効果"
+      action_key: node.id.hotbar_key(),
+      kind: if node.id.hotbar_key() is Some(_) {
+        "発動技"
+      } else {
+        "常時効果"
       },
       status,
       level: node.level,

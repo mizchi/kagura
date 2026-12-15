@@ -195,8 +195,12 @@ fn GameState::push_embers(
   let e = Embers::new(camera.view_matrix())
   let player = self.world.player
   let time = self.world.frame_count.to_double() / 60.0
-  if self.world.atlas is Some(atlas) && self.world.authored_scene is None {
-    let (x, z) = @game.world_waypoint_position(atlas.current)
+  let waypoint = if self.world.journey.on_road() {
+    Some(self.world.journey.beacon())
+  } else {
+    self.world.atlas.map(atlas => @game.world_waypoint_position(atlas.current))
+  }
+  if waypoint is Some((x, z)) && self.world.authored_scene is None {
     if (x - player.x).abs() < tile_size * 22.0 &&
       (z - player.y).abs() < tile_size * 22.0 {
       let center = self.effect_position(x, z, 0.0)

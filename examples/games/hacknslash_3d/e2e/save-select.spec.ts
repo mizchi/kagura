@@ -19,7 +19,10 @@ test('startup selects independent save slots, keeps the legacy save and saves be
   await expect.poll(async()=>(await hud(page))?.mode).toBe('playing');
   await expect.poll(async()=>Object.keys(await storage(page))).toEqual(['hacknslash3d_save']);
   await page.keyboard.press('KeyX');
-  await expect.poll(async()=>(await hud(page)).weapon_index).toBe(1);
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(()=>globalThis.__ashenHud?.journey==='strike');
+  await page.keyboard.up('KeyW');
+  expect((await hud(page)).weapon_index).toBe(0);
   await returnToSelect(page);
   const first=(await storage(page)).hacknslash3d_save;
   await expect(slot(page,0)).toContainText('Lv. 1');
@@ -32,7 +35,9 @@ test('startup selects independent save slots, keeps the legacy save and saves be
   await captureGameFrame(page,{path:info.outputPath('save-select-desktop.png')});
   await page.reload();await slot(page,0).click();
   await expect.poll(async()=>(await hud(page)).mode).toBe('playing');
-  expect((await hud(page)).weapon_index).toBe(1);
+  expect((await hud(page)).weapon_index).toBe(0);
+  expect((await hud(page)).journey).toBe('strike');
+  expect((await hud(page)).remaining).toBe(1);
   expect((await hud(page)).active_save_slot).toBe(0);
   await returnToSelect(page);await slot(page,2).click();
   await expect(page.getByRole('heading',{name:'初期ビルドを選択',exact:true})).toBeVisible();

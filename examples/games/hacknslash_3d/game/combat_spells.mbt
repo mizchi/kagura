@@ -466,6 +466,17 @@ pub fn process_player_projectiles(
 
 ///|
 pub fn activate_skill(world : GameWorld, slot : Int32) -> Unit {
+  if world.journey != FreeHunt {
+    let key = match slot {
+      5 => 52
+      6 => 54
+      7 => 56
+      _ => return
+    }
+    if !world.can_use_action(key) {
+      return
+    }
+  }
   if (world.hunting_grounds && slot == 0) ||
     world.hunter_action_locked() ||
     world.weapon_attack is Some(_) ||

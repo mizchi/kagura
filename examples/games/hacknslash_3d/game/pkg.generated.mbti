@@ -301,6 +301,8 @@ pub fn is_wall_at(@types.Grid2D, Double, Double) -> Bool
 
 pub fn item_rarity_rank(ItemRarity) -> Int32
 
+pub fn journey_from_id(String) -> HunterJourney
+
 pub let knockback_strength : Double
 
 pub fn landscape_cave() -> @terrain3d.TerrainRoute
@@ -372,6 +374,8 @@ pub let ranged_retreat_speed : Double
 pub fn region_neighbor(Int32, Int32, Int32) -> Int32?
 
 pub fn region_seed(Int32, Int32) -> Int32
+
+pub fn road_starting_slots() -> Array[Int32]
 
 pub fn roll_item_rarity(Int32, Int32, DropTableConfig) -> ItemRarity
 
@@ -658,6 +662,8 @@ pub fn CharacterArchetype::display_name(Self) -> String
 pub fn CharacterArchetype::hp_modifier(Self) -> Int32
 pub fn CharacterArchetype::offer_priority(Self, SkillId) -> Int32
 pub fn CharacterArchetype::offer_priority_with_policy(Self, ArchetypeBuildPolicy, SkillId) -> Int32
+pub fn CharacterArchetype::signature_key(Self) -> Int32
+pub fn CharacterArchetype::signature_skill(Self) -> SkillId
 pub fn CharacterArchetype::skill_damage_multiplier(Self, SkillId) -> Double
 pub fn CharacterArchetype::speed_modifier(Self) -> Double
 pub fn CharacterArchetype::starting_equipment(Self) -> Array[ItemData]
@@ -1071,6 +1077,7 @@ pub(all) struct GameWorld {
   mut dungeon : DungeonData
   mut attack_timer : Int32
   mut player_weapon : PlayerWeaponKind
+  mut journey : HunterJourney
   mut hunter_preset : HunterPreset
   mut hunter_slots : Array[Int32]
   mut cleaver_next : CleaverComboStep
@@ -1113,6 +1120,7 @@ pub(all) struct GameWorld {
   mut enemy_separation_cell_indices : Array[Int32]
 }
 pub fn GameWorld::activate_nearby_waypoint(Self) -> Bool
+pub fn GameWorld::advance_road(Self) -> Bool
 pub fn GameWorld::allocate_skill(Self, SkillId) -> Bool
 pub fn GameWorld::apply_archetype(Self, CharacterArchetype) -> Unit
 pub fn GameWorld::apply_dungeon(Self, Int32, Int32) -> Unit
@@ -1127,8 +1135,9 @@ pub fn GameWorld::auto_activate_skills(Self, Int32) -> Unit
 pub fn GameWorld::auto_activate_spell_slots(Self, Int32, Double) -> Unit
 pub fn GameWorld::auto_choose_levelup_offer(Self) -> Unit
 pub fn GameWorld::auto_equip_best(Self) -> Unit
-pub fn GameWorld::begin_starting_build(Self, CharacterArchetype) -> Unit
+pub fn GameWorld::begin_starting_build(Self, CharacterArchetype, tutorial? : Bool) -> Unit
 pub fn GameWorld::boundary_destination(Self) -> (Int32, Double, Double)?
+pub fn GameWorld::can_use_action(Self, Int32) -> Bool
 pub fn GameWorld::cancel_hunter_action(Self) -> Unit
 pub fn GameWorld::capture_region(Self) -> Unit
 pub fn GameWorld::collect_equipment_pickup(Self, ItemData) -> Bool
@@ -1168,6 +1177,7 @@ pub fn GameWorld::resolve_enemy_enemy_separation(Self) -> Unit
 pub fn GameWorld::respawn_at_waypoint(Self) -> Bool
 pub fn GameWorld::restore_expedition_terrain(Self) -> Bool
 pub fn GameWorld::restore_hunter_slots(Self, Array[Int32]) -> Unit
+pub fn GameWorld::restore_road(Self) -> Unit
 pub fn GameWorld::restore_world_progress(Self, String) -> Bool
 pub fn GameWorld::scene_snapshot_json(Self) -> String
 pub fn GameWorld::serialize_world_progress(Self) -> String
@@ -1241,6 +1251,30 @@ pub(all) struct HunterArts {
   mut dash_cooldown : Int32
 }
 pub fn HunterArts::new() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HunterJourney {
+  FreeHunt
+  FindBeacon
+  FirstHunt
+  LearnDodge
+  ReachCourt
+  LearnArt
+  ClearCourt
+  BindArt
+  PackHunt
+  LeaveRoad
+  Adventure
+}
+pub fn HunterJourney::beacon(Self) -> (Double, Double)
+pub fn HunterJourney::can_bind(Self) -> Bool
+pub fn HunterJourney::can_dodge(Self) -> Bool
+pub fn HunterJourney::equal(Self, Self) -> Bool
+pub fn HunterJourney::id(Self) -> String
+pub fn HunterJourney::not_equal(Self, Self) -> Bool
+pub fn HunterJourney::on_road(Self) -> Bool
+pub fn HunterJourney::road_progress(Self) -> (Int32, Int32)?
+pub fn HunterJourney::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum HunterPreset {
@@ -1651,6 +1685,7 @@ pub(all) enum SkillId {
   SummonFlamingSkull
 }
 pub fn SkillId::equal(Self, Self) -> Bool
+pub fn SkillId::hotbar_key(Self) -> Int32?
 pub fn SkillId::not_equal(Self, Self) -> Bool
 
 pub(all) struct SkillNode {

@@ -137,7 +137,7 @@ fn equip_hunter_skills(
 
 ///|
 pub fn GameWorld::ensure_hunter_loadout(self : GameWorld) -> Unit {
-  if self.hunting_grounds {
+  if self.hunting_grounds && self.journey == FreeHunt {
     equip_hunter_skills(self.skills, archetype=self.archetype)
     self.refresh_player_stats()
   }

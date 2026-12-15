@@ -89,6 +89,7 @@ pub fn CharacterArchetype::starting_equipment(
 pub fn GameWorld::begin_starting_build(
   self : GameWorld,
   archetype : CharacterArchetype,
+  tutorial~ : Bool = true,
 ) -> Unit {
   if self.hunting_grounds {
     self.equipment.clear()
@@ -96,11 +97,16 @@ pub fn GameWorld::begin_starting_build(
       ignore(self.equipment.equip(item))
     }
     self.inventory.clear()
-    for item in new_hunter_inventory(archetype~).items {
-      if item is Some(item) {
-        ignore(self.inventory.add(item))
+    if !tutorial {
+      for item in new_hunter_inventory(archetype~).items {
+        if item is Some(item) {
+          ignore(self.inventory.add(item))
+        }
       }
     }
   }
   self.apply_archetype(archetype)
+  if self.hunting_grounds && tutorial {
+    self.begin_road()
+  }
 }

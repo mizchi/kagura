@@ -453,6 +453,9 @@ fn GameState::update_character_select(
   if @inpututil.is_confirm_just_pressed(self.input) {
     let chosen = archetypes[self.world.select_cursor]
     self.world.begin_starting_build(chosen)
+    if self.world.journey.on_road() {
+      self.rebuild_dungeon_rendering()
+    }
     self.world.set_mode(@game.Playing)
     self.sync_character_equipment()
     self.save_game()
@@ -480,6 +483,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
   self.sync_character_equipment()
   // Auto-play toggle (F2)
   if !self.paused &&
+    self.world.journey == @game.FreeHunt &&
     @inputstate.is_key_just_pressed(self.input.key_state, key_f2) {
     self.world.auto_play = !self.world.auto_play
   }
@@ -620,6 +624,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
     let dodge_pressed = shift_pressed ||
       @inputstate.is_key_just_pressed(self.input.key_state, 32)
     if dodge_pressed &&
+      self.world.journey.can_dodge() &&
       self.world.player.dash_cooldown_timer <= 0 &&
       (dx != 0.0 || dy != 0.0 || hunter_web_enabled()) {
       let dodge_x = if dx == 0.0 && dy == 0.0 {
@@ -729,6 +734,17 @@ fn GameState::update_playing(self : GameState) -> Unit {
       Some(collision_grid) =>
         self.world.tick_with_enemy_ai_grid(dx, dy, collision_grid)
       None => self.world.tick(dx, dy)
+    }
+  }
+  if self.world.advance_road() {
+    if self.world.journey == @game.Adventure {
+      self.clear_session_presentation()
+      self.rebuild_dungeon_rendering()
+    }
+    self.save_game()
+    self.play_sound_cue(SfxDodge)
+    if self.world.journey == @game.Adventure {
+      return
     }
   }
   self.update_damage_popups()
@@ -965,6 +981,9 @@ fn GameState::rebuild_dungeon_rendering(self : GameState) -> Unit {
     ignore(self.world.set_hunting_terrain(self.terrain_lab.config))
   }
   self.refresh_terrain_stats()
+  if self.world.journey.on_road() {
+    self.camera = self.camera.orbit(-self.camera.yaw, 0.0)
+  }
   self.expedition_map = build_expedition_map(self.world)
   self.combat_feedback.hitstop = 0
   self.combat_feedback.look_x = 0.0
@@ -980,6 +999,7 @@ fn GameState::rebuild_dungeon_rendering(self : GameState) -> Unit {
       self.world.dungeon,
       self.world.seed,
       region=self.world.atlas.map(atlas => atlas.current).or(-1),
+      road=self.world.journey.on_road(),
     )
   } else {
     build_dungeon_chunks(self.world.dungeon, self.meshes)

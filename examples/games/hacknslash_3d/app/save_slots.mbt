@@ -34,6 +34,9 @@ fn valid_save_data(data : String) -> Bool {
 
 ///|
 fn save_region_name(parts : Array[String]) -> String {
+  if parts.length() > 23 && @game.journey_from_id(parts[23]).on_road() {
+    return "灯守の参道"
+  }
   if parts.length() > 18 {
     try {
       let json = @json.parse(js_decode_world_progress(parts[18]))

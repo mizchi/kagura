@@ -3,11 +3,12 @@ fn build_hunting_chunks(
   dungeon : @game.DungeonData,
   seed : Int32,
   region~ : Int32 = -1,
+  road~ : Bool = false,
 ) -> Array[DungeonChunk] {
   let chunks : Array[DungeonChunk] = []
   for cz in 0..<((dungeon.grid.height + chunk_size - 1) / chunk_size) {
     for cx in 0..<((dungeon.grid.width + chunk_size - 1) / chunk_size) {
-      chunks.push(build_hunting_chunk(dungeon, seed, cx, cz, region~))
+      chunks.push(build_hunting_chunk(dungeon, seed, cx, cz, region~, road~))
     }
   }
   chunks
@@ -20,8 +21,11 @@ fn build_hunting_chunk(
   cx : Int32,
   cz : Int32,
   region~ : Int32 = -1,
+  road~ : Bool = false,
 ) -> DungeonChunk {
-  let props = (if dungeon.landscape is Some(_) {
+  let props = (if road {
+    []
+  } else if dungeon.landscape is Some(_) {
     @game.landscape_props(seed)
   } else {
     @game.hunting_site_props(seed)
@@ -34,9 +38,12 @@ fn build_hunting_chunk(
       }
     }
   }
-  for chest in @game.hunting_chests() {
-    occupied[(chest.y / tile_size).to_int() * dungeon.grid.width +
-    (chest.x / tile_size).to_int()] = true
+  let sites = if road { [] } else { @game.hunting_sites }
+  if !road {
+    for chest in @game.hunting_chests() {
+      occupied[(chest.y / tile_size).to_int() * dungeon.grid.width +
+      (chest.x / tile_size).to_int()] = true
+    }
   }
   let w = dungeon.grid.width
   let h = dungeon.grid.height
@@ -62,7 +69,7 @@ fn build_hunting_chunk(
       let px = x.to_double()
       let pz = z.to_double()
       let mut site_material = -1
-      for site in @game.hunting_sites {
+      for site in sites {
         let dx = (x - site.x).to_double()
         let dz = (z - site.z).to_double()
         if site.kind == @game.Ruins && dx.abs() <= 5.0 && dz.abs() <= 4.0 {
@@ -159,7 +166,8 @@ fn build_hunting_chunk(
           continue
         }
       }
-      if site_material == 13 && hash % 8 != 0 {
+      if (site_material == 13 || (road && tile == @terrain.Corridor)) &&
+        hash % 8 != 0 {
         let paving = accum[if hash % 3 == 0 { 6 } else { 13 }]
         let start = paving.vertices.length()
         hunting_broken_paving(
@@ -174,6 +182,10 @@ fn build_hunting_chunk(
         continue
       }
       if tile == @terrain.Wall {
+        if road && (x - 12).abs() == 3 && (z == 31 || z == 22 || z == 13) {
+          road_lantern(accum, px + 0.5, pz + 0.5, z == 13)
+          continue
+        }
         let border = x < 2 || z < 2 || x >= w - 2 || z >= h - 2
         let vegetation_region = if region >= 0 {
           biome_species(

@@ -1381,3 +1381,69 @@ canvas#app {
   .presentation-tools details[open]>div { bottom:62px; }
   .waypoint-prompt { left:28px; transform:none; bottom:128px; }
 }
+
+/* Keep the lesson above the path and show only usable controls. */
+#hunter-hud[data-road=true] :is(.map-card,.expedition,.journey-note,.weapon-picker,[data-key="71"],.xp-track),
+#hunter-hud:not([data-journey="free"]) :is(.hunter-arts,.preset-picker) {display:none}
+#hunter-hud[data-road=true] .utility {top:24px;flex-direction:column}
+#hunter-hud[data-road=true]:has(.skill-0[data-action="74"]) #attack-button {display:none}
+@media(max-width:380px) {
+  #hunter-hud[data-road=true] .hunter-seal {display:none}
+  #hunter-hud[data-road=true] .vitals {width:calc(100vw - 202px)}
+}
+#road {
+  position:absolute;left:50%;top:12px;transform:translateX(-50%);
+  width:min(480px,52vw);padding:10px 18px 14px;text-align:center;
+  background:linear-gradient(90deg,transparent,#080b10de 16%,#080b10eb 50%,#080b10de 84%,transparent);
+  text-shadow:0 1px 4px #000;pointer-events:none;
+}
+#road>div {display:flex;align-items:center;gap:12px;justify-content:center;color:#e5c382;font-size:11px;letter-spacing:.15em}
+#road-meter {width:104px;height:3px;background:linear-gradient(90deg,#fcce7f var(--progress),#94806470 var(--progress));mask:repeating-linear-gradient(90deg,#000 0 10px,transparent 10px 13px)}
+#road h2 {font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:4px 0 7px;font-size:21px;letter-spacing:.12em}
+#road p {display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:13px;color:#fff3d8}
+#road-key,.road-choice kbd {padding:2px 7px;color:#ffe2a4;border:1px solid #b4925f88;background:#342920;border-radius:3px;font-size:12px}
+#road-arrow {font:bold 20px/1 system-ui;color:#ffcd69}
+#road-edit {pointer-events:auto;background:#3c2b1b;border:1px solid #cf9c56;color:#ffe8b4;font-size:14px;padding:8px 18px;margin-top:12px;cursor:pointer}
+#hunter-hud[data-journey=strike] .skill-0,#hunter-hud[data-journey=art] .skill-1,#hunter-hud[data-journey=dodge] #dodge-button,#hunter-hud[data-journey=bind] .utility [data-key="75"] {
+  outline:1px solid #ffc871;box-shadow:0 0 18px #e8a24673
+}
+#hunter-hud[data-road=true] .panel-skills {width:min(760px,96%);height:auto}
+.road-choice {text-align:center;padding:16px}
+.road-choice>p:not(.eyebrow) {font-size:14px;color:#d9c9af;line-height:1.9}
+.road-choice>div {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.road-choice>div button {display:flex;flex-direction:column;align-items:center;gap:14px;background:linear-gradient(#27272a,#151519);border:1px solid #867051;padding:26px 16px 18px;cursor:pointer}
+.road-choice>div button:is(:hover,:focus-visible) {background:linear-gradient(#4c3926,#241e1e);border-color:#ffd27b}
+.road-choice svg {color:#f3c983;width:44px;height:44px}
+.road-choice strong {letter-spacing:.12em;font-size:18px}
+.road-choice span,.slot-assignments small {font-size:12px;line-height:1.7;color:#cfc6b9;text-align:left}
+.road-choice b {margin-top:auto;font-size:12px;color:#ffd793}
+.slot-editor .begin-button {margin:14px auto 0;display:block}
+@media(max-width:900px) {
+  #hunter-hud[data-road=true] .utility {top:12px}
+  #road {top:75px;width:min(440px,100vw);padding:8px 4px}
+  #road h2 {font-size:17px}
+  #road p,#road-key {font-size:11px}
+  #hunter-hud[data-road=true] .vitals {width:min(215px,calc(100vw - 220px))}
+  #hunter-hud[data-road=true] .utility {flex-direction:row}
+  #hunter-hud[data-road=true] .utility button {width:36px;min-width:36px}
+  #hunter-hud[data-road=true] .utility span {display:none}
+}
+@media(max-width:620px) {
+  .road-choice {padding:8px 2px}
+  .road-choice>div {grid-template-columns:1fr}
+  .road-choice>div button {display:grid;text-align:left;grid-template-columns:40px 1fr auto;gap:7px;padding:12px}
+  .road-choice svg {width:32px;height:32px;grid-row:1 / 3}
+  .road-choice span {grid-row:2;grid-column:2 / 4}
+  .road-choice strong {font-size:15px}
+}
+@media(max-height:480px) and (min-width:620px) {
+  #road {top:0;padding:4px;width:46vw}
+  #road h2 {margin:1px 0;font-size:15px}
+}
+#hunter-hud[data-blocked=true] #damage-numbers {display:none}
+#road-reward {position:absolute;left:50%;top:124px;transform:translateX(-50%);white-space:nowrap;
+  padding:10px 16px;background:#131716ee;border:1px solid #9c794d;color:#e5d1ab;font-size:13px;cursor:pointer}
+#road-reward strong {color:#ffda79}
+@media(max-width:700px) {
+  #road-reward {top:30%;font-size:11px}
+}

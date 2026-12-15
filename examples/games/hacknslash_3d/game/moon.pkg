@@ -10,6 +10,8 @@ import {
   "mizchi/pathfind",
   "mizchi/kagura_core/physics2d",
   "mizchi/kagura_game/progression",
+  "mizchi/kagura_game/loadout",
+  "mizchi/kagura_game/tutorial",
   "mizchi/geom/vector",
   "mizchi/terrain/arena_chain",
   "mizchi/terrain/bsp",

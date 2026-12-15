@@ -122,3 +122,14 @@ test('guard and normalized targeting remain separate from attack and clear on ca
   assert.equal(input.snapshot().guard,false);
   assert.equal(input.targetPoint(),null);
 });
+
+test('closing a panel immediately after opening it produces a second Escape press',()=>{
+  const input=createHunterInput(createControlInput());
+  input.tap(27);
+  assert.equal(input.consumeKey(),27);
+  input.clear();
+  input.tap(27);
+  // The simulation must observe a release between the two button edges.
+  assert.equal(input.consumeKey(),0);
+  assert.equal(input.consumeKey(),27);
+});

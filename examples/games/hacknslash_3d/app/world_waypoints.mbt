@@ -261,6 +261,11 @@ fn GameState::push_world_waypoint(
   dst : @gfx.ImageHandle,
   cmds : Array[@gfx.DrawTrianglesCommand],
 ) -> Unit {
+  if self.world.journey.on_road() {
+    let (x, y) = self.world.journey.beacon()
+    self.push_return_anchor(x, y, hex_to_vec4(0xF6AF4B), vp, dst, cmds)
+    return
+  }
   guard self.world.atlas is Some(atlas) else { return }
   if self.motion_preview || self.world.authored_scene is Some(_) {
     return

@@ -30,6 +30,19 @@ Applications supply their own identifiers, availability rules and completion con
 Key, mouse, touch and gamepad edge detection is provided by `core/inputstate`.
 The unused common AI prototype has been removed; games own their enemy behavior.
 
+[`action_timing`](action_timing/) describes startup, active and recovery ticks.
+For example, `Timing::new(contact=4, active=4, end=19, cancel_from=10)`
+is active on ticks 4–7 and cancellable on ticks 10–18. Use one `Buffer[T]`
+per independent input channel. Each `offer` replaces its previous command.
+
+[`hitstop`](hitstop/) holds gameplay for a fixed number of ticks.
+Read inputs and update presentation first. If `consume_tick()` returns true,
+skip the simulation, including the final held tick. Otherwise consume eligible
+commands with `take()` and call `advance()` on each buffer at the end of the tick.
+Games choose which inputs can interrupt a hold and call `cancel()` before the check.
+Overlapping requests keep the longest hold by default. Use `request(ticks, replace=true)`
+when the latest reaction determines the hold.
+
 `character3d/` provides a force-driven movement motor and spherical ground probes.
 It controls acceleration toward a desired speed while keeping collision momentum
 in `core/physics3d`. See [character3d](character3d/README.md).

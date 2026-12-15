@@ -467,6 +467,31 @@
     "purpose": "UI ツリー・レイアウト・フォーカス・ヒット判定を確認する"
   },
   {
+    "id": "vesper",
+    "title": "VESPER",
+    "category": "games",
+    "kind": "game",
+    "manifest": "vesper.kgrprj",
+    "controls": [
+      "WASD: move, click then move mouse or use arrows: look",
+      "Q / middle click: lock on, Space: roll, hold to sprint, F: jump",
+      "Left click / J: attack, Shift + left click / K: heavy attack",
+      "Right click / L: guard, E: flare, R: heal, H: guide, Enter: retry"
+    ],
+    "width": 1280,
+    "height": 720,
+    "preview": "webgpu",
+    "purpose": "三人称カメラ、ロックオン、回避・ガード・体勢崩しを組み合わせるボス戦の土台",
+    "gallery": {
+      "order": 3,
+      "dimension": "3D",
+      "genre": "Third-person action",
+      "description": "Duel the antlered bell keeper in a ruined cloister. Dodge the sweep, time a shield deflection and strike while the keeper is off balance.",
+      "input": "Keyboard / Mouse / Gamepad",
+      "thumbnailAlt": "A knight in a crimson mantle faces the bell keeper beneath a golden eclipse."
+    }
+  },
+  {
     "id": "emberwing",
     "title": "EMBERWING",
     "category": "games",

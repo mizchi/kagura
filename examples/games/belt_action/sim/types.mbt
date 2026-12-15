@@ -36,11 +36,10 @@ pub(all) struct Player {
   mut combo : Int32
   mut combo_timer : Int32
   mut serial : Int32
-  mut buffer : Int32
-  mut heavy_buffer : Bool
+  attack : @action_timing.Buffer[Bool]
   mut invulnerable : Int32
   mut evade_cooldown : Int32
-  mut evade_buffer : Int32
+  evade_buffer : @action_timing.Buffer[Unit]
   mut evade_x : Double
   mut evade_z : Double
 }
@@ -86,7 +85,7 @@ pub(all) struct Game {
   mut serial : Int32
   mut stage : Int32
   mut camera : Double
-  mut hit_stop : Int32
+  hit_stop : @hitstop.Hitstop
   mut shake : Int32
   mut score : Int32
   mut hits : Int32
@@ -122,11 +121,10 @@ fn new_player() -> Player {
     combo: -1,
     combo_timer: 0,
     serial: 0,
-    buffer: 0,
-    heavy_buffer: false,
+    attack: @action_timing.Buffer::new(),
     invulnerable: 0,
     evade_cooldown: 0,
-    evade_buffer: 0,
+    evade_buffer: @action_timing.Buffer::new(),
     evade_x: 1.0,
     evade_z: 0.0,
   }
@@ -145,7 +143,7 @@ pub fn new_game() -> Game {
     serial: 0,
     stage: 0,
     camera: 0.0,
-    hit_stop: 0,
+    hit_stop: @hitstop.Hitstop::new(),
     shake: 0,
     score: 0,
     hits: 0,
@@ -245,7 +243,7 @@ pub fn Game::start(self : Game) -> Unit {
   self.serial = 0
   self.stage = 0
   self.camera = 0.0
-  self.hit_stop = 0
+  self.hit_stop.cancel()
   self.shake = 0
   self.score = 0
   self.hits = 0

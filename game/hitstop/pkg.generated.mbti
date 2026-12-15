@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura_game/hitstop"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Hitstop {
+  mut remaining : Int32
+}
+pub fn Hitstop::cancel(Self) -> Unit
+pub fn Hitstop::consume_tick(Self) -> Bool
+pub fn Hitstop::new() -> Self
+pub fn Hitstop::request(Self, Int32, replace? : Bool) -> Unit
+
+// Type aliases
+
+// Traits

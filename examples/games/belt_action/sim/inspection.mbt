@@ -75,7 +75,7 @@ pub fn Game::snapshot(self : Game) -> String {
     "gate": self.gate_x(),
     "hp": self.player.hp,
     "camera": self.camera,
-    "hitStop": self.hit_stop,
+    "hitStop": self.hit_stop.remaining,
     "score": self.score,
     "player": {
       "x": self.player.x,

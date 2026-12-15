@@ -2,25 +2,6 @@
 // Positions remain in world space, so terrain depth and camera orbit apply.
 
 ///|
-struct Embers {
-  vertices : Array[Double]
-  indices : Array[Int32]
-  right : @math3d.Vec3
-  up : @math3d.Vec3
-}
-
-///|
-fn Embers::new(view : @math3d.Mat4) -> Embers {
-  let m = view.elements
-  {
-    vertices: [],
-    indices: [],
-    right: @math3d.Vec3::new(m[0], m[4], m[8]),
-    up: @math3d.Vec3::new(m[1], m[5], m[9]),
-  }
-}
-
-///|
 let ember_shader : @gfx.ShaderHandle = {
   let source =
     #|struct Uniforms { mvp:mat4x4<f32> };
@@ -40,117 +21,15 @@ let ember_shader : @gfx.ShaderHandle = {
 }
 
 ///|
-fn Embers::sprite(
-  self : Embers,
-  center : @math3d.Vec3,
-  dx : @math3d.Vec3,
-  dy : @math3d.Vec3,
-  color : @math3d.Vec3,
-) -> Unit {
-  let first = self.vertices.length() / 8
-  if first >= 8192 {
-    return
-  }
-  fn vertex(x : Double, y : Double) -> Unit {
-    let v = self.vertices
-    v.push(center.x + dx.x * x + dy.x * y)
-    v.push(center.y + dx.y * x + dy.y * y)
-    v.push(center.z + dx.z * x + dy.z * y)
-    v.push(color.x)
-    v.push(color.y)
-    v.push(color.z)
-    v.push(x)
-    v.push(y)
-  }
-  vertex(-1.0, -1.0)
-  vertex(1.0, -1.0)
-  vertex(1.0, 1.0)
-  vertex(-1.0, 1.0)
-  self.indices.append([first, first + 1, first + 2, first, first + 2, first + 3])
-}
-
-///|
-fn Embers::glow(
-  self : Embers,
-  p : @math3d.Vec3,
-  size : Double,
-  color : @math3d.Vec3,
-) -> Unit {
-  self.sprite(p, self.right.scale(size), self.up.scale(size), color)
-}
-
-///|
-fn Embers::streak(
-  self : Embers,
-  p : @math3d.Vec3,
-  direction : @math3d.Vec3,
-  width : Double,
-  color : @math3d.Vec3,
-) -> Unit {
-  let side = self.right
-    .scale(-direction.dot(self.up))
-    .add(self.up.scale(direction.dot(self.right)))
-  if side.dot(side) < 0.000001 {
-    return
-  }
-  self.sprite(p, direction, side.normalize().scale(width), color)
-}
-
-///|
 let cinders : @math3d.Vec3 = @math3d.Vec3::new(1.0, 0.38, 0.059)
 
 ///|
 let frost_light : @math3d.Vec3 = @math3d.Vec3::new(0.12, 0.55, 1.0)
 
 ///|
-fn Embers::burst(
-  self : Embers,
-  p : @math3d.Vec3,
-  color : @math3d.Vec3,
-  radius : Double,
-  progress : Double,
-  count : Int32,
-) -> Unit {
-  let fade = 1.0 - progress
-  let flash = fade * fade * fade
-  self.glow(p, radius * 1.65, color.scale(1.2 * flash))
-  self.glow(p, radius * 0.68, @math3d.Vec3::new(2.8, 2.4, 2.0).scale(flash))
-  self.sprite(
-    p,
-    self.right.scale(radius * 1.7),
-    self.up.scale(0.085),
-    color.scale(2.4 * flash),
-  )
-  for i in 0..<count {
-    let a = i.to_double() * 2.39996
-    let seed = ((i * 79 + 11) % 61).to_double() / 61.0
-    let t = progress * (0.82 + 0.48 * seed)
-    if t >= 1.0 {
-      continue
-    }
-    let speed = radius * (0.45 + 0.64 * seed)
-    let dx = @math.cos(a) * speed
-    let dz = @math.sin(a) * speed
-    let lift = 0.45 + (i * 31 % 11).to_double() * 0.20
-    let pos = p.add(@math3d.Vec3::new(dx * t, lift * t - 2.3 * t * t, dz * t))
-    let velocity = @math3d.Vec3::new(dx, lift - 4.6 * t, dz)
-    let intensity = fade * (0.54 + seed) * 0.76
-    self.streak(
-      pos,
-      velocity.scale(0.21 * fade),
-      0.048,
-      color.scale(2.8 * intensity),
-    )
-    if i % 3 == 0 {
-      self.glow(pos, 0.34, color.scale(0.63 * intensity))
-    }
-  }
-}
-
-///|
 /// Trace the outside edge of the retained blade mesh, leading with the tip.
-fn Embers::slash(
-  self : Embers,
+fn slash_trail(
+  batch : @fx3d.Batch,
   origin : @math3d.Vec3,
   phase : Double,
   radius : Double,
@@ -173,8 +52,8 @@ fn Embers::slash(
       @math3d.Vec3::new(@math.cos(a) * reach, dy, @math.sin(a) * reach),
     )
     let strength = power * (1.0 - u)
-    self.glow(point, 0.53, tint.scale(0.93 * strength))
-    self.glow(
+    batch.glow(point, 0.53, tint.scale(0.93 * strength))
+    batch.glow(
       point,
       0.19,
       @math3d.Vec3::new(1.0, 0.92, 0.69).scale(strength * 1.3),
@@ -192,7 +71,7 @@ fn GameState::push_embers(
   if self.motion_preview {
     return
   }
-  let e = Embers::new(camera.view_matrix())
+  let e = @fx3d.Batch::new(camera.view_matrix())
   let player = self.world.player
   let time = self.world.frame_count.to_double() / 60.0
   let waypoint = if self.world.journey.on_road() {
@@ -239,7 +118,8 @@ fn GameState::push_embers(
       @math.PI *
       2.0
     for i in 0..<2 {
-      e.slash(
+      slash_trail(
+        e,
         origin,
         phase + i.to_double() * @math.PI,
         radius * (1.0 - i.to_double() * 0.2),
@@ -262,7 +142,8 @@ fn GameState::push_embers(
       } else {
         player.facing_angle + (t - 0.5) * side * 2.0
       }
-      e.slash(
+      slash_trail(
+        e,
         origin,
         phase,
         @game.Cleaver.profile().reach / tile_size,
@@ -383,22 +264,14 @@ fn GameState::push_embers(
       }
     }
   }
-  if e.indices.is_empty() {
-    return
-  }
-  cmds.push(
-    @draw3d.new_particle_draw_command(
-      dst,
-      ember_shader,
-      @gfx.new_dst_region(0, 0, screen_w, screen_h, e.indices.length()),
-      0,
-      ember_shader.id,
-      self.world.frame_count,
-      @gfx.BlendMode::from_int(2),
-      e.vertices,
-      e.indices,
-      camera.view_projection_matrix(),
-      [],
-    ),
+  e.append_draw_command(
+    cmds,
+    dst,
+    ember_shader,
+    screen_w,
+    screen_h,
+    camera.view_projection_matrix(),
+    pipeline_id=ember_shader.id,
+    uniform_hash=self.world.frame_count,
   )
 }

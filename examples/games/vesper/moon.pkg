@@ -1,0 +1,21 @@
+import {
+  "mizchi/anim3d/spring",
+  "mizchi/kagura_engine/fx3d",
+  "mizchi/vesper/sim",
+  "mizchi/vesper/flow",
+  "mizchi/kagura_game/scene_flow",
+  "moonbitlang/core/math",
+  "moonbitlang/core/json",
+  "mizchi/kagura_core" @core,
+  "mizchi/kagura_engine" @engine,
+  "mizchi/kagura_engine/draw3d",
+  "mizchi/kagura_engine/light3d",
+  "mizchi/geom/math3d",
+  "mizchi/mesh3d",
+  "mizchi/gfx",
+  "mizchi/web_runtime_hooks" @hooks,
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "executable")

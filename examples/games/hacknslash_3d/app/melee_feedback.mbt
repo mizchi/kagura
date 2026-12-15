@@ -2,7 +2,7 @@
 
 ///|
 struct CombatFeedbackState {
-  mut hitstop : Int32
+  hitstop : @hitstop.Hitstop
   mut impacts : Int32
   mut look_x : Double
   mut look_y : Double
@@ -10,7 +10,7 @@ struct CombatFeedbackState {
 
 ///|
 fn CombatFeedbackState::new() -> CombatFeedbackState {
-  { hitstop: 0, impacts: 0, look_x: 0.0, look_y: 0.0, }
+  { hitstop: @hitstop.Hitstop::new(), impacts: 0, look_x: 0.0, look_y: 0.0, }
 }
 
 ///|
@@ -28,7 +28,7 @@ fn GameState::apply_melee_feedback(
       @game.Knuckles => 2
       _ => 0
     }
-    self.combat_feedback.hitstop = self.combat_feedback.hitstop.max(frames)
+    self.combat_feedback.hitstop.request(frames)
     self.combat_feedback.impacts += 1
   }
 }
@@ -43,7 +43,7 @@ fn GameState::update_combat_camera(self : GameState) -> Unit {
   let height = @game.get_tile_height(self.world.dungeon, p.x, p.y)
   let target = self.camera_framing_target(height)
   // Offset the view only, leaving aim smoothing and TPS collision independent.
-  let stop = feedback.hitstop.to_double()
+  let stop = feedback.hitstop.remaining.to_double()
   let kick = if self.camera_settings.mode == 1 {
     0.0
   } else {
@@ -152,7 +152,7 @@ fn GameState::hunter_combat_view(self : GameState) -> HunterCombatView {
     combo_recovery: self.world.weapon_attack
     .map(a => a.weapon == @game.Cleaver && a.frame >= a.profile().windup)
     .or(false),
-    hitstop: self.combat_feedback.hitstop,
+    hitstop: self.combat_feedback.hitstop.remaining,
     impacts: self.combat_feedback.impacts,
     warnings: self.world.enemies
     .filter(e => {

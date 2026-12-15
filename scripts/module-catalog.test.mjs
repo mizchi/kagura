@@ -64,6 +64,10 @@ test('search by purpose, partial package name, and multiple terms', () => {
     { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.match(search(), /チュートリアルと装備/);
   assert.match(search('スキル'), /mizchi\/kagura_game\/loadout/);
+  assert.match(search('キャンセル', '先行入力'), /mizchi\/kagura_game\/action_timing/);
+  assert.match(search('ヒットストップ'), /mizchi\/kagura_game\/hitstop/);
+  assert.match(search('慣性'), /mizchi\/anim3d\/spring/);
+  assert.match(search('残光'), /mizchi\/kagura_engine\/fx3d/);
   const particles = search('Particle3D');
   assert.match(particles, /mizchi\/kagura_core\/particle3d/);
   assert.match(particles, /mizchi\/kagura_engine\/particle3d/);

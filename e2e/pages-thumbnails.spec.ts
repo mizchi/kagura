@@ -39,6 +39,8 @@ for (const game of catalog.filter(item => item.gallery)) {
       await expect(page.getByRole('button', {name: '出撃する', exact: true})).toBeEnabled();
       await page.getByRole('button', {name: '出撃する', exact: true}).click();
       await expect(page.getByRole('dialog', {name: '出撃メニュー'})).not.toBeVisible();
+    } else if (game.id === 'vesper') {
+      await page.waitForFunction(() => globalThis.vesper?.state?.tick > 0);
     } else if (game.id === 'emberwing') {
       await page.getByRole('button', {name: '飛び立つ ↗', exact: true}).click();
       await expect.poll(() => page.evaluate(() => globalThis.emberwing?.snapshot().mode)).toBe('playing');
@@ -65,7 +67,7 @@ for (const game of catalog.filter(item => item.gallery)) {
     const destination = join(directory, `${game.id}.jpg`);
     if (['card_game', 'dungeon_rpg'].includes(game.id)) {
       await captureGameFrame(page, {path: destination});
-    } else if (['emberwing', 'hacknslash_3d', 'iron_yard'].includes(game.id)) {
+    } else if (['emberwing', 'hacknslash_3d', 'iron_yard', 'vesper'].includes(game.id)) {
       await page.screenshot({path: destination, type: 'jpeg', quality: 85});
     } else {
       await canvas.screenshot({path: destination, type: 'jpeg', quality: 85});

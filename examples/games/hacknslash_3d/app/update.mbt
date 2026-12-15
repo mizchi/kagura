@@ -352,7 +352,7 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
       !self.paused &&
       self.world.ui_mode == @game.UIMode::None &&
       !self.motion_preview &&
-      self.combat_feedback.hitstop == 0
+      self.combat_feedback.hitstop.remaining == 0
     ) {
     self.world.frame_count = self.world.frame_count + 1
   }
@@ -545,17 +545,19 @@ fn GameState::update_playing(self : GameState) -> Unit {
   if @inputstate.is_key_just_pressed(self.input.key_state, 66) {
     ignore(self.world.open_nearby_chest())
   }
-  if self.combat_feedback.hitstop > 0 {
-    // Dodge wins over hitstop; a quick press must never disappear into the freeze.
-    if @inputstate.is_key_just_pressed(self.input.key_state, 32) ||
-      @inputstate.is_key_just_pressed(self.input.key_state, key_shift) {
-      self.combat_feedback.hitstop = 0
-    } else {
-      self.combat_feedback.hitstop -= 1
-      self.update_damage_popups()
-      self.update_combat_camera()
-      return
-    }
+  // A dodge cancels the hold before this tick is consumed.
+  let stop = self.combat_feedback.hitstop
+  if stop.remaining > 0 &&
+    (
+      @inputstate.is_key_just_pressed(self.input.key_state, 32) ||
+      @inputstate.is_key_just_pressed(self.input.key_state, key_shift)
+    ) {
+    stop.cancel()
+  }
+  if stop.consume_tick() {
+    self.update_damage_popups()
+    self.update_combat_camera()
+    return
   }
   if @inputstate.is_key_just_pressed(self.input.key_state, key_pickup_item) {
     ignore(self.apply_loot_pickup(hunter_web_selection()))
@@ -985,7 +987,7 @@ fn GameState::rebuild_dungeon_rendering(self : GameState) -> Unit {
     self.camera = self.camera.orbit(-self.camera.yaw, 0.0)
   }
   self.expedition_map = build_expedition_map(self.world)
-  self.combat_feedback.hitstop = 0
+  self.combat_feedback.hitstop.cancel()
   self.combat_feedback.look_x = 0.0
   self.combat_feedback.look_y = 0.0
   self.ground_targeting = false

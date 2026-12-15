@@ -1,4 +1,6 @@
 import {
+  "mizchi/kagura_game/hitstop",
+  "mizchi/kagura_engine/fx3d",
   "mizchi/kagura_engine/inspection",
   "moonbitlang/core/float",
   "mizchi/kagura_game/inventory",

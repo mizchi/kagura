@@ -5,6 +5,7 @@
 | やりたいこと | 最初に使うもの | 必要になったら |
 | --- | --- | --- |
 | 小さなゲームを動かす | [scene で画面を作る](#ゲームの起動と入力) | 入力の変化は `inputstate`、移動・決定は `inpututil` |
+| アクションの手応えを作る | [発生・先行入力・ヒットストップ](#行動のタイミングと先行入力) | [構えの慣性](#3d-モデルとモーション)と[軌跡や火花](#3d-描画と演出) |
 | 操作を教えてスキルを解放する | [tutorial で到達段階を持つ](#チュートリアルと装備) | 付け替えは `loadout`、荷物の形や配置は `inventory` |
 | マップをつなぐ | [scene_flow で行き先を決める](#シーンとマップの接続) | 配置とポータルは `scene_data`、フェードは `scene_manager` |
 | ランダムな地形を歩かせる | [terrain3d と pathfind](#地形と物理) | 高低差を含む移動には `physics3d` と `character3d` |
@@ -51,6 +52,15 @@ import {
 | [`mizchi/kagura_core/inputstate`](../../core/inputstate/) | キー、マウス、タッチ、ゲームパッドを押した瞬間・離した瞬間や押下時間を調べる。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/kagura_game/inpututil`](../../game/inpututil/) | WASD や方向キーを移動、複数のボタンを決定としてまとめて扱う。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/kagura_game/ecs`](../../game/ecs/) | 実験API。大量のオブジェクトを部品の組み合わせで検索し、移動や寿命を一括更新する。 | [ecs_demo](../../examples/demos-2d/ecs_demo/) |
+
+## 行動のタイミングと先行入力
+
+**攻撃中に次の入力を予約する例**　[ベルトアクション](../../examples/games/belt_action/sim/update.mbt) では攻撃と回避を別々に保持し、回避を先に判定する。[VESPER](../../examples/games/vesper/sim/combat.mbt) では一つの枠に最後の入力を残す。どちらも入力と火花の更新後に `consume_tick()` を呼び、停止中は技の進行と入力の期限を止める。
+
+| パッケージ | 使いどころ | 作例・資料 |
+| --- | --- | --- |
+| [`mizchi/kagura_game/action_timing`](../../game/action_timing/) | 技の発生・有効期間・硬直とキャンセル可能な時刻を決める。先行入力には `Buffer[T]` を使う。 | [vesper](../../examples/games/vesper/sim/) · [belt_action](../../examples/games/belt_action/sim/) |
+| [`mizchi/kagura_game/hitstop`](../../game/hitstop/) | 命中時のヒットストップ中も入力や演出を更新する。複数の停止要求は既定で最長を採用する。`replace=true` で上書き、`cancel()` で解除できる。 | [vesper](../../examples/games/vesper/sim/) · [belt_action](../../examples/games/belt_action/sim/) · [hacknslash_3d](../../examples/games/hacknslash_3d/app/) |
 
 ## チュートリアルと装備
 
@@ -132,6 +142,7 @@ import {
 | [`mizchi/kagura_core/meshopt`](../../core/meshopt/) | meshoptimizer で圧縮済みの頂点やインデックスを復号する。 | [テスト](../../core/meshopt/decoder_test.mbt) |
 | [`mizchi/anim3d/transform3d`](../../core/anim3d/transform3d/) | 位置、回転、拡縮をまとめ、向きや変換行列を求める。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
 | [`mizchi/anim3d/playback`](../../core/anim3d/playback/) | モーションの再生時刻、速度、停止、ループだけを管理する。 | [テスト](../../core/anim3d/playback/timeline_wbtest.mbt) |
+| [`mizchi/anim3d/spring`](../../core/anim3d/spring/) | 固定時間刻みで目標値に慣性をつけて追従させる。構えを途中で解除しても速度を引き継ぐ。 | [vesper](../../examples/games/vesper/) · [テスト](../../core/anim3d/spring/spring_test.mbt) |
 | [`mizchi/anim3d/animation3d`](../../core/anim3d/animation3d/) | キーフレームから姿勢を取り出し、走りと待機などのクリップを混ぜる。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
 | [`mizchi/anim3d/skeleton3d`](../../core/anim3d/skeleton3d/) | ボーン階層とウェイトでメッシュを変形し、スキニング用のデータを作る。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
 | [`mizchi/anim3d/ik3d`](../../core/anim3d/ik3d/) | 実験API。足先や手先を目標位置に合わせる。二関節 IK と FABRIK を選べる。 | [ik_demo](../../examples/demos-3d/ik_demo/) |
@@ -150,6 +161,7 @@ import {
 | [`mizchi/kagura_engine/shadow3d`](../../engine/shadow3d/) | 光源から見た深度を計算し、影を落とすための描画パスを組む。 | [shadow3d_demo](../../examples/demos-3d/shadow3d_demo/) |
 | [`mizchi/kagura_engine/render_pipeline3d`](../../engine/render_pipeline3d/) | 描画先をまとめて用意し、ブルーム、SSAO、FXAA などを合成する。 | [postfx_demo](../../examples/demos-3d/postfx_demo/) |
 | [`mizchi/kagura_engine/postfx`](../../engine/postfx/) | 実験API。霧やブルームなどの個別のシェーダーやコマンドを自分の描画手順に挟む。 | [hacknslash_3d](../../examples/games/hacknslash_3d/app/) |
+| [`mizchi/kagura_engine/fx3d`](../../engine/fx3d/) | 2 本の軌跡から帯状の残光を作り、発光・光の筋・火花と一緒に加算描画する。時刻や軌道は呼び出し側で決める。 | [解説](../../engine/fx3d/README.md) · [vesper](../../examples/games/vesper/) · [hacknslash_3d](../../examples/games/hacknslash_3d/app/) |
 | [`mizchi/kagura_core/particle3d`](../../core/particle3d/) | 火花や煙のパーティクルを発生させ、速度と寿命を描画なしで更新する。 | [テスト](../../core/particle3d/emitter_wbtest.mbt) |
 | [`mizchi/kagura_engine/particle3d`](../../engine/particle3d/) | パーティクルをカメラに向けた板ポリゴンに変え、複数のエミッターを描画する。 | [particle_demo](../../examples/demos-3d/particle_demo/) |
 | [`mizchi/kagura_audio`](../../engine/audio/) | 効果音や BGM の読み込み、ミキシング、出力を扱う。`SoundBank` でイベントに音を割り当てる。 | [arena3d](../../examples/games/arena3d/) |

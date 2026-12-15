@@ -2,15 +2,15 @@
 test "only confirmed melee impacts stop time and repeated hits use a bounded stop" {
   let s = GameState::new(seed=42)
   s.apply_melee_feedback(@game.AttackTriggered)
-  assert_eq(s.combat_feedback.hitstop, 0)
+  assert_eq(s.combat_feedback.hitstop.remaining, 0)
   s.apply_melee_feedback(
     @game.MeleeImpact(@game.Cleaver, @game.Opening, 0.0, 0.0, 0.0, 3),
   )
-  assert_eq(s.combat_feedback.hitstop, 4)
+  assert_eq(s.combat_feedback.hitstop.remaining, 4)
   s.apply_melee_feedback(
     @game.MeleeImpact(@game.Knuckles, @game.Opening, 0.0, 0.0, 0.0, 1),
   )
-  assert_eq(s.combat_feedback.hitstop, 4)
+  assert_eq(s.combat_feedback.hitstop.remaining, 4)
   assert_eq(s.combat_feedback.impacts, 2)
 }
 
@@ -62,22 +62,22 @@ test "hitstop freezes world and actor clocks but Escape and dodge remain respons
   let s = GameState::new(seed=42)
   s.world.mode = @game.Playing
   s.world.enemies.clear()
-  s.combat_feedback.hitstop = 4
+  s.combat_feedback.hitstop.request(4)
   let frame = s.world.frame_count
   let time = s.character.time
   s.update(@core.empty_input_snapshot())
   assert_eq(s.world.frame_count, frame)
   assert_eq(s.character.time, time)
-  assert_eq(s.combat_feedback.hitstop, 3)
+  assert_eq(s.combat_feedback.hitstop.remaining, 3)
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [27]))
   assert_true(s.paused)
-  assert_eq(s.combat_feedback.hitstop, 3)
+  assert_eq(s.combat_feedback.hitstop.remaining, 3)
   s.update(@core.empty_input_snapshot())
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [27]))
   assert_false(s.paused)
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [87, 32]))
   assert_true(s.world.player.dash_timer > 0)
-  assert_eq(s.combat_feedback.hitstop, 0)
+  assert_eq(s.combat_feedback.hitstop.remaining, 0)
 }
 
 ///|

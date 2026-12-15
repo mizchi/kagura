@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/anim3d/spring"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Spring {
+  value : Double
+  velocity : Double
+}
+pub fn Spring::new(Double) -> Self
+pub fn Spring::step(Self, Double, stiffness~ : Double, retention~ : Double, min? : Double, max? : Double) -> Self
+
+// Type aliases
+
+// Traits

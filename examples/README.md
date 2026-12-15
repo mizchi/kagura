@@ -1,6 +1,6 @@
 # Examples の選び方と配置
 
-Studio の一覧は [catalog.json](catalog.json) に集約する。現在は 25 個のコード examples と 1 個の素材プロジェクト。各 example は目的を持ち、似た画面でも検証する API が異なる場合は、その違いを一覧に示す。
+Studio の一覧は [catalog.json](catalog.json) に集約する。各 example は目的を持ち、似た画面でも検証する API が異なる場合は、その違いを一覧に示す。
 
 ## ゲームと技術デモの分類
 
@@ -8,7 +8,7 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。現在は 25 
 
 | `kind` | 表示 | 対象 |
 |---|---|---|
-| `game` | ゲーム | IRON YARD、ASHEN REALMS、EMBERWING |
+| `game` | ゲーム | VESPER、IRON YARD、ASHEN REALMS、EMBERWING など |
 | `demo` | 技術デモ | Arena 3D、Flappy Bird、Survivor、Card Game、および各機能・API のサンプル |
 | `asset` | エディタ素材 | Model Assets |
 
@@ -24,7 +24,7 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。現在は 25 
 2. `just pages-thumbnails http://127.0.0.1:8082/kagura/` で撮影する。URL は実際の配信ルートに合わせる。この明示タスクだけがチェックインする画像を上書きする。
 3. 画像を確認して `just pages` で再生成する。`just pages-gallery-test` で欠落を検証し、`just pages-test` で公開物のリンクとレスポンシブ表示を検証する。
 
-撮影は独立した Playwright コンテキストで行うため、普段遊んでいるブラウザのセーブデータには触れない。7 本の起動手順は [pages-thumbnails.spec.ts](../e2e/pages-thumbnails.spec.ts) にまとめる。新しいゲームを追加するときはカタログ・公開用ビルド・撮影手順を一緒に追加する。
+撮影は独立した Playwright コンテキストで行うため、普段遊んでいるブラウザのセーブデータには触れない。起動手順は [pages-thumbnails.spec.ts](../e2e/pages-thumbnails.spec.ts) にまとめる。新しいゲームを追加するときはカタログ・公開用ビルド・撮影手順を一緒に追加する。
 
 | 配置 | 役割 | 実行方法 |
 |---|---|---|
@@ -88,3 +88,4 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | [Survivor](games/survivor/survivor.kgrprj) | 自動攻撃・大量の敵・経験値とアップグレードの 2D ゲーム例 |
 | [Terrain Demo](demos-3d/terrain_demo/terrain_demo.kgrprj) | 高さデータによる地形メッシュ生成・描画を確認する |
 | [UI Demo](demos-2d/ui_demo/ui_demo.kgrprj) | UI ツリー・レイアウト・フォーカス・ヒット判定を確認する |
+| [VESPER](games/vesper/) | 三人称カメラ、ロックオン、回避と盾受けを試す一対一のボス戦。起動は `just dev vesper` |

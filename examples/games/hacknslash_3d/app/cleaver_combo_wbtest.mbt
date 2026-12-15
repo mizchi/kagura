@@ -19,7 +19,7 @@ test "cleaver combo poses differ and finisher animation holds through gameplay r
   state.apply_melee_feedback(
     @game.MeleeImpact(@game.Cleaver, @game.Finisher, 0.0, 0.0, 0.0, 1),
   )
-  assert_eq(state.combat_feedback.hitstop, 6)
+  assert_eq(state.combat_feedback.hitstop.remaining, 6)
 }
 
 ///|

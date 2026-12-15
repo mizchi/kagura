@@ -45,7 +45,7 @@ test "only contact lights up the floor and recoil has no follow drift" {
       )
     }
   }
-  s.combat_feedback.hitstop = 0
+  s.combat_feedback.hitstop.cancel()
   s.update_combat_camera()
   assert_eq(s.camera.target.x, before.x)
   for _ in 0..<12 {

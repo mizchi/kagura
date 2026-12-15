@@ -4,6 +4,14 @@ target := "js"
 
 default: check test
 
+# Browse the module catalog or search by task, package or example.
+[positional-arguments]
+modules *words:
+    @node scripts/module-catalog.mjs "$@"
+
+modules-test:
+    node --test scripts/module-catalog.test.mjs
+
 session-e2e:
     pnpm exec playwright test -c e2e/runtime-session/playwright.config.mjs
 

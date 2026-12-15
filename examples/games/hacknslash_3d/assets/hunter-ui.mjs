@@ -1,3 +1,4 @@
+import {setShaderRasterState} from '@kagura-web/kagura-gfx.js';
 import {applyObjectPatch,createDependencyGate} from '@kagura-web/kagura-ui-sync.js';
 import {createSummonStatus} from './hunter-summons.mjs';
 import {createLootLabels} from './hunter-loot.mjs';
@@ -293,8 +294,17 @@ function renderDamage(combat){
     el.style.opacity=v.alpha;el.style.transform=`translate(-50%,-50%) scale(${v.scale})`;
   }
 }
+// Additive effects test against terrain and characters. Their transparent
+// corners must never write depth over the sparks that follow in the same batch.
+let configuredGPU;
+function configureEmbers(gpu) {
+  if (!gpu || configuredGPU===gpu) return;
+  setShaderRasterState(gpu,122,{depthWriteEnabled:false,cullMode:'none'});
+  configuredGPU=gpu;
+}
 let renderedGamepadActive=null;
 function render(hud){
+  configureEmbers(globalThis.__kaguraWebRuntime?.webgpu);
   renderedGamepadActive=input.gamepadActive();
   renderDamage(hud.combat);
   current=hud;
@@ -323,7 +333,9 @@ function render(hud){
   }
   setText('hunter-level',String(hud.level).padStart(2,'0'));
   setText('health-text',`${Math.max(0,hud.hp)} / ${hud.max_hp}`);
-  $('health-fill').style.width=`${Math.max(0,hud.hp/hud.max_hp)*100}%`;
+  const life=`${Math.max(0,hud.hp/hud.max_hp)*100}%`;
+  $('health-fill').style.width=life;
+  $('player-emblem').style.setProperty('--life',life);
   const health=root.querySelector('.health-track');health.setAttribute('aria-valuenow',hud.hp);health.setAttribute('aria-valuemax',hud.max_hp);
   $('xp-fill').style.width=`${Math.min(1,hud.xp/Math.max(1,hud.next_xp))*100}%`;
   root.querySelector('.xp-track').setAttribute('aria-valuenow',hud.xp);
@@ -367,6 +379,7 @@ function render(hud){
     const channel=skill.hold==='whirlwind',whirling=channel&&hud.arts?.whirling;
     if(b.dataset.action!==String(skill.key)){
       b.dataset.action=String(skill.key);
+      b.dataset.glyph=skill.glyph;
       if(skill.hold){b.dataset.hold=skill.hold;delete b.dataset.key;}
       else {b.dataset.key=String(skill.key);delete b.dataset.hold;b.removeAttribute('aria-pressed');}
       b.querySelector('.skill-glyph svg').outerHTML=icon(skill.glyph);

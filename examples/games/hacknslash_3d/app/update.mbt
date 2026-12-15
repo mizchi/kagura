@@ -77,12 +77,12 @@ fn GameState::new_with_params(
   let lighting = @light3d.LightingEnvironment::new(
     @light3d.DirectionalLight::new(
       @math3d.Vec3::new(-0.4, -1.0, -0.6),
-      @math3d.Vec3::new(0.80, 0.89, 1.0), // moonlit edges
+      @math3d.Vec3::new(0.90, 0.85, 0.89), // moonlit edges
       1.15,
     ),
     @light3d.AmbientLight::new(
-      @math3d.Vec3::new(0.65, 0.72, 0.84), // keep dark cloth readable
-      0.48,
+      @math3d.Vec3::new(0.56, 0.61, 0.76), // keep dark cloth readable
+      0.39,
     ),
   )
   let meshes = Meshes3D::new()
@@ -116,6 +116,7 @@ fn GameState::new_with_params(
     world,
     inspection: @inspection.new_field_control(),
     scenery,
+    ground_uniforms: [],
     scenery_shader: @gfx.new_shader_handle(119, scenery_shader_wgsl()),
     sky_mesh: @draw3d.sky_mesh(),
     sky_shader: @gfx.new_shader_handle(120, @draw3d.shader3d_sky_wgsl()),
@@ -755,7 +756,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
         if fire {
           self.queue_fireball_cast_effect(x, y)
         } else {
-          spawn_item_pickup(self.particle_manager, x, y, true)
+          self.spawn_item_pickup(x, y, true)
         }
       @game.GuardBlocked(_, _, _) => self.play_sound_cue(SfxEnemyHit)
       @game.CombatImpact(kind, _, _, _, _) =>
@@ -769,20 +770,20 @@ fn GameState::update_playing(self : GameState) -> Unit {
           },
         )
       @game.MeleeImpact(_, _, _, _, _, _) | @game.EnemyMeleeWarning(_, _) => ()
-      @game.HitSparks(x, y) => spawn_hit_sparks(self.particle_manager, x, y)
-      @game.DeathBurst(x, y) => spawn_death_burst(self.particle_manager, x, y)
-      @game.DashTrail(x, y) => spawn_dash_trail(self.particle_manager, x, y)
-      @game.PlayerHurt(x, y) => spawn_player_hurt(self.particle_manager, x, y)
+      @game.HitSparks(x, y) => self.spawn_hit_sparks(x, y)
+      @game.DeathBurst(x, y) => self.spawn_death_burst(x, y)
+      @game.DashTrail(x, y) => self.spawn_dash_trail(x, y)
+      @game.PlayerHurt(x, y) => self.spawn_player_hurt(x, y)
       @game.PlayerDamageNumber(x, y, amount) =>
         self.spawn_damage_popup(x, y, amount, 0xFF7777)
       @game.EnemyDamageNumber(x, y, amount) =>
         self.spawn_damage_popup(x, y, amount, 0xFFF0BB)
       @game.ChestOpened(x, y) => {
-        spawn_item_pickup(self.particle_manager, x, y, false)
+        self.spawn_item_pickup(x, y, false)
         self.save_game()
       }
       @game.ItemPickup(x, y, is_health) =>
-        spawn_item_pickup(self.particle_manager, x, y, is_health)
+        self.spawn_item_pickup(x, y, is_health)
       @game.GroundTelegraphRing(x, y, radius) =>
         self.queue_ground_ring_telegraph_effect(x, y, radius)
       @game.GroundTelegraphLine(x0, y0, x1, y1) =>
@@ -811,7 +812,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
           let t = (s + 1).to_double() / steps.to_double()
           let bx = x0 + (x1 - x0) * t
           let by = y0 + (y1 - y0) * t
-          spawn_hit_sparks(self.particle_manager, bx, by)
+          self.spawn_hit_sparks(bx, by)
         }
       }
       @game.MeteorCastStart(x, y, radius) => {
@@ -823,8 +824,8 @@ fn GameState::update_playing(self : GameState) -> Unit {
       @game.MeteorImpact(x, y, radius) => {
         // Meteor descends from above and explodes on impact
         self.queue_meteor_fall_effect(x, y, radius)
-        spawn_death_burst(self.particle_manager, x, y)
-        spawn_death_burst(self.particle_manager, x, y)
+        self.spawn_death_burst(x, y)
+        self.spawn_death_burst(x, y)
         self.queue_fireball_burst_effect(x, y)
       }
       @game.EnemyTelegraphRing(x, y, radius) =>
@@ -832,8 +833,8 @@ fn GameState::update_playing(self : GameState) -> Unit {
       @game.MeleeSlash(_x, _y, _radius) => () // the rig drives the blade trail
       @game.RoomCleared(_room_idx, x, y) => {
         // Celebration burst for room clear
-        spawn_death_burst(self.particle_manager, x, y)
-        spawn_death_burst(self.particle_manager, x, y)
+        self.spawn_death_burst(x, y)
+        self.spawn_death_burst(x, y)
         self.queue_fireball_burst_effect(x, y)
       }
       @game.AttackTriggered =>
@@ -909,8 +910,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
   self.enemy_models.update(1.0 / 60.0)
   // Ambient dust particles (every 15 frames)
   if self.world.frame_count % 15 == 0 {
-    spawn_ambient_dust(
-      self.particle_manager,
+    self.spawn_ambient_dust(
       self.world.player.x,
       self.world.player.y,
       self.world.frame_count,

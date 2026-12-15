@@ -1,3 +1,4 @@
+@import "./hunter-entry.css";
 @import "./hunter-summons.css";
 @import "./hunter-loot.css";
 @import "./hunter-gamepad.css";
@@ -10,10 +11,10 @@
 
 :root {
   color-scheme:dark;
-  --ink:#e5dfce;
-  --muted:#b0b5a7;
-  --gold:#c4a56e;
-  --panel:#141e1deF;
+  --ink:#f6ead2;
+  --muted:#c0b8aa;
+  --gold:#deba7d;
+  --panel:#161419f2;
   --red:#a53d48;
   --line:#bfa57444;
   font-family:'Hiragino Sans','Yu Gothic',system-ui,sans-serif
@@ -28,7 +29,7 @@ html,body {
   width:100%;
   height:100%;
   overflow:hidden;
-  background:#121e18;
+  background:#0b0d11;
   color:var(--ink)
 }
 
@@ -112,7 +113,7 @@ canvas#app {
 .edge-shade {
   position:absolute;
   inset:0;
-  background:linear-gradient(#07131155,transparent 19%,transparent 65%,#050e0b9e),radial-gradient(ellipse at center,transparent 50%,#08130e55)
+  background:linear-gradient(#09091299,transparent 19%,transparent 65%,#060509c4),radial-gradient(ellipse at center,transparent 50%,#03040873)
 }
 
 .vitals {
@@ -131,16 +132,21 @@ canvas#app {
   height:48px;
   border:1px solid var(--gold);
   border-radius:50%;
-  background:#17211cdd;
+  background:
+    radial-gradient(circle at 35% 20%,#fff7,transparent 17%),
+    radial-gradient(circle at 50% 63%,transparent 30%,#18020da1 72%),
+    linear-gradient(to top,#8d101a,#ea3f28 var(--life),#21151b var(--life));
+  box-shadow:0 0 0 2px #130e11,0 0 0 3px #9b794f,0 0 16px #d8412930,inset 0 0 6px #000;
   display:grid;
   place-items:center;
-  transform:rotate(-10deg)
+  filter:drop-shadow(0 2px 3px #000)
 }
 
 .hunter-seal svg {
   width:29px;
   height:29px;
-  stroke:var(--gold);
+  stroke:#ffedc5;
+  filter:drop-shadow(0 2px 2px #380705);
   fill:none;
   stroke-width:1.5
 }
@@ -176,7 +182,7 @@ canvas#app {
 .health-track i {
   height:100%;
   display:block;
-  background:linear-gradient(90deg,#722c39,#c7555a);
+  background:linear-gradient(90deg,#73161c,#df4033,#ff9e6d);
   transition:width .2s
 }
 
@@ -189,7 +195,7 @@ canvas#app {
 .xp-track i {
   height:100%;
   display:block;
-  background:#b3aa70
+  background:#edb252
 }
 
 .expedition {
@@ -237,7 +243,7 @@ canvas#app {
   top:24px;
   width:138px;
   padding:10px 9px 7px;
-  background:#13201cce;
+  background:radial-gradient(ellipse,#282124a6,#0a0d12dd);
   border:1px solid #b2ad7755;
   box-shadow:0 5px 22px #0003;
   text-align:center
@@ -262,7 +268,7 @@ canvas#app {
 }
 
 .map-road {
-  stroke:#b3a37988;
+  stroke:#d6ac739c;
   stroke-width:2.5
 }
 
@@ -284,7 +290,7 @@ canvas#app {
 
 .map-card small {
   font-size:8px;
-  color:#a6af98;
+  color:#c2b7a5;
   letter-spacing:.1em
 }
 
@@ -297,7 +303,7 @@ canvas#app {
 }
 
 .utility button {
-  background:#132019cc;
+  background:#101115da;
   border:1px solid #bfa57433;
   display:flex;
   gap:5px;
@@ -367,7 +373,7 @@ canvas#app {
   padding:5px 8px;
   border:1px solid var(--line);
   border-radius:5px;
-  background:#131d17ee;
+  background:#161317ed;
   color:#d9d5bd;
   font-size:11px;
   pointer-events:auto;
@@ -378,7 +384,7 @@ canvas#app {
   min-height:32px;
   border:0;
   color:inherit;
-  background:#202d24;
+  background:#2e2523;
   font:inherit;
 }
 .weapon-picker select:disabled { opacity:.55; }
@@ -393,7 +399,7 @@ canvas#app {
   min-height:105px;
   padding:11px 6px 7px;
   border:1px solid var(--line);
-  background:linear-gradient(#26312bee,#131d17f5);
+  background:linear-gradient(#2a2221ee,#0c0b10fa);
   border-radius:5px;
   text-align:center;
   box-shadow:0 3px 18px #0004
@@ -420,9 +426,10 @@ canvas#app {
   border:1px solid #afaa7955;
   border-radius:50%;
   margin:0 auto 5px;
-  background:#070f0b55;
+  background:radial-gradient(ellipse at 45% 36%,var(--aura),#16111a 75%);
+  box-shadow:0 0 0 2px #110f14,0 0 0 3px #b79e6966,inset 0 0 6px #000;
   overflow:hidden;
-  color:#d5bc87
+  color:var(--rune)
 }
 
 .skill-glyph svg {
@@ -430,13 +437,12 @@ canvas#app {
   height:27px
 }
 
-.skill-2 .skill-glyph {
-  color:#edac69
-}
-
-.skill-3 .skill-glyph {
-  color:#a8d9d4
-}
+.skill { --rune:#ffe6ad; --aura:#ae4a20; }
+.skill:is([data-glyph=lightning],[data-glyph=frost],[data-glyph=shield]) { --rune:#ceeeff; --aura:#296da0; }
+.skill:is([data-glyph=bow],[data-glyph=whirl]) { --rune:#cefff9; --aura:#267364; }
+.skill:is([data-glyph=skull],[data-glyph=zombie]) { --rune:#ffe5ff; --aura:#723397; }
+.skill:enabled:active .skill-glyph { filter:brightness(1.7); }
+.skill:disabled .skill-glyph { filter:saturate(.55); }
 
 .skill>strong {
   display:block;
@@ -449,7 +455,7 @@ canvas#app {
   display:block;
   font-size:9px;
   margin-top:4px;
-  color:#b7c5a5
+  color:#d3be96
 }
 
 .skill:disabled {
@@ -473,7 +479,7 @@ canvas#app {
   left:50%;
   transform:translateX(-50%);
   width:210px;
-  background:#17221bf2;
+  background:#17141af7;
   border:1px solid var(--line);
   padding:12px;
   line-height:1.8;
@@ -496,7 +502,7 @@ canvas#app {
 }
 
 .primary-actions button {
-  background:radial-gradient(circle at 45% 30%,#543b32,#1f231af5);
+  background:radial-gradient(circle at 45% 30%,#9d3419,#2e1815 62%,#110e12);
   border:1px solid #bfaa7480;
   border-radius:50%;
   display:flex;
@@ -504,7 +510,7 @@ canvas#app {
   align-items:center;
   justify-content:center;
   position:relative;
-  box-shadow:0 3px 18px #0005
+  box-shadow:inset 0 0 0 3px #120d10, inset 0 0 0 4px #d1a35170,0 3px 18px #0008
 }
 
 .primary-actions strong {
@@ -538,7 +544,7 @@ canvas#app {
 #dodge-button {
   width:65px;
   height:65px;
-  background:radial-gradient(circle at 45% 30%,#314239,#141e18f5)
+  background:radial-gradient(circle at 45% 30%,#414966,#14121df5)
 }
 
 #dodge-button svg {
@@ -612,7 +618,7 @@ canvas#app {
   inset:0;
   display:grid;
   place-items:center;
-  background:#05110d77;
+  background:#05060a8c;
   backdrop-filter:blur(5px);
   pointer-events:auto;
   padding:24px
@@ -625,7 +631,7 @@ canvas#app {
   overscroll-behavior:contain;
   touch-action:pan-y;
   width:min(620px,100%);
-  background:linear-gradient(135deg,#202d25f7,#101b16f5);
+  background:linear-gradient(135deg,#232025fc,#0c0e14fb);
   border:1px solid #b8a37166;
   padding:34px;
   border-radius:5px;
@@ -654,7 +660,7 @@ canvas#app {
 .panel-description {
   font-size:12px;
   line-height:1.9;
-  color:#b8c1aa;
+  color:#c6bdac;
   margin:0 0 20px
 }
 
@@ -686,48 +692,12 @@ canvas#app {
   background:#dac18c
 }
 
-.panel-title {
-  width:min(480px,100%);
-  padding:42px
-}
-
-.panel-title h2 {
-  font-size:33px;
-  letter-spacing:.15em
-}
-
-.title-jp {
-  font:18px 'Yu Mincho',Georgia,serif;
-  color:#d7caa8;
-  margin:0 0 24px
-}
-
-.panel-title>small {
-  font-size:10px;
-  line-height:1.9;
-  display:block;
-  margin-top:20px;
-  color:#9daa94
-}
-
 .oath-list {
   display:grid;
   gap:10px
 }
 
-.starting-builds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.starting-build { display:flex; flex-direction:column; gap:10px; padding:16px; text-align:left; border:1px solid var(--line); background:#17231ac9; min-width:0; }
-.starting-build.selected,.starting-build:hover { background:#34402bd9; border-color:var(--gold); }
-.starting-build-heading { display:flex; align-items:center; gap:10px; color:var(--gold); }
-.starting-build-heading svg { width:24px; height:24px; }
-.starting-build-heading span { margin-left:auto; }
-.starting-build-description { font-size:12px; line-height:1.6; }
-.starting-build-gear,.starting-build-skills { display:block; color:#b8c3af; font-size:11px; line-height:1.6; }
-.starting-build b { display:block; color:var(--gold); font-size:10px; margin-bottom:3px; }
-@media(max-width:600px) {
-  .starting-builds { grid-template-columns:1fr; gap:8px; }
-  .starting-build { padding:12px; gap:7px; }
-}
+
 
 .oath-list button {
   padding:17px 15px;
@@ -905,7 +875,7 @@ canvas#app {
 .presentation-tools button,.presentation-tools summary {
   font:9px system-ui;
   color:#bac3af;
-  background:#101d16aa;
+  background:#111219d9;
   border:1px solid #a6b38333;
   border-radius:3px;
   padding:6px 8px;
@@ -917,7 +887,7 @@ canvas#app {
   bottom:30px;
   right:0;
   width:230px;
-  background:#142219f5;
+  background:#111219f5;
   padding:16px;
   line-height:2;
   border:1px solid var(--line)
@@ -1137,15 +1107,7 @@ canvas#app {
   .equipped b {
     margin:0
   }
-  .panel-title {
-    padding:30px 24px
-  }
-  .panel-title h2 {
-    font-size:28px
-  }
-  .panel-title .panel-description {
-    font-size:12px
-  }
+
 }
 
 @media(max-height:540px) and (pointer:coarse) {
@@ -1339,7 +1301,7 @@ canvas#app {
 
 /* Pooled damage labels are positioned by the same camera as the rendered game. */
 #damage-numbers{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
-.damage-number{position:absolute;font:800 clamp(21px,2.1vw,30px)/1 system-ui,sans-serif;color:#fff1bb;white-space:nowrap;text-shadow:0 2px 2px #000,2px 0 1px #16100b,-2px 0 1px #16100b,0 -2px 1px #16100b;will-change:transform,opacity}
+.damage-number{position:absolute;font:bold clamp(24px,2.55vw,36px)/1 Georgia,serif;color:#fff1bb;white-space:nowrap;text-shadow:0 2px 2px #000,2px 0 1px #16100b,-2px 0 1px #16100b,0 -2px 1px #16100b;will-change:transform,opacity}
 .damage-number[hidden]{display:none}.damage-number.player-damage{color:#ff8581}
 
 #combo-chain { position:absolute; top:-10px; display:flex; gap:4px; pointer-events:none; }
@@ -1353,35 +1315,13 @@ canvas#app {
 #site-label[hidden]{display:none;}
 #chest-prompt{border-color:#c9a25e;box-shadow:0 0 18px #b3802738;}
 
-/* Save slots share the stopped menu surface and remain selectable on narrow screens. */
-.panel-title { width:min(580px,100%); padding:30px; }
-.panel-title h2 { font-size:26px; letter-spacing:.06em; }
-.save-slots { display:grid; gap:10px; }
-.save-slot { display:flex; align-items:center; gap:14px; padding:18px 14px; min-height:82px; width:100%; text-align:left; background:#14221bcc; border:1px solid #b8a37155; }
-.save-slot.selected,.save-slot:hover { border-color:#d8bd82; background:#2b3528; }
-.save-number { color:#c4ac76; font:22px Georgia,serif; }
-.save-info { display:grid; gap:7px; min-width:0; flex:1; }
-.save-info strong { font-size:14px; font-weight:500; }
-.save-info small { color:#aeb9a4; font-size:10px; line-height:1.6; }
-.save-action { color:#c4ac76; font-size:11px; flex-shrink:0; }
-.save-back { margin-top:18px; padding:12px 0; background:transparent; border:0; color:#c4ac76; }
-.save-notice { color:#ecb99b; font-size:12px; line-height:1.7; }
-.save-notice:empty { display:none; }
 @media (max-width:400px) {
-  .panel-title { padding:22px 18px; }
-  .panel-title h2 { font-size:23px; }
-  .save-slot { padding:14px 10px; gap:10px; }
-  .save-info strong { font-size:13px; }
   .panel-pause .pause-hint { display:none; }
-}
-@media (max-height:500px) and (orientation:landscape) {
-  .panel-title { padding:20px; }
-  .panel-title>small { margin-top:14px; }
 }
 
 /* The preset groups four primary actions without adding another combat row. */
 .preset-picker { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 12px; padding:12px 16px; border:1px solid #b8a37140; background:#15241ccc; color:#dfdccb; font-size:13px; }
-.preset-picker select { min-height:36px; padding:4px 10px; border:1px solid #b8a37166; background:#202d24; color:#dfdccb; font:inherit; }
+.preset-picker select { min-height:36px; padding:4px 10px; border:1px solid #b8a37166; background:#2e2523; color:#dfdccb; font:inherit; }
 .preset-picker small { grid-column:1/-1; color:#a8b1a4; font-size:11px; }
 .preset-picker select:focus-visible { outline:2px solid #e6c999; outline-offset:3px; }
 #gamepad-primary-skills { white-space:pre-line; }
@@ -1399,8 +1339,6 @@ canvas#app {
   .panel-pause .preset-picker small { display:none; }
 }
 
-.save-slot-row { display:flex; align-items:stretch; gap:6px; min-width:0; }
-.save-slot-row .save-slot { flex:1; min-width:0; }
 .save-delete { flex:0 0 46px; border:1px solid #ad75604d; background:#38231e80; color:#d9a694; font-size:11px; }
 .save-delete:hover { background:#58332b; border-color:#c89580; }
 .save-delete-summary { padding:16px; border:1px solid #b8a37155; background:#14221bcc; color:#dfdccb; }
@@ -1409,7 +1347,37 @@ canvas#app {
 .save-delete-actions button { flex:1; min-height:48px; border:1px solid #b8a37166; background:#25382c; color:#dfdccb; }
 .save-delete-actions .save-delete-confirm { background:#63382e; border-color:#b67962; color:#fff0e6; }
 @media(max-width:400px) {
-  .save-slot-row .save-slot { gap:8px; flex-wrap:wrap; }
-  .save-slot-row .save-action { margin-left:auto; }
   .save-delete-summary { padding:12px; }
+}
+
+/* Keep the centre clear. Touch controls retain their original hit areas. */
+#hunter-hud .waypoint-prompt {
+  background:linear-gradient(90deg,#150f0ff2,#33221af2,#150f0ff2);
+  box-shadow:inset 0 0 0 3px #0c080d, inset 0 0 0 4px #cd965636,0 2px 15px #050407a6;
+  border-color:#d7a559ad;
+}
+#hunter-hud .learned-arts button,#hunter-hud .hunter-arts button:not([aria-pressed=true]) {
+  background:linear-gradient(#23232fef,#0d0f16fa);
+  border-color:#b395645c;
+}
+#hunter-hud .hunter-arts button span { color:#ead2a5; }
+#hunter-hud #astral-button span { color:#acdfff; }
+#hunter-hud #dash-strike-button span { color:#ffbc88; }
+@media (min-width:980px) and (pointer:fine) {
+  .action-dock { bottom:16px; gap:12px; }
+  .skill-buttons { gap:4px; }
+  .skill { min-height:92px; width:78px; padding:10px 2px 5px; border-radius:2px; }
+  .skill>kbd { z-index:1; left:3px; top:2px; font-size:9px; color:#fff2cd; text-shadow:0 1px 3px #000; }
+  .skill-glyph { width:39px; height:39px; }
+  .skill-glyph svg { width:23px; height:23px; }
+  .weapon-picker { bottom:calc(100% + 5px); padding:1px 6px; border-radius:0; }
+  .weapon-picker select { min-height:26px; }
+  .waypoint-prompt { bottom:160px; }
+}
+@media (min-width:980px) and (min-height:650px) and (pointer:fine) {
+  .utility { flex-direction:column; top:192px; gap:2px; }
+  .utility button { justify-content:flex-start; }
+  .presentation-tools { flex-direction:column; right:12px; }
+  .presentation-tools details[open]>div { bottom:62px; }
+  .waypoint-prompt { left:28px; transform:none; bottom:128px; }
 }

@@ -91,9 +91,12 @@ fn GameState::rebuild_enemy_render_buckets(
       let ez = enemy.y / tile_size
       let ey = @game.get_tile_height(dungeon, enemy.x, enemy.y)
       let color = if enemy.damage_timer > 0 {
-        @math3d.Vec4::new(1.8, 1.35, 1.35, 1.0)
+        @math3d.Vec4::new(1.45, 1.22, 1.14, 1.0)
+      } else if enemy.kind == @game.Zombie {
+        // Keep the raised arms green against the cooler ambient light.
+        @math3d.Vec4::new(1.0, 1.06, 0.81, 1.0)
       } else {
-        @math3d.Vec4::new(1.0, 1.0, 1.0, 1.0)
+        @math3d.Vec4::new(0.78, 0.80, 0.86, 1.0)
       }
       if enemy.kind == @game.Wolf || enemy.kind == @game.Zombie {
         let attacking = enemy.attack_motion == @game.Bite ||
@@ -489,9 +492,9 @@ fn GameState::push_player_character_commands_with_view_projection(
     facing_rot,
     @math3d.Vec3::one(),
   )
-  for part in self.character.parts {
+  fn draw_part(part : CharacterPart) -> Unit {
     if self.world.arts.guarding && is_stowed_shield(part) {
-      continue
+      return
     }
     @web_hooks.register_static_geometry(part.packed, part.mesh.indices)
     let color = if self.world.player.damage_timer > 0 {
@@ -513,5 +516,12 @@ fn GameState::push_player_character_commands_with_view_projection(
       screen_h,
       cmds,
     )
+  }
+  for part in self.character.parts {
+    draw_part(part)
+  }
+  if self.world.hunting_grounds &&
+    self.character.outfit.style(@game.Armor) is Some(Worn) {
+    draw_part(hunter_scarf[self.world.frame_count / 3 % hunter_scarf.length()])
   }
 }

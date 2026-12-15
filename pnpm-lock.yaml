@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@mizchi/vlmkit':
-        specifier: ^0.23.2
-        version: 0.23.2(@playwright/test@1.63.0)(playwright@1.63.0)
+        specifier: ^0.29.0
+        version: 0.29.0(@playwright/test@1.63.0)(playwright@1.63.0)
       '@playwright/test':
         specifier: ^1.63.0
         version: 1.63.0
@@ -194,24 +194,27 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@hono/node-server@1.19.17':
-    resolution: {integrity: sha512-dSneS5qhiauZWGDCeK4o695Xd9nUNjviSZCMQrj10eetr8Uln1ucn6bbphOM6UynAMMtNIzZNSpL9vnASJwrPQ==}
-    engines: {node: '>=18.14.1'}
+  '@hono/node-server@2.1.12':
+    resolution: {integrity: sha512-OgjlUO5pFUPNRYfymDdtefyUZyzD8cEf5PspbyL/zypoJpQnJVpkllrVA52JUhIM4te4f7atommq9hqij4MqHQ==}
+    engines: {node: '>=20'}
     peerDependencies:
-      hono: ^4
+      hono: ^4 || ^5.0.0-0
 
-  '@mizchi/vlmkit@0.23.2':
-    resolution: {integrity: sha512-deePfLIQh0aVVZkfehEiWQnP033Yi6SLWz4fwkaJkyFo1FwWv4MIIYv9jeHuM26YTHyXA/5P+kxbI+GL+4Nrhg==}
+  '@mizchi/vlmkit@0.29.0':
+    resolution: {integrity: sha512-biRh8WVUg0JmswWKQDT0SCLY9SDI5FVYP6MUKV/J95a7Y3hWOshtOEerDB1Ns8P3svF8S07KaMaN1AziX0bMmA==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
       '@jsquash/webp': ^1
       '@playwright/test': '>=1.61 <2'
       playwright: '>=1.61 <2'
+      veriss: ^0.1.2
     peerDependenciesMeta:
       '@jsquash/webp':
         optional: true
       '@playwright/test':
+        optional: true
+      veriss:
         optional: true
 
   '@oxc-project/types@0.149.0':
@@ -321,8 +324,8 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  cac@7.0.0:
-    resolution: {integrity: sha512-tixWYgm5ZoOD+3g6UTea91eow5z6AAHaho3g0V9CNSNb45gM8SmflpAc+GRd1InC4AqN/07Unrgp56Y94N9hJQ==}
+  cac@7.1.1:
+    resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
     engines: {node: '>=20.19.0'}
 
   detect-libc@2.1.2:
@@ -348,8 +351,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  hono@4.13.1:
-    resolution: {integrity: sha512-kdJoFVv2xmayw6cY09H7AbMJMt8Jn5jdlEdXsP7AGBdF2DIptVlKlOLKXP41yPip4/a3yQPv9gVcJYI8YY04dw==}
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
 
   lightningcss-android-arm64@1.33.0:
@@ -445,6 +448,10 @@ packages:
     resolution: {integrity: sha512-xhcb4yHu9sM/G7foGzoLtXYcC0zHEaOXXjRKhGup0fw78Nf2Tkiapv4EQyMzrbcmQPsllAI7DbFY2UT7PlI9Pg==}
     hasBin: true
 
+  pixelmatch@8.0.0:
+    resolution: {integrity: sha512-cIqOLfh5k52us715qf3B3+kTOxZv+WDv77HN7xokLScYQGYQHi4m/ynoDIPpvF2LvCyUJGyvzY64i0QCXtzu1g==}
+    hasBin: true
+
   playwright-core@1.63.0:
     resolution: {integrity: sha512-rYCsBF/M5HjUch52bbtVONEFjv6Xu8sm8h72dNlR5bzIE1fvC/bxgspzkjSfU+MweEMmPM8KJebG6nnyxo5mCg==}
     engines: {node: '>=20'}
@@ -532,8 +539,8 @@ packages:
       yaml:
         optional: true
 
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -624,20 +631,20 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@1.19.17(hono@4.13.1)':
+  '@hono/node-server@2.1.12(hono@4.13.27)':
     dependencies:
-      hono: 4.13.1
+      hono: 4.13.27
 
-  '@mizchi/vlmkit@0.23.2(@playwright/test@1.63.0)(playwright@1.63.0)':
+  '@mizchi/vlmkit@0.29.0(@playwright/test@1.63.0)(playwright@1.63.0)':
     dependencies:
-      '@hono/node-server': 1.19.17(hono@4.13.1)
-      cac: 7.0.0
-      hono: 4.13.1
-      pixelmatch: 7.2.0
+      '@hono/node-server': 2.1.12(hono@4.13.27)
+      cac: 7.1.1
+      hono: 4.13.27
+      pixelmatch: 8.0.0
       playwright: 1.63.0
       pngjs: 7.0.0
       typescript: 6.0.3
-      ws: 8.21.3
+      ws: 8.23.2
     optionalDependencies:
       '@playwright/test': 1.63.0
     transitivePeerDependencies:
@@ -697,7 +704,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  cac@7.0.0: {}
+  cac@7.1.1: {}
 
   detect-libc@2.1.2: {}
 
@@ -737,7 +744,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  hono@4.13.1: {}
+  hono@4.13.27: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -797,6 +804,10 @@ snapshots:
   picomatch@4.0.7: {}
 
   pixelmatch@7.2.0:
+    dependencies:
+      pngjs: 7.0.0
+
+  pixelmatch@8.0.0:
     dependencies:
       pngjs: 7.0.0
 
@@ -861,4 +872,4 @@ snapshots:
       esbuild: 0.28.2
       fsevents: 2.3.3
 
-  ws@8.21.3: {}
+  ws@8.23.2: {}

@@ -51,5 +51,6 @@ fn GameState::scenery_draw(
     end_fraction: 0.97,
   }
   mask.append_uniform_dwords(cmd.uniform_dwords)
+  cmd.uniform_dwords.append(self.ground_uniforms)
   cmd
 }

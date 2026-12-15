@@ -25,7 +25,7 @@ fn GameState::push_whirlwind_trail(
   self.push_surface_combat_mesh(
     combat_ring,
     combat_transform(x, 0.04, z, radius, 1.0, radius),
-    @math3d.Vec4::new(0.40, 0.62, 0.51, 1.0),
+    @math3d.Vec4::new(0.25, 0.42, 0.54, 1.0),
     vp,
     dst,
     cmds,
@@ -44,9 +44,9 @@ fn GameState::push_whirlwind_trail(
         yaw=angle + i.to_double() * @math.PI,
       ),
       if contact {
-        @math3d.Vec4::new(1.65, 1.9, 1.5, 1.0)
+        @math3d.Vec4::new(0.49, 0.74, 0.91, 0.7)
       } else {
-        @math3d.Vec4::new(0.9, 1.2, 1.03, 1.0)
+        @math3d.Vec4::new(0.36, 0.6, 0.8, 0.6)
       },
       vp,
       dst,

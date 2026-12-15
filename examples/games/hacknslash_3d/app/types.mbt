@@ -127,6 +127,7 @@ struct GameState {
   camera_settings : HunterCameraSettings
   mut expedition_map : ExpeditionMapView?
   mut scenery : SceneryCache?
+  ground_uniforms : Array[Int32]
   scenery_shader : @gfx.ShaderHandle
   sky_mesh : @mesh3d.Mesh3D
   sky_shader : @gfx.ShaderHandle

@@ -33,16 +33,14 @@ fn GameState::push_melee_warnings(
     let center_x = x + c * reach * 0.5
     let center_z = z + s * reach * 0.5
     let yaw = @math.PI / 2.0 - angle
-    let imminent = enemy.attack_windup - enemy.attack_frame <= 8
-    let edge = if imminent {
-      @math3d.Vec4::new(2.0, 1.05, 0.48, 1.0)
-    } else {
-      @math3d.Vec4::new(1.65, 0.32, 0.12, 1.0)
-    }
+    // The front moves from heel to tip. Only it heats to amber, leaving
+    // the silhouette and the floor legible throughout the windup.
+    let edge = @math3d.Vec4::new(1.40, 0.22, 0.068, 0.70)
+    let front = @math3d.Vec4::new(1.9, 0.29 + progress * 0.67, 0.15, 0.94)
     self.push_surface_combat_mesh(
       combat_core,
       combat_transform(center_x, height, center_z, width, 0.015, reach, yaw~),
-      @math3d.Vec4::new(0.48 + progress * 0.5, 0.10, 0.055, 1.0),
+      @math3d.Vec4::new(0.85, 0.06, 0.015, 0.11 + progress * 0.14),
       vp,
       dst,
       cmds,
@@ -54,7 +52,7 @@ fn GameState::push_melee_warnings(
           center_x - s * width * 0.5 * side,
           height + 0.016,
           center_z + c * width * 0.5 * side,
-          0.045,
+          0.03,
           0.018,
           reach,
           yaw~,
@@ -65,7 +63,8 @@ fn GameState::push_melee_warnings(
         cmds,
       )
     }
-    for t in [0.0, progress, 1.0] {
+    for t in [0.0, 1.0, progress] {
+      let advancing = t == progress
       self.push_surface_combat_mesh(
         combat_core,
         combat_transform(
@@ -74,10 +73,18 @@ fn GameState::push_melee_warnings(
           z + s * reach * t,
           width,
           0.02,
-          0.045,
+          if advancing {
+            0.064
+          } else {
+            0.03
+          },
           yaw~,
         ),
-        edge,
+        if advancing {
+          front
+        } else {
+          edge
+        },
         vp,
         dst,
         cmds,
@@ -124,46 +131,5 @@ fn GameState::push_melee_warnings(
         cmds,
       )
     }
-  }
-}
-
-///|
-fn GameState::push_melee_impact(
-  self : GameState,
-  visual : CombatVisual,
-  vp : @math3d.Mat4,
-  dst : @gfx.ImageHandle,
-  cmds : Array[@gfx.DrawTrianglesCommand],
-) -> Unit {
-  let t = visual.age.to_double() / 12.0
-  let x = visual.x / tile_size
-  let z = visual.y / tile_size
-  let y = @game.get_tile_height(self.world.dungeon, visual.x, visual.y) + 0.65
-  let size = (1.0 - t) * 0.55 * visual.radius
-  let color = @math3d.Vec4::new(
-    2.0 * (1.0 - t * 0.6),
-    1.6 * (1.0 - t),
-    0.8 * (1.0 - t),
-    1.0,
-  )
-  for a in [visual.angle, visual.angle + 1.0, visual.angle - 1.0] {
-    self.push_combat_mesh(
-      combat_core,
-      combat_transform(x, y, z, 0.035, size * 0.8, size * 1.8, yaw=a),
-      color,
-      vp,
-      dst,
-      cmds,
-    )
-  }
-  if visual.age < 6 {
-    self.push_combat_mesh(
-      combat_ring,
-      combat_transform(x, y, z, 0.20 + t, 1.0, 0.20 + t),
-      color,
-      vp,
-      dst,
-      cmds,
-    )
   }
 }

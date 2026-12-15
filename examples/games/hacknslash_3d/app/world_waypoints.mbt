@@ -224,21 +224,33 @@ fn GameState::render_waypoints_ui(
 ///|
 let world_waypoint_ring : @mesh3d.Mesh3D = {
   let g = @procedural3d.RigidGeometry::new()
-  for i in 0..<32 {
-    fn p(index : Int32, radius : Double) -> @math3d.Vec3 {
-      let angle = index.to_double() * @math.PI * 2.0 / 32.0
-      @math3d.Vec3::new(
-        @math.cos(angle) * radius,
-        0.025,
-        @math.sin(angle) * radius,
-      )
+  fn p(index : Int32, r : Double) -> @math3d.Vec3 {
+    let angle = index.to_double() * @math.PI / 96.0
+    @math3d.Vec3::new(@math.cos(angle) * r, 0.027, @math.sin(angle) * r)
+  }
+  for i in 0..<192 {
+    for r in [1.33, 1.72, 1.81] {
+      if i % 48 < 3 && r == 1.72 {
+        continue
+      }
+      g.quad(p(i, r), p(i + 1, r), p(i + 1, r + 0.017), p(i, r + 0.017), 0)
     }
-    g.quad(p(i, 1.65), p(i + 1, 1.65), p(i + 1, 1.8), p(i, 1.8), 0)
     if i % 4 == 0 {
-      g.quad(p(i, 1.15), p(i + 1, 1.15), p(i + 1, 1.5), p(i, 1.5), 0)
+      let long = i % 16 == 0
+      let edge = if long { 1.12 } else { 1.47 }
+      g.quad(p(i - 1, 1.54), p(i, edge), p(i + 1, 1.54), p(i, 1.68), 0)
+      if long {
+        g.triangle(p(i - 1, 1.84), p(i + 1, 1.84), p(i, 1.98), 0)
+      }
     }
   }
-  g.loft(0.0, 0.0, [(1.9, 0.0, 0.0), (2.25, 0.22, 0.22), (2.6, 0.0, 0.0)], 4, 0)
+  g.loft(
+    0.0,
+    0.0,
+    [(1.95, 0.0, 0.0), (2.25, 0.145, 0.145), (2.55, 0.0, 0.0)],
+    4,
+    0,
+  )
   g.build_mesh()
 }
 
@@ -258,9 +270,9 @@ fn GameState::push_world_waypoint(
     x,
     y,
     if atlas.unlocked[atlas.current] {
-      hex_to_vec4(0x80A660)
+      hex_to_vec4(0xF6AF4B)
     } else {
-      hex_to_vec4(0x738477)
+      hex_to_vec4(0xB38056)
     },
     vp,
     dst,
@@ -272,7 +284,7 @@ fn GameState::push_world_waypoint(
         self.push_return_anchor(
           chest.x,
           chest.y + tile_size,
-          hex_to_vec4(0x86CBA9),
+          hex_to_vec4(0x58C8DA),
           vp,
           dst,
           cmds,

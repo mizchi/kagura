@@ -42,11 +42,18 @@ fn GameState::update_combat_camera(self : GameState) -> Unit {
   feedback.look_y += (y - feedback.look_y) * 0.12
   let height = @game.get_tile_height(self.world.dungeon, p.x, p.y)
   let target = self.camera_framing_target(height)
+  // Offset the view only, leaving aim smoothing and TPS collision independent.
+  let stop = feedback.hitstop.to_double()
+  let kick = if self.camera_settings.mode == 1 {
+    0.0
+  } else {
+    stop * stop * 0.0028
+  }
   self.camera = self.camera.with_target(
     @math3d.Vec3::new(
-      target.x + feedback.look_x,
+      target.x + feedback.look_x - @math.cos(p.facing_angle) * kick,
       target.y,
-      target.z + feedback.look_y,
+      target.z + feedback.look_y - @math.sin(p.facing_angle) * kick,
     ),
   )
   if self.camera_settings.mode == 1 {
@@ -88,7 +95,10 @@ pub extend HunterCombatView with ToJson::{to_json}
 fn GameState::hunter_combat_view(self : GameState) -> HunterCombatView {
   let damage : Array[HunterDamageView] = []
   let camera = self.camera.to_camera3d()
-  for popup in self.damage_popups {
+  // Give the newest hit the point nearest the enemy. Stagger split hits
+  // after projection, so rotating the camera cannot collapse them together.
+  for i = self.damage_popups.length() - 1; i >= 0; i = i - 1 {
+    let popup = self.damage_popups[i]
     let position = @math3d.Vec3::new(
       popup.x / tile_size,
       @game.get_tile_height(self.world.dungeon, popup.x, popup.y) +
@@ -103,9 +113,22 @@ fn GameState::hunter_combat_view(self : GameState) -> HunterCombatView {
         screen_h.to_double(),
       )
       is Some((x, y)) {
+      let x_pct = x / screen_w.to_double() * 100.0
+      let y_pct = y / screen_h.to_double() * 100.0
+      let mut row = y_pct
+      for slot in 0..<5 {
+        let candidate = y_pct +
+          (if y_pct < 29.0 { 5.8 } else { -5.8 }) * slot.to_double()
+        if !damage.any(other => {
+            (other.x - x_pct).abs() < 5.0 && (other.y - candidate).abs() < 5.6
+          }) {
+          row = candidate
+          break
+        }
+      }
       damage.push({
-        x: x / screen_w.to_double() * 100.0,
-        y: y / screen_h.to_double() * 100.0,
+        x: x_pct,
+        y: row,
         amount: popup.amount,
         player: popup.color_hex == 0xFF7777,
         alpha: (popup.ttl.to_double() / 12.0).min(1.0),

@@ -171,7 +171,7 @@ fn build_hunter_parts() -> Array[CharacterPart] {
   )
   leather.loft(0.0, 0.0, [(1.19, 0.294, 0.254), (1.24, 0.285, 0.246)], 10, 5)
   trim.box(0.0, 1.22, 0.255, 0.085, 0.06, 0.018, 5)
-  // Chest straps, brass buckle and pale cravat read even from the gameplay camera.
+  // Chest straps, brass buckle and crimson cravat read even from the gameplay camera.
   leather.box(0.0, 0.44, 0.135, 0.37, 0.055, 0.035, 1)
   trim.box(0.0, 0.44, 0.16, 0.075, 0.07, 0.02, 1)
   cloth.box(0.0, 0.63, 0.16, 0.08, 0.14, 0.026, 1)
@@ -179,11 +179,11 @@ fn build_hunter_parts() -> Array[CharacterPart] {
     trim.box(0.10, y, 0.15, 0.026, 0.026, 0.02, 1)
   }
   return [
-    finish_hunter_part(coat, "coat", 0x35414A),
+    finish_hunter_part(coat, "coat", 0x342631),
     finish_hunter_part(leather, "leather", 0x443735),
-    finish_hunter_part(hat, "hat", 0x3A414A),
-    finish_hunter_part(trim, "brass", 0xB29462),
-    finish_hunter_part(cloth, "cloth", 0x9B8170),
+    finish_hunter_part(hat, "hat", 0x25222B),
+    finish_hunter_part(trim, "brass", 0xE9AC59),
+    finish_hunter_part(cloth, "cloth", 0xC4291C),
     finish_hunter_part(shadow, "shadow", 0x171C23),
   ]
 }
@@ -209,3 +209,46 @@ fn combine_hunter_parts(
   }
   (@mesh3d.Mesh3D::new(data.vertices, data.indices), skin)
 }
+
+///|
+/// Two strips tied to the torso joint. Bake the folds once, so changes in
+/// wind phase reuse the same buffers, bones and animation pose every cycle.
+let hunter_scarf : Array[CharacterPart] = Array::makei(24, frame => {
+  let phase = frame.to_double() * @math.PI / 12.0
+  let silk = @procedural3d.RigidGeometry::new()
+  silk.loft(
+    0.0,
+    0.0,
+    [(0.73, 0.25, 0.21), (0.80, 0.30, 0.235), (0.85, 0.27, 0.22)],
+    10,
+    1,
+  )
+  for side in [-1.0, 1.0] {
+    fn point(step : Int32, edge : Double) -> @math3d.Vec3 {
+      let t = step.to_double() / 12.0
+      let fold = phase - 6.0 * t + 0.45 * side
+      let width = (0.092 + 0.024 * side) * (1.0 - 0.46 * t)
+      let reach = t * (1.02 + 0.22 * side)
+      @math3d.Vec3::new(
+        -0.08 +
+        side * (0.07 + t * 0.11) +
+        reach * (0.34 + 0.25 * @math.sin(fold)) +
+        edge * width,
+        0.80 -
+        reach * 0.34 +
+        t * 0.136 * @math.cos(fold) +
+        edge * width * 0.55 * @math.cos(fold + 0.65),
+        -0.17 - reach + edge * t * 0.043,
+      )
+    }
+    for i in 0..<12 {
+      let a = point(i, -1.0)
+      let b = point(i, 1.0)
+      let c = point(i + 1, 1.0)
+      let d = point(i + 1, -1.0)
+      silk.quad(a, b, c, d, 1)
+      silk.quad(d, c, b, a, 1)
+    }
+  }
+  finish_hunter_part(silk, "scarf", 0xD62316)
+})

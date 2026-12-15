@@ -91,9 +91,9 @@ fn bench_state_with_particles() -> GameState {
   let state = GameState::new(seed=42)
   let px = state.world.player.x
   let py = state.world.player.y
-  spawn_death_burst(state.particle_manager, px, py)
-  spawn_hit_sparks(state.particle_manager, px + 8.0, py)
-  spawn_item_pickup(state.particle_manager, px, py + 8.0, true)
+  state.spawn_death_burst(px, py)
+  state.spawn_hit_sparks(px + 8.0, py)
+  state.spawn_item_pickup(px, py + 8.0, true)
   state.particle_manager.update(1.0 / 60.0)
   state
 }

@@ -504,12 +504,7 @@ fn GameState::apply_generated_prop_roles_for_current_floor(
         Some(application) => {
           self.world.player.hp = application.next_hp
           self.world.score = application.next_score
-          spawn_item_pickup(
-            self.particle_manager,
-            prop_x,
-            prop_y,
-            application.heal_feedback,
-          )
+          self.spawn_item_pickup(prop_x, prop_y, application.heal_feedback)
         }
         None => {
           let item = build_generated_prop_equipment_item(
@@ -520,7 +515,7 @@ fn GameState::apply_generated_prop_roles_for_current_floor(
             retained.push(prop)
             continue
           }
-          spawn_item_pickup(self.particle_manager, prop_x, prop_y, false)
+          self.spawn_item_pickup(prop_x, prop_y, false)
         }
       }
       continue

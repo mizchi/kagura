@@ -49,6 +49,9 @@ fn clear_enemy_render_buckets(buckets : EnemyRenderBuckets) -> Unit {
 }
 
 ///|
+let biped_stature : Double = 1.33
+
+///|
 fn enemy_facing_model_matrix(
   ex : Double,
   ey : Double,
@@ -56,6 +59,7 @@ fn enemy_facing_model_matrix(
   dx : Double,
   dy : Double,
   scale~ : Double = 1.0,
+  stature~ : Double = 1.0,
 ) -> @math3d.Mat4 {
   let len_sq = dx * dx + dy * dy
   let (c, s) = if len_sq <= 1.0e-9 {
@@ -66,7 +70,7 @@ fn enemy_facing_model_matrix(
   }
   @math3d.Mat4::from_cols(
     @math3d.Vec4::new(c * scale, 0.0, -s * scale, 0.0),
-    @math3d.Vec4::new(0.0, scale, 0.0, 0.0),
+    @math3d.Vec4::new(0.0, scale * stature, 0.0, 0.0),
     @math3d.Vec4::new(s * scale, 0.0, c * scale, 0.0),
     @math3d.Vec4::new(ex, ey, ez, 1.0),
   )
@@ -122,7 +126,16 @@ fn GameState::rebuild_enemy_render_buckets(
             wolf_pose_key(enemy, frame=self.world.frame_count),
           )
         }
-        poses.add(key, enemy_facing_model_matrix(ex, ey, ez, dx, dy), color)
+        let stature = if enemy.kind == @game.Zombie {
+          biped_stature
+        } else {
+          1.0
+        }
+        poses.add(
+          key,
+          enemy_facing_model_matrix(ex, ey, ez, dx, dy, stature~),
+          color,
+        )
         continue
       }
       let clip_index = enemy_attack_clip_index(enemy.attack_motion)
@@ -174,7 +187,15 @@ fn GameState::rebuild_enemy_render_buckets(
         @game.Swarm => 0.78
         _ => 1.0
       }
-      let model = enemy_facing_model_matrix(ex, ey, ez, dx, dy, scale~)
+      let model = enemy_facing_model_matrix(
+        ex,
+        ey,
+        ez,
+        dx,
+        dy,
+        scale~,
+        stature=biped_stature,
+      )
       match enemy.kind {
         @game.Wolf | @game.Zombie => ()
         @game.Fast | @game.Exploder | @game.Teleporter => {
@@ -222,6 +243,7 @@ fn GameState::rebuild_enemy_render_buckets(
         body.y / tile_size,
         @math.cos(angle),
         @math.sin(angle),
+        stature=biped_stature,
       ),
       if body.damage_timer > 0 {
         @math3d.Vec4::new(1.7, 1.8, 1.7, 1.0)

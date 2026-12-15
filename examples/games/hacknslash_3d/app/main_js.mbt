@@ -319,6 +319,8 @@ fn apply_initial_mode_overrides(
     )
   } else if snapshot_mode == "bow" {
     apply_bow_motion_preview(state, snapshot_frames)
+  } else if snapshot_mode == "boss" {
+    apply_boss_preview(state)
   } else if snapshot_mode == "motions" {
     apply_enemy_motion_preview(state, snapshot_frames)
   } else if snapshot_mode == "gameover" {

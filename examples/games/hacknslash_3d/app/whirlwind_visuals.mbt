@@ -36,7 +36,7 @@ fn GameState::push_whirlwind_trail(
       combat_arc,
       combat_transform(
         x,
-        y + 0.46 + i.to_double() * 0.12,
+        y + hunter_sweep_height - 0.06 + i.to_double() * 0.12,
         z,
         r,
         1.0,

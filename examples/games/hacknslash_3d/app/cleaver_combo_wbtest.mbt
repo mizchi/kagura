@@ -31,7 +31,7 @@ test "the heavy blade clears the hat in anticipation and every cut points forwar
   let tip = actor.skeleton.compute_world_transforms(actor.local_poses)[4].mul_vec4(
     @math3d.Vec4::new(0.0, 0.02, 0.82, 1.0),
   )
-  assert_true(tip.y > 1.45)
+  assert_true(tip.y > 1.8)
   for step in [@game.Opening, @game.Return, @game.Finisher] {
     actor.trigger_attack(combo=step)
     actor.update(step.profile().windup.to_double() / 60.0)
@@ -40,7 +40,7 @@ test "the heavy blade clears the hat in anticipation and every cut points forwar
       @math3d.Vec4::new(0.0, 0.02, 0.82, 1.0),
     )
     assert_true(tip.z > 0.8)
-    assert_true(tip.y < 1.0)
+    assert_true((tip.y - hunter_sweep_height).abs() < 0.10)
   }
 }
 

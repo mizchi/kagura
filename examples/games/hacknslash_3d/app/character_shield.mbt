@@ -24,20 +24,20 @@ fn character_guard_parts(style : GearStyle) -> Array[CharacterPart] {
       rim.loft(
         -0.30,
         0.02,
-        [(0.38, 0.32 * size, 0.40 * size), (0.46, 0.32 * size, 0.40 * size)],
+        [(0.8, 0.32 * size, 0.40 * size), (0.88, 0.32 * size, 0.40 * size)],
         8,
         7,
       )
       face.loft(
         -0.30,
         0.02,
-        [(0.365, 0.265 * size, 0.34 * size), (0.375, 0.265 * size, 0.34 * size)],
+        [(0.785, 0.265 * size, 0.34 * size), (0.795, 0.265 * size, 0.34 * size)],
         8,
         7,
       )
-      rim.box(-0.30, 0.35, 0.02, 0.055, 0.045, 0.43, 7)
-      rim.box(-0.30, 0.35, 0.04, 0.3, 0.045, 0.055, 7)
-      gem.box(-0.30, 0.32, 0.04, 0.085, 0.045, 0.085, 7)
+      rim.box(-0.30, 0.77, 0.02, 0.055, 0.045, 0.43, 7)
+      rim.box(-0.30, 0.77, 0.04, 0.3, 0.045, 0.055, 7)
+      gem.box(-0.30, 0.74, 0.04, 0.085, 0.045, 0.085, 7)
       let parts = [
         finish_hunter_part(rim, "shield_rim", trim_color),
         finish_hunter_part(face, "shield_face", main_color),

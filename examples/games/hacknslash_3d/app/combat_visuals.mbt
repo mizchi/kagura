@@ -417,10 +417,10 @@ fn GameState::push_combat_visuals(
 let hunter_guard_parts : Array[CharacterPart] = {
   let rim = @procedural3d.RigidGeometry::new()
   let face = @procedural3d.RigidGeometry::new()
-  rim.loft(-0.30, 0.02, [(0.38, 0.32, 0.40), (0.46, 0.32, 0.40)], 8, 7)
-  face.loft(-0.30, 0.02, [(0.365, 0.265, 0.34), (0.375, 0.265, 0.34)], 8, 7)
-  rim.box(-0.30, 0.35, 0.02, 0.055, 0.045, 0.43, 7)
-  rim.box(-0.30, 0.35, 0.04, 0.3, 0.045, 0.055, 7)
+  rim.loft(-0.30, 0.02, [(0.8, 0.32, 0.40), (0.88, 0.32, 0.40)], 8, 7)
+  face.loft(-0.30, 0.02, [(0.785, 0.265, 0.34), (0.795, 0.265, 0.34)], 8, 7)
+  rim.box(-0.30, 0.77, 0.02, 0.055, 0.045, 0.43, 7)
+  rim.box(-0.30, 0.77, 0.04, 0.3, 0.045, 0.055, 7)
   [
     finish_hunter_part(rim, "shield_rim", 0xC1AA77),
     finish_hunter_part(face, "shield_iron", 0x334953),

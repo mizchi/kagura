@@ -37,10 +37,12 @@ test "CharacterModel::update invalidates skinning cache" {
 }
 
 ///|
-test "hunter silhouette is two heads tall with a wide brim and grounded boots" {
+test "hunter has adult proportions, a shoulder-wide brim and grounded boots" {
   let parts = build_hunter_parts()
   let mut min_y = 100.0
   let mut max_y = -100.0
+  let mut chin = 100.0
+  let mut crown = -100.0
   let mut hat_width = 0.0
   let mut triangles = 0
   for part in parts {
@@ -50,6 +52,10 @@ test "hunter silhouette is two heads tall with a wide brim and grounded boots" {
       if part.name != "weapon" {
         min_y = @cmp.minimum(min_y, y)
         max_y = @cmp.maximum(max_y, y)
+      }
+      if part.name == "shadow" && part.skin.joint_indices[i * 4] == 5 {
+        chin = @cmp.minimum(chin, y)
+        crown = @cmp.maximum(crown, y)
       }
       if part.name == "hat" {
         hat_width = @cmp.maximum(
@@ -62,8 +68,10 @@ test "hunter silhouette is two heads tall with a wide brim and grounded boots" {
     }
   }
   assert_true(min_y.abs() < 0.0001)
-  assert_true(((max_y - min_y) / hunter_head_height - 2.0).abs() < 0.01)
-  assert_true(hat_width > 1.0)
+  let heads = (crown - min_y) / (crown - chin)
+  assert_true(heads > 5.4 && heads < 6.5)
+  assert_true(max_y > 1.65 && max_y < 1.92)
+  assert_true(hat_width > 0.54 && hat_width < 0.83)
   assert_true(triangles > 300 && triangles < 3000)
 }
 
@@ -132,4 +140,19 @@ test "hunter camera drag starts without a jump, zoom clamps, reset restores quar
   )
   assert_eq(reset.distance, 18.0)
   assert_eq(reset.pitch, 0.78)
+}
+
+///|
+test "all actor shader variants carry surface finish through skinning" {
+  for
+    source in [
+      @draw3d.shader3d_lit_skinned_wgsl(),
+      @draw3d.shader3d_lit_skinned_instanced_wgsl(),
+      @draw3d.shader3d_lit_skinned_instanced_monochrome_wgsl(),
+    ] {
+    let shader = actor_shader(source)
+    assert_true(shader.contains("rest: vec3<f32>"))
+    assert_true(shader.contains("out.rest = input.position;"))
+    assert_true(shader.contains("let finish = max(0.0, in.uv.x);"))
+  }
 }

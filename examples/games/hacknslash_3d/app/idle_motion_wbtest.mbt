@@ -44,10 +44,10 @@ test "ground cover never occupies a road and stays within its per-chunk triangle
 test "seated bipeds and curled wolves keep their visible geometry above the floor" {
   let models = EnemyModels::new()
   for
-    (mesh, clip) in [
-      (models.basic, biped_rest_clip),
-      (wolf_mesh, wolf_camp_clip),
-      (zombie_mesh, zombie_rest_clip),
+    (name, mesh, clip) in [
+      ("goblin", models.basic, biped_rest_clip),
+      ("wolf", wolf_mesh, wolf_camp_clip),
+      ("zombie", zombie_mesh, zombie_rest_clip),
     ] {
     let mut floor = 100.0
     for phase in 0..<clip.frame_count {
@@ -57,7 +57,7 @@ test "seated bipeds and curled wolves keep their visible geometry above the floo
       }
     }
     if floor <= -0.08 {
-      fail("rest pose sinks below the floor: \{floor}")
+      fail("\{name} rest pose sinks below the floor: \{floor}")
     }
   }
 }

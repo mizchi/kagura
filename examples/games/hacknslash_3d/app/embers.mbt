@@ -164,7 +164,11 @@ fn Embers::slash(
     let a = if over { phase } else { phase + (0.5 - u) * 2.5 * side }
     let pitch = if over { (u - 0.5) * 2.0 } else { 0.0 }
     let reach = @math.cos(pitch) * radius
-    let dy = if over { 1.35 + @math.sin(pitch) * radius } else { 0.52 }
+    let dy = if over {
+      hunter_overhead_height + @math.sin(pitch) * radius
+    } else {
+      hunter_sweep_height
+    }
     let point = origin.add(
       @math3d.Vec3::new(@math.cos(a) * reach, dy, @math.sin(a) * reach),
     )

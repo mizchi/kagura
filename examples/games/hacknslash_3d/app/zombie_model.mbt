@@ -9,99 +9,177 @@ fn build_zombie_mesh() -> EnemyMeshData {
   let dark = @procedural3d.RigidGeometry::new()
   let eyes = @procedural3d.RigidGeometry::new()
   let defaults = @procedural3d.default_biped_proportions()
-  let base = @procedural3d.build_biped_base({
-    ..defaults,
-    head_width: 0.215,
-    head_depth: 0.18,
-    torso_width: 0.17,
-    limb_radius: 0.058,
-  })
-  skin.append(base.head)
+  let base = @procedural3d.build_biped_base({ ..defaults, limb_radius: 0.058, })
+  let v = @math3d.Vec3::new
   skin.append(base.arms)
-  // The open jaw and lopsided brow read from the pulled-back game camera.
-  skin.box(0.015, 0.795, 0.10, 0.25, 0.105, 0.21, 2)
-  dark.box(0.012, 0.857, 0.181, 0.17, 0.06, 0.035, 2)
-  skin.box(0.0, 0.944, 0.193, 0.065, 0.10, 0.07, 2)
-  for side in [-1.0, 1.0] {
-    let y = if side < 0.0 { 1.03 } else { 1.005 }
-    dark.box(side * 0.085, y, 0.167, 0.106, 0.078, 0.045, 2)
-    eyes.box(side * 0.085, y - 0.004, 0.194, 0.035, 0.022, 0.012, 2)
-    skin.box(side * 0.096, y + 0.055, 0.162, 0.12, 0.038, 0.07, 2)
-    skin.box(side * 0.218, 0.988, -0.02, 0.065, 0.09, 0.075, 2)
-    let thigh = if side < 0.0 { 7 } else { 9 }
+  skin.segment(v(0.0, 0.631, 0.0), v(0.0, 0.797, 0.047), 0.095, 0.069, 7, 1)
+  skin.loft(
+    0.0,
+    0.041,
+    [
+      (0.747, 0.079, 0.072),
+      (0.857, 0.142, 0.131),
+      (0.951, 0.138, 0.12),
+      (1.023, 0.063, 0.082),
+    ],
+    8,
+    2,
+  )
+  skin.loft(
+    0.014,
+    0.119,
+    [(0.699, 0.063, 0.057), (0.743, 0.081, 0.069), (0.799, 0.087, 0.049)],
+    7,
+    2,
+  )
+  facet(dark, 2, 0.012, 0.778, 0.172, 0.076, 0.043, 0.056, 0.018)
+  spur(skin, 2, v(0.0, 0.87, 0.163), v(0.005, 0.812, 0.225), 0.034)
+  for s in [-1.0, 1.0] {
+    let y = 0.881 - s * 0.018
+    facet(dark, 2, s * 0.061, y, 0.158, 0.058, 0.042, 0.05, 0.027)
+    facet(eyes, 2, s * 0.06, y, 0.185, 0.023, 0.014, 0.011, 0.009)
+    skin.segment(
+      v(0.016 * s, y + 0.029, 0.17),
+      v(0.141 * s, y + 0.049, 0.12),
+      0.024,
+      0.031,
+      5,
+      2,
+    )
+    spur(skin, 2, v(0.12 * s, 0.867, 0.04), v(s * 0.171, 0.807, 0.013), 0.04)
+    for i in 0..<3 {
+      let t = i.to_double()
+      spur(
+        dark,
+        2,
+        v(s * 0.094, 0.957, 0.086 - 0.055 * t),
+        v(s * (0.142 + t * 0.017), 0.863 - 0.081 * t, 0.021 - t * 0.086),
+        0.047,
+      )
+    }
+    let thigh = if s < 0.0 { 7 } else { 9 }
     let shin = thigh + 1
-    dark.segment(
-      @math3d.Vec3::new(side * 0.105, 0.43, 0.0),
-      @math3d.Vec3::new(side * 0.105, 0.22, 0.0),
-      0.077,
-      0.065,
-      6,
+    let arm = if s < 0.0 { 3 } else { 5 }
+    let x = s * 0.105
+    dark.loft(
+      x,
+      0.0,
+      [(0.209, 0.069, 0.076), (0.33, 0.082, 0.085), (0.443, 0.078, 0.069)],
+      7,
       thigh,
     )
-    skin.segment(
-      @math3d.Vec3::new(side * 0.105, 0.22, 0.0),
-      @math3d.Vec3::new(side * 0.105, 0.06, 0.025),
-      0.052,
-      0.037,
-      6,
-      shin,
-    )
-    if side < 0.0 {
-      dark.box(side * 0.105, 0.047, 0.05, 0.16, 0.094, 0.24, shin)
-      cloth.segment(
-        @math3d.Vec3::new(-0.23, 0.68, 0.0),
-        @math3d.Vec3::new(-0.255, 0.56, 0.02),
-        0.088,
-        0.073,
-        6,
-        3,
+    skin.segment(v(x, 0.252, 0.0), v(x, 0.044, 0.025), 0.054, 0.032, 7, shin)
+    facet(skin, shin, x, 0.204, 0.052, 0.038, 0.041, 0.053, 0.016)
+    if s < 0.0 {
+      dark.loft(
+        x,
+        0.039,
+        [(0.0, 0.075, 0.123), (0.061, 0.083, 0.117), (0.106, 0.058, 0.076)],
+        7,
+        shin,
       )
+      cloth.segment(
+        v(-0.193, 0.67, 0.0),
+        v(-0.255, 0.545, 0.022),
+        0.106,
+        0.071,
+        7,
+        arm,
+      )
+      for i in 0..<3 {
+        let z = (i - 1).to_double() * 0.044
+        spur(
+          cloth,
+          arm,
+          v(-0.283, 0.595, z),
+          v(-0.326, 0.459 + z, z + 0.051),
+          0.038,
+        )
+      }
     } else {
-      skin.box(side * 0.105, 0.033, 0.065, 0.14, 0.066, 0.24, shin)
+      skin.loft(
+        x,
+        0.062,
+        [(0.0, 0.063, 0.113), (0.046, 0.071, 0.106), (0.073, 0.049, 0.048)],
+        7,
+        shin,
+      )
+      skin.segment(
+        v(0.139, 0.655, 0.0),
+        v(0.242, 0.635, 0.0),
+        0.075,
+        0.082,
+        6,
+        arm,
+      )
     }
-    // Three uneven fingers extend the silhouette without a new hand rig.
-    for i in 0..<3 {
-      skin.box(
-        side * 0.255 + (i - 1).to_double() * 0.036,
-        0.278 - i.to_double() * 0.009,
-        0.097,
-        0.028,
-        0.10,
-        0.035,
-        if side < 0.0 {
-          4
-        } else {
-          6
-        },
+    skin.loft(
+      s * 0.269,
+      0.07,
+      [(0.288, 0.068, 0.041), (0.356, 0.059, 0.061), (0.409, 0.047, 0.055)],
+      6,
+      arm + 1,
+    )
+    for i in 0..<4 {
+      let dx = (i.to_double() - 1.5) * 0.032
+      let root = v(s * 0.269 + dx, 0.304, 0.091)
+      let bend = v(s * 0.269 + dx * 1.36, 0.217 + dx.abs(), 0.112)
+      skin.segment(root, bend, 0.02, 0.014, 5, arm + 1)
+      spur(
+        skin,
+        arm + 1,
+        bend,
+        v(bend.x - s * 0.009, bend.y - 0.03, 0.149),
+        0.016,
       )
     }
   }
   cloth.loft(
     0.0,
-    0.0,
+    -0.007,
     [
-      (0.35, 0.20, 0.145),
-      (0.48, 0.185, 0.14),
-      (0.66, 0.205, 0.155),
-      (0.715, 0.135, 0.105),
+      (0.342, 0.187, 0.136),
+      (0.493, 0.143, 0.113),
+      (0.651, 0.202, 0.139),
+      (0.725, 0.103, 0.088),
     ],
-    6,
+    8,
     1,
   )
-  for i in 0..<5 {
-    let x = (i - 2).to_double() * 0.073
-    cloth.triangle(
-      @math3d.Vec3::new(x - 0.04, 0.39, 0.13),
-      @math3d.Vec3::new(x, 0.25 + (i % 2).to_double() * 0.05, 0.16),
-      @math3d.Vec3::new(x + 0.04, 0.39, 0.13),
+  dark.loft(0.0, 0.0, [(0.416, 0.181, 0.141), (0.461, 0.17, 0.129)], 8, 1)
+  dark.segment(
+    v(-0.184, 0.701, 0.066),
+    v(0.096, 0.443, 0.116),
+    0.041,
+    0.024,
+    5,
+    1,
+  )
+  for i in 0..<12 {
+    let a = i.to_double() * @math.PI / 6.0
+    let b = a + 0.52
+    drape(
+      cloth,
       1,
+      v(@math.sin(a) * 0.16, 0.429, @math.cos(a) * 0.132),
+      v(@math.sin(b) * 0.16, 0.429, @math.cos(b) * 0.132),
+      v(@math.sin(b) * 0.214, 0.31, @math.cos(b) * 0.156),
+      v(
+        @math.sin(a) * 0.21,
+        0.214 + (i % 3).to_double() * 0.038,
+        @math.cos(a) * 0.169,
+      ),
     )
   }
-  dark.box(0.025, 0.61, 0.152, 0.027, 0.13, 0.015, 1)
-  // Ragged hair on the back of the skull; the forehead stays bare.
-  dark.loft(0.0, -0.045, [(1.115, 0.205, 0.15), (1.185, 0.135, 0.105)], 7, 2)
+  dark.loft(
+    0.0,
+    -0.019,
+    [(0.899, 0.136, 0.101), (0.99, 0.114, 0.128), (1.046, 0.057, 0.076)],
+    8,
+    2,
+  )
   let parts = [
-    monster_material("ashen_skin", skin, 0xA6B594),
+    monster_material("ashen_skin", skin, 0xADBE96),
     monster_material("torn_tunic", cloth, 0x426768),
     monster_material("hair_and_trousers", dark, 0x393A32),
     monster_material("clouded_eyes", eyes, 0xE7EAB2),

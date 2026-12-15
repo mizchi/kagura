@@ -4,36 +4,28 @@
 fn build_knuckles_weapon() -> EnemyMeshData {
   let iron = @procedural3d.RigidGeometry::new()
   let cloth = @procedural3d.RigidGeometry::new()
-  // Broad knuckles make the punch readable from the overhead camera.
+  let v = @math3d.Vec3::new
   for side in [-1.0, 1.0] {
-    iron.box(
-      side * 0.275,
-      0.34,
-      0.083,
-      0.18,
-      0.14,
-      0.17,
-      if side < 0.0 {
-        4
-      } else {
-        6
-      },
+    let hand = if side < 0.0 { 4 } else { 6 }
+    let x = side * 0.275
+    iron.loft(
+      x,
+      0.077,
+      [(0.255, 0.062, 0.073), (0.331, 0.108, 0.115), (0.407, 0.082, 0.08)],
+      7,
+      hand,
     )
-    cloth.box(
-      side * 0.268,
-      0.43,
-      0.04,
-      0.13,
-      0.07,
-      0.12,
-      if side < 0.0 {
-        4
-      } else {
-        6
-      },
-    )
+    cloth.loft(x, 0.049, [(0.39, 0.083, 0.086), (0.457, 0.096, 0.097)], 8, hand)
+    for i in [-1.0, 0.0, 1.0] {
+      spur(
+        iron,
+        hand,
+        v(x + i * 0.051, 0.329, 0.155),
+        v(x + i * 0.059, 0.259, 0.229),
+        0.037,
+      )
+    }
   }
-
   combine_enemy_parts([
     monster_material("iron", iron, 0xA3AAA3),
     monster_material("cloth", cloth, 0x8B4B43),
@@ -66,7 +58,26 @@ fn build_spear_weapon(length_scale~ : Double = 1.0) -> EnemyMeshData {
     4,
     12,
   )
-  cloth.box(0.34, 1.08 + extension, 0.14, 0.09, 0.10, 0.06, 12)
+  let v = @math3d.Vec3::new
+  let y = 1.112 + extension
+  cloth.loft(0.34, 0.14, [(y - 0.073, 0.035, 0.035), (y, 0.044, 0.044)], 7, 12)
+  for s in [-1.0, 1.0] {
+    spur(
+      iron,
+      12,
+      v(0.34, y, 0.14),
+      v(0.34 + s * 0.092, y + 0.108, 0.14),
+      0.034,
+    )
+    drape(
+      cloth,
+      12,
+      v(0.34, y, 0.124),
+      v(0.34, y - 0.049, 0.126),
+      v(0.34 + 0.094 * s, y - 0.271, -0.067),
+      v(0.34 + 0.046 * s, y - 0.132, -0.024),
+    )
+  }
 
   combine_enemy_parts([
     monster_material("shadow", dark, 0x372B27),
@@ -78,17 +89,29 @@ fn build_spear_weapon(length_scale~ : Double = 1.0) -> EnemyMeshData {
 ///|
 fn build_focus_weapon() -> EnemyMeshData {
   let iron = @procedural3d.RigidGeometry::new()
-  let cloth = @procedural3d.RigidGeometry::new()
   let glow = @procedural3d.RigidGeometry::new()
-  iron.box(-0.275, 0.35, 0.08, 0.085, 0.065, 0.10, 4)
-  glow.loft(
-    -0.275,
-    0.12,
-    [(0.32, 0.025, 0.025), (0.37, 0.065, 0.065), (0.45, 0.003, 0.003)],
+  let v = @math3d.Vec3::new
+  iron.segment(
+    v(-0.275, 0.35, 0.016),
+    v(-0.275, 0.35, 0.194),
+    0.032,
+    0.053,
     6,
     4,
   )
-
+  glow.loft(
+    -0.275,
+    0.277,
+    [(0.235, 0.009, 0.011), (0.362, 0.082, 0.092), (0.505, 0.009, 0.009)],
+    6,
+    4,
+  )
+  for s in [-1.0, 1.0] {
+    let a = v(-0.275, 0.351, 0.147)
+    let b = v(-0.275 + s * 0.113, 0.35, 0.261)
+    iron.segment(a, b, 0.041, 0.027, 6, 4)
+    spur(iron, 4, b, v(-0.275 + s * 0.053, 0.35, 0.404), 0.03)
+  }
   combine_enemy_parts([
     monster_material("iron", iron, 0xA3AAA3),
     monster_material("eyes", glow, 0x8DDCD5),
@@ -147,7 +170,26 @@ fn build_skeleton_bow(
   for i in 0..<(points.length() - 1) {
     bone.segment(points[i], points[i + 1], 0.028, 0.024, 5, 13)
   }
-  wrap.box(-0.275, 0.35, 0.06, 0.074, 0.14, 0.075, 13)
+  wrap.loft(-0.275, 0.06, [(0.27, 0.038, 0.038), (0.43, 0.038, 0.038)], 7, 13)
+  for s in [-1.0, 1.0] {
+    let y = 0.35 + s * 0.131
+    let v = @math3d.Vec3::new
+    metal.loft(
+      -0.275,
+      0.109,
+      [(y - 0.031, 0.04, 0.04), (y + 0.031, 0.04, 0.04)],
+      6,
+      13,
+    )
+    spur(bone, 13, v(-0.275, y, 0.109), v(-0.275, y + s * 0.164, 0.196), 0.034)
+    spur(
+      metal,
+      13,
+      v(-0.275, 0.35 + s * 0.45, -0.07),
+      v(-0.275, 0.35 + s * 0.52, -0.05),
+      0.032,
+    )
+  }
   for tip in [points[0], points[6]] {
     let start = metal.vertices.length() / 8
     let middle = @math3d.Vec3::new(-0.275, 0.35, -0.07)

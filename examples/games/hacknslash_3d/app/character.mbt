@@ -5,9 +5,6 @@
 let char_num_bones : Int32 = 17
 
 ///|
-let hunter_head_height : Double = 0.7
-
-///|
 let run_anim_duration : Double = 0.48
 
 ///|
@@ -64,22 +61,22 @@ fn build_character_skeleton(authored~ : Bool = false) -> @skeleton3d.Skeleton {
   // L arm/forearm, L thigh/shin, R thigh/shin, coat tails L/R.
   let anchors = [
     ("root", -1, 0.0, 0.0, 0.0),
-    ("torso", 0, 0.0, 0.55, 0.0),
-    ("r_upper_arm", 1, 0.24, 0.63, 0.0),
-    ("r_forearm", 2, 0.30, 0.46, 0.02),
-    ("sword", 3, 0.33, 0.33, 0.08),
-    ("head", 1, 0.0, 0.70, 0.0),
-    ("l_upper_arm", 1, -0.24, 0.63, 0.0),
-    ("l_forearm", 6, -0.30, 0.46, 0.02),
-    ("l_thigh", 0, -0.115, 0.38, 0.0),
-    ("l_shin", 8, -0.115, 0.20, 0.0),
-    ("r_thigh", 0, 0.115, 0.38, 0.0),
-    ("r_shin", 10, 0.115, 0.20, 0.0),
-    ("coat_l", 1, -0.12, 0.46, -0.14),
-    ("coat_r", 1, 0.12, 0.46, -0.14),
-    ("bow", 7, -0.32, 0.30, 0.08),
-    ("bow_string", 14, -0.32, 0.30, -0.05),
-    ("nocked_arrow", 15, -0.32, 0.30, -0.05),
+    ("torso", 0, 0.0, 1.02, 0.0),
+    ("r_upper_arm", 1, 0.24, 1.225, 0.0),
+    ("r_forearm", 2, 0.30, 0.936, 0.02),
+    ("sword", 3, 0.33, 0.68, 0.08),
+    ("head", 1, 0.0, 1.31, 0.0),
+    ("l_upper_arm", 1, -0.24, 1.225, 0.0),
+    ("l_forearm", 6, -0.30, 0.936, 0.02),
+    ("l_thigh", 0, -0.115, 0.765, 0.0),
+    ("l_shin", 8, -0.115, 0.4, 0.0),
+    ("r_thigh", 0, 0.115, 0.765, 0.0),
+    ("r_shin", 10, 0.115, 0.4, 0.0),
+    ("coat_l", 1, -0.12, 0.89, -0.14),
+    ("coat_r", 1, 0.12, 0.89, -0.14),
+    ("bow", 7, -0.32, 0.65, 0.08),
+    ("bow_string", 14, -0.32, 0.65, -0.05),
+    ("nocked_arrow", 15, -0.32, 0.65, -0.05),
   ]
   let bones : Array[@skeleton3d.Bone] = []
   let ibms : Array[@math3d.Mat4] = []
@@ -280,6 +277,24 @@ fn CharacterModel::compute_skinning(
   self.rotate_bone(13, -0.18 - stride.abs() * 0.25, 0.0, -stride * 0.12)
   self.local_poses[16] = self.local_poses[16].with_scale(@math3d.Vec3::zero())
   match self.anim_state {
+    Idle => {
+      // Stagger the feet and counter-rotate the shoulders. Keep the gaze on
+      // the aim direction without moving either hand out of its socket.
+      let breath = @math.sin(self.time * 2.8)
+      self.rotate_bone(8, -0.18, -0.08, -0.103)
+      self.rotate_bone(9, 0.145, 0.0, 0.093)
+      self.rotate_bone(10, 0.12, 0.18, 0.109)
+      self.rotate_bone(11, -0.089, 0.0, -0.101)
+      self.rotate_bone(1, 0.054 + breath * 0.016, 0.214, -0.037)
+      self.rotate_bone(5, -0.119, -0.194 + breath * 0.018, 0.048)
+      self.rotate_bone(2, -0.17 + breath * 0.019, -0.263, 0.126)
+      self.rotate_bone(6, 0.068, 0.172, -0.096)
+      self.rotate_bone(3, -0.374, 0.0, -0.056)
+      self.rotate_bone(7, -0.623 + breath * 0.026, 0.0, 0.093)
+      if self.weapon.kind == @game.Cleaver {
+        self.rotate_bone(4, 0.615, 0.44, 0.827)
+      }
+    }
     Whirling => self.sample_whirlwind()
     Guarding => self.sample_guard()
     Casting(kind) => self.sample_hunter_art(kind)

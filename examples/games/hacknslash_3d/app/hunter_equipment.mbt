@@ -57,12 +57,26 @@ fn build_hunter_motion_weapon(
         let old = skin.joint_indices[i * 4 + j]
         let next = joints[old]
         data.joints.push(next)
-        let a = source_world[old].mul_vec4(
-          @math3d.Vec4::new(0.0, 0.0, 0.0, 1.0),
-        )
-        let b = target_world[next].mul_vec4(
-          @math3d.Vec4::new(0.0, 0.0, 0.0, 1.0),
-        )
+        // Fists and the focus follow the forearm, but their rest position is
+        // the grip, not a fixed distance from the elbow on both skeletons.
+        let grip = old == 4 || old == 6
+        let origin = @math3d.Vec4::new(0.0, 0.0, 0.0, 1.0)
+        let a = if grip {
+          @math3d.Vec4::new(
+            if old == 4 {
+              -0.275
+            } else {
+              0.275
+            },
+            0.35,
+            0.06,
+            1.0,
+          )
+        } else {
+          source_world[old].mul_vec4(origin)
+        }
+        let socket = if grip { if next == 3 { 4 } else { 14 } } else { next }
+        let b = target_world[socket].mul_vec4(origin)
         let weight = skin.weights[i * 4 + j]
         dx += (b.x - a.x) * weight
         dy += (b.y - a.y) * weight

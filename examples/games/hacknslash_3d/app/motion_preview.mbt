@@ -250,3 +250,30 @@ fn apply_zombie_motion_preview(
     .with_target(@math3d.Vec3::new(x / tile_size, 0.45, y / tile_size))
   state.motion_preview = true
 }
+
+///|
+/// Frame the two armored variants at the same scale as the attacking mobs.
+fn apply_boss_preview(state : GameState) -> Unit {
+  state.world.mode = @game.Playing
+  state.world.enemies.clear()
+  state.world.projectiles.clear()
+  let x = state.world.player.x
+  let y = state.world.player.y - 3.5 * tile_size
+  for (kind, offset) in [(@game.EnemyKind::Tank, -1.47), (@game.Boss, 0.56)] {
+    let enemy = @game.make_enemy(
+      x + offset * tile_size,
+      y,
+      kind,
+      100,
+      0.0,
+      12.0,
+    )
+    enemy.move_angle = @math.PI / 2.0
+    state.world.enemies.push(enemy)
+  }
+  state.camera = state.camera
+    .with_distance(5.92)
+    .orbit(0.27 - state.camera.yaw, 0.39 - state.camera.pitch)
+    .with_target(@math3d.Vec3::new(x / tile_size - 0.31, 1.21, y / tile_size))
+  state.motion_preview = true
+}

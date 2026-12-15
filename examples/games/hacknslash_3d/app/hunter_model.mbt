@@ -17,6 +17,7 @@ fn finish_hunter_part(
   name : String,
   color : Int32,
 ) -> CharacterPart {
+  actor_surface(geometry, name)
   let mesh = geometry.build_mesh()
   let skin = geometry.build_skin()
   right_handed_hunter_part({
@@ -35,156 +36,343 @@ fn build_hunter_parts() -> Array[CharacterPart] {
   let hat = @procedural3d.RigidGeometry::new()
   let trim = @procedural3d.RigidGeometry::new()
   let cloth = @procedural3d.RigidGeometry::new()
+  let eyes = @procedural3d.RigidGeometry::new()
   let shadow = @procedural3d.RigidGeometry::new()
-  // Short tailored torso and separately animated split coat tails.
+  let steel = @procedural3d.RigidGeometry::new()
+  let v = @math3d.Vec3::new
+  // Tapered waist, overlapping cuirass, broad shoulder line.
   coat.loft(
     0.0,
     0.0,
     [
-      (0.35, 0.19, 0.13),
-      (0.48, 0.17, 0.115),
-      (0.64, 0.25, 0.15),
-      (0.70, 0.16, 0.12),
+      (0.72, 0.219, 0.149),
+      (0.93, 0.163, 0.118),
+      (1.16, 0.235, 0.154),
+      (1.23, 0.217, 0.118),
+      (1.29, 0.098, 0.083),
     ],
-    8,
+    12,
     1,
   )
-  for side in [-1.0, 1.0] {
-    let tail = if side < 0.0 { 12 } else { 13 }
-    coat.loft(
-      side * 0.13,
-      -0.13,
-      [(0.13, 0.145, 0.075), (0.27, 0.13, 0.085), (0.47, 0.10, 0.045)],
-      5,
-      tail,
-    )
-    cloth.box(side * 0.13, 0.20, -0.21, 0.20, 0.12, 0.012, tail)
-    let arm = if side < 0.0 { 6 } else { 2 }
-    let forearm = if side < 0.0 { 7 } else { 3 }
-    coat.loft(
-      side * 0.25,
-      0.0,
-      [(0.46, 0.07, 0.075), (0.62, 0.115, 0.11), (0.68, 0.085, 0.08)],
-      6,
-      arm,
-    )
-    leather.loft(
-      side * 0.30,
-      0.035,
-      [(0.30, 0.065, 0.065), (0.40, 0.08, 0.075), (0.48, 0.075, 0.07)],
-      6,
-      forearm,
-    )
-    trim.box(side * 0.30, 0.405, 0.11, 0.10, 0.025, 0.025, forearm)
-    let thigh = if side < 0.0 { 8 } else { 10 }
-    let shin = if side < 0.0 { 9 } else { 11 }
-    shadow.loft(
-      side * 0.115,
-      0.0,
-      [(0.18, 0.073, 0.07), (0.39, 0.088, 0.085)],
-      6,
-      thigh,
-    )
-    leather.loft(
-      side * 0.115,
-      0.0,
-      [(0.06, 0.095, 0.09), (0.23, 0.08, 0.075)],
-      6,
-      shin,
-    )
-    leather.box(side * 0.115, 0.055, 0.045, 0.19, 0.11, 0.29, shin)
-    trim.box(side * 0.115, 0.15, 0.085, 0.095, 0.024, 0.02, shin)
-  }
-  // Wrapped face in the shadow of the brim. No modeled eyes, nose or mouth.
+  steel.loft(
+    0.0,
+    0.0,
+    [(1.025, 0.179, 0.137), (1.17, 0.244, 0.161), (1.24, 0.213, 0.132)],
+    10,
+    1,
+  )
+  leather.loft(0.0, 0.0, [(0.842, 0.211, 0.149), (0.943, 0.187, 0.137)], 12, 1)
+  trim.loft(0.0, 0.0, [(0.872, 0.209, 0.154), (0.888, 0.207, 0.152)], 12, 1)
+  facet(trim, 1, 0.0, 0.897, 0.149, 0.066, 0.063, 0.066, 0.024)
+  facet(coat, 1, 0.0, 0.897, 0.169, 0.038, 0.04, 0.04, 0.01)
+  leather.segment(
+    v(-0.171, 1.235, 0.104),
+    v(0.129, 0.917, 0.131),
+    0.047,
+    0.032,
+    6,
+    1,
+  )
+  trim.segment(
+    v(-0.18, 1.235, 0.136),
+    v(0.113, 0.916, 0.162),
+    0.009,
+    0.007,
+    4,
+    1,
+  )
+  // A raised collar, deep eye recess and a folded lower face wrap.
   shadow.loft(
     0.0,
-    0.0,
+    0.012,
     [
-      (0.70, 0.17, 0.16),
-      (0.83, 0.25, 0.21),
-      (1.12, 0.28, 0.235),
-      (1.25, 0.22, 0.19),
+      (1.323, 0.07, 0.092),
+      (1.404, 0.118, 0.119),
+      (1.514, 0.133, 0.127),
+      (1.575, 0.109, 0.108),
+      (1.6, 0.061, 0.068),
     ],
     10,
     5,
   )
   cloth.loft(
     0.0,
-    0.025,
-    [
-      (0.70, 0.185, 0.17),
-      (0.82, 0.265, 0.225),
-      (0.94, 0.27, 0.245),
-      (0.99, 0.235, 0.22),
-    ],
+    0.01,
+    [(1.31, 0.096, 0.11), (1.365, 0.143, 0.15), (1.412, 0.129, 0.136)],
     10,
     5,
   )
-  coat.loft(
+  facet(cloth, 5, 0.0, 1.39, 0.145, 0.091, 0.045, 0.079, 0.035)
+  cloth.loft(
     0.0,
-    -0.035,
-    [(0.64, 0.19, 0.15), (0.81, 0.27, 0.19), (0.86, 0.26, 0.17)],
-    8,
+    0.0,
+    [(1.2, 0.202, 0.151), (1.274, 0.237, 0.184), (1.345, 0.168, 0.16)],
+    12,
     1,
   )
-  // Oversized tricorn: lobed brim with raised corners, thick edge and low crown.
-  fn brim(i : Int32, inner : Bool, underside : Bool) -> @math3d.Vec3 {
-    let a = i.to_double() / 24.0 * @math.PI * 2.0
-    let lobe = @math.cos(a * 3.0)
-    let r = if inner { 0.245 } else { 0.54 + lobe * 0.13 }
-    let y = if inner { 1.19 } else { 1.14 + @cmp.maximum(0.0, lobe) * 0.15 }
-    @math3d.Vec3::new(
-      @math.sin(a) * r,
-      y - (if underside { 0.035 } else { 0.0 }),
-      @math.cos(a) * r,
+  facet(cloth, 1, -0.032, 1.249, 0.163, 0.131, 0.074, 0.157, 0.036)
+  for side in [-1.0, 1.0] {
+    let left = side < 0.0
+    let arm = if left { 6 } else { 2 }
+    let hand = arm + 1
+    let shin = if left { 9 } else { 11 }
+    let tail = if left { 12 } else { 13 }
+    let x = side * 0.115
+    let wrist = side * 0.319
+    // A high boot has a projecting foot, a cinched ankle and a flared cuff.
+    leather.loft(
+      x,
+      0.05,
+      [
+        (0.0, 0.092, 0.159),
+        (0.04, 0.096, 0.16),
+        (0.087, 0.087, 0.142),
+        (0.117, 0.074, 0.083),
+      ],
+      8,
+      shin,
+    )
+    steel.loft(
+      x,
+      0.119,
+      [(0.032, 0.09, 0.102), (0.068, 0.087, 0.094), (0.094, 0.051, 0.057)],
+      8,
+      shin,
+    )
+    leather.loft(
+      x,
+      0.0,
+      [
+        (0.06, 0.081, 0.088),
+        (0.152, 0.067, 0.07),
+        (0.32, 0.094, 0.099),
+        (0.419, 0.089, 0.092),
+      ],
+      8,
+      shin,
+    )
+    coat.loft(x, 0.0, [(0.347, 0.099, 0.102), (0.426, 0.112, 0.111)], 8, shin)
+    for y in [0.153, 0.36] {
+      let r = if y < 0.2 { 0.079 } else { 0.105 }
+      trim.loft(x, 0.0, [(y, r, r), (y + 0.019, r, r)], 8, shin)
+    }
+    facet(steel, shin, x, 0.37, 0.104, 0.08, 0.093, 0.15, 0.038)
+    facet(trim, shin, x, 0.37, 0.139, 0.023, 0.044, 0.054, 0.009)
+    // The hem opens at the front and drops behind the knees. Alternating
+    // radii cut folds into the silhouette even with the camera overhead.
+    fn pleat(i : Int32, t : Double) -> @math3d.Vec3 {
+      let a = 0.13 + i.to_double() * 0.37 + t * (0.32 - i.to_double() * 0.048)
+      let fold = if i % 2 == 0 { 0.0 } else { 0.035 }
+      let drop = 0.199 + i.to_double() * 0.055 + fold
+      let radius = 0.208 + t * (0.14 + fold)
+      v(
+        side * @math.sin(a) * radius,
+        0.872 - t * drop,
+        @math.cos(a) * (radius - 0.052) - t * t * 0.119,
+      )
+    }
+    for i in 0..<8 {
+      for (a, b) in [(0.0, 0.47), (0.47, 0.949), (0.949, 1.0)] {
+        let fabric = if a > 0.9 {
+          if i < 2 {
+            trim
+          } else {
+            cloth
+          }
+        } else if i == 0 {
+          leather
+        } else {
+          coat
+        }
+        drape(
+          fabric,
+          tail,
+          pleat(i, a),
+          pleat(i + 1, a),
+          pleat(i + 1, b),
+          pleat(i, b),
+        )
+      }
+    }
+    leather.segment(
+      v(side * 0.157, 0.885, 0.101),
+      v(side * 0.209, 0.753, 0.121),
+      0.067,
+      0.075,
+      6,
+      1,
+    )
+    facet(trim, 1, side * 0.185, 0.826, 0.18, 0.027, 0.025, 0.035, 0.011)
+    // Layered asymmetric shoulders and articulated bracers.
+    coat.segment(
+      v(side * 0.24, 1.231, 0.0),
+      v(side * 0.30, 0.919, 0.02),
+      0.091,
+      0.063,
+      8,
+      arm,
+    )
+    let size = if left { 1.11 } else { 0.94 }
+    for i in 0..<2 {
+      let y = 1.087 + i.to_double() * 0.085
+      let r = (0.113 + 0.019 * i.to_double()) * size
+      let cx = side * (0.282 - 0.026 * i.to_double())
+      steel.loft(
+        cx,
+        0.0,
+        [
+          (y, r, r),
+          (y + 0.064, r * 0.9, r * 0.94),
+          (y + 0.112, r * 0.47, r * 0.51),
+        ],
+        8,
+        arm,
+      )
+      trim.loft(cx, 0.0, [(y, r + 0.006, r + 0.006), (y + 0.017, r, r)], 8, arm)
+    }
+    facet(
+      trim,
+      arm,
+      side * 0.266,
+      1.196,
+      0.124 * size,
+      0.037,
+      0.047,
+      0.061,
+      0.02,
+    )
+    leather.segment(
+      v(side * 0.30, 0.967, 0.019),
+      v(wrist, 0.718, 0.071),
+      0.074,
+      0.057,
+      8,
+      hand,
+    )
+    steel.segment(
+      v(side * 0.305, 0.906, 0.031),
+      v(wrist, 0.765, 0.065),
+      0.089,
+      0.071,
+      8,
+      hand,
+    )
+    trim.loft(
+      wrist,
+      0.067,
+      [(0.73, 0.075, 0.073), (0.759, 0.078, 0.074)],
+      8,
+      hand,
+    )
+    facet(trim, hand, wrist, 0.858, 0.123, 0.044, 0.086, 0.073, 0.02)
+    leather.loft(
+      wrist,
+      0.08,
+      [(0.615, 0.048, 0.051), (0.676, 0.068, 0.078), (0.746, 0.058, 0.059)],
+      7,
+      hand,
+    )
+    leather.segment(
+      v(wrist - side * 0.038, 0.711, 0.101),
+      v(wrist - side * 0.048, 0.659, 0.142),
+      0.028,
+      0.019,
+      5,
+      hand,
+    )
+    // Fine ember slits under the brim.
+    eyes.segment(
+      v(side * 0.023, 1.448, 0.144),
+      v(side * 0.084, 1.465, 0.122),
+      0.011,
+      0.006,
+      4,
+      5,
     )
   }
+  // Three upswept corners, a rolled edge, a pinched crown and a swept plume.
+  fn brim(i : Int32, outer : Bool, lift : Double) -> @math3d.Vec3 {
+    let a = i.to_double() * @math.PI / 12.0
+    let point = @math.cos(a * 3.0)
+    let r = if outer { 0.323 + point * 0.06 } else { 0.151 }
+    let y = if outer {
+      1.573 - point * 0.058 - @math.cos(a) * 0.007
+    } else {
+      1.515
+    }
+    v(@math.sin(a) * r, y + lift, @math.cos(a) * r)
+  }
   for i in 0..<24 {
-    hat.quad(
-      brim(i, true, false),
-      brim(i, false, false),
-      brim(i + 1, false, false),
-      brim(i + 1, true, false),
+    drape(
+      hat,
       5,
+      brim(i, false, 0.0),
+      brim(i, true, 0.0),
+      brim(i + 1, true, 0.0),
+      brim(i + 1, false, 0.0),
     )
-    hat.quad(
-      brim(i + 1, true, true),
-      brim(i + 1, false, true),
-      brim(i, false, true),
-      brim(i, true, true),
+    drape(
+      trim,
       5,
-    )
-    trim.quad(
-      brim(i, false, false),
-      brim(i, false, true),
-      brim(i + 1, false, true),
-      brim(i + 1, false, false),
-      5,
+      brim(i, true, -0.014),
+      brim(i, true, 0.006),
+      brim(i + 1, true, 0.006),
+      brim(i + 1, true, -0.014),
     )
   }
   hat.loft(
     0.0,
-    0.0,
-    [(1.17, 0.29, 0.25), (1.29, 0.27, 0.225), (1.40, 0.18, 0.15)],
-    10,
+    -0.012,
+    [
+      (1.50, 0.185, 0.182),
+      (1.625, 0.164, 0.162),
+      (1.683, 0.124, 0.139),
+      (1.691, 0.082, 0.112),
+    ],
+    12,
     5,
   )
-  leather.loft(0.0, 0.0, [(1.19, 0.294, 0.254), (1.24, 0.285, 0.246)], 10, 5)
-  trim.box(0.0, 1.22, 0.255, 0.085, 0.06, 0.018, 5)
-  // Chest straps, brass buckle and crimson cravat read even from the gameplay camera.
-  leather.box(0.0, 0.44, 0.135, 0.37, 0.055, 0.035, 1)
-  trim.box(0.0, 0.44, 0.16, 0.075, 0.07, 0.02, 1)
-  cloth.box(0.0, 0.63, 0.16, 0.08, 0.14, 0.026, 1)
-  for y in [0.52, 0.58] {
-    trim.box(0.10, y, 0.15, 0.026, 0.026, 0.02, 1)
+  leather.loft(
+    0.0,
+    -0.012,
+    [(1.538, 0.186, 0.184), (1.589, 0.178, 0.171)],
+    12,
+    5,
+  )
+  facet(trim, 5, 0.0, 1.579, 0.168, 0.051, 0.067, 0.053, 0.023)
+  facet(hat, 5, 0.0, 1.579, 0.186, 0.018, 0.033, 0.026, 0.009)
+  trim.segment(
+    v(-0.149, 1.574, 0.016),
+    v(-0.256, 1.783, -0.225),
+    0.014,
+    0.004,
+    5,
+    5,
+  )
+  for i in 0..<7 {
+    let t = i.to_double() / 7.0
+    let root = v(-0.162 - t * 0.097, 1.601 + t * 0.182, -0.015 - t * 0.21)
+    spur(
+      if i % 3 == 0 {
+        leather
+      } else {
+        hat
+      },
+      5,
+      root,
+      root.add(v(-0.065, 0.104 - t * 0.085, -0.125)),
+      0.04 - t * 0.022,
+    )
   }
-  return [
-    finish_hunter_part(coat, "coat", 0x342631),
-    finish_hunter_part(leather, "leather", 0x443735),
-    finish_hunter_part(hat, "hat", 0x25222B),
-    finish_hunter_part(trim, "brass", 0xE9AC59),
-    finish_hunter_part(cloth, "cloth", 0xC4291C),
-    finish_hunter_part(shadow, "shadow", 0x171C23),
+  [
+    finish_hunter_part(coat, "coat", 0x282537),
+    finish_hunter_part(leather, "leather", 0x613C30),
+    finish_hunter_part(hat, "hat", 0x242435),
+    finish_hunter_part(trim, "brass", 0xE3AE61),
+    finish_hunter_part(cloth, "cloth", 0xBF271F),
+    finish_hunter_part(eyes, "eyes", 0xFF813C),
+    finish_hunter_part(shadow, "shadow", 0x100F19),
+    finish_hunter_part(steel, "steel", 0x4E6474),
   ]
 }
 
@@ -216,26 +404,19 @@ fn combine_hunter_parts(
 let hunter_scarf : Array[CharacterPart] = Array::makei(24, frame => {
   let phase = frame.to_double() * @math.PI / 12.0
   let silk = @procedural3d.RigidGeometry::new()
-  silk.loft(
-    0.0,
-    0.0,
-    [(0.73, 0.25, 0.21), (0.80, 0.30, 0.235), (0.85, 0.27, 0.22)],
-    10,
-    1,
-  )
   for side in [-1.0, 1.0] {
     fn point(step : Int32, edge : Double) -> @math3d.Vec3 {
       let t = step.to_double() / 12.0
       let fold = phase - 6.0 * t + 0.45 * side
-      let width = (0.092 + 0.024 * side) * (1.0 - 0.46 * t)
-      let reach = t * (1.02 + 0.22 * side)
+      let width = (0.078 + 0.019 * side) * (1.0 - 0.46 * t)
+      let reach = t * (0.88 + 0.17 * side)
       @math3d.Vec3::new(
         -0.08 +
         side * (0.07 + t * 0.11) +
         reach * (0.34 + 0.25 * @math.sin(fold)) +
         edge * width,
-        0.80 -
-        reach * 0.34 +
+        1.304 -
+        reach * 0.54 +
         t * 0.136 * @math.cos(fold) +
         edge * width * 0.55 * @math.cos(fold + 0.65),
         -0.17 - reach + edge * t * 0.043,
@@ -246,9 +427,8 @@ let hunter_scarf : Array[CharacterPart] = Array::makei(24, frame => {
       let b = point(i, 1.0)
       let c = point(i + 1, 1.0)
       let d = point(i + 1, -1.0)
-      silk.quad(a, b, c, d, 1)
-      silk.quad(d, c, b, a, 1)
+      drape(silk, 1, a, b, c, d)
     }
   }
-  finish_hunter_part(silk, "scarf", 0xD62316)
+  finish_hunter_part(silk, "scarf", 0xBD241E)
 })

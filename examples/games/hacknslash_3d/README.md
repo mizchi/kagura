@@ -439,13 +439,19 @@ CPUサンプリングは別に実行し、フレーム処理時間の計測に�
 装備変更はアニメーションの再生位置を維持する。頭部・装備部品のGPUデータは共有し、組み合わせのCPUキャッシュは最大16件。
 既存のセーブはそのまま読み込み、空の装備スロットは空のまま復元する。
 
-外見確認用の近接カメラ（ゲームと同じ描画・装備経路）:
+狩人は約6頭身で、左右に分かれた外套と風になびく襟巻きを持つ。17本のボーンのうち、武器は右手、弓は左手、弦と矢は引き手に追従する。
+体格を調整するときは `app/character.mbt` の関節位置と `scripts/hunter-motion-profile.mjs` を揃え、`just hunter-motions-build` でクリップと Studio 用データを再生成する。
+モデルの質感は `app/actor_shading.mbt` が制御する。白いテクスチャを使うキャラクターでは、頂点の UV に光沢または発光の強さと足元の陰影を記録している。
+
+ゲームと同じ描画経路で外見を確認できる。
 
 - `http://localhost:8080/?snapshot=wardrobe&species=human&outfit=worn&mute=1`
 - `species`: `human` / `goblin` / `kobold` / `skeleton`
 - `outfit`: `none` / `worn` / `leather` / `plate` / `occult`
 
-この画面でも `I` で装備袋を開いて着脱できる。Studio の `motions/hunter.kgrmotion` にも種族と装備の比較モデルを出力する。
+`?snapshot=boss&seed=42` で重装ゴブリンと骸骨の王を並べて確認できる。
+
+`wardrobe` 画面でも `I` で装備袋を開いて着脱できる。Studio の `motions/hunter.kgrmotion` にも種族と装備の比較モデルを出力する。
 
 
 ## 近接の手応えと予兆

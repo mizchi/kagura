@@ -157,15 +157,15 @@ fn GameState::new_with_params(
     ),
     shader3d_skinned: @gfx.new_shader_handle(
       101,
-      @draw3d.shader3d_lit_skinned_wgsl(),
+      actor_shader(@draw3d.shader3d_lit_skinned_wgsl()),
     ),
     shader3d_skinned_instanced: @gfx.new_shader_handle(
       104,
-      @draw3d.shader3d_lit_skinned_instanced_wgsl(),
+      actor_shader(@draw3d.shader3d_lit_skinned_instanced_wgsl()),
     ),
     shader3d_skinned_instanced_monochrome: @gfx.new_shader_handle(
       105,
-      @draw3d.shader3d_lit_skinned_instanced_monochrome_wgsl(),
+      actor_shader(@draw3d.shader3d_lit_skinned_instanced_monochrome_wgsl()),
     ),
     meshes,
     character,

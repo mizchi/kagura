@@ -57,3 +57,16 @@ test('virtual stick releases on cancellation, blur and disposal without releasin
   assert.deepEqual(input.snapshot(),{x:0,y:0,actions:['guard']});
   assert.deepEqual(positions.at(-1),{x:0,y:0});
 });
+
+test('clearing held and queued input preserves a release between repeated menu commands', () => {
+  const input = createControlInput();
+  input.tap(27, 'open');
+  input.tap(3, 'discard');
+  assert.deepEqual(input.consumeCommand(), {key: 27, payload: 'open'});
+  input.clear();
+  input.tap(27, 'close');
+  assert.equal(input.consumeCommand(), null);
+  assert.deepEqual(input.consumeCommand(), {key: 27, payload: 'close'});
+  assert.equal(input.consumeCommand(), null);
+  assert.equal(input.consumeCommand(), null);
+});

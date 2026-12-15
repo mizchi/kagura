@@ -281,6 +281,7 @@ arena-physics-test:
 
 # Reusable game components can be verified without building a particular game.
 game-components-test: web-runtime-build
+    moon test game/loadout game/tutorial --target js
     moon test platform_web/input platform_web/render platform_web/playback platform_web/diagnostics platform_web/ui_sync platform_web/fetch game/inventory game/inventory_web core/anim3d/playback core/statistics --target js
     moon test -p mizchi/web_runtime_hooks --target js
     moon test -p mizchi/kagura_ui --target js

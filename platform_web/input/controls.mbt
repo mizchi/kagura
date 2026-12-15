@@ -171,7 +171,8 @@ pub fn create_control_input(options : @core.Any) -> @core.Any {
         state.owner = None
         state.x = 0
         state.y = 0
-        state.release_pending = false
+        // A consumed command still needs its release tick, even across
+        // panel changes. Only consumeCommand can acknowledge that edge.
       }),
     ),
   ])

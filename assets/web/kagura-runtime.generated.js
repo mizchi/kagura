@@ -1,5 +1,5 @@
 // Generated from platform_web/web_core/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: 5d4c599f74fa8f066be04b95b8e69a974f776574ebb4679abf96bac5dc1a0842
+// Source SHA-256: c716e40a229705f0c0d9a27933f758d4d925fec9d7ef22101375be10b9f7640a
 function _M0TPC16string10StringView(param0, param1, param2) {
   this.str = param0;
   this.start = param1;
@@ -2802,7 +2802,6 @@ function _M0FP36mizchi21kagura__platform__web5input22create__control__input(opti
     state.owner = _M0DTPC16option6OptionGdE4None__;
     state.x = 0;
     state.y = 0;
-    state.release_pending = false;
   } }], 8));
 }
 function _M0MP36mizchi6anim3d8playback8Timeline11new_2einner(playing) {

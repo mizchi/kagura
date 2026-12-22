@@ -11,7 +11,10 @@ extern "js" fn js_fetch_url(
   #| (url, id, onDone) => {
   #|   if (!globalThis.__kagura_fetch) globalThis.__kagura_fetch = {};
   #|   fetch(url)
-  #|     .then(r => r.arrayBuffer())
+  #|     .then(r => {
+  #|       if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  #|       return r.arrayBuffer();
+  #|     })
   #|     .then(buf => {
   #|       globalThis.__kagura_fetch[id] = new Uint8Array(buf);
   #|       onDone(id, globalThis.__kagura_fetch[id].length);

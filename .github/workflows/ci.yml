@@ -262,6 +262,10 @@ jobs:
           pnpm exec playwright install --with-deps chromium
       - name: Gallery E2E
         run: just pages-gallery-e2e
+      # Studio is already installed and built here, so its unit tests only add
+      # the headless scene builds they import.
+      - name: Studio unit tests
+        run: just studio-headless-test
 
   native-linux:
     runs-on: ubuntu-latest

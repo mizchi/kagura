@@ -178,7 +178,12 @@ fn build_wolf_mesh() -> EnemyMeshData {
       6,
       rear + 1,
     )
-    for (z, bone) in [(0.473, fore + 1), (-0.377, rear + 1)] {
+    // Hind paws pitch furthest at push-off, so their toes and claws are shorter.
+    for
+      (z, bone, toe_reach, claw_reach, claw_tip) in [
+        (0.473, fore + 1, 0.071, 0.159, 0.015),
+        (-0.377, rear + 1, 0.06, 0.138, 0.022),
+      ] {
       dark.loft(
         x,
         z,
@@ -190,7 +195,7 @@ fn build_wolf_mesh() -> EnemyMeshData {
         let dx = x + toe * 0.049
         fur.loft(
           dx,
-          z + 0.071,
+          z + toe_reach,
           [(0.003, 0.03, 0.056), (0.049, 0.035, 0.055), (0.075, 0.02, 0.031)],
           5,
           bone,
@@ -198,8 +203,8 @@ fn build_wolf_mesh() -> EnemyMeshData {
         spur(
           cream,
           bone,
-          v(dx, 0.04, z + 0.112),
-          v(dx, 0.015, z + 0.159),
+          v(dx, 0.04, z + toe_reach + 0.041),
+          v(dx, claw_tip, z + claw_reach),
           0.015,
         )
       }

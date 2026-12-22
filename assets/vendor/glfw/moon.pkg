@@ -1,4 +1,4 @@
-pkgtype(kind: "library")
+pkgtype(kind: "foreign_library")
 
 options(
   link: {

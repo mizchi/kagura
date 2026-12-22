@@ -172,9 +172,15 @@ fn[T : @gfx.GraphicsDriver] run_draw_payload_probe(graphics : T) -> Unit raise {
   if command.src_image_ids.length() <= 0 {
     panic()
   }
+  // Native records one payload per triangle and reports the last one.
+  let last = command.indices.length() - 3
   let payload = @renderer2d.decode_triangle_payload(
     command.vertex_data,
-    command.indices,
+    [
+      command.indices[last],
+      command.indices[last + 1],
+      command.indices[last + 2],
+    ],
     command.uniform_dwords,
     command.src_image_ids,
   )

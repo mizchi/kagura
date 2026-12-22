@@ -105,14 +105,20 @@ test("project manifests are never migrated and unrelated failures are not hidden
   assert.equal(calls, 1);
 });
 
-// moon has reworded this diagnostic; only the manifest name is stable.
-for (const stderr of [
-  "moon.mod.json at .mooncakes/.source-random",
-  "Failed to load dependency `test/old@1.0.0`\nDependency uses the legacy `moon.mod.json` format.",
-]) test(`an archive rejected before installation is migrated: ${stderr.split("\n")[0]}`, (t) => {
+test("installs a legacy archive rejected in a temporary source directory", (t) => {
+  checkArchiveMigration(t, "moon.mod.json at .mooncakes/.source-random");
+});
+
+test("installs a legacy archive when Moon omits the temporary path", (t) => {
+  checkArchiveMigration(t,
+    "Dependency uses the legacy `moon.mod.json` format. A `moon.mod` manifest is required.",
+  );
+});
+
+function checkArchiveMigration(t, diagnostic) {
   const { root } = fixture(t);
   const destination = join(root, ".mooncakes/test/old");
-  const legacyError = { status: 1, stderr };
+  const legacyError = { status: 1, stderr: diagnostic };
   prepareMoonDeps(root, { run(_command, args) {
     if (args[0] === "check") {
       try {
@@ -142,4 +148,4 @@ for (const stderr of [
     writeFileSync(join(dir, "moon.mod"), "converted");
     return ok;
   } });
-});
+}

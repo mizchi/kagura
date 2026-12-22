@@ -16,6 +16,7 @@ test('CI discovery preserves target filtering for flat and legacy source package
   assert.ok(nativeCheck.includes('examples/demos-3d/terrain_demo'));
   assert.ok(nativeCheck.includes('examples/games/arena3d'));
   const nativeTest = list('native', 'test');
+  assert.ok(nativeTest.includes('examples/smoke/runtime_smoke'));
   assert.ok(!nativeTest.includes('examples/games/arena3d'));
   assert.ok(!nativeTest.includes('examples/smoke/runtime_smoke_native'));
 });

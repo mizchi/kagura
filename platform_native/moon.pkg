@@ -15,7 +15,7 @@ warnings = "-1-7-29"
 
 supported_targets = "native"
 
-pkgtype(kind: "library")
+pkgtype(kind: "foreign_library")
 
 options(
   link: {

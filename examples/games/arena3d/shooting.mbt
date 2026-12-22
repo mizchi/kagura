@@ -133,9 +133,11 @@ fn GameState::update_shots(self : GameState) -> Unit {
       self.enemies[index].active = false
       self.score += 25
       shot.impact_frames = shot_impact_frames
+      self.play_sound_at(self.sfx_impact, shot.position)
     } else if hit.body_id is Some(id) {
       self.physics.apply_impulse(id, shot.direction.scale(12.0))
       shot.impact_frames = shot_impact_frames
+      self.play_sound_at(self.sfx_impact, shot.position)
     } else if shot.travelled >= shot_range - 1.0e-9 {
       shot.active = false
     }

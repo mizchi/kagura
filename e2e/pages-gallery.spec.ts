@@ -1,4 +1,6 @@
 import {test, expect} from '@playwright/test';
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {catalog} from '../scripts/example-catalog.mjs';
 import {DEMO_PAGES} from '../scripts/web-demo-data.mjs';
 
@@ -60,4 +62,39 @@ test('Studio opens the example named in the URL and links home', async ({page}) 
   await expect(page.getByRole('status')).toContainText('Unknown example: missing');
   await page.getByRole('link', {name: 'Gallery'}).click();
   await expect(page).toHaveURL(/\/kagura\/#studio$/);
+});
+
+// Hold the linked example at each stage of loading while the user opens a folder.
+for (const held of ['catalog.json', 'flappy_bird/files.json']) {
+  test(`a folder opened while ${held} loads is not replaced by the linked example`, async ({page}, info) => {
+    const folder = info.outputPath('local_project');
+    mkdirSync(folder, {recursive: true});
+    writeFileSync(join(folder, 'local.kgrprj'), JSON.stringify({
+      format: 'kagura.project', version: 1, name: 'Local Project', scene: 'main.json', resources: {},
+    }));
+    let release = () => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const url = `**/studio/examples/${held}`;
+    await page.route(url, async route => { await gate; await route.continue(); });
+    const request = page.waitForRequest(url);
+    await page.goto('./studio/?example=flappy_bird');
+    await request;
+    writeFileSync(join(folder, 'main.json'), await page.evaluate(() => JSON.stringify((globalThis as any).kagura.snapshot().document)));
+    await page.locator('.project-controls input[type=file]').setInputFiles(folder);
+    const status = page.getByRole('status');
+    await expect(status).toContainText('Opened project · Local Project', {timeout: 10_000});
+    const response = page.waitForResponse(url);
+    release();
+    await response;
+    // The Examples menu is usable again only after the linked example has been handled.
+    await expect(page.getByLabel('Examples', {exact: true})).toBeEnabled();
+    await page.waitForTimeout(1500);
+    await expect(status).not.toContainText('Flappy');
+    await expect(page.locator('.project-current')).toHaveText('Local Project');
+  });
+}
+
+test('links to the former demo index still resolve', async ({page}) => {
+  await page.goto('./#technical-demos');
+  await expect(page.getByRole('heading', {level: 2, name: 'Technical Demos'})).toBeInViewport();
 });

@@ -100,6 +100,7 @@ export function renderLandingHtml({catalog, demos = DEMO_PAGES}) {
       <div class="section-heading"><h2 id="heading-games">Games</h2><p>Games with combat, exploration, and progression.</p></div>
       <div class="game-grid">${games.map((game, index) => renderCard(game, index < 3)).join('\n')}</div>
     </section>
+    <span id="technical-demos"></span><!-- Fragment used by links to the previous site. -->
     <section class="collection" id="demos" aria-labelledby="heading-demos">
       <div class="section-heading"><h2 id="heading-demos">Technical Demos</h2><p>Small examples of individual engine features.</p></div>
       <div class="game-grid">${featured.map(game => renderCard(game, false)).join('\n')}</div>

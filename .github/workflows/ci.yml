@@ -70,6 +70,24 @@ jobs:
   # The JS-side unit tests and the release manifest check. These ran in the old
   # check-test-matrix js leg; they belong here rather than in a shard, so they
   # run once instead of three times.
+  # `moon fmt` in the js job only reaches the root workspace. Examples, editor
+  # tools and other standalone modules have their own moon.work.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Update MoonBit registry
+        run: moon update
+      - name: Check formatting outside the root workspace
+        run: node scripts/format-projects.mjs --check
+
   js-scripts:
     runs-on: ubuntu-latest
     steps:

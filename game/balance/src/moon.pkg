@@ -1,8 +1,12 @@
 import {
   "moonbitlang/core/json",
-  "mizchi/differentiable_ecs/optimizer" @optimizer,
+  "mizchi/differentiable_ecs/optimizer",
 }
+
 supported_targets = "js+native"
+
 pkgtype(kind: "foreign_library")
 
-options(link: {"native": {"cc-link-flags": "-framework Accelerate"}})
+options(
+  link: { "native": { "cc-link-flags": "-framework Accelerate" } },
+)

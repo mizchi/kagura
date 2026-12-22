@@ -9,7 +9,7 @@ const data = JSON.parse(
 const issues = validateDocument(masterDataAdapter, data);
 if (issues.length) throw Error(JSON.stringify(issues));
 const generated =
-  "// Generated from assets/master-data.json; run just dungeon-rpg-master-build.\n///|\nlet default_master_source : String =\n" +
+  "// Generated from assets/master-data.json; run just dungeon-rpg-master-build.\n\n///|\nlet default_master_source : String =\n" +
   JSON.stringify(data, null, 2)
     .split("\n")
     .map((line) => "  #| " + line)

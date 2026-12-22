@@ -6,10 +6,10 @@ pub fn definition() -> @scene_flow.Definition {
     scenes: ["title", "playing", "gameover"],
     terminal: [],
     transitions: [
-      { from: "title", event: "flap", to: "playing" },
-      { from: "playing", event: "collision", to: "gameover" },
-      { from: "gameover", event: "retry", to: "title" },
-      { from: "playing", event: "reset", to: "title" },
+      { from: "title", event: "flap", to: "playing", },
+      { from: "playing", event: "collision", to: "gameover", },
+      { from: "gameover", event: "retry", to: "title", },
+      { from: "playing", event: "reset", to: "title", },
     ],
   }
 }

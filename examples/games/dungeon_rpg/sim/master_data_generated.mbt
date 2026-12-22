@@ -1,4 +1,5 @@
 // Generated from assets/master-data.json; run just dungeon-rpg-master-build.
+
 ///|
 let default_master_source : String =
   #| {

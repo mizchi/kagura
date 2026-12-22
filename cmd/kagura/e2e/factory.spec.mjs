@@ -42,6 +42,9 @@ test('guard factory produces a playable A/B game with the substituted motion', a
       await page.selectOption('#situation','0');
       await page.click('#guard');
       await expect(page.locator('#cue')).toContainText('Intercepted');
+      if (variant === evidence.candidate) {
+        await expect(page.locator('#cue')).toContainText('Strike damage 5 / Enemy HP 5');
+      }
       await page.click('#strike');
       await expect(page.locator('#status')).toHaveText(variant === evidence.candidate ? 'Ally HP 3 · Enemy HP 0' : 'Ally HP 3 · Enemy HP 3');
       await page.selectOption('#situation','1');
@@ -53,6 +56,33 @@ test('guard factory produces a playable A/B game with the substituted motion', a
       await page.click('#strike');
       await expect(page.locator('#cue')).toContainText('Enemy defeated');
     }
+    await page.selectOption('#variant', evidence.candidate);
+    const cue = page.locator('#cue');
+    const status = page.locator('#status');
+    const guard = page.locator('#guard');
+    const strike = page.locator('#strike');
+    const watch = async name => {
+      await page.selectOption('#situation', {label:name});
+      await expect(status).toHaveText('Ally HP 3 · Enemy HP 7');
+      await expect(cue).toHaveText('Enemy aims at your ally');
+      await guard.click();
+      await expect(cue).toContainText('Strike damage 5 / Enemy HP 7');
+    };
+    await watch('Watch I');
+    await expect(cue).toHaveText(/^Enemy aims at your ally · Strike damage 5 \/ Enemy HP 7/);
+    await strike.click();
+    await expect(status).toHaveText('Ally HP 0 · Enemy HP 2');
+    await expect(cue).toHaveText('Ally fell. · Strike −5');
+    await page.click('#reset');
+    await guard.click();
+    await guard.click();
+    await expect(status).toHaveText('Ally HP 3 · Enemy HP 7');
+    await expect(cue).toHaveText(/^Enemy is recovering · Strike damage 5 \/ Enemy HP 7/);
+    await watch('Watch II');
+    await expect(cue).toContainText('Enemy is recovering');
+    await strike.click();
+    await expect(status).toHaveText('Ally HP 3 · Enemy HP 2');
+
     await page.getByText('Record playtest', {exact:true}).click();
     await page.selectOption('#preferred',evidence.candidate);
     await page.fill('#reason','I guarded the ambush and attacked the opening.');
@@ -60,8 +90,9 @@ test('guard factory produces a playable A/B game with the substituted motion', a
     await page.click('#save');
     const review = JSON.parse(readFileSync(await (await download).path(),'utf8'));
     expect(review.run).toBe(bundle.run);
-    expect(review.trials).toHaveLength(6);
+    expect(review.trials).toHaveLength(9);
     expect(review.trials[0].decisions.map(d => d.action)).toEqual(['guard','strike']);
+    expect(review.trials.slice(-3).map(trial => trial.decisions.at(-1).after.ally)).toEqual([0,3,3]);
     expect(review.preferred).toBe(evidence.candidate);
   } finally {
     if (server) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
@@ -89,6 +120,14 @@ test('AI pipeline retries one rejected design and verifies the independent edito
     expect(evidence('balance-2-revision').value.counterBonus).toBe(3);
     const {decisions,review} = evidence('balance-4-revision').evidence;
     expect(decisions.find(d => d.id === review.id)?.prediction).toBe(review.prediction);
+    const candidate = evidence('balance-3-revision').evidence.candidate;
+    const secondDecision = index => decisions.find(d => d.id === `${candidate}/${index}/2`);
+    expect(secondDecision(3)).toMatchObject({action:'guard', result:{ally:3, foe:7}, observation:{
+      cue:expect.stringMatching(/^Enemy aims at your ally · Strike damage 5 \/ Enemy HP 7/),
+    }});
+    expect(secondDecision(4)).toMatchObject({action:'strike', result:{ally:3, foe:2}, observation:{
+      cue:expect.stringMatching(/^Enemy is recovering · Strike damage 5 \/ Enemy HP 7/),
+    }});
     expect(() => execFileSync(process.execPath,args,{cwd:game,
       env:{...env,KAGURA_TEST_BAD_CITATION:'1'},stdio:'pipe'})).toThrow(/Unverified editor assessment/);
     expect(json('factory-output.json')).toEqual(published);

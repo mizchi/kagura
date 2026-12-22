@@ -896,6 +896,10 @@ pages-test url="http://127.0.0.1:8082/kagura/":
 pages-gallery-test:
     node --test scripts/example-catalog.test.mjs scripts/pages-game-gallery.test.mjs scripts/web-demo-pages.test.mjs scripts/web-demo-package.test.mjs
 
+# Check gallery links, ways back and Studio links in the _site built by `just pages`.
+pages-gallery-e2e:
+    pnpm exec playwright test -c playwright.pages.config.mjs --trace off e2e/pages-gallery.spec.ts
+
 # Refresh checked-in screenshots from a running Pages build, then run `just pages` again.
 pages-thumbnails url="http://127.0.0.1:8082/kagura/":
     KAGURA_PAGES_URL="{{url}}" KAGURA_UPDATE_THUMBNAILS=1 pnpm exec playwright test -c playwright.pages.config.mjs e2e/pages-thumbnails.spec.ts

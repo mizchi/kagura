@@ -1,3 +1,5 @@
+pkgtype(kind: "library")
+
 options(
   link: {
     "native": {

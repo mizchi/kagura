@@ -8,8 +8,9 @@ import {
 import { resolve, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// RC1 validates a registry archive while it is still in a temporary .source-*
-// directory. A legacy archive never reaches the installed tree scanned below.
+// Current moon validates a registry archive before installing it, so a legacy
+// archive never reaches the installed tree scanned below. Only the manifest name
+// identifies this failure; the rest of the diagnostic changes between releases.
 function stageLegacyArchives(cache, invoke) {
   const tree = invoke(["tree", "--json"]);
   if (tree.status !== 0) throw new Error(tree.output);
@@ -94,7 +95,6 @@ export function prepareMoonDeps(
     if (cache) scan(cache);
     if (!legacy.length && result.status === 0) return;
     if (!legacy.length && cache && !triedStaging &&
-        result.output.includes(".source-") &&
         result.output.includes("moon.mod.json")) {
       triedStaging = true;
       if (stageLegacyArchives(cache, invoke)) continue;

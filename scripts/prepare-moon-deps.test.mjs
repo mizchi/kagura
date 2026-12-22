@@ -105,10 +105,14 @@ test("project manifests are never migrated and unrelated failures are not hidden
   assert.equal(calls, 1);
 });
 
-test("RC1 migration installs the selected archive when validation fails before rename", (t) => {
+// moon has reworded this diagnostic; only the manifest name is stable.
+for (const stderr of [
+  "moon.mod.json at .mooncakes/.source-random",
+  "Failed to load dependency `test/old@1.0.0`\nDependency uses the legacy `moon.mod.json` format.",
+]) test(`an archive rejected before installation is migrated: ${stderr.split("\n")[0]}`, (t) => {
   const { root } = fixture(t);
   const destination = join(root, ".mooncakes/test/old");
-  const legacyError = { status: 1, stderr: "moon.mod.json at .mooncakes/.source-random" };
+  const legacyError = { status: 1, stderr };
   prepareMoonDeps(root, { run(_command, args) {
     if (args[0] === "check") {
       try {

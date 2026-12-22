@@ -1,3 +1,5 @@
 import { "mizchi/kagura_balance/src" @balance, "moonbitlang/core/json" }
 supported_targets = "js"
+pkgtype(kind: "foreign_library")
+
 options(link: {"js": {"format":"esm", "exports":["create","ask","tell"]}})

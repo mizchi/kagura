@@ -4,6 +4,8 @@ import {
   "mizchi/kagura_engine/scene2d",
 }
 
+pkgtype(kind: "foreign_library")
+
 options(
   link: { "js": { "exports": [ "document_json" ], "format": "esm" } },
 )

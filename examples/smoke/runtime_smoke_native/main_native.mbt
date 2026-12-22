@@ -291,10 +291,11 @@ fn[T : @gfx.GraphicsDriver] run_draw_payload_probe(
   let tile_table = @tilemap2d.new_tile_atlas_table([
     @tilemap2d.new_tile_atlas_entry(1, atlas_key),
   ])
-  let tile_cache = @tilemap2d.TileChunkBatchCache::new(1, [0, 0, 0, 0])
-  let next_tiles = [0, 1, 0, 0]
+  // Match the single tile used by runtime_smoke/draw_plan.mbt.
+  let tile_cache = @tilemap2d.TileChunkBatchCache::new(1, [0])
+  let next_tiles = [1]
   let visible_chunk = @tilemap2d.estimate_visible_tile_chunk(
-    2, 2, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0,
+    1, 1, -0.5, -0.5, 1.0, 1.0, -0.5, -0.5, 0.5, 0.5, 0,
   )
   let tile_commands : Array[@gfx.DrawTrianglesCommand] = []
   let appended = tile_cache.append_visible_dirty_chunk_batched_draw_commands(
@@ -308,12 +309,12 @@ fn[T : @gfx.GraphicsDriver] run_draw_payload_probe(
     @gfx.BlendMode::from_int(1),
     @gfx.new_dst_region(0, 0, 64, 64, 6),
     next_tiles,
-    2,
+    1,
     visible_chunk,
     -0.5,
     -0.5,
-    0.5,
-    0.5,
+    1.0,
+    1.0,
     [1, 2, 3, 4],
   )
   if appended != 1 {
@@ -471,12 +472,14 @@ fn run_runtime_contract_smoke() -> (Int32, Int32, Bool) raise {
     surface,
     @gfx.default_graphics_backend_options(),
   )
-  @runtime.run_loop(
+  // The real GLFW loop otherwise waits for someone to close the smoke window.
+  @runtime.run_loop_with_hooks(
     game,
     platform,
     graphics,
     @application.default_run_options(),
     @runtime.default_runtime_config(),
+    @runtime.new_runtime_hooks(fn(_, _) { platform.close_window() }),
   ) catch {
     _ => ()
   }

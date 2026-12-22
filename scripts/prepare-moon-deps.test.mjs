@@ -105,10 +105,20 @@ test("project manifests are never migrated and unrelated failures are not hidden
   assert.equal(calls, 1);
 });
 
-test("RC1 migration installs the selected archive when validation fails before rename", (t) => {
+test("installs a legacy archive rejected in a temporary source directory", (t) => {
+  checkArchiveMigration(t, "moon.mod.json at .mooncakes/.source-random");
+});
+
+test("installs a legacy archive when Moon omits the temporary path", (t) => {
+  checkArchiveMigration(t,
+    "Dependency uses the legacy `moon.mod.json` format. A `moon.mod` manifest is required.",
+  );
+});
+
+function checkArchiveMigration(t, diagnostic) {
   const { root } = fixture(t);
   const destination = join(root, ".mooncakes/test/old");
-  const legacyError = { status: 1, stderr: "moon.mod.json at .mooncakes/.source-random" };
+  const legacyError = { status: 1, stderr: diagnostic };
   prepareMoonDeps(root, { run(_command, args) {
     if (args[0] === "check") {
       try {
@@ -138,4 +148,4 @@ test("RC1 migration installs the selected archive when validation fails before r
     writeFileSync(join(dir, "moon.mod"), "converted");
     return ok;
   } });
-});
+}

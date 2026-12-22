@@ -80,8 +80,13 @@ TMP_ZIP="$DEPS_DIR/${ZIP_NAME}"
 if [ ! -d "$WGPU_DIR/include" ] || [ ! -d "$WGPU_DIR/lib" ]; then
   echo "download wgpu-native: $URL"
   rm -rf "$WGPU_DIR"
-  curl -L "$URL" -o "$TMP_ZIP"
-  unzip -o "$TMP_ZIP" -d "$WGPU_DIR"
+  curl -fL "$URL" -o "$TMP_ZIP"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -o "$TMP_ZIP" -d "$WGPU_DIR"
+  else
+    # Git Bash on windows-latest no longer bundles unzip.
+    python -m zipfile -e "$TMP_ZIP" "$WGPU_DIR"
+  fi
   rm -f "$TMP_ZIP"
 fi
 

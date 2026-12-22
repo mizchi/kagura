@@ -16,7 +16,7 @@ import {
 
 warnings = "-29"
 
-supported_targets = "js+wasm+wasm-gc"
+supported_targets = "js+wasm+wasm-gc+native"
 
 pkgtype(kind: "executable")
 

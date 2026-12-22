@@ -4,6 +4,8 @@ import {
   "mizchi/kagura_game/scene_data",
 }
 
+pkgtype(kind: "foreign_library")
+
 options(
   link: { "js": { "exports": [ "document_json" ], "format": "esm" } },
 )

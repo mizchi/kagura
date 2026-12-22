@@ -3,6 +3,8 @@ import {
   "mizchi/kagura_core/statistics",
 }
 
+pkgtype(kind: "foreign_library")
+
 options(
   link: {
     "js": {

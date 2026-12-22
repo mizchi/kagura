@@ -4,7 +4,9 @@ const e2ePort = Number.parseInt(process.env.PORT ?? "4173", 10);
 const e2eBaseURL = `http://127.0.0.1:${e2ePort}`;
 const chromiumArgs = [
   "--enable-unsafe-webgpu",
-  ...(process.env.KAGURA_PLAYWRIGHT_CHROMIUM_ARGS ?? "")
+  // Headless Chromium on macOS needs Metal for WebGPU canvas readback.
+  ...(process.env.KAGURA_PLAYWRIGHT_CHROMIUM_ARGS ??
+    (process.platform === "darwin" ? "--enable-gpu --use-angle=metal" : ""))
     .split(/\s+/)
     .filter(Boolean),
 ];

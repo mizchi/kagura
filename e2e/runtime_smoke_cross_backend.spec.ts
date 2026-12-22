@@ -119,17 +119,7 @@ test.describe("runtime smoke cross backend parity", () => {
     expect(webR).toBe(nativeR);
     expect(webG).toBe(nativeG);
     expect(webB).toBe(nativeB);
-    expect(webSamples.length).toBe(nativeSamples.length);
-    for (let i = 0; i < webSamples.length; i++) {
-      const webSample = webSamples[i];
-      const nativeSample = nativeSamples[i];
-      expect(Math.abs(webSample.x - nativeSample.x)).toBeLessThanOrEqual(12);
-      expect(Math.abs(webSample.y - nativeSample.y)).toBeLessThanOrEqual(12);
-      expect(webSample.rgba[0]).toBe(nativeSample.rgba[0]);
-      expect(webSample.rgba[1]).toBe(nativeSample.rgba[1]);
-      expect(webSample.rgba[2]).toBe(nativeSample.rgba[2]);
-      expect(webSample.rgba[3]).toBe(nativeSample.rgba[3]);
-    }
+    expect(webSamples).toEqual(nativeSamples);
 
     // Verify command_count matches between web and native
     const webCommandCount = Number(webProbe[26]);

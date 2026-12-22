@@ -165,7 +165,7 @@ import {
 | [`mizchi/kagura_core/particle3d`](../../core/particle3d/) | 火花や煙のパーティクルを発生させ、速度と寿命を描画なしで更新する。 | [テスト](../../core/particle3d/emitter_wbtest.mbt) |
 | [`mizchi/kagura_engine/particle3d`](../../engine/particle3d/) | パーティクルをカメラに向けた板ポリゴンに変え、複数のエミッターを描画する。 | [particle_demo](../../examples/demos-3d/particle_demo/) |
 | [`mizchi/kagura_audio`](../../engine/audio/) | 効果音や BGM の読み込み、ミキシング、出力を扱う。`SoundBank` でイベントに音を割り当てる。 | [arena3d](../../examples/games/arena3d/) |
-| [`mizchi/kagura_engine/audio3d`](../../engine/audio3d/) | 音源と聞き手の位置から距離による音量変化と左右の定位を求める。 | [テスト](../../engine/audio3d/contracts_wbtest.mbt) |
+| [`mizchi/kagura_engine/audio3d`](../../engine/audio3d/) | 音源と聞き手の位置から距離による音量変化と左右の定位を求める。 | [arena3d](../../examples/games/arena3d/) · [テスト](../../engine/audio3d/contracts_wbtest.mbt) |
 
 ## ゲームバランスと体験の計測
 

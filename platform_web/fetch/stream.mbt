@@ -15,6 +15,7 @@ extern "js" fn js_stream_fetch(
   #|   globalThis.__kagura_fetch_ctrl[id] = ctrl;
   #|   fetch(url, { signal: ctrl.signal })
   #|     .then(r => {
+  #|       if (!r.ok) throw new Error(`HTTP ${r.status}`);
   #|       const total = parseInt(r.headers.get('content-length') || '-1', 10);
   #|       const reader = r.body.getReader();
   #|       const chunks = [];

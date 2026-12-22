@@ -152,6 +152,7 @@ struct GameState {
   audio_ctx : @audio.MixerAudioContext
   sfx_collect : @audio.PlayerId
   sfx_hit : @audio.PlayerId
+  sfx_impact : @audio.PlayerId
 }
 
 ///|
@@ -216,8 +217,10 @@ fn GameState::new() -> GameState {
   let audio_ctx = @audio.MixerAudioContext::new(44100)
   let clip_collect = generate_tone_clip(880.0, 0.15, 44100)
   let clip_hit = generate_tone_clip(220.0, 0.2, 44100)
+  let clip_impact = generate_tone_clip(440.0, 0.12, 44100)
   let sfx_collect = audio_ctx.create_player(clip_collect) catch { _ => panic() }
   let sfx_hit = audio_ctx.create_player(clip_hit) catch { _ => panic() }
+  let sfx_impact = audio_ctx.create_player(clip_impact) catch { _ => panic() }
   let state = {
     first_person: false,
     on_ground: true,
@@ -263,6 +266,7 @@ fn GameState::new() -> GameState {
     audio_ctx,
     sfx_collect,
     sfx_hit,
+    sfx_impact,
   }
   state.reset_physics()
   state
@@ -400,15 +404,10 @@ fn GameState::update_playing(self : GameState) -> Unit {
     if item.active &&
       distance_xz(self.player.position, item.position) < item_collect_dist {
       item.active = false
+      self.play_sound_at(self.sfx_collect, item.position)
       self.score = self.score + 10
       if self.authored is None {
         respawn_item(item, self.frame_count + i * 97)
-      }
-      self.audio_ctx.seek(self.sfx_collect, 0.0) catch {
-        _ => ()
-      }
-      self.audio_ctx.play(self.sfx_collect) catch {
-        _ => ()
       }
     }
   }
@@ -433,12 +432,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
     }
     if self.player.position.y < e.position.y + 0.8 &&
       distance_xz(self.player.position, e.position) < enemy_hit_dist {
-      self.audio_ctx.seek(self.sfx_hit, 0.0) catch {
-        _ => ()
-      }
-      self.audio_ctx.play(self.sfx_hit) catch {
-        _ => ()
-      }
+      self.play_sound_at(self.sfx_hit, e.position)
       self.mode = mode_gameover
     }
   }

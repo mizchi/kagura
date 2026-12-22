@@ -55,3 +55,57 @@ test "fetch_bytes smoke test with data URL does not throw" {
 test "fetch_bytes smoke test with invalid URL does not throw" {
   fetch_bytes("http://0.0.0.0:1/__nonexistent__", fn(_result) {  })
 }
+
+///|
+/// Replaces fetch with one that settles immediately, so that callbacks can be
+/// checked inside a synchronous test. The body is always [1, 2, 3, 4].
+extern "js" fn js_test_stub_fetch(status : Int32) -> Unit =
+  #| (status) => {
+  #|   const resolved = (value) => ({
+  #|     then(f) {
+  #|       try {
+  #|         const next = f(value);
+  #|         return typeof next?.then === 'function' ? next : resolved(next);
+  #|       } catch (error) { return rejected(error); }
+  #|     },
+  #|     catch() { return this; },
+  #|   });
+  #|   const rejected = (error) => ({
+  #|     then() { return this; },
+  #|     catch(f) { return resolved(f(error)); },
+  #|   });
+  #|   globalThis.__kagura_test_real_fetch ??= globalThis.fetch;
+  #|   globalThis.fetch = () => {
+  #|     const body = new Uint8Array([1, 2, 3, 4]);
+  #|     const chunks = [{ done: false, value: body }, { done: true }];
+  #|     return resolved({
+  #|       ok: status >= 200 && status < 300,
+  #|       status,
+  #|       headers: new Headers({ 'content-length': '4' }),
+  #|       arrayBuffer: () => resolved(body.buffer),
+  #|       body: { getReader: () => ({ read: () => resolved(chunks.shift()) }) },
+  #|     });
+  #|   };
+  #| }
+
+///|
+extern "js" fn js_test_restore_fetch() -> Unit =
+  #| () => { globalThis.fetch = globalThis.__kagura_test_real_fetch; }
+
+///|
+test "HTTP error pages are failures, not file contents" {
+  let body = b"\x01\x02\x03\x04"
+  for expected in [(200, Some(body)), (404, None), (500, None)] {
+    let (status, want) = expected
+    let results : Array[Bytes?] = []
+    js_test_stub_fetch(status)
+    fetch_bytes("/asset.bin", fn(result) { results.push(result) })
+    ignore(
+      new_js_fetcher().fetch("/asset.bin", fn(_) {  }, fn(result) {
+        results.push(result)
+      }),
+    )
+    js_test_restore_fetch()
+    assert_eq(results, [want, want])
+  }
+}

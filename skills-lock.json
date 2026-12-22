@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "vlmkit": {
+      "source": "mizchi/vlmkit",
+      "sourceType": "github",
+      "skillPath": "skills/vlmkit/SKILL.md",
+      "computedHash": "38c6a49434bb4cd4678b5e2da17c8b98f7eb3975c2b30c3ee8268fa8ac26209c"
+    }
+  }
+}

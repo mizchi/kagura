@@ -1,3 +1,4 @@
+import { roundMotionAsset } from "../../../examples/games/hacknslash_3d/scripts/motion-asset-json.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -188,4 +189,18 @@ test("transport pauses on seek and step, preserves the final pose, and restarts 
     () => player.tick(Infinity),
   ])
     assert.throws(action);
+});
+
+test("exported motion assets drop engine-dependent digits but keep exact timing", () => {
+  const asset = (noise) => ({
+    clips: [{
+      duration: 34 / 60,
+      events: [{ name: "Impact", time: 7 / 60 }],
+      channels: [{ joint: 3, times: [0, 1 / 60], values: [0.1 + noise, -noise, 1] }],
+    }],
+  });
+  const text = JSON.stringify(roundMotionAsset(asset(0)));
+  assert.equal(JSON.stringify(roundMotionAsset(asset(2e-16))), text);
+  assert.deepEqual(roundMotionAsset(asset(2e-16)), asset(0));
+  assert.notEqual(JSON.stringify(roundMotionAsset(asset(1e-6))), text);
 });

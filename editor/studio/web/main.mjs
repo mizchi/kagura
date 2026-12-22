@@ -162,6 +162,15 @@ globalThis.kaguraHost = async (action, data) => {
   }
 };
 app.mount(document.getElementById("app"));
+// Only the Pages build declares a gallery; local and Worker hosting have none.
+const gallery = document.querySelector('meta[name="kagura-gallery"]')?.content;
+if (gallery) {
+  const link = document.createElement("a");
+  link.className = "gallery-link";
+  link.href = gallery;
+  link.textContent = "← Gallery";
+  document.querySelector(".toolbar .brand").before(link);
+}
 const panes = createPaneHost(document.querySelector(".agent"), api, app);
 const workspace = createWorkspace();
 panes.register(storagePane(storage, api, app.set_status));

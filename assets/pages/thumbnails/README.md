@@ -1,6 +1,6 @@
 # ゲーム一覧のサムネイル
 
-`/examples/` で使う実際のゲーム画面。JPEG、品質 85、960 × 600 のブラウザから撮影する。通常のデモは canvas だけ、独自 HUD を持つ VESPER / EMBERWING / ASHEN REALMS / IRON YARD はプレイ領域全体を保存するため、画像の縦横比はゲームごとに異なる。一覧は比率を維持して表示する。
+Pages のトップページで使う実際のゲーム画面。JPEG、品質 85、960 × 600 のブラウザから撮影する。通常のデモは canvas だけ、独自 HUD を持つ VESPER / EMBERWING / ASHEN REALMS / IRON YARD はプレイ領域全体を保存するため、画像の縦横比はゲームごとに異なる。一覧は比率を維持して表示する。
 
 生成: `just pages-thumbnails <公開物を配信しているルート URL>`。撮影の後に画像を目視確認し、`just pages` でサイトに反映する。通常のビルド・E2E は画像を上書きしない。
 

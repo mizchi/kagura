@@ -4,12 +4,12 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 
 ## ゲームと技術デモの分類
 
-公開用の [ゲームと技術デモ](https://mizchi.github.io/kagura/examples/) と Studio の一覧は、`catalog.json` の `kind` で分類する。
+公開用の [Kagura Playground](https://mizchi.github.io/kagura/) と Studio の一覧は、`catalog.json` の `kind` で分類する。
 
 | `kind` | 表示 | 対象 |
 |---|---|---|
-| `game` | ゲーム | VESPER、IRON YARD、ASHEN REALMS、EMBERWING など |
-| `demo` | 技術デモ | Arena 3D、Flappy Bird、Survivor、Card Game、および各機能・API のサンプル |
+| `game` | ゲーム | VESPER、IRON YARD、ASHEN REALMS、EMBERWING、Ember Ascent など |
+| `demo` | 技術デモ | Arena 3D、Flappy Bird、Survivor、および各機能・API のサンプル |
 | `asset` | エディタ素材 | Model Assets |
 
 `kind` は用途の分類、`category` はソースを探すためのディレクトリ名として使う。ゲームの形をした技術デモも `kind: "demo"` とし、Pages と Studio で同じ分類を使う。
@@ -17,6 +17,13 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 `gallery` を持つ項目をサムネイル付きで `just pages` が出力する。`gallery` に表示順、2D / 3D、ジャンル、紹介、入力方法、サムネイルの代替テキストを定義する。2D / 3D はカードの補足情報とする。通常は `/<id>/` へ直接リンクし、独自ビルドを持つ IRON YARD は `gallery.playPath` で Studio 同梱のゲーム本体を指定する。公開先のサブパスに依存しない相対 URL を使う。
 
 画像は [assets/pages/thumbnails](../assets/pages/thumbnails/) の実プレイ画面。全画像をコミットし、Pages の CI ではゲームの撮影や GPU の起動を行わない。一覧自体も静的 HTML / CSS と画像だけで動き、ゲーム本体を先読みしない。
+
+トップページ（`/`）が唯一の一覧で、旧 `/examples/` はそこへ転送する。生成元は `scripts/pages-game-gallery.mjs`。
+
+- 公開デモの説明・操作・画面サイズは `scripts/web-demo-data.mjs` の `DEMO_PAGES` に置く。追加すると `/<id>/` のビルドと一覧への掲載が同時に行われる。
+- `preview: "native"` の項目はブラウザで動かないため、`NATIVE_DEMOS` に置き、実行コマンド付きで載せる。
+- `catalog.json` の項目が一覧のどこからも辿れない場合は `just pages-gallery-test` が失敗する。
+- ゲーム・デモ・Studio・IRON YARD の画面には一覧へ戻るリンクを出す。Studio は `studio/?example=<id>` で指定した example を開く。
 
 更新手順:
 

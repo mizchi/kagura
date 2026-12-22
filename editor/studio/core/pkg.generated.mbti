@@ -39,7 +39,7 @@ pub(all) struct Action {
   recoilStrength : Double
 }
 pub fn Action::equal(Self, Self) -> Bool
-pub fn Action::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Action::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Action::not_equal(Self, Self) -> Bool
 pub fn Action::to_json(Self) -> @json.Json
 pub fn Action::to_repr(Self) -> @debug.Repr
@@ -56,7 +56,7 @@ pub(all) struct Document {
   resources : Array[Resource]
 }
 pub fn Document::equal(Self, Self) -> Bool
-pub fn Document::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Document::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Document::not_equal(Self, Self) -> Bool
 pub fn Document::to_json(Self) -> @json.Json
 pub fn Document::to_repr(Self) -> @debug.Repr
@@ -91,7 +91,7 @@ pub(all) struct Resource {
   data : @json.Json
 }
 pub fn Resource::equal(Self, Self) -> Bool
-pub fn Resource::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Resource::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Resource::not_equal(Self, Self) -> Bool
 pub fn Resource::to_json(Self) -> @json.Json
 pub fn Resource::to_repr(Self) -> @debug.Repr
@@ -108,7 +108,7 @@ pub(all) struct SceneNode {
   color : Int32
 }
 pub fn SceneNode::equal(Self, Self) -> Bool
-pub fn SceneNode::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneNode::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn SceneNode::not_equal(Self, Self) -> Bool
 pub fn SceneNode::to_json(Self) -> @json.Json
 pub fn SceneNode::to_repr(Self) -> @debug.Repr

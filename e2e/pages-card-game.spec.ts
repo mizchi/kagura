@@ -23,7 +23,7 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
         failedAssets.push(`${response.status()} ${response.url()}`);
       }
     });
-    await page.goto('./examples/');
+    await page.goto('./');
     await page.getByRole('link', {name: 'Play Ember Ascent', exact: true}).click();
     await expect(page).toHaveURL(/\/kagura\/card_game\/$/);
     await expect(page).toHaveTitle(/Ember Ascent/);

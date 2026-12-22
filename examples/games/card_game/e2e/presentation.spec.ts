@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
-import {DEMO_PAGES, renderDemoHtml} from '../../../../scripts/web-demo-pages.mjs';
+import {DEMO_PAGES} from '../../../../scripts/web-demo-data.mjs';
+import {renderDemoHtml} from '../../../../scripts/web-demo-pages.mjs';
 
 test('all shared game launch pages fit desktop and phone viewports and expose their controls', async ({page}) => {
   let html = '';

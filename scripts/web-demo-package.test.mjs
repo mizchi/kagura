@@ -4,7 +4,7 @@ import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync}
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {emitExamplePage} from './web-demo-package.mjs';
-import {getDemoPage, renderLandingHtml} from './web-demo-pages.mjs';
+import {getDemoPage} from './web-demo-pages.mjs';
 
 test('Pages packages a workspace release build and keeps every game URL relative to its subdirectory', t => {
   const root=mkdtempSync(join(tmpdir(),'kagura-pages-'));
@@ -24,6 +24,7 @@ test('Pages packages a workspace release build and keeps every game URL relative
   assert.equal(readFileSync(join(output,'assets/audio/summon.ogg'),'utf8'),'audio');
   assert.equal(existsSync(join(output,'assets/hunter-ui.mjs')),true);
   const html=readFileSync(join(output,'index.html'),'utf8');
+  assert.match(html,/href="\.\.\/#hacknslash_3d"/);
   assert.match(html,/data-kagura-presentation="fullscreen"/);
   assert.match(html,/"@kagura-web\/":"\.\.\/lib\/"/);
   assert.match(html,/src="\.\/assets\/hunter-ui.mjs"/);
@@ -38,7 +39,4 @@ test('playground describes the current hunter with saved builds, summons and con
   assert.match(demo.summary,/summon/i);
   assert.match(demo.start,/save/i);
   assert.match(demo.controls.join('\n'),/Left \/ right click.*slots 1 \/ 2/i);
-  const html=renderLandingHtml({demos:[demo]});
-  assert.match(html,/href="\.\/hacknslash_3d\/"/);
-  assert.match(html,/ASHEN REALMS/);
 });

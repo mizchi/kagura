@@ -40,7 +40,7 @@ test('published playground opens ASHEN REALMS and plays the summoner build', asy
   });
   const landing = await page.goto('./');
   expect(landing?.ok()).toBe(true);
-  await page.locator('a[href="./hacknslash_3d/"]').click();
+  await page.getByRole('link', {name: 'Play ASHEN REALMS', exact: true}).click();
   await expect(page).toHaveTitle(/ASHEN REALMS/);
   await page.locator('[data-save-slot="0"]').click();
   await page.getByRole('button', {name: /召喚師/}).click();

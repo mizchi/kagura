@@ -2,40 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  DEMO_PAGES,
   getDemoPage,
   renderDemoHtml,
-  renderLandingHtml,
   renderLoaderModule,
 } from "./web-demo-pages.mjs";
-
-test("landing page exposes additional public demos", () => {
-  const html = renderLandingHtml({ demos: DEMO_PAGES });
-
-  assert.doesNotMatch(html, /gltf_viewer|obj_viewer/);
-  assert.match(html, /fetch_image/);
-  assert.doesNotMatch(html, /model_authoring/);
-  assert.doesNotMatch(html, /chair_authoring/);
-  assert.doesNotMatch(html, /shelf_authoring/);
-  assert.doesNotMatch(html, /frog_authoring/);
-  assert.doesNotMatch(html, /dragon_authoring/);
-  assert.doesNotMatch(html, /WebGPU only|require WebGPU|Chrome or Edge/i);
-  assert.doesNotMatch(html, /undefined/);
-  const games = html.match(/<section class="group" id="games"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(games, /EMBERWING/);
-  assert.match(games, /ASHEN REALMS/);
-  assert.match(games, /Ember Ascent/);
-  assert.match(games, /href="\.\/card_game\/"/);
-  assert.match(games, /href="\.\/studio\/games\/iron-yard\/"/);
-  assert.doesNotMatch(games, /Arena 3D|Flappy Bird|Survivor|Card Game/);
-  assert.match(html, /id="technical-demos"/);
-});
-
-test("landing page links to Studio and the shareable kawaiko preset under its hosting path", () => {
-  const html = renderLandingHtml({ demos: DEMO_PAGES });
-  assert.match(html, /href="\.\/studio\/"/);
-  assert.match(html, /href="\.\/studio\/\?mode=modeling&amp;model=kawaiko"/);
-});
+import { DEMO_PAGES } from "./web-demo-data.mjs";
 
 test("demo page includes responsive layout and control guidance", () => {
   const html = renderDemoHtml({
@@ -75,4 +46,12 @@ test("Ember Ascent scales its pixel font without smoothing other games", () => {
   assert.match(cardGame, /image-rendering:\s*pixelated/);
   const otherGame = renderDemoHtml({demo: getDemoPage('survivor'), scriptTag: ''});
   assert.doesNotMatch(otherGame, /image-rendering:\s*pixelated/);
+});
+
+test("every demo page shows a link home outside the collapsed guide", () => {
+  for (const demo of DEMO_PAGES) {
+    const html = renderDemoHtml({ demo, scriptTag: "", homeHref: `../#${demo.name}`, homeLabel: "Gallery" });
+    const visible = html.replace(/<details[\s\S]*?<\/details>/g, "");
+    assert.match(visible, new RegExp(`<a[^>]*href="\\.\\./#${demo.name}"`), demo.name);
+  }
 });

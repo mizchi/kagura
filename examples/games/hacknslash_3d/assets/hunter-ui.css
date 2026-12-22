@@ -872,7 +872,7 @@ canvas#app {
   font:9px system-ui
 }
 
-.presentation-tools button,.presentation-tools summary {
+.presentation-tools>a,.presentation-tools button,.presentation-tools summary {
   font:9px system-ui;
   color:#bac3af;
   background:#111219d9;
@@ -893,8 +893,9 @@ canvas#app {
   border:1px solid var(--line)
 }
 
-.presentation-tools a {
-  color:var(--gold)
+.presentation-tools>a {
+  color:var(--gold);
+  text-decoration:none
 }
 
 @media(max-width:1000px) {

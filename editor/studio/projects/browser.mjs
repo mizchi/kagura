@@ -21,6 +21,13 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
   let store,
     paths = [],
     disposed = false;
+  // Loading is asynchronous, so a slow example must not replace a project the
+  // user opened after it. Only the latest request may reach the host, and host
+  // switches run one at a time.
+  let latestRequest = 0,
+    switching = Promise.resolve();
+  const beginOpen = () => ++latestRequest;
+  const superseded = (request) => disposed || request !== latestRequest;
   const controls = document.createElement('div');
   controls.className = 'project-controls';
   const button = document.createElement('button');
@@ -136,6 +143,12 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
         option.title = item.purpose;
         (groups.get(item.kind) ?? examples).append(option);
       }
+      // Shareable entry point used by the public gallery: ./?example=<id>
+      const requested = new URL(location.href).searchParams.get('example');
+      if (requested === null || latestRequest > 0) return;
+      examples.value = requested;
+      if (examples.value) examples.dispatchEvent(new Event('change'));
+      else setStatus('Error · Unknown example: ' + requested);
     })
     .catch((error) => {
       examples.title = error.message;
@@ -143,12 +156,12 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
   examples.addEventListener('change', async () => {
     if (!examples.value) return;
     examples.disabled = true;
+    const request = beginOpen();
+    const path = examples.selectedOptions[0].dataset.manifest;
     try {
-      store = await exampleStore(examples.value);
-      chooser.hidden = true;
-      await activate(examples.selectedOptions[0].dataset.manifest);
+      if (await activate(await exampleStore(examples.value), path, request)) chooser.hidden = true;
     } catch (error) {
-      setStatus('Error · ' + error.message);
+      if (!superseded(request)) setStatus('Error · ' + error.message);
     } finally {
       examples.disabled = false;
       examples.value = '';
@@ -161,32 +174,46 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
   toolbar.classList.add('has-scene-selector');
   const unsubscribeScenes = host.subscribe(refreshScenes);
   refreshScenes();
-  async function activate(path) {
+  async function activate(source, path, request) {
     let next;
     try {
-      next = await openProject(store, path);
-      await host.openProject(next);
-      title.textContent = next.manifest.name;
-      refreshScenes();
-      panes.open('studio.project');
-      setStatus('Opened project · ' + next.manifest.name);
+      next = await openProject(source, path);
+      const turn = switching.then(async () => {
+        if (superseded(request)) return false;
+        await host.openProject(next);
+        return true;
+      });
+      switching = turn.catch(() => {});
+      if (!(await turn)) {
+        next.dispose();
+        return false;
+      }
     } catch (error) {
       next?.dispose();
-      setStatus('Error · ' + error.message);
+      if (!superseded(request)) setStatus('Error · ' + error.message);
+      return false;
     }
+    title.textContent = next.manifest.name;
+    refreshScenes();
+    panes.open('studio.project');
+    setStatus('Opened project · ' + next.manifest.name);
+    return true;
   }
   async function discover(nextStore, knownPaths) {
-    store = nextStore;
-    paths = knownPaths ?? [];
+    const request = beginOpen();
+    const found = knownPaths ?? [];
     let cursor = null;
     if (!knownPaths)
       do {
-        const page = await store.list({ limit: 1000, cursor });
-        paths.push(...page.objects.map((o) => o.key).filter((p) => p.endsWith('.kgrprj')));
+        const page = await nextStore.list({ limit: 1000, cursor });
+        found.push(...page.objects.map((o) => o.key).filter((p) => p.endsWith('.kgrprj')));
         cursor = page.cursor;
       } while (cursor);
-    paths.sort();
-    if (!paths.length) throw Error('選択したフォルダに .kgrprj がありません');
+    if (superseded(request)) return;
+    found.sort();
+    if (!found.length) throw Error('選択したフォルダに .kgrprj がありません');
+    store = nextStore;
+    paths = found;
     chooser.replaceChildren(
       ...paths.map((path) => {
         const option = document.createElement('option');
@@ -196,7 +223,7 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
       }),
     );
     chooser.hidden = paths.length === 1;
-    await activate(paths[0]);
+    await activate(store, paths[0], request);
   }
   button.addEventListener('click', async () => {
     try {
@@ -217,7 +244,7 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
     discover(filesStore(input.files)).catch((error) => setStatus('Error · ' + error.message));
     input.value = '';
   });
-  chooser.addEventListener('change', () => activate(chooser.value));
+  chooser.addEventListener('change', () => activate(store, chooser.value, beginOpen()));
   panes.register({
     id: 'studio.project',
     title: 'Project',

@@ -11,8 +11,10 @@ pnpm build
 ```
 
 The factory compiles the same MoonBit turn function used by the browser. Compare
-A and B in both encounters. Which cue made you change your first move? Restart
-either battle to try the other action. Open **Record playtest** to save your
+A and B in Ambush and Opening. Then play Watch I and Watch II, which start with
+the same enemy attack and differ on the second turn. When a counter is ready,
+compare the strike damage with the enemy's HP before choosing. Which cue changed
+your choice? Restart any encounter to try the other action. Open **Record playtest** to save your
 preference, reason and played decisions as JSON for the next design round. The mapping and actual outcomes are in
 `.factory-runs/<run>/balance-2.json` for the default pipeline.
 

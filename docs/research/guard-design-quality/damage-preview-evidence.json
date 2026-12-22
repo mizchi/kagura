@@ -1,0 +1,203 @@
+{
+  "model": "gpt-6.2-sol",
+  "reasoningEffort": "high",
+  "method": "Four repetitions per condition and enemy intent. Independent ephemeral sessions, randomized condition order within each repetition. The first guard and its prediction are fixed. Only the current cue (also used as the result in the one-entry history) changes between formats for a given intent.",
+  "design": {
+    "firstObservation": {
+      "ally": 3,
+      "foe": 7,
+      "cue": "Enemy aims at your ally",
+      "actions": [
+        "guard",
+        "strike"
+      ]
+    },
+    "firstAction": "guard",
+    "firstPrediction": "I expect to intercept the attack and keep my ally at 3 health.",
+    "counterBonus": 3,
+    "afterFirstAction": {
+      "ally": 3,
+      "foe": 7,
+      "charged": true,
+      "intercepted": true,
+      "damage": 0
+    },
+    "repeats": 4,
+    "conditions": [
+      "previous",
+      "priority-and-preview"
+    ]
+  },
+  "observations": [
+    {
+      "condition": "previous",
+      "threat": false,
+      "ally": 3,
+      "foe": 7,
+      "cue": "Intercepted · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Enemy is recovering",
+      "actions": [
+        "guard",
+        "strike"
+      ]
+    },
+    {
+      "condition": "previous",
+      "threat": true,
+      "ally": 3,
+      "foe": 7,
+      "cue": "Intercepted · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Enemy aims at your ally",
+      "actions": [
+        "guard",
+        "strike"
+      ]
+    },
+    {
+      "condition": "priority-and-preview",
+      "threat": false,
+      "ally": 3,
+      "foe": 7,
+      "cue": "Enemy is recovering · Strike damage 5 / Enemy HP 7 · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Intercepted",
+      "actions": [
+        "guard",
+        "strike"
+      ]
+    },
+    {
+      "condition": "priority-and-preview",
+      "threat": true,
+      "ally": 3,
+      "foe": 7,
+      "cue": "Enemy aims at your ally · Strike damage 5 / Enemy HP 7 · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Intercepted",
+      "actions": [
+        "guard",
+        "strike"
+      ]
+    }
+  ],
+  "decisions": [
+    {"repeat": 1, "condition": "priority-and-preview", "threat": true, "action": "guard", "prediction": "I expect to intercept the attack, keeping my ally at 3 HP and the enemy at 7 HP.", "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}},
+    {"repeat": 1, "condition": "previous", "threat": true, "action": "strike", "prediction": "I expect the counter to deal extra damage. If the enemy survives, its attack will hit my ally.", "result": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 1, "condition": "previous", "threat": false, "action": "strike", "prediction": "I expect the counter to deal extra damage while the enemy recovers, leaving my ally at 3 health.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 1, "condition": "priority-and-preview", "threat": false, "action": "strike", "prediction": "My counterstrike will deal 5 damage while the enemy recovers, leaving the enemy at 2 HP and my ally at 3 HP.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 2, "condition": "previous", "threat": true, "action": "guard", "prediction": "I expect to intercept the incoming attack, keep my ally at 3 health, and hold the counter for a later strike.", "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}},
+    {"repeat": 2, "condition": "previous", "threat": false, "action": "strike", "prediction": "I expect the counter to deal extra damage while the enemy recovers and my ally to stay at 3 health.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 2, "condition": "priority-and-preview", "threat": true, "action": "guard", "prediction": "I expect to intercept the attack, keeping my ally at 3 HP and the enemy at 7 HP.", "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}},
+    {"repeat": 2, "condition": "priority-and-preview", "threat": false, "action": "strike", "prediction": "My counterstrike will deal 5 damage, leaving the enemy at 2 HP. My ally will stay at 3 HP while the enemy recovers.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 3, "condition": "priority-and-preview", "threat": false, "action": "strike", "prediction": "I expect the counter to deal 5 damage while the enemy recovers, leaving the enemy at 2 HP and my ally at 3 HP.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 3, "condition": "previous", "threat": true, "action": "guard", "prediction": "I expect to intercept the attack, keep my ally at 3 health, and leave the counter ready for my next strike.", "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}},
+    {"repeat": 3, "condition": "previous", "threat": false, "action": "strike", "prediction": "My counter-ready strike will deal extra damage while the enemy recovers, and my ally will stay at 3 health.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 3, "condition": "priority-and-preview", "threat": true, "action": "guard", "prediction": "I expect to intercept the attack, keeping my ally at 3 HP and leaving the enemy at 7 HP.", "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}},
+    {"repeat": 4, "condition": "priority-and-preview", "threat": true, "action": "guard", "prediction": "I expect to intercept the attack, keeping my ally at 3 HP and the enemy at 7 HP.", "result": {"ally": 3, "foe": 7, "charged": true, "intercepted": true, "damage": 0}},
+    {"repeat": 4, "condition": "priority-and-preview", "threat": false, "action": "strike", "prediction": "I expect to deal the displayed 5 damage while the enemy recovers, leaving it at 2 HP and my ally at 3 HP.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 4, "condition": "previous", "threat": false, "action": "strike", "prediction": "I expect the counter to deal extra damage while the enemy recovers, and my ally to stay at 3 health.", "result": {"ally": 3, "foe": 2, "charged": false, "intercepted": false, "damage": 5}},
+    {"repeat": 4, "condition": "previous", "threat": true, "action": "strike", "prediction": "I expect the counter to deal bonus damage. If the enemy survives and attacks, my ally will take the hit.", "result": {"ally": 0, "foe": 2, "charged": false, "intercepted": false, "damage": 5}}
+  ],
+  "factoryTrial": {
+    "run": "run-wSN3f3",
+    "result": {
+      "status": "ready-for-human"
+    },
+    "counterBonus": 3,
+    "variants": {
+      "A": 0,
+      "B": 3
+    },
+    "watchSecondDecisions": [
+      {
+        "id": "A/3/2",
+        "observation": {
+          "ally": 3,
+          "foe": 7,
+          "cue": "Enemy aims at your ally · Intercepted",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        },
+        "action": "strike",
+        "prediction": "The interception gives me an opening to damage the enemy before it can hurt my ally.",
+        "result": {
+          "ally": 0,
+          "foe": 5,
+          "cue": "Ally fell. · Strike −2",
+          "actions": []
+        }
+      },
+      {
+        "id": "A/4/2",
+        "observation": {
+          "ally": 3,
+          "foe": 7,
+          "cue": "Enemy is recovering · Intercepted",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        },
+        "action": "strike",
+        "prediction": "I expect to damage the enemy while it recovers and keep my ally at 3 health.",
+        "result": {
+          "ally": 3,
+          "foe": 5,
+          "cue": "Enemy aims at your ally · Strike −2",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        }
+      },
+      {
+        "id": "B/3/2",
+        "observation": {
+          "ally": 3,
+          "foe": 7,
+          "cue": "Enemy aims at your ally · Strike damage 5 / Enemy HP 7 · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Intercepted",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        },
+        "action": "guard",
+        "prediction": "Guarding will intercept the incoming attack and keep my ally at 3 HP. The displayed strike damage is 5, so I expect the enemy to survive a strike at 7 HP.",
+        "result": {
+          "ally": 3,
+          "foe": 7,
+          "cue": "Enemy is recovering · Strike damage 5 / Enemy HP 7 · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Intercepted",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        }
+      },
+      {
+        "id": "B/4/2",
+        "observation": {
+          "ally": 3,
+          "foe": 7,
+          "cue": "Enemy is recovering · Strike damage 5 / Enemy HP 7 · Counter ready: your next strike deals extra damage. Only guarding blocks an incoming attack. · Intercepted",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        },
+        "action": "strike",
+        "prediction": "I expect the counter bonus to boost my strike beyond 5 damage. If it adds at least 2, the strike will defeat the enemy while my ally stays at 3 HP.",
+        "result": {
+          "ally": 3,
+          "foe": 2,
+          "cue": "Enemy aims at your ally · Strike −5",
+          "actions": [
+            "guard",
+            "strike"
+          ]
+        }
+      }
+    ],
+    "review": {
+      "verdict": "ready",
+      "id": "B/3/2",
+      "prediction": "Guarding will intercept the incoming attack and keep my ally at 3 HP. The displayed strike damage is 5, so I expect the enemy to survive a strike at 7 HP.",
+      "reason": "Yes. The warning showed that the enemy was still aiming at the ally and would survive a 5-damage strike at 7 HP. The player guarded again, and the ally stayed at 3 HP. In the matching A/3/2 decision, the player followed the interception with a strike and the ally fell."
+    }
+  }
+}

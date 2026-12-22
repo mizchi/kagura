@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 const metal = process.platform === 'darwin';
+const explicitUrl = process.env.KAGURA_PAGES_URL;
+const localUrl = 'http://127.0.0.1:8082/kagura/';
 export default defineConfig({
   testDir: './e2e',
   testMatch: 'pages*.spec.ts',
@@ -8,13 +10,14 @@ export default defineConfig({
   workers: 1,
   outputDir: 'test-results/pages',
   // An explicit URL is already being served, possibly from GitHub Pages.
-  ...(process.env.KAGURA_PAGES_URL ? {} : {webServer: {
+  // Otherwise never reuse a server: it could be serving another build.
+  ...(explicitUrl ? {} : {webServer: {
     command: 'bash scripts/serve-pages.sh 8082',
-    url: 'http://127.0.0.1:8082/kagura/',
-    reuseExistingServer: !process.env.CI,
+    url: localUrl,
+    reuseExistingServer: false,
   }}),
   use: {
-    baseURL: process.env.KAGURA_PAGES_URL ?? 'http://127.0.0.1:8082/kagura/',
+    baseURL: explicitUrl || localUrl,
     viewport: {width: 1280, height: 900},
     ...(metal ? {channel: 'chrome'} : {}),
     launchOptions: {args: metal

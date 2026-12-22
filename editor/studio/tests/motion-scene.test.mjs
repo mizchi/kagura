@@ -123,9 +123,7 @@ test("hunter exports every playable weapon with matching contact and bow attachm
         scene.pose(clip.id, clip.events[0].time - 1 / 60);
         assert.ok(!scene.bounds().isEmpty());
         if (weapon.id === "bow") {
-          const hand = scene.bones[3].localToWorld(
-            new Vector3(-0.03, -0.13, 0.06),
-          );
+          const hand = scene.bones[4].getWorldPosition(new Vector3());
           assert.ok(
             scene.bones[15].getWorldPosition(new Vector3()).distanceTo(hand) <
               0.005,

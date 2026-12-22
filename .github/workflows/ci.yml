@@ -221,6 +221,48 @@ jobs:
       - name: API Info
         run: moon info
 
+  # Build the site the way deploy.yml does, so a broken Pages build or a broken
+  # link shows up on the PR instead of after the merge. Only the gallery spec
+  # runs here: the other pages*.spec.ts files play the games and need a working
+  # WebGPU device, which this runner does not have.
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout terrain path dependency
+        run: git clone --depth=1 https://github.com/mizchi/terrain.git ../terrain
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - uses: taiki-e/install-action@just
+      - name: Setup pnpm
+        run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            editor/studio/pnpm-lock.yaml
+      - name: Update MoonBit registry
+        run: |
+          moon update
+          node scripts/prepare-moon-deps.mjs
+      - name: Install root and Studio dependencies
+        run: just studio-install
+      - name: Build Pages
+        run: just pages
+      - name: Install Playwright Browser
+        # See the js job for the needrestart workaround and the timeout.
+        timeout-minutes: 10
+        run: |
+          sudo mkdir -p /etc/needrestart/conf.d
+          echo '$nrconf{restart} = "a";' | sudo tee /etc/needrestart/conf.d/99-ci-autorestart.conf >/dev/null
+          pnpm exec playwright install --with-deps chromium
+      - name: Gallery E2E
+        run: just pages-gallery-e2e
+
   native-linux:
     runs-on: ubuntu-latest
     env:

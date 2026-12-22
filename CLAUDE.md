@@ -123,6 +123,10 @@ just check target=native  # native ビルド確認
 just check-release  # リリース前チェック（ローカルパス依存の検出）
 ```
 
+Pages のビルドとギャラリーの導線は CI の `pages` job が PR ごとに確認する。
+手元では `just pages` のあと `just pages-gallery-e2e`（サーバーは自動で起動する）。
+ゲームを操作する他の `e2e/pages*.spec.ts` は WebGPU が必要なので CI では回さない。
+
 `check` / `test` は 2 段に分かれている。workspace だけ回したいときはこちら:
 
 ```bash

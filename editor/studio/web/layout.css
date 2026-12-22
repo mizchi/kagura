@@ -111,6 +111,8 @@ html, body, #app {
 
 /* Dense chrome reserves the window for authoring panes. */
 .toolbar .brand { min-width: 0; gap: 7px; letter-spacing: 1.4px; }
+.gallery-link { flex-shrink: 0; color: #98a4b3; font-size: 11px; text-decoration: none; }
+.gallery-link:hover { color: inherit; text-decoration: underline; }
 .toolbar .brand-mark { width: 23px; height: 24px; font-size: 17px; }
 .toolbar .brand strong { font-size: 10px; }
 .toolbar .brand-sub { display: none; }

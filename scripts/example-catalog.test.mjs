@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { catalog, catalogProjectDir } from './example-catalog.mjs';
 import { listExampleNames, EXAMPLE_ROOT } from './example-dirs.mjs';
-import { DEMO_PAGES } from './web-demo-pages.mjs';
+import { DEMO_PAGES, NATIVE_DEMOS } from './web-demo-data.mjs';
 import { FRAME_VRT_ENTRIES } from './frame-vrt-manifest.mjs';
 import { UI_MATRIX_EXAMPLES } from './ui-matrix-manifest.mjs';
 
@@ -43,4 +43,15 @@ test('catalog paths cannot escape the known example categories', () => {
   const valid = catalog[0];
   for (const patch of [{ id: '../bad' }, { category: '..' }, { manifest: '../bad.kgrprj' }])
     assert.throws(() => catalogProjectDir({ ...valid, ...patch }));
+});
+
+test('every catalog example is playable, desktop-only or opened by Studio on Pages', () => {
+  const pages = new Set(DEMO_PAGES.map(demo => demo.name));
+  const native = new Set(NATIVE_DEMOS.map(demo => demo.name));
+  for (const entry of catalog) {
+    const reachable = pages.has(entry.id) || native.has(entry.id) || entry.gallery?.playPath || entry.kind === 'asset';
+    assert.ok(reachable, `${entry.id} has no destination on Pages`);
+    assert.equal(native.has(entry.id), entry.preview === 'native', entry.id);
+    assert.doesNotMatch(entry.controls.join(), /Open the example source/, entry.id);
+  }
 });

@@ -114,7 +114,7 @@
     "kind": "demo",
     "manifest": "draw2d_ui_demo.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "No input required"
     ],
     "width": 800,
     "height": 600,
@@ -128,7 +128,7 @@
     "kind": "demo",
     "manifest": "ecs_demo.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "WASD / Arrow: move"
     ],
     "width": 800,
     "height": 600,
@@ -204,7 +204,7 @@
     "kind": "demo",
     "manifest": "ik_demo.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "No input required"
     ],
     "width": 800,
     "height": 600,
@@ -218,7 +218,8 @@
     "kind": "game",
     "manifest": "iron-yard.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "WASD: move; mouse: look; Space: jump / hold to rise; Shift: boost",
+      "Left click: rifle; hold and release E: lock-on missiles; Esc: pause"
     ],
     "width": 800,
     "height": 600,
@@ -288,7 +289,8 @@
     "kind": "demo",
     "manifest": "pbr_demo.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "Left drag: orbit camera",
+      "Wheel: zoom"
     ],
     "width": 800,
     "height": 600,
@@ -407,7 +409,7 @@
     "kind": "demo",
     "manifest": "sprite_anim.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "No input required"
     ],
     "width": 800,
     "height": 600,
@@ -444,7 +446,8 @@
     "kind": "demo",
     "manifest": "terrain_demo.kgrprj",
     "controls": [
-      "Open the example source for control details"
+      "Left drag: orbit camera",
+      "Wheel: zoom"
     ],
     "width": 800,
     "height": 600,

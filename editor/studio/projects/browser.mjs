@@ -136,6 +136,12 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
         option.title = item.purpose;
         (groups.get(item.kind) ?? examples).append(option);
       }
+      // Shareable entry point used by the public gallery: ./?example=<id>
+      const requested = new URL(location.href).searchParams.get('example');
+      if (requested === null) return;
+      examples.value = requested;
+      if (examples.value) examples.dispatchEvent(new Event('change'));
+      else setStatus('Error · Unknown example: ' + requested);
     })
     .catch((error) => {
       examples.title = error.message;

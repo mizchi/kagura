@@ -2,7 +2,7 @@ import {prepareMoonDeps} from './prepare-moon-deps.mjs';
 import {copyWebRuntimeAssets} from './web-runtime-assets.mjs';
 import {buildWebRuntime} from './build-web-runtime.mjs';
 import { emitExamplePage } from './web-demo-package.mjs';
-import { emitGameGallery } from './pages-game-gallery.mjs';
+import { emitGameGallery, linkStudioToGallery } from './pages-game-gallery.mjs';
 import { catalog } from './example-catalog.mjs';
 import { spawnSync } from "node:child_process";
 import {
@@ -12,14 +12,10 @@ import {
   readdirSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
 
-import {
-  DEMO_PAGES,
-  renderLandingHtml,
-} from "./web-demo-pages.mjs";
+import { DEMO_PAGES } from "./web-demo-data.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SITE = join(ROOT, "_site");
@@ -46,7 +42,6 @@ function buildPages() {
 
   emitGameGallery({ site: SITE, catalog });
 
-  writeFileSync(join(SITE, "index.html"), renderLandingHtml({ demos: DEMO_PAGES }));
   console.log(`Done! Site built at ${SITE}`);
 }
 
@@ -59,6 +54,7 @@ function buildStudio() {
     throw new Error(`Studio build failed: ${result.error?.message ?? result.status ?? result.signal}`);
   }
   cpSync(join(studio, "dist"), join(SITE, "studio"), { recursive: true });
+  linkStudioToGallery(join(SITE, "studio"));
 }
 
 function buildExample(name) {

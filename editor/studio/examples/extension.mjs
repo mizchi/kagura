@@ -91,7 +91,9 @@ export function activate(
     let masterURL;
     if (project.manifest.masterData) {
       const definition = project.manifest.masterData;
-      const module = await import(/* @vite-ignore */ await project.url(definition.adapter, 'text/javascript'));
+      // Vite wraps import() in a synchronous arrow, so its argument must not await.
+      const adapterUrl = await project.url(definition.adapter, 'text/javascript');
+      const module = await import(/* @vite-ignore */ adapterUrl);
       const adapter = validateAdapter(module.masterDataAdapter);
       if (adapter.schema.id !== project.manifest.game)
         throw Error('Master data adapter game mismatch');

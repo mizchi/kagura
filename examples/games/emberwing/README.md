@@ -55,7 +55,7 @@ node editor/studio/scripts/build-examples.mjs emberwing
 
 ロック数・発射タイミング、追尾、丼の落下、火線と過熱、停止・再開、ウェーブの増加、ビーム予告と回避、高速な岩の衝突、ボスの形態変化と撃破を JS / native テストで確認する。Playwright は実際の左右クリックと同時押し解除、キー入力、縦画面、二本指でのロック解除、大群とボス戦を確認する。
 
-`examples/catalog.json` と `scripts/web-demo-pages.mjs` に登録済み。通常の Pages ビルドでは `/emberwing/` に収録される。
+`examples/catalog.json` と `scripts/web-demo-data.mjs` に登録済み。通常の Pages ビルドでは `/emberwing/` に収録される。
 
 ## 描画計測
 

@@ -7,7 +7,7 @@ import {resolveProjectArtifact} from './web-project.mjs';
 /** Package a release build with URLs relative to its public demo directory. */
 export function emitExamplePage({ demo, exampleDir, site, cacheBust,
   demoDir = join(site, demo.name), artifactName = demo.name, packageName,
-  entry = '.', libPrefix = "../lib", homeHref, homeLabel,
+  entry = '.', libPrefix = "../lib", homeHref = `../#${demo.name}`, homeLabel = "Gallery",
 }) {
   const artifactPath = join(exampleDir, "_build", "js", "release", "build", packageName ?? '', `${artifactName}.js`);
   const builtScript = packageName

@@ -74,6 +74,25 @@ case "$OS" in
     ;;
 esac
 
+# GitHub's Windows image no longer has unzip on the bash PATH. Windows ships
+# bsdtar, which reads zip; the GNU tar in Git Bash does not, so name it by path.
+extract_zip() {
+  mkdir -p "$2"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -o "$1" -d "$2"
+    return
+  fi
+  case "$OS" in
+    mingw*|msys*|cygwin*)
+      "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$1" -C "$2"
+      ;;
+    *)
+      echo "unzip not found: install unzip" >&2
+      return 1
+      ;;
+  esac
+}
+
 URL="https://github.com/gfx-rs/wgpu-native/releases/download/${WGPU_VERSION}/${ZIP_NAME}"
 TMP_ZIP="$DEPS_DIR/${ZIP_NAME}"
 
@@ -81,7 +100,7 @@ if [ ! -d "$WGPU_DIR/include" ] || [ ! -d "$WGPU_DIR/lib" ]; then
   echo "download wgpu-native: $URL"
   rm -rf "$WGPU_DIR"
   curl -L "$URL" -o "$TMP_ZIP"
-  unzip -o "$TMP_ZIP" -d "$WGPU_DIR"
+  extract_zip "$TMP_ZIP" "$WGPU_DIR"
   rm -f "$TMP_ZIP"
 fi
 

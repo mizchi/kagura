@@ -165,6 +165,17 @@ master-data-ui url="http://127.0.0.1:5190/e2e/fixtures/master-data.html?game=fat
     pnpm exec vlmkit check breakpoints '{{url}}' --sweep
     pnpm exec vlmkit check responsive '{{url}}'
 
+# Rebuild the pixel art study from the included originals, then check it offline.
+pixel-art-test:
+    node docs/research/pixel-art/render.mjs
+    node docs/research/pixel-art/compass.mjs
+    node docs/research/pixel-art/verify.mjs output/pixel-art/views
+    pnpm exec vlmkit check integrity docs/research/pixel-art/index.html
+    pnpm exec vlmkit check copy docs/research/pixel-art/index.html --manifest docs/research/pixel-art/copy.txt
+    pnpm exec vlmkit scan scroll docs/research/pixel-art/index.html
+    pnpm exec vlmkit scan handlers docs/research/pixel-art/index.html
+    pnpm exec vlmkit check interactions docs/research/pixel-art/index.html
+
 # Shared player-experience experiments; normal game defaults stay unchanged.
 [positional-arguments]
 experience-run *args:

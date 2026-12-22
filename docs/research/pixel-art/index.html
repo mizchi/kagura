@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドット絵研究帖 | Kagura</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme:dark; --ink:#f1eee5; --dim:#b2b7bc; --gold:#ffcf7d; --line:#353842; }
+* { box-sizing:border-box }
+body { margin:0; background:#14161e; color:var(--ink); font:15px/1.65 system-ui,sans-serif }
+main { width:min(1120px,93%); margin:auto }
+header, .bar, .modes, .light, .brand, .controls { display:flex; align-items:center; gap:12px }
+header, .bar { justify-content:space-between; flex-wrap:wrap }
+header { padding:24px 0 20px; border-bottom:1px solid var(--line) }
+.brand { font:bold 16px ui-monospace,monospace; letter-spacing:.16em }
+h1 { margin:0; padding-left:17px; border-left:1px solid #51535d; font-size:16px; letter-spacing:.12em }
+h2 { margin:7px 0 12px; font:700 clamp(24px,2.45vw,32px)/1.35 "Hiragino Mincho ProN",serif; letter-spacing:.05em }
+small, output, .meta { font:13px/1.6 ui-monospace,monospace; letter-spacing:.03em; color:var(--dim) }
+a { color:var(--gold); text-underline-offset:4px; font-size:14px }
+a:hover { color:white }
+section { padding:30px 0; display:grid; grid-template-columns:minmax(0,720px) minmax(280px,1fr); gap:clamp(26px,4vw,56px) }
+figure { margin:0; min-width:0 }
+.stage { position:relative; aspect-ratio:3/2; overflow:hidden; background:#0d0e15 }
+img, .sprite { image-rendering:pixelated }
+.stage img { display:block; width:100%; height:100%; object-fit:contain }
+.stage img.raw { image-rendering:auto }
+.bar { margin-top:16px }
+button { font:inherit; cursor:pointer; color:var(--dim); background:transparent; border:1px solid var(--line); border-radius:5px; padding:9px 15px; min-height:44px }
+button:hover { color:white; border-color:#858691 }
+:focus-visible { outline:3px solid #8ed9ff; outline-offset:3px }
+button[aria-pressed=true] { color:var(--gold); background:#302b26; border-color:var(--gold) }
+.modes, .light { gap:6px; flex-wrap:wrap }
+nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:20px }
+nav button { padding:3px; min-width:0; min-height:44px }
+nav img { display:block; width:100%; aspect-ratio:3/2 }
+.kicker { color:var(--gold); font:600 12px ui-monospace,monospace; letter-spacing:.14em }
+p { margin:0 0 18px; color:#d1d2d6; text-wrap:pretty }
+.swatches { display:flex; margin:22px 0 12px; height:25px; border-radius:3px; overflow:hidden }
+.swatches span { flex:1 }
+.source { font-size:13px }
+.meta { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+#lab { grid-template-columns:192px minmax(0,1fr) minmax(230px,300px); border-top:1px solid var(--line); align-items:center }
+#lab h2 { font-size:23px }
+#lab p { margin-bottom:10px; font-size:14px }
+.sprite { width:192px; height:192px; background: url('compass.png') 0 0 / 1600% 200% no-repeat,
+  radial-gradient(#353847 1px, transparent 1px) center/12px 12px,#1b1e29; border-radius:6px }
+.controls { flex-wrap:wrap; gap:15px }
+.controls label { width:100%; display:flex; justify-content:space-between }
+input { margin:0; accent-color:var(--gold); width:100%; height:28px; cursor:pointer }
+.light { flex-wrap:wrap }
+.light button { font-size:14px }
+@media(max-width:900px) {
+  main { max-width:720px }
+  section { grid-template-columns:1fr; gap:24px; padding:20px 0 }
+  nav { max-width:360px; margin-bottom:20px }
+  #lab { grid-template-columns:144px 1fr; gap:20px }
+  .sprite { width:144px; height:144px }
+  .controls { grid-column:1/-1 }
+}
+@media(max-width:540px) {
+  main { width:92% }
+  header { padding:16px 0 }
+  .brand { gap:8px; font-size:13px }
+  h1 { font-size:14px; padding-left:10px }
+  button { font-size:14px; padding:8px 12px }
+  .bar { margin-top:12px }
+  #lab { grid-template-columns:1fr }
+  .sprite { margin:auto; width:192px; height:192px }
+}
+</style>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 16 16" width="27" height="27" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#f08a57" d="M0 8h2v2h2v1h8v-1h2V8h2v4h-2v1h-2v1h-2v1H6v-1H4v-1H2v-1H0z"/>
+        <path fill="#ffcf7d" d="M6 1h4v1h2v1h2v1h2v2h-2v1h-2v1h-2v1H6V8H4V7H2V6H0V4h2V3h2V2h2z"/>
+        <path fill="#fff1c5" d="M6 3h3v2H6z"/>
+      </svg>
+      KAGURA <h1>ドット絵研究帖</h1>
+    </div>
+    <a id="save" href="cistern.png" target="_blank" rel="noopener">PNG を開く ↗</a>
+  </header>
+  <section aria-label="作品比較">
+    <figure>
+      <div class="stage"><img id="art" src="cistern.png" alt="青い地下遺跡で水の精霊と出会う四人の冒険者"></div>
+      <figcaption class="bar">
+        <div class="modes" role="group" aria-label="表示方法">
+          <button aria-pressed="true">ドット絵</button>
+          <button aria-pressed="false">原画</button>
+          <button aria-pressed="false" title="2.5倍に拡大">部分拡大</button>
+          <button id="spell" aria-pressed="false" hidden>水の魔法</button>
+        </div>
+        <output id="resolution"></output>
+      </figcaption>
+    </figure>
+    <aside>
+      <nav aria-label="場面を選ぶ"></nav>
+      <div aria-live="polite">
+        <div id="number" class="kicker"></div>
+        <h2 id="title"></h2>
+        <p id="caption"></p>
+        <a class="source" id="source" target="_blank" rel="noreferrer"></a>
+        <div class="swatches" id="colors" aria-hidden="true"></div>
+        <div class="meta" id="palette"></div>
+      </div>
+    </aside>
+  </section>
+  <section id="lab" aria-labelledby="experiment">
+    <div class="sprite" role="img" aria-label="真鍮の羅針盤"></div>
+    <div>
+      <div class="kicker">SPRITE STACKING</div>
+      <h2 id="experiment">羅針盤を回す</h2>
+      <p>水平に切った23層を下から重ねました。向きを変えると針と留め具が回り、光を移すと金の縁と中央の宝石の輝きが変わります。</p>
+      <a href="compass.png" target="_blank" rel="noopener">16方向・照明2種のシートを開く ↗</a>
+    </div>
+    <div class="controls">
+      <label for="turn">向き <output id="angle" for="turn"></output></label>
+      <input type="range" min="0" max="15" id="turn" value="2">
+      <div role="group" aria-label="光の向き" class="light">
+        <button aria-pressed="true">左から照明</button>
+        <button aria-pressed="false">右から照明</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const plates = [
+  {
+    id:'cistern', title:'瑠璃の貯水殿', label:'RESERVOIR', size:'240 × 160', count:124, origin:'90% 70%',
+    alt:'青い地下遺跡で、四人の冒険者が水の精霊ルリウパに出会う',
+    note:'低い視点で四人の背を捉え、石壁を青く沈めました。「水の魔法」に切り替えると、ルリウパが放つ水しぶきと、光に透ける仲間の姿が見えます。',
+    source:'黄金の太陽　開かれし封印と私。', article:true,
+    swatches:'000000 071e7c 474acc 01a3e0 3ff5ff fcffff a5bdcd 418058 f2bf1e ca3135'
+  },
+  {
+    id:'sluice', title:'氷の渡り廊下', label:'ICE CROSSING', size:'240 × 160', count:128, origin:'44% 30%',
+    alt:'洞窟の壊れた橋の先に氷柱と石柱が並ぶ。右手のはしごが上段に続く',
+    note:'はしごを上り、柱を渡って宝箱へ。足を載せる面がひと目でつながるように、氷と石の上面を橋の板と同じ高さにそろえました。',
+    source:'黄金の太陽　開かれし封印と私。', article:true,
+    swatches:'000008 012c64 2877b2 6ac7dc ebf2f5 e5d078 abad12 8a803a 505836 1e3318'
+  },
+  {
+    id:'relay', title:'第七格納庫', label:'RELAY', size:'240 × 160', count:48, origin:'37% 71%',
+    alt:'薄暗い格納庫をオレンジのマフラーと青い残像を引いて駆け抜ける機械の走者',
+    note:'彩度を抑えた隔壁を背に、橙のマフラーと青い残像を重ねました。床の白い線を追うと、車輪が地面に触れる位置を読み取れます。',
+    source:'ロックマンゼロ　00:45', video:'8q5Ae3X2t7Y&t=45s',
+    swatches:'202141 404e85 427bbd 19d0f2 fffeef fea828 ff6d03 816d65 7f3959 916edc'
+  },
+  {
+    id:'tide', title:'星読みの岬', label:'HEADLAND', size:'240 × 160', count:128, origin:'77% 93%',
+    alt:'紺碧の海を望む岬で、三人の旅人と天球儀を背負った巨大なヤドカリが向き合う',
+    note:'三人を斜めに並べ、奥へ行くほど小さくしました。足元の濃い影で距離を示し、草地の明暗を抑えて髪と金属に光を集めています。',
+    source:'黄金の太陽　開かれし封印　00:25', video:'SgrL9deh8yk&t=25s',
+    swatches:'1c192e 574496 9e6eb4 e1685b eac370 f9f7f5 2ab2de 0f5aef 89af3d 25593a'
+  }
+]
+const get = id => document.getElementById(id)
+const article = 'https://note.com/minhigh_178/n/n41dd25b4a800'
+const start = plates.findIndex(p => p.id === location.hash.slice(1))
+const state = { plate: Math.max(0, start), mode:0, light:0 }
+const nav = document.querySelector('nav')
+plates.forEach(({id, title}, index) => {
+  const button = document.createElement('button')
+  button.setAttribute('aria-label', title)
+  button.setAttribute('aria-pressed', String(index === state.plate))
+  button.title = title
+  const thumbnail = new Image()
+  thumbnail.src = id + '.png'
+  thumbnail.alt = ''
+  button.append(thumbnail)
+  nav.append(button)
+})
+
+function render() {
+  const p = plates[state.plate]
+  get('spell').hidden = p.id !== 'cistern'
+  const spell = state.mode === 3
+  const raw = state.mode === 1
+  const art = get('art')
+  const url = spell ? 'spray.png' : (raw ? 'original/' : '') + p.id + '.png'
+  art.src = url
+  art.alt = spell ? 'ルリウパのしおふきで青白い水しぶきが前衛を包む' : p.alt
+  art.classList.toggle('raw', raw)
+  art.style.transformOrigin = p.origin
+  art.style.transform = state.mode === 2 ? 'scale(2.5)' : ''
+  get('save').href = url
+  get('number').textContent = String(state.plate + 1).padStart(2, '0') + '   /   ' + p.label
+  get('title').textContent = p.title
+  get('caption').textContent = p.note
+  const kind = p.article ? '参考記事' : '参考映像'
+  get('source').textContent = kind + '　' + p.source + ' ↗'
+  get('source').href = p.article ? article : 'https://www.youtube.com/watch?v=' + p.video
+  get('resolution').textContent = raw ? '1536 × 1024 px' : p.size + ' px'
+  get('palette').textContent = 'ドット絵の配色　' + (spell ? 128 : p.count) + '色から10色'
+  const swatches = spell ? '000000 092e9c 103959 41805d b23cb0 02afeb ff9947 a5bdcd 8bfeff fcffff' : p.swatches
+  get('colors').replaceChildren(...swatches.split(' ').map(hex => {
+    const swatch = document.createElement('span')
+    swatch.style.background = '#' + hex
+    swatch.title = '#' + hex
+    return swatch
+  }))
+}
+function compass() {
+  const turn = Number(get('turn').value)
+  get('angle').textContent = turn * 22.5 + '°'
+  document.querySelector('.sprite').style.backgroundPosition =
+    (100 * turn / 15) + '% ' + state.light * 100 + '%, center'
+}
+function group(selector, key, draw) {
+  const buttons = [...document.querySelectorAll(selector)]
+  buttons.forEach((button, i) => button.addEventListener('click', () => {
+    state[key] = i
+    if (key === 'plate' && state.mode === 3 && plates[i].id !== 'cistern') {
+      state.mode = 0
+      document.querySelector('.modes button').setAttribute('aria-pressed', 'true')
+      get('spell').setAttribute('aria-pressed', 'false')
+    }
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+    draw()
+  }))
+}
+group('nav button', 'plate', render)
+group('.modes button', 'mode', render)
+group('.light button', 'light', compass)
+get('turn').addEventListener('input', compass)
+render()
+compass()
+</script>
+</html>

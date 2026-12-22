@@ -34,7 +34,7 @@ pub(all) struct ExpressionTarget {
   vertices : Array[VertexDelta]
 }
 pub fn ExpressionTarget::equal(Self, Self) -> Bool
-pub fn ExpressionTarget::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ExpressionTarget::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ExpressionTarget::not_equal(Self, Self) -> Bool
 pub fn ExpressionTarget::to_json(Self) -> @json.Json
 pub fn ExpressionTarget::to_repr(Self) -> @debug.Repr
@@ -49,7 +49,7 @@ pub(all) struct MeshNode {
   faces : Array[Array[Int32]]
 }
 pub fn MeshNode::equal(Self, Self) -> Bool
-pub fn MeshNode::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MeshNode::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn MeshNode::not_equal(Self, Self) -> Bool
 pub fn MeshNode::to_json(Self) -> @json.Json
 pub fn MeshNode::to_repr(Self) -> @debug.Repr
@@ -66,7 +66,7 @@ pub(all) struct ModelDocument {
   expressions : Array[ModelExpression]
 }
 pub fn ModelDocument::equal(Self, Self) -> Bool
-pub fn ModelDocument::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ModelDocument::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ModelDocument::not_equal(Self, Self) -> Bool
 pub fn ModelDocument::to_json(Self) -> @json.Json
 pub fn ModelDocument::to_repr(Self) -> @debug.Repr
@@ -96,7 +96,7 @@ pub(all) struct ModelExpression {
   targets : Array[ExpressionTarget]
 }
 pub fn ModelExpression::equal(Self, Self) -> Bool
-pub fn ModelExpression::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ModelExpression::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ModelExpression::not_equal(Self, Self) -> Bool
 pub fn ModelExpression::to_json(Self) -> @json.Json
 pub fn ModelExpression::to_repr(Self) -> @debug.Repr
@@ -107,7 +107,7 @@ pub(all) struct VertexDelta {
   offset : Array[Double]
 }
 pub fn VertexDelta::equal(Self, Self) -> Bool
-pub fn VertexDelta::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn VertexDelta::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn VertexDelta::not_equal(Self, Self) -> Bool
 pub fn VertexDelta::to_json(Self) -> @json.Json
 pub fn VertexDelta::to_repr(Self) -> @debug.Repr

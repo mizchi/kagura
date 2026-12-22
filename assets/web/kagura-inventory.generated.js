@@ -1,5 +1,5 @@
 // Generated from game/inventory_web/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: 822448382e76230545f89bd565b16c5cb32d4920a73a37061ae304ac43761926
+// Source SHA-256: 7e06b0aa7d8fc900b041e36b2c9e25bfe5ead5bdccd5e7a1ff5db3708b8ff714
 function $oob() {
   throw new Error("Index out of bounds");
 }

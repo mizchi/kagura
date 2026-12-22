@@ -17,7 +17,6 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `platform` | PlatformDriver, OutsideSize |
 | `core/inputstate` | just-pressed / just-released、押下時間 |
 | `game/inpututil` | WASD や決定キーの解釈、InputHelper |
-| `colorm` | Color 変換 |
 
 ## Tier B: Stable Features (API 安定だが拡張あり)
 
@@ -25,13 +24,12 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 
 | Package | 説明 |
 |---------|------|
+| `renderer2d` | 低レベル 2D 描画 |
 | `sprite2d` | スプライト描画 + atlas |
 | `tilemap2d` | タイルマップ |
 | `camera2d` | 2D カメラ |
 | `animation2d` | 2D アニメーション |
 | `physics2d` | 2D 物理 (rigid body, broadphase, CCD) |
-| `draw2d` | 低レベル 2D 描画 |
-| `payload2d` | hitbox / payload |
 | `scene3d` | 3D シーングラフ |
 | `mesh3d` | メッシュ |
 | `camera3d` | 3D カメラ |
@@ -47,9 +45,8 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `ui` | UINode, layout |
 | `audio` | オーディオミキサー |
 | `audio3d` | 3D 空間オーディオ |
-| `asset` | アセットリポジトリ |
+| `atlas` | 画像の登録・配置、アセットリポジトリ |
 | `asset_loader` | ストリーミングローダー |
-| `svg` | SVG レンダリング |
 
 ## Tier C: Experimental (API 変更あり)
 
@@ -76,6 +73,3 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `engine` | 内部ゲームループ実行 (JS/native 分岐) |
 | `runtime` | 低レベルループ実行 |
 | `gfx_wgpu_native` | wgpu-native FFI バックエンド |
-| `image_palette` | 内部パレットユーティリティ |
-| `debugutil` | デバッグ描画 (開発時のみ) |
-| `ai` | AI 統合ブリッジ (実験的) |

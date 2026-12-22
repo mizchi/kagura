@@ -6,6 +6,8 @@ import {
 
 supported_targets = "native"
 
+pkgtype(kind: "foreign_library")
+
 options(
   link: {
     "native": {

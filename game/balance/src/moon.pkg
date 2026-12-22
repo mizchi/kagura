@@ -3,4 +3,6 @@ import {
   "mizchi/differentiable_ecs/optimizer" @optimizer,
 }
 supported_targets = "js+native"
+pkgtype(kind: "foreign_library")
+
 options(link: {"native": {"cc-link-flags": "-framework Accelerate"}})

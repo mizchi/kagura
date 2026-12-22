@@ -4,7 +4,7 @@
 // Format:
 // floor|score|legacy_sp|weapon|armor|accessory|skills|items|
 // level|xp|next_xp|pending_choices|offer_ids|weapon_set|tree-v1|positions|extra_equipment|inventory-v1|
-// encoded_world_progress|archetype|alive_or_dead|hunter_preset|hunter_slots
+// encoded_world_progress|archetype|alive_or_dead|hunter_preset|hunter_slots|journey|seed
 
 ///|
 fn GameState::serialize_save(self : GameState) -> String {
@@ -77,6 +77,10 @@ fn GameState::serialize_save(self : GameState) -> String {
   parts.push(if self.world.mode == @game.GameOver { "dead" } else { "alive" })
   parts.push(self.world.hunter_preset.profile().id)
   parts.push(self.world.hunter_slots.map(key => key.to_string()).join(","))
+  if self.world.journey != @game.FreeHunt {
+    parts.push(self.world.journey.id())
+    parts.push(self.world.seed.to_string())
+  }
   join_strings(parts, "|")
 }
 
@@ -477,6 +481,11 @@ fn GameState::restore_save(self : GameState, data : String) -> Bool {
   } else {
     @game.default_hunter_preset(self.world.archetype)
   }
+  self.world.journey = if parts.length() > 23 {
+    @game.journey_from_id(parts[23])
+  } else {
+    @game.FreeHunt
+  }
   self.world.restore_hunter_slots(
     if parts.length() > 22 {
       split_string(parts[22], ',').map(parse_int)
@@ -489,7 +498,16 @@ fn GameState::restore_save(self : GameState, data : String) -> Bool {
   self.world.refresh_player_stats()
   self.world.player.hp = self.world.player_stats.max_hp
   // Regenerate dungeon for current floor
-  self.world.seed = 42 + self.world.floor - 1
+  self.world.seed = if parts.length() > 24 {
+    parse_int(parts[24])
+  } else {
+    42 + self.world.floor - 1
+  }
+  if self.world.journey.on_road() {
+    self.world.restore_road()
+    self.rebuild_dungeon_rendering()
+    return true
+  }
   self.world.apply_dungeon(self.world.seed, self.world.floor)
   let restored_world = if parts.length() > 18 {
     self.world.restore_world_progress(js_decode_world_progress(parts[18]))

@@ -1,0 +1,129 @@
+/* Keep the hunter and the lantern clear of both entry menus. */
+#hunter-hud:is([data-mode=title],[data-mode=character_select]) .modal-wrap {
+  justify-items:start;
+  padding:18px 5vw 50px;
+  background:
+    linear-gradient(90deg,#04060aeb 0%,#08091099 33%,#0b101512 69%,#10111912),
+    linear-gradient(0deg,#03040996,transparent 35%),
+    url('./ashen-realms.webp') 65% center/cover no-repeat #0d1117;
+  backdrop-filter:none;
+}
+#hunter-panel :is(.panel-title,.panel-character_select) {
+  border:0;
+  padding:8px;
+  border-radius:0;
+  box-shadow:none;
+  max-height:calc(100dvh - 68px);
+  background:transparent;
+  scrollbar-width:thin;
+  scrollbar-color:#986c3d transparent;
+  text-shadow:0 2px 6px #000;
+}
+#hunter-panel .panel-title { width:min(46vw,530px); }
+.realm-title {
+  color:#ffe2a6;
+  font:clamp(24px,4.7vw,54px)/1 'Times New Roman',serif;
+  letter-spacing:.045em;
+  text-align:center;
+  white-space:nowrap;
+  margin-bottom:clamp(14px,4vh,44px);
+  background:linear-gradient(#ffefb8 40%,#fff5d9 53%,#c59352 85%,#ffe5a1);
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 2px 5px #090401);
+}
+.realm-title svg {
+  width:48%;
+  height:clamp(24px,5vh,47px);
+  margin:0 auto 8px;
+  stroke:#eac282;
+  stroke-width:.8;
+  fill:none;
+}
+#hunter-panel .panel-title h2 {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  font-size:16px;
+  letter-spacing:.21em;
+  color:var(--gold);
+  margin:0 0 16px;
+}
+.panel-title h2::before, .panel-title h2::after {
+  content:"";
+  flex:1;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#be935b99);
+}
+.panel-title h2::after { transform:scaleX(-1); }
+.panel-title>small { display:block; margin:16px 0 0; font:11px/1.7 system-ui; color:#c4bbad; }
+.save-slots { display:grid; gap:6px; }
+.save-slot-row { display:flex; gap:6px; }
+.save-slot {
+  display:flex;
+  flex:1;
+  align-items:center;
+  gap:16px;
+  min-width:0;
+  min-height:clamp(46px,7.6dvh,66px);
+  padding:5px 18px;
+  text-align:left;
+}
+.save-slot,.starting-build {
+  border:1px solid #b8a3714a;
+  background:linear-gradient(105deg,#17181cec,#0e1015bd);
+  box-shadow:inset 0 1px #fff1,0 5px 12px #0204084d;
+  transition:border-color .18s, background-color .18s;
+}
+:is(.save-slot,.starting-build):is(.selected,:enabled:hover,:focus-visible) {
+  border-color:#eac387;
+  background:linear-gradient(100deg,#802d18ee,#351b16f5 55%,#1d1515e0);
+  box-shadow:inset 3px 0 #ffce81, inset 0 0 14px #ed633325,0 1px 15px #fc652221;
+}
+#hunter-panel :is(.save-slot,.starting-build):focus-visible { outline:1px solid #efcd8c99; outline-offset:2px; }
+.save-number { color:var(--gold); font:20px Georgia,serif; }
+.save-info { min-width:0; flex:1; border-left:1px solid #ceb68247; padding-left:16px; }
+.save-info strong { font-size:14px; letter-spacing:.08em; }
+.save-info small:not(:empty) { display:block; color:#cbc2af; font-size:10px; line-height:1.5; }
+.save-action { color:var(--gold); font-size:12px; }
+.save-back { margin-top:12px; padding:10px 0; background:transparent; border:0; color:var(--gold); }
+.save-notice { color:#ecb99b; font-size:12px; line-height:1.7; }
+.save-notice:empty { display:none; }
+
+#hunter-panel .panel-character_select { width:min(62vw,760px); }
+#hunter-panel .panel-character_select h2 { margin-bottom:10px; }
+.panel-character_select .panel-description { margin-bottom:13px; }
+.starting-builds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.starting-build { display:flex; flex-direction:column; gap:8px; padding:clamp(12px,1.9vh,20px); text-align:left; min-width:0; background-color:#0c0e14aa; }
+.starting-build-heading { display:flex; width:100%; align-items:center; gap:10px; color:#ffda95; font:19px 'Yu Mincho',serif; }
+.starting-build-heading svg { width:25px; height:25px; filter:drop-shadow(0 0 6px currentColor); }
+[data-build=mage] svg { color:#90dcff; }
+[data-build=ranger] svg { color:#acdcb4; }
+[data-build=summoner] svg { color:#cc9aed; }
+.starting-build-heading span { margin-left:auto; font:13px system-ui; }
+.starting-build-description { font-size:12px; line-height:1.6; }
+.starting-build-gear,.starting-build-skills { color:#d0c7bd; font-size:11px; line-height:1.6; }
+.starting-build b { color:var(--gold); font-size:10px; margin-right:8px; }
+#hunter-hud #gamepad-guide summary { background:#111219c2; }
+@media (max-width:840px), (orientation:portrait) {
+  #hunter-hud:is([data-mode=title],[data-mode=character_select]) .modal-wrap {
+    background-position:0 0,0 0,71% center;
+    background-color:#06080a;
+    padding-inline:4vw;
+  }
+  #hunter-panel .panel-title,#hunter-panel .panel-character_select { width:100%; }
+  #hunter-panel .panel-title { max-width:510px; justify-self:center; }
+  .realm-title { font-size:min(8.35vw,50px); }
+  .save-slot { padding:7px 10px; gap:10px; }
+  .save-info { padding-left:10px; }
+  .save-info strong { font-size:13px; }
+}
+@media (max-width:600px) {
+  .starting-builds { grid-template-columns:1fr; gap:8px; }
+  .starting-build { gap:5px; padding:12px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .realm-title { animation:kindle .8s ease-out; }
+  @keyframes kindle { from { filter:brightness(1.6) blur(3px); opacity:.6; } }
+}

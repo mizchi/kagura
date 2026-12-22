@@ -65,6 +65,13 @@ test('mobile title, class selection, skill guide and inventory work without a ke
   await page.getByRole('button',{name:/狩人/}).tap();
   await page.waitForFunction(()=>globalThis.__ashenHud?.mode==='playing');
   await page.getByRole('button',{name:'技と成長',exact:true}).tap();
+  await expect(page.getByRole('heading',{name:'技の習得',exact:true})).toBeVisible();
+  await expect(page.locator('.slot-assignments')).toHaveCount(0);
+  await page.getByRole('button',{name:'参道に戻る'}).tap();
+  await expect(page.locator('#road')).toContainText('左下のスティック');
+  await expect(page.locator('.skill:visible')).toHaveCount(1);
+  await page.goto('/?snapshot=playing&frames=0&mute=1&seed=42');
+  await page.getByRole('button',{name:'技と成長',exact:true}).tap();
   await expect(page.getByRole('heading',{name:'技と成長',exact:true})).toBeVisible();
   await expect(page.locator('.skill-guide article')).toHaveCount(4);
   await expect(page.locator('.skill-guide')).toContainText('ワールウィンド');

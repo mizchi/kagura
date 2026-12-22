@@ -22,6 +22,7 @@ pub(all) struct GameWorld {
   mut dungeon : DungeonData
   mut attack_timer : Int32
   mut player_weapon : PlayerWeaponKind
+  mut journey : HunterJourney
   mut hunter_preset : HunterPreset
   mut hunter_slots : Array[Int32]
   mut cleaver_next : CleaverComboStep
@@ -166,6 +167,7 @@ pub fn GameWorld::new(
     projectiles: [],
     dungeon,
     attack_timer: 0,
+    journey: FreeHunt,
     hunter_preset: default_hunter_preset(archetype),
     hunter_slots: default_hunter_preset(archetype).profile().keys.copy(),
     player_weapon: default_hunter_preset(archetype).profile().weapon,
@@ -282,7 +284,14 @@ pub fn GameWorld::deal_player_damage(
   if actual_dmg == 0 {
     return
   }
-  self.player.hp = self.player.hp - actual_dmg
+  // Training enemies can stagger the player without ending the lesson.
+  self.player.hp = (self.player.hp - actual_dmg).max(
+    if self.journey.on_road() {
+      1
+    } else {
+      0
+    },
+  )
   self.player.damage_timer = damage_flash_duration
   self.player.iframe_timer = self.params.iframe_duration.to_int()
   self.screen_flash = 1.0
@@ -679,6 +688,9 @@ pub fn GameWorld::resolve_enemy_enemy_separation(self : GameWorld) -> Unit {
 
 ///|
 pub fn start_dash(world : GameWorld, dir_x : Double, dir_y : Double) -> Unit {
+  if !world.journey.can_dodge() {
+    return
+  }
   world.cancel_hunter_action()
   let p = world.params
   world.player.dash_timer = p.dash_duration.to_int()
@@ -1469,6 +1481,10 @@ pub fn GameWorld::tick_with_enemy_ai_grid(
   self.resolve_enemy_enemy_separation()
   self.resolve_summon_separation()
   // 17b. Room clear rewards (treasure drops for cleared large rooms)
+  if self.journey.on_road() {
+    self.tick_player_timers_phase()
+    return
+  }
   self.tick_room_clear_rewards()
   // 18. Floor completion check
   self.tick_floor_completion_phase()

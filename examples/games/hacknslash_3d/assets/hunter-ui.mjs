@@ -1,3 +1,4 @@
+import {setShaderRasterState} from '@kagura-web/kagura-gfx.js';
 import {applyObjectPatch,createDependencyGate} from '@kagura-web/kagura-ui-sync.js';
 import {createSummonStatus} from './hunter-summons.mjs';
 import {createLootLabels} from './hunter-loot.mjs';
@@ -76,6 +77,12 @@ root.innerHTML=`
   </section>
   <aside id="summon-status" class="summon-status" aria-label="召喚した仲間" hidden></aside>
   <section class="expedition" aria-label="エリアの目標"><p id="night-label">エリア 1</p><h1 id="region-name">灰の森</h1><div><i></i><span id="hunt-objective">探索し、装備を集める</span></div><small id="site-label" hidden></small></section>
+  <section id="road" aria-live="polite" hidden>
+    <div><span>灯守の参道</span><i id="road-meter"></i><span id="road-step"></span></div>
+    <h2 id="road-title"></h2><p><span id="road-arrow" aria-hidden="true">↑</span><kbd id="road-key"></kbd><span id="road-goal"></span></p>
+    <button data-key="75" id="road-edit" hidden>技と成長を開く　→</button>
+  </section>
+  <button id="road-reward" data-key="75" hidden>灯守の参道　踏破　<strong>＋1 SP</strong>　技と成長へ →</button>
   <aside class="map-card" aria-label="灰の森の地図"><span id="minimap-region">ASHWOOD</span><svg viewBox="0 0 100 80" aria-hidden="true"><path class="map-outline" d="M2 2h96v76H2z"/><path class="map-road" d="M2 42Q18 62 35 40T67 33 98 44M43 36v30"/><path class="map-clearing" d="M14 43h12v12H14zM33 30h12v12H33zM53 23h14v14H53zM70 41h14v14H70zM37 56h12v12H37z"/><g class="map-lights"><circle cx="27" cy="46" r="2"/><circle cx="51" cy="28" r="2"/><circle cx="87" cy="48" r="2"/></g><g id="minimap-sites"/><g id="minimap-exits" stroke="#bdb589" fill="#bdb589" stroke-width="1"/><path id="minimap-waypoint" d="M0 -3 3 0 0 3 -3 0Z" fill="#e9d294" stroke="#284633" stroke-width=".6"/><circle id="map-player" r="2.2" cx="20" cy="49"/></svg><small id="minimap-subtitle">灯火の旧街道</small></aside>
   <div class="utility" aria-label="メニュー"><button data-key="73" aria-label="装備袋">${icon('bag')}<span>装備 <kbd>I</kbd></span></button><button data-key="75" aria-label="技と成長">${icon('book')}<span>技 <kbd>K</kbd><b id="tree-sp-badge" hidden></b></span></button><button data-key="71" aria-label="世界地図">${icon('waypoint')}<span>地図 <kbd>G</kbd></span></button><button data-key="79" aria-label="カメラ設定">${icon('eye')}<span>視点 <kbd>O</kbd></span></button><button data-key="27" aria-label="一時停止メニュー">${icon('pause')}<kbd>ESC</kbd></button></div>
   <div class="journey-note"><span>ASHEN REALMS</span><p>装備を集め、技を組み合わせ、未知の領域へ。</p></div>
@@ -228,7 +235,7 @@ let previousPanelState="";
 function panel(hud){
   const state=hud.mode!=='playing'?hud.mode:hud.terrain?.editing?'terrain':hud.camera?.editing?'camera':hud.menu!=='none'?hud.menu:hud.paused?'pause':'';
   if(!state&&previousPanelState===''&&panelKey!=='')return;
-  const signature=JSON.stringify([state,state==='terrain'?hud.terrain?.revision:null,hud.camera?.mode,hud.preset,hud.skills.map(s=>s.key),hud.paused,hud.muted,hud.skill_points,hud.cursor,hud.inventory,hud.equipment,hud.inventory_grid,state==='waypoints'?hud.atlas:null,hud.nodes,hud.offers,state==='title'?hud.save_slots:null,hud.save_notice,hud.save_delete_slot]);
+  const signature=JSON.stringify([state,hud.journey,state==='terrain'?hud.terrain?.revision:null,hud.camera?.mode,hud.preset,hud.skills.map(s=>s.key),hud.paused,hud.muted,hud.skill_points,hud.cursor,hud.inventory,hud.equipment,hud.inventory_grid,state==='waypoints'?hud.atlas:null,hud.nodes,hud.offers,state==='title'?hud.save_slots:null,hud.save_notice,hud.save_delete_slot]);
   if(signature===panelKey){if(state==='camera')syncCameraPanel(hud.camera);return;}panelKey=signature;
   const el=$('hunter-panel');el.hidden=!state;
   el.setAttribute('aria-live',state==='inventory'||state==='camera'||state==='terrain'?'off':'polite');
@@ -250,7 +257,8 @@ function panel(hud){
   const focusedKey=el.contains(document.activeElement)?document.activeElement.dataset.key:undefined;
   const focusedName=el.contains(document.activeElement)?document.activeElement.dataset.focus:undefined;
   const focusedTree=el.contains(document.activeElement)&&document.activeElement.hasAttribute('data-tree-node');
-  clear();
+  // Changing a slot re-renders the editor. Retain any further queued edits.
+  if(changed||state!=='skills')clear();
   const close=`<button class="close-panel" data-key="27" aria-label="${hud.paused?'一時停止メニューに戻る':'閉じる'}">${hud.paused?'←':'×'}</button>`;
   const heading=(eyebrow,title)=>`<p class="eyebrow">${eyebrow}</p><h2>${title}</h2>`;
   let body='';
@@ -262,7 +270,8 @@ function panel(hud){
   if(state==='terrain')body=renderTerrainPanel(hud.terrain);
   if(state==='inventory')body=`${close}${inventoryPanel.render(hud.inventory_grid)}`;
   if(state==='waypoints')body=`${close}${renderWorldMap(hud,{icon,escape})}`;
-  if(state==='skills')body=`${close}${renderHunterSlotEditor(hud,{escape})}${renderSkillTree(hud,{icon,escape})}<div class="tree-guide"><h3>戦闘中の操作</h3><div class="skill-guide">${hud.skills.map((s,i)=>`<article>${icon(s.glyph)}<div><strong><kbd>${i+1}</kbd> ${escape(s.name)}</strong><p>${escape(s.description)}</p></div></article>`).join('')}</div><p class="panel-description">左クリックでスロット1、右クリックでスロット2。長押しの技は離すと停止。<br>C / V · 突進斬り、F · 盾ガード、T · 星落とし。<br>Q / E または中ボタンドラッグでカメラ回転。</p></div>`;
+  if(state==='skills'&&hud.journey&&hud.journey!=='free')body=`${close}${renderHunterSlotEditor(hud,{escape,icon})}${hud.tutorial?'':renderSkillTree(hud,{icon,escape})}`;
+  else if(state==='skills')body=`${close}${renderHunterSlotEditor(hud,{escape})}${renderSkillTree(hud,{icon,escape})}<div class="tree-guide"><h3>戦闘中の操作</h3><div class="skill-guide">${hud.skills.map((s,i)=>`<article>${icon(s.glyph)}<div><strong><kbd>${i+1}</kbd> ${escape(s.name)}</strong><p>${escape(s.description)}</p></div></article>`).join('')}</div><p class="panel-description">左クリックでスロット1、右クリックでスロット2。長押しの技は離すと停止。<br>C / V · 突進斬り、F · 盾ガード、T · 星落とし。<br>Q / E または中ボタンドラッグでカメラ回転。</p></div>`;
   if(state==='levelup')body=`${heading('LEVEL UP','新たな力を選ぶ')}<p class="panel-description">スキルをひとつ選ぶと冒険を再開します。</p><div class="oath-list">${hud.offers.map((name,i)=>`<button data-key="13" data-selection="${i}" class="${hud.cursor===i?'selected':''}">${icon('book')}<strong>${escape(name)}</strong><span>→</span></button>`).join('')}</div>`;
   el.innerHTML=`<div class="hunter-panel panel-${state}" role="dialog" aria-modal="true" aria-label="${state==='pause'?'一時停止メニュー':state==='camera'?'カメラ設定':state==='terrain'?'地形実験':state}">${body}</div>${state==='inventory'?'<div class="inv-drop-zone" aria-hidden="true">外側にドラッグして捨てる</div>':''}`;
   el.querySelector('.hunter-panel').scrollTop=scrollTop;
@@ -293,13 +302,23 @@ function renderDamage(combat){
     el.style.opacity=v.alpha;el.style.transform=`translate(-50%,-50%) scale(${v.scale})`;
   }
 }
+// Additive effects test against terrain and characters. Their transparent
+// corners must never write depth over the sparks that follow in the same batch.
+let configuredGPU;
+function configureEmbers(gpu) {
+  if (!gpu || configuredGPU===gpu) return;
+  setShaderRasterState(gpu,122,{depthWriteEnabled:false,cullMode:'none'});
+  configuredGPU=gpu;
+}
 let renderedGamepadActive=null;
 function render(hud){
+  configureEmbers(globalThis.__kaguraWebRuntime?.webgpu);
   renderedGamepadActive=input.gamepadActive();
   renderDamage(hud.combat);
   current=hud;
   renderLoot(hud.loot??[]);
   root.dataset.mode=hud.mode;
+  renderRoad(hud);
   const weapons=$('player-weapon');
   if(!weapons.options.length)weapons.replaceChildren(...hud.weapons.map((name,index)=>new Option(name,String(index))));
   if(weapons.value!==String(hud.weapon_index))weapons.value=String(hud.weapon_index);
@@ -323,7 +342,9 @@ function render(hud){
   }
   setText('hunter-level',String(hud.level).padStart(2,'0'));
   setText('health-text',`${Math.max(0,hud.hp)} / ${hud.max_hp}`);
-  $('health-fill').style.width=`${Math.max(0,hud.hp/hud.max_hp)*100}%`;
+  const life=`${Math.max(0,hud.hp/hud.max_hp)*100}%`;
+  $('health-fill').style.width=life;
+  $('player-emblem').style.setProperty('--life',life);
   const health=root.querySelector('.health-track');health.setAttribute('aria-valuenow',hud.hp);health.setAttribute('aria-valuemax',hud.max_hp);
   $('xp-fill').style.width=`${Math.min(1,hud.xp/Math.max(1,hud.next_xp))*100}%`;
   root.querySelector('.xp-track').setAttribute('aria-valuenow',hud.xp);
@@ -364,15 +385,17 @@ function render(hud){
   $('map-player').setAttribute('cx',hud.map_x);$('map-player').setAttribute('cy',hud.map_z);
   hud.skills.forEach((skill,i)=>{
     const b=root.querySelector(`[data-skill="${i}"]`),status=skillStatus(skill);
+    b.hidden=skill.key===0&&!!hud.tutorial;
     const channel=skill.hold==='whirlwind',whirling=channel&&hud.arts?.whirling;
     if(b.dataset.action!==String(skill.key)){
       b.dataset.action=String(skill.key);
+      b.dataset.glyph=skill.glyph;
       if(skill.hold){b.dataset.hold=skill.hold;delete b.dataset.key;}
       else {b.dataset.key=String(skill.key);delete b.dataset.hold;b.removeAttribute('aria-pressed');}
       b.querySelector('.skill-glyph svg').outerHTML=icon(skill.glyph);
       b.querySelector('strong').textContent=skill.name;
     }
-    const label=whirling?'回転中 · 離すと停止':channel&&!status.disabled?'長押しで回転':status.label;
+    const label=skill.key===0?'K で設定':whirling?'回転中 · 離すと停止':channel&&!status.disabled?'長押しで回転':status.label;
     const holding=whirling||(skill.hold==='guard'&&hud.arts?.guarding)||(skill.hold==='attack'&&hud.attack_remaining>0)||(skill.hold==='skull'&&input.isHeld('skull'));
     b.disabled=(!holding&&(status.disabled||hud.weapon_locked)) || hud.arts?.targeting || hud.paused || hud.menu!=='none';
     if(channel)b.setAttribute('aria-pressed',String(!!whirling));
@@ -382,7 +405,8 @@ function render(hud){
     b.setAttribute('aria-label',`${skill.name} · ${label}`);
   });
   setText('dodge-status',hud.dodge>0?`${(hud.dodge/60).toFixed(1)}s`:'SPACE');
-  $('dodge-button').disabled=hud.dodge>0;
+  $('dodge-button').hidden=!!hud.tutorial&&!hud.tutorial.can_dodge;
+  $('dodge-button').disabled=hud.dodge>0||$('dodge-button').hidden;
   if(previousHp!==null && hud.hp<previousHp)$('damage-edge').animate([{opacity:1},{opacity:0}],{duration:450});
   previousHp=hud.hp;
   const arts=$('learned-arts');
@@ -443,3 +467,39 @@ const gamepad=createHunterGamepad({reader:createGamepadReader(),input,camera:cam
 globalThis.__ashenGamepad=gamepad;
 window.addEventListener('blur',()=>gamepad.reset());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)gamepad.reset();});
+
+function renderRoad(hud){
+  const lesson=hud.tutorial,stage=hud.journey??'free';
+  const reward=$('road-reward');
+  if(stage==='adventure'&&root.dataset.journey==='gate'){
+    reward.hidden=false;
+    reward.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.9},{opacity:0}],5000)
+      .onfinish=()=>{reward.hidden=true;};
+  }else if(stage!=='adventure'||hud.menu!=='none'||hud.paused||hud.mode!=='playing'){
+    reward.hidden=true;
+  }
+  root.dataset.journey=stage;
+  root.dataset.road=String(!!lesson);
+  $('road').hidden=!lesson||hud.mode!=='playing'||hud.menu!=='none'||hud.paused;
+  if(!lesson)return;
+  const controls={
+    beacon:['WASD','左スティック','左下のスティック'],
+    strike:['左クリック / 1','X / □','通常攻撃'],
+    dodge:['SPACE','B / ○','回避'],
+    court:['WASD','左スティック','移動'],
+    art:['右クリック / 2','RT / R2','技の 2 枠目'],
+    bind:['K','Menu','技'],
+  };
+  const index=input.gamepadActive()?1:matchMedia('(pointer:coarse)').matches?2:0;
+  const hint=controls[stage]?.[index];
+  $('road-key').hidden=!hint;
+  setText('road-key',hint??'');
+  setText('road-title',lesson.title);
+  setText('road-step',String(lesson.step).padStart(2,'0')+' / '+String(lesson.total).padStart(2,'0'));
+  setText('road-goal',lesson.objective+(['pack','clear'].includes(stage)?` ・ 残り ${hud.remaining}`:''));
+  $('road-meter').style.setProperty('--progress',lesson.step*100/lesson.total+'%');
+  const arrow=$('road-arrow');
+  arrow.hidden=!['beacon','court','gate','pack','clear','strike'].includes(stage);
+  arrow.style.transform=`rotate(${lesson.bearing}rad)`;
+  $('road-edit').hidden=stage!=='bind';
+}

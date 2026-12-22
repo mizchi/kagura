@@ -3,14 +3,9 @@ import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
 
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const primary=(page,index)=>page.locator(`[data-skill="${index}"]`);
-async function mage(page){
-  await page.goto('/?mute=1');
-  await page.locator('[data-save-slot="0"]').click();
-  await page.getByRole('button',{name:/魔法使い/}).click();
-  await expect.poll(async()=>(await hud(page))?.mode).toBe('playing');
-}
+import { openLegacyMage as mage } from './legacy-hunter';
 
-test('mage starts with lightning and ground blast, keyboard slots cast them and presets persist',async({page},info)=>{
+test('legacy mage starts with lightning and ground blast, keyboard slots cast them and presets persist',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await mage(page);
   await expect(primary(page,0)).toContainText('連鎖雷撃');

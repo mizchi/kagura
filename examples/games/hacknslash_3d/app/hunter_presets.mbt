@@ -53,6 +53,18 @@ fn GameState::hunter_action_view(
   key : Int32,
 ) -> HunterSkillView {
   let w = self.world
+  if key == 0 {
+    return HunterSkillView::{
+      key,
+      name: "空き枠",
+      glyph: "book",
+      hold: "",
+      level: 0,
+      description: "「技と成長」で習得した技を割り当てる。",
+      remaining: 0,
+      total: 1,
+    }
+  }
   if key == 74 || key == 70 || key == 86 {
     let (name, glyph, hold, description, remaining, total) = match key {
       74 =>
@@ -91,7 +103,11 @@ fn GameState::hunter_action_view(
       description,
       remaining: remaining.max(0),
       total,
-      level: 1,
+      level: if w.hunter_action_learned(key) {
+        1
+      } else {
+        0
+      },
     }
   }
   if key == 84 {
@@ -100,7 +116,11 @@ fn GameState::hunter_action_view(
       glyph: "lightning",
       hold: "",
       name: "星落とし",
-      level: 1,
+      level: if w.hunter_action_learned(key) {
+        1
+      } else {
+        0
+      },
       description: "位置を指定し、円の中に落雷を起こす。決定で発動、取消で照準を戻す。",
       remaining: w.arts.ground_cooldown,
       total: @game.ground_strike_cooldown,
@@ -207,6 +227,9 @@ fn GameState::handle_hunter_slot_input(self : GameState) -> Bool {
   for slot in 0..<4 {
     if @inputstate.is_key_just_pressed(self.input.key_state, 200 + slot) {
       if self.world.assign_hunter_slot(slot, hunter_web_selection()) {
+        if self.world.journey == @game.BindArt {
+          ignore(self.world.advance_road())
+        }
         self.save_game()
       }
       return true

@@ -62,6 +62,10 @@ export function renderSkillTree(hud, { icon, escape }) {
         <p class="tree-description">${escape(selected.description)}</p>
         <dl class="tree-effects"><div><dt>現在</dt><dd>${escape(selected.effect)}</dd></div>${selected.level < selected.max_level ? `<div class="next-effect"><dt>次のレベル</dt><dd>${escape(selected.next_effect)}</dd></div>` : ""}</dl>
         <div class="tree-requirements"><h4>取得条件</h4>${required.length ? required.map((node) => `<button ${select(node)} data-focus="requirement-${node.id}" class="${node.level > 0 ? "met" : ""}"><span>${node.level > 0 ? "✓" : "◇"}</span>${escape(node.name)} <small>Lv 1</small></button>`).join("") : "<p>前提スキルなし</p>"}</div>
+        ${hud.journey==='adventure'&&selected.action_key&&selected.level>0 ?
+          `<div class="tree-equip"><strong>セットする枠を選ぶ</strong>${hud.skills.map((skill,i)=>
+            `<button data-key="${200+i}" data-selection="${selected.action_key}" data-focus="equip-${i}" aria-label="${i+1}枠目に${escape(selected.name)}をセット" aria-pressed="${selected.action_key===skill.key}" title="${escape(skill.name)}">${i+1}</button>`
+          ).join('')}</div>` : ''}
         <button class="tree-allocate" data-key="13" data-selection="${selected.index}" data-focus="allocate" ${selected.available ? "" : "disabled"}>${selected.status === "maxed" ? "習得完了" : `${selected.level ? "強化する" : "習得する"} <strong>${selected.cost} SP</strong>`}</button>
         <p class="tree-availability" role="status">${selected.available ? `取得後の残り ${hud.skill_points - selected.cost} SP` : statusNames[selected.status]}</p>
       </aside>

@@ -30,6 +30,7 @@ struct HunterNodeView {
   next_effect : String
   glyph : String
   kind : String
+  action_key : Int32?
   status : String
   name : String
   level : Int32
@@ -57,6 +58,8 @@ pub extend HunterExtraSkillView with ToJson::{to_json}
 ///|
 #derive(ToJson)
 struct HunterHudView {
+  journey : String
+  tutorial : TutorialView?
   resting_enemies : Int32
   waking_enemies : Int32
   builds : Array[StartingBuildView]
@@ -183,6 +186,8 @@ fn GameState::hunter_hud_view(self : GameState) -> HunterHudView {
   }
   {
     version: 1,
+    journey: w.journey.id(),
+    tutorial: self.tutorial_view(),
     resting_enemies,
     waking_enemies,
     builds: if w.mode == @game.CharacterSelect {
@@ -269,7 +274,11 @@ fn GameState::hunter_hud_view(self : GameState) -> HunterHudView {
     dodge: w.player.dash_cooldown_timer,
     dodge_total: w.player_stats.dash_cooldown,
     skills,
-    extra_skills: self.hunter_extra_skills(),
+    extra_skills: if w.journey == @game.FreeHunt {
+      self.hunter_extra_skills()
+    } else {
+      []
+    },
     atlas: self.hunter_atlas_view(),
     inventory_grid: self.hunter_inventory_view(),
     inventory,

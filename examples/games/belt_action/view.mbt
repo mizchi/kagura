@@ -318,7 +318,7 @@ fn enemy_view(g : @sim.Game, e : @sim.Enemy) -> @scene.SceneNode {
   } else {
     // Shift the upper body back on contact, keeping feet and collision fixed.
     let recoil = if e.flash > 0 && e.last_hit == g.player.serial {
-      g.player.facing * e.facing * g.hit_stop.to_double()
+      g.player.facing * e.facing * g.hit_stop.remaining.to_double()
     } else {
       0.0
     }

@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {openLegacyMage} from './legacy-hunter';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const hero=page=>page.evaluate(()=>globalThis.__ashenHunt);
 const slot=(page,i)=>page.getByLabel(`スキルスロット ${i+1}`,{exact:true});
@@ -7,8 +8,7 @@ const scene='/?snapshot=site&site=ruins&peaceful=1&seed=42&mute=1';
 
 test('mouse buttons cast configured mage slots and confirmation never fires a basic attack',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/?mute=1');await page.locator('[data-save-slot="0"]').click();
-  await page.getByRole('button',{name:/魔法使い/}).click();
+  await openLegacyMage(page);
   await expect.poll(async()=>(await hud(page))?.mode).toBe('playing');
   await page.evaluate(()=>{
     let value=globalThis.__ashenHunt;globalThis.__basicFrames=0;

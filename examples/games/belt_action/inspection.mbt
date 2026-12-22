@@ -20,7 +20,7 @@ fn tuning_subjects(g : @sim.Game) -> Array[@inspection.Subject] {
         ),
         @inspection.number(
           "hitStop",
-          g.hit_stop.to_double(),
+          g.hit_stop.remaining.to_double(),
           label="Hit stop",
           unit="frames",
         ),

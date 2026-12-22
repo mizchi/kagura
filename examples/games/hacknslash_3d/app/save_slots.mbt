@@ -34,6 +34,9 @@ fn valid_save_data(data : String) -> Bool {
 
 ///|
 fn save_region_name(parts : Array[String]) -> String {
+  if parts.length() > 23 && @game.journey_from_id(parts[23]).on_road() {
+    return "灯守の参道"
+  }
   if parts.length() > 18 {
     try {
       let json = @json.parse(js_decode_world_progress(parts[18]))
@@ -127,7 +130,7 @@ fn GameState::clear_session_presentation(self : GameState) -> Unit {
   self.aim.pointer = None
   self.aim.stick = None
   self.aim.native_cursor = None
-  self.combat_feedback.hitstop = 0
+  self.combat_feedback.hitstop.cancel()
   self.combat_feedback.look_x = 0.0
   self.combat_feedback.look_y = 0.0
   self.character.set_moving(false)

@@ -388,14 +388,14 @@ fn scenery_shader_wgsl() -> String {
     #|struct Uniforms {
     #| mvp: mat4x4<f32>, model: mat4x4<f32>, normal0: vec4<f32>, normal1: vec4<f32>, normal2: vec4<f32>,
     #| light_dir: vec4<f32>, light_color: vec4<f32>, ambient_color: vec4<f32>, focus: vec4<f32>,
-    #| occlusion: KaguraCameraOcclusion,
+    #| occlusion: KaguraCameraOcclusion, hearth: vec4<f32>, flares: array<vec4<f32>,4>, actors: array<vec4<f32>,12>,
     #|};
     #|@group(0) @binding(0) var<uniform> u: Uniforms;
     #|struct In { @location(0) p: vec3<f32>, @location(1) n: vec3<f32>, @location(2) uv: vec2<f32> };
-    #|struct Out { @builtin(position) p: vec4<f32>, @location(0) n: vec3<f32>, @location(1) world: vec3<f32>, @location(2) color: vec3<f32>, @location(3) @interpolate(flat) kind: u32 };
+    #|struct Out { @builtin(position) p: vec4<f32>, @location(0) n: vec3<f32>, @location(1) world: vec3<f32>, @location(2) color: vec3<f32>, @location(3) @interpolate(flat) kind: u32, @location(4) @interpolate(flat) material: u32 };
     #|@vertex fn vs_main(v: In) -> Out {
     #| var o: Out;
-    #| o.kind=u32(v.uv.y);
+    #| o.kind=u32(v.uv.y); o.material=select(99u,u32(v.uv.x),v.uv.y>0.5);
     #| o.p=u.mvp*vec4(v.p,1.0); o.n=v.n; o.world=(u.model*vec4(v.p,1.0)).xyz;
     #| let c=u32(v.uv.x); o.color=vec3(f32((c>>16u)&255u),f32((c>>8u)&255u),f32(c&255u))/255.0;
     #| if v.uv.y>0.5 { o.color=biome_color(u32(v.uv.x),o.world.xz+u.focus.yw); }
@@ -406,10 +406,10 @@ fn scenery_shader_wgsl() -> String {
     #| if v.kind==2u { opacity=kagura_camera_opacity(v.world,u.occlusion); }
     #| if v.kind==3u { opacity*=1.0-smoothstep(12.0,25.0,length(v.world.xz-u.focus.xz)); }
     #| if !kagura_dither_visible(opacity,v.p.xy) { discard; }
-    #| let light=u.ambient_color.xyz+u.light_color.xyz*max(dot(normalize(v.n),normalize(-u.light_dir.xyz)),0.0);
-    #| let lit=v.color*light;
-    #| let fog=smoothstep(45.0,230.0,length(v.world.xz-u.focus.xz));
-    #| return vec4(mix(lit,vec3(0.392,0.498,0.537),fog),1.0);
+    #| return vec4(ash_surface(v.world, normalize(v.n), v.color, v.material, v.kind),1.0);
     #|}
-  @draw3d.shader3d_visibility_wgsl() + biome_shader_wgsl() + source
+  @draw3d.shader3d_visibility_wgsl() +
+  biome_shader_wgsl() +
+  ashen_ground_wgsl() +
+  source
 }

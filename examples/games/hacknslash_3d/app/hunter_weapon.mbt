@@ -16,36 +16,92 @@ fn build_hunter_weapon_set() -> HunterWeaponSet {
   let leather = @procedural3d.RigidGeometry::new()
   let trim = @procedural3d.RigidGeometry::new()
   let steel = @procedural3d.RigidGeometry::new()
-  // Right-hand cleaver: long steel silhouette, six saw teeth, bound handle.
-  leather.box(0.33, 0.34, 0.15, 0.065, 0.075, 0.29, 4)
-  trim.box(0.33, 0.34, 0.27, 0.19, 0.07, 0.04, 4)
-  steel.loft(
-    0.33,
-    0.61,
-    [(0.31, 0.085, 0.33), (0.36, 0.095, 0.33), (0.39, 0.065, 0.28)],
-    4,
+  let v = @math3d.Vec3::new
+  leather.segment(
+    v(0.33, 0.68, -0.09),
+    v(0.33, 0.68, 0.255),
+    0.028,
+    0.033,
+    8,
     4,
   )
-  for i in 0..<6 {
-    let z = 0.35 + i.to_double() * 0.10
-    steel.triangle(
-      @math3d.Vec3::new(0.25, 0.35, z),
-      @math3d.Vec3::new(0.18, 0.35, z + 0.07),
-      @math3d.Vec3::new(0.25, 0.35, z + 0.08),
-      4,
-    )
-    steel.triangle(
-      @math3d.Vec3::new(0.25, 0.35, z + 0.08),
-      @math3d.Vec3::new(0.18, 0.35, z + 0.07),
-      @math3d.Vec3::new(0.25, 0.35, z),
-      4,
+  trim.segment(v(0.2, 0.68, 0.257), v(0.46, 0.68, 0.257), 0.041, 0.031, 6, 4)
+  trim.loft(
+    0.33,
+    -0.095,
+    [(0.636, 0.022, 0.024), (0.68, 0.053, 0.05), (0.724, 0.02, 0.021)],
+    6,
+    4,
+  )
+  // A flared, asymmetric crescent with a raised central ridge.
+  let profile_points = [
+    (0.286, 0.26, 0.386),
+    (0.228, 0.34, 0.425),
+    (0.242, 0.62, 0.407),
+    (0.179, 0.852, 0.398),
+    (0.158, 0.997, 0.307),
+  ]
+  fn edge(i : Int32, side : Int32, dy : Double) -> @math3d.Vec3 {
+    let (x, z, r) = profile_points[i]
+    v(
+      if side < 0 {
+        x
+      } else if side > 0 {
+        r
+      } else {
+        (x + r) * 0.5 + 0.023
+      },
+      0.68 + dy,
+      z,
     )
   }
-  // Off-hand flintlock, slightly oversized muzzle.
-  leather.box(-0.32, 0.32, 0.13, 0.075, 0.14, 0.12, 7)
-  steel.box(-0.32, 0.39, 0.26, 0.10, 0.085, 0.30, 7)
-  trim.box(-0.32, 0.39, 0.40, 0.13, 0.105, 0.04, 7)
-
+  for i in 0..<4 {
+    for side in [-1, 1] {
+      let a = edge(i, side, 0.0)
+      let b = edge(i + 1, side, 0.0)
+      drape(steel, 4, a, b, edge(i + 1, 0, 0.044), edge(i, 0, 0.044))
+      drape(steel, 4, a, b, edge(i + 1, 0, -0.04), edge(i, 0, -0.04))
+    }
+    trim.segment(edge(i, 0, 0.044), edge(i + 1, 0, 0.044), 0.011, 0.006, 5, 4)
+  }
+  drape(
+    steel,
+    4,
+    edge(4, -1, 0.0),
+    edge(4, 0, 0.044),
+    edge(4, 1, 0.0),
+    edge(4, 0, -0.04),
+  )
+  for i in 0..<3 {
+    let z = 0.374 + i.to_double() * 0.088
+    spur(trim, 4, v(0.398, 0.68, z), v(0.471, 0.68, z - 0.049), 0.031)
+  }
+  leather.segment(
+    v(-0.32, 0.602, 0.041),
+    v(-0.32, 0.74, 0.147),
+    0.035,
+    0.048,
+    7,
+    7,
+  )
+  steel.segment(
+    v(-0.32, 0.736, 0.082),
+    v(-0.32, 0.736, 0.432),
+    0.063,
+    0.041,
+    8,
+    7,
+  )
+  for z in [0.179, 0.38] {
+    trim.segment(
+      v(-0.32, 0.736, z),
+      v(-0.32, 0.736, z + 0.031),
+      0.057,
+      0.061,
+      8,
+      7,
+    )
+  }
   let profile = @game.Cleaver.profile()
   {
     kind: @game.Cleaver,
@@ -140,7 +196,7 @@ fn sample_cleaver_cut(
       (2, arm, 0.05, -0.18 - plant * 0.16),
       (3, forearm, 0.0, -0.12),
       // The mesh extends along local +Z; compensate the raised arm at the wrist.
-      (4, blade - bend - arm - forearm, 0.0, 0.0),
+      (4, blade + 0.52 * plant - bend - arm - forearm, 0.0, 0.0),
       (6, -0.2 - plant * 1.7, 0.0, plant * 0.2),
       (7, -plant * 0.9, 0.0, 0.0),
       (5, -bend * 0.5, 0.0, 0.0),
@@ -171,7 +227,16 @@ fn sample_cleaver_cut(
       -0.35,
     ),
     (3, -0.30 - lift, 0.0, -0.3),
-    (4, (if step == @game.Return { 1.15 } else { 1.32 }) + lift * 1.8, 0.0, 0.0),
+    (
+      4,
+      if step == @game.Return {
+        1.15 + lift * 3.05
+      } else {
+        1.32 + lift * 4.55
+      },
+      0.0,
+      0.0,
+    ),
     (5, 0.0, -swing * side * 0.22, 0.0),
     (8, -plant * 0.65 * side, 0.0, 0.0),
     (9, plant * (if side > 0.0 { 0.35 } else { 0.1 }), 0.0, 0.0),

@@ -1,4 +1,20 @@
 ///|
+let strike_frames : @action_timing.Timing = @action_timing.Timing::new(
+  contact=4,
+  active=4,
+  end=19,
+  cancel_from=10,
+)
+
+///|
+let breaker_frames : @action_timing.Timing = @action_timing.Timing::new(
+  contact=13,
+  active=4,
+  end=36,
+  cancel_from=20,
+)
+
+///|
 fn Game::follow_camera(self : Game) -> Unit {
   let target = clamp(self.player.x - 320.0, 0.0, 2280.0 - 960.0 + 100.0)
   self.camera += (target - self.camera) * 0.12
@@ -35,13 +51,15 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
     self.set_mode("playing")
   }
   if pause {
-    self.set_mode(if self.mode == "paused" {
-      "playing"
-    } else if self.mode == "playing" {
-      "paused"
-    } else {
-      self.mode
-    })
+    self.set_mode(
+      if self.mode == "paused" {
+        "playing"
+      } else if self.mode == "playing" {
+        "paused"
+      } else {
+        self.mode
+      },
+    )
   }
   if self.mode != "playing" {
     return
@@ -52,13 +70,12 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
   let x = clamp(input.x / amount, -1.0, 1.0)
   let z = clamp(input.z / amount, -1.0, 1.0)
   if evade {
-    p.evade_buffer = 12
+    p.evade_buffer.offer((), ticks=12)
     p.evade_x = if x.abs() + z.abs() < 0.1 { -p.facing } else { x }
     p.evade_z = z
   }
   if input.strike || input.breaker {
-    p.buffer = 7
-    p.heavy_buffer = input.breaker
+    p.attack.offer(input.breaker, ticks=7)
   }
   for b in self.bursts {
     b.age += 1
@@ -71,8 +88,7 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
   if self.shake > 0 {
     self.shake -= 1
   }
-  if self.hit_stop > 0 {
-    self.hit_stop -= 1
+  if self.hit_stop.consume_tick() {
     return
   }
   self.tick += 1
@@ -93,17 +109,17 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
   } else {
     self.chain = 0
   }
-  if p.evade_buffer > 0 &&
+  if p.evade_buffer.pending is Some(_) &&
     p.evade_cooldown == 0 &&
     (
       p.action == "idle" ||
-      (p.action == "strike" && p.age >= 10) ||
-      (p.action == "breaker" && p.age >= 20)
+      (p.action == "strike" && strike_frames.can_cancel(p.age)) ||
+      (p.action == "breaker" && breaker_frames.can_cancel(p.age))
     ) {
     p.action = "evade"
     p.age = 0
     p.evade_cooldown = 58
-    p.evade_buffer = 0
+    ignore(p.evade_buffer.take())
     p.invulnerable = 14
     self.dodges += 1
     self.effect(p.x, p.z, "evade")
@@ -114,29 +130,29 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
     }
     p.x += x * 3.4
     p.z += z * 2.3
-    if p.buffer > 0 {
-      self.begin_attack(p.heavy_buffer)
+    if p.attack.pending is Some(heavy) {
+      self.begin_attack(heavy)
     }
   } else {
     p.age += 1
     if p.action == "strike" {
-      if p.age >= 4 && p.age <= 7 {
+      if strike_frames.phase(p.age) == Active {
         self.resolve_strike()
       }
       if p.age <= 6 {
         p.x += p.facing * 1.5
       }
-      if p.age >= 19 {
+      if p.age >= strike_frames.end {
         p.action = "idle"
       }
     } else if p.action == "breaker" {
-      if p.age >= 13 && p.age <= 16 {
+      if breaker_frames.phase(p.age) == Active {
         self.resolve_strike()
       }
       if p.age >= 10 && p.age <= 15 {
         p.x += p.facing * 2.4
       }
-      if p.age >= 36 {
+      if p.age >= breaker_frames.end {
         p.action = "idle"
       }
     } else if p.action == "evade" {
@@ -149,12 +165,8 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
       p.action = "idle"
     }
   }
-  if p.buffer > 0 {
-    p.buffer -= 1
-  }
-  if p.evade_buffer > 0 {
-    p.evade_buffer -= 1
-  }
+  p.attack.advance()
+  p.evade_buffer.advance()
   p.x = clamp(
     p.x,
     self.stage.to_double() * 760.0 + 20.0,

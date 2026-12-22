@@ -163,6 +163,12 @@ fn GameState::push_hunter_lanterns(
 }
 
 ///|
+let hunter_sweep_height : Double = 0.88
+
+///|
+let hunter_overhead_height : Double = 1.51
+
+///|
 let hunter_slash_mesh : @mesh3d.Mesh3D = {
   let g = @procedural3d.RigidGeometry::new()
   for i in 0..<18 {
@@ -171,8 +177,8 @@ let hunter_slash_mesh : @mesh3d.Mesh3D = {
     fn p(t : Double, outer : Bool) -> @math3d.Vec3 {
       let a = (t - 0.5) * 2.5
       let reach = @game.Cleaver.profile().reach / tile_size
-      let r = if outer { reach } else { reach - 0.24 * @math.sin(t * @math.PI) }
-      @math3d.Vec3::new(@math.sin(a) * r, 0.52, @math.cos(a) * r)
+      let r = if outer { reach } else { reach - 0.14 * @math.sin(t * @math.PI) }
+      @math3d.Vec3::new(@math.sin(a) * r, hunter_sweep_height, @math.cos(a) * r)
     }
     g.quad(p(t, false), p(t, true), p(next, true), p(next, false), 0)
   }
@@ -248,8 +254,12 @@ let hunter_overhead_slash_mesh : @mesh3d.Mesh3D = {
     fn p(t : Double, outer : Bool) -> @math3d.Vec3 {
       let a = (t - 0.5) * 2.0
       let reach = @game.Cleaver.profile().reach / tile_size
-      let r = if outer { reach } else { reach - 0.3 * @math.sin(t * @math.PI) }
-      @math3d.Vec3::new(0.0, 1.35 + @math.sin(a) * r, @math.cos(a) * r)
+      let r = if outer { reach } else { reach - 0.18 * @math.sin(t * @math.PI) }
+      @math3d.Vec3::new(
+        0.0,
+        hunter_overhead_height + @math.sin(a) * r,
+        @math.cos(a) * r,
+      )
     }
     g.quad(p(t, false), p(t, true), p(next, true), p(next, false), 0)
   }

@@ -4,6 +4,8 @@ Kagura は MoonBit のゲームエンジンであり、ゲームを生成する�
 
 [English](README.md)
 
+[モジュールカタログ](docs/user/module_catalog_ja.md) から、作りたい機能に合うパッケージと使用例を探せます。手元では `just modules スキル` や `just modules particle3d` で検索できます。
+
 ## 特徴
 
 - **宣言的 Scene API** -- `@scene.run` + VNode ベースの view 関数で 2D ゲームを記述

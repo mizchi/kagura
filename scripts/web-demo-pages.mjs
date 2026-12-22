@@ -13,7 +13,18 @@ const HIDDEN_PAGE_NAMES = new Set([
   "dragon_authoring",
 ]);
 
+const vesper = catalog.find(item => item.id === "vesper");
 const RAW_DEMO_PAGES = [
+  {
+    name: vesper.id, title: vesper.title, group: "Games",
+    summary: vesper.gallery.description,
+    start: "Press Q to lock on and approach the bell keeper. Open the guide with H.",
+    controls: vesper.controls,
+    tags: ["3D", "Melee", "Third-person action"],
+    sourcePath: "examples/games/vesper/main.mbt",
+    icon: "./assets/sigil.svg",
+    width: vesper.width, height: vesper.height,
+  },
   {
     name: "dungeon_rpg", title: "FATHOM", group: "Games",
     summary: "A six-hero dungeon expedition. Explore two floors, plan every battle turn, and bring the guardian’s seal home.",
@@ -593,7 +604,7 @@ export function renderDemoHtml({
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>${escapeHtml(demo.title)} - Kagura</title>
+  <title>${escapeHtml(demo.title)} - Kagura</title>${demo.icon ? `\n  <link rel="icon" href="${escapeAttr(demo.icon)}">` : ''}
   <style>
     :root { color-scheme: dark; font: 14px system-ui, sans-serif; color: #eef4ff; background: #08101a; }
     * { box-sizing: border-box; }

@@ -1,0 +1,126 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/vesper/sim"
+
+import {
+  "mizchi/geom/camera3d",
+  "mizchi/geom/math3d",
+  "mizchi/kagura_game/action_timing",
+  "mizchi/kagura_game/hitstop",
+}
+
+// Values
+pub const BossHp : Int32 = 600
+
+pub const Radius : Double = 12.0
+
+pub const ShieldHeight : Double = 1.22
+
+pub const Vitality : Int32 = 120
+
+pub fn advance_at(Double) -> Double
+
+pub fn facing(Double) -> @math3d.Vec3
+
+pub fn heading(@math3d.Vec3) -> Double
+
+pub fn idle() -> Input
+
+pub fn new_duel() -> Duel
+
+pub fn timing(Move) -> Timing
+
+pub fn v(Double, Double, Double) -> @math3d.Vec3
+
+pub fn wrap(Double) -> Double
+
+// Errors
+
+// Types and methods
+pub(all) enum Action {
+  Attack
+  PowerAttack
+  Cast
+  Leap
+  Heal
+}
+
+pub struct Burst {
+  origin : @math3d.Vec3
+  color : Int32
+  force : Int32
+  cause : Move
+  mut age : Int32
+}
+
+pub struct Duel {
+  hero : Fighter
+  warden : Fighter
+  mut yaw : Double
+  mut pitch : Double
+  mut locked : Bool
+  mut awake : Bool
+  mut ticks : Int32
+  mut stamina : Double
+  mut focus : Int32
+  mut flasks : Int32
+  mut stagger : Int32
+  freeze : @hitstop.Hitstop
+  mut burst : Burst?
+  // private fields
+}
+pub fn Duel::camera(Self, Double) -> @camera3d.Camera3D
+pub fn Duel::finished(Self) -> Bool
+pub fn Duel::step(Self, Input, (String) -> Unit) -> Unit
+
+pub struct Fighter {
+  mut pos : @math3d.Vec3
+  mut yaw : Double
+  mut hp : Int32
+  mut motion : Move
+  mut follow_from : (Move, Int32)?
+  mut tick : Int32
+  mut stride : Double
+  mut speed : Double
+  mut flash : Int32
+}
+pub fn Fighter::lift(Self) -> Double
+
+pub(all) struct Input {
+  right : Double
+  forward : Double
+  yaw : Double
+  pitch : Double
+  lock : Bool
+  evade : Bool
+  block : Bool
+  action : Action?
+}
+
+#derive(Eq)
+pub(all) enum Move {
+  Ready
+  Guarding
+  Roll
+  Jump
+  Drink
+  Cut(Int32)
+  Heavy
+  Flare
+  Sweep
+  Crush
+  Lunge
+  Stagger
+  Fallen
+}
+
+pub struct Timing {
+  frames : @action_timing.Timing
+  reach : Double
+  arc : Double
+  damage : Int32
+  cost : Double
+}
+
+// Type aliases
+
+// Traits

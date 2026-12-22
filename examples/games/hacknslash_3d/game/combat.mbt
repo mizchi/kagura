@@ -207,6 +207,9 @@ fn roll_drop_item_kind(world : GameWorld, item_seed : Int32) -> ItemKind {
 ///|
 fn apply_enemy_death_rewards(world : GameWorld, enemy : Enemy) -> Unit {
   world.events.push(DeathBurst(enemy.x, enemy.y))
+  if world.journey.on_road() {
+    return
+  }
   // Exploder: massive AoE on death (larger radius, more damage)
   if enemy.kind == Exploder {
     world.events.push(FireballBurst(enemy.x, enemy.y))

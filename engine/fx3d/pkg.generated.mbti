@@ -1,0 +1,36 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura_engine/fx3d"
+
+import {
+  "mizchi/geom/math3d",
+  "mizchi/gfx",
+}
+
+// Values
+pub let shader_wgsl : String
+
+// Errors
+
+// Types and methods
+pub struct Batch {
+  right : @math3d.Vec3
+  up : @math3d.Vec3
+  // private fields
+}
+pub fn Batch::append_draw_command(Self, Array[@gfx.DrawTrianglesCommand], @gfx.ImageHandle, @gfx.ShaderHandle, Int32, Int32, @math3d.Mat4, pipeline_id? : Int32, uniform_hash? : Int32) -> Unit
+pub fn Batch::burst(Self, @math3d.Vec3, @math3d.Vec3, Double, Double, Int32) -> Unit
+pub fn Batch::glow(Self, @math3d.Vec3, Double, @math3d.Vec3) -> Unit
+pub fn Batch::new(@math3d.Mat4, max_vertices? : Int32, double_sided? : Bool) -> Self
+pub fn Batch::ribbon(Self, Int32, @math3d.Vec3, (Double) -> RibbonSection) -> Unit
+pub fn Batch::sprite(Self, @math3d.Vec3, @math3d.Vec3, @math3d.Vec3, @math3d.Vec3) -> Unit
+pub fn Batch::streak(Self, @math3d.Vec3, @math3d.Vec3, Double, @math3d.Vec3) -> Unit
+
+pub(all) struct RibbonSection {
+  a : @math3d.Vec3
+  b : @math3d.Vec3
+  intensity : Double
+}
+
+// Type aliases
+
+// Traits

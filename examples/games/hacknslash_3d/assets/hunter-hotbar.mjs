@@ -10,6 +10,7 @@ export function hunterDigitSlot(code){
 
 export function pressHunterSlot(input,hud,index,owner){
   const slot=hunterSlot(hud,index);
+  if(!slot.key)return;
   if(slot.hold){
     // Preserve a short click between simulation frames; held actions then repeat.
     if(slot.hold!=='whirlwind')input.tap(slot.key);

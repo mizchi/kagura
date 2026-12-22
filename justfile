@@ -4,6 +4,14 @@ target := "js"
 
 default: check test
 
+# Browse the module catalog or search by task, package or example.
+[positional-arguments]
+modules *words:
+    @node scripts/module-catalog.mjs "$@"
+
+modules-test:
+    node --test scripts/module-catalog.test.mjs
+
 session-e2e:
     pnpm exec playwright test -c e2e/runtime-session/playwright.config.mjs
 
@@ -157,6 +165,17 @@ master-data-ui url="http://127.0.0.1:5190/e2e/fixtures/master-data.html?game=fat
     pnpm exec vlmkit check breakpoints '{{url}}' --sweep
     pnpm exec vlmkit check responsive '{{url}}'
 
+# Rebuild the pixel art study from the included originals, then check it offline.
+pixel-art-test:
+    node docs/research/pixel-art/render.mjs
+    node docs/research/pixel-art/compass.mjs
+    node docs/research/pixel-art/verify.mjs output/pixel-art/views
+    pnpm exec vlmkit check integrity docs/research/pixel-art/index.html
+    pnpm exec vlmkit check copy docs/research/pixel-art/index.html --manifest docs/research/pixel-art/copy.txt
+    pnpm exec vlmkit scan scroll docs/research/pixel-art/index.html
+    pnpm exec vlmkit scan handlers docs/research/pixel-art/index.html
+    pnpm exec vlmkit check interactions docs/research/pixel-art/index.html
+
 # Shared player-experience experiments; normal game defaults stay unchanged.
 [positional-arguments]
 experience-run *args:
@@ -231,6 +250,16 @@ belt-action-e2e:
     node scripts/prepare-moon-deps.mjs examples/games/belt_action
     pnpm exec playwright test -c examples/games/belt_action/playwright.config.mjs
 
+# VESPER: third-person melee, lock-on camera and boss encounters.
+vesper-test:
+    moon -C examples/games/vesper check . sim flow --target js --deny-warn
+    moon -C examples/games/vesper test . sim flow --target js
+    moon -C examples/games/vesper test sim flow --target native
+    node scripts/scene-flow-examples.mjs vesper --check
+
+vesper-e2e:
+    pnpm exec playwright test -c examples/games/vesper/playwright.config.mjs
+
 # EMBERWING: dragon rail shooter with instanced kawaiko flocks.
 emberwing-dev:
     node cmd/kagura/main.mjs dev emberwing --port 5194
@@ -280,7 +309,12 @@ arena-physics-test:
     moon -C examples/games/arena3d test . --target {{target}}
 
 # Reusable game components can be verified without building a particular game.
-game-components-test: web-runtime-build
+action-components-test:
+    moon test game/action_timing game/hitstop core/anim3d/spring engine/fx3d --target js
+    moon test game/action_timing game/hitstop core/anim3d/spring engine/fx3d --target native
+
+game-components-test: web-runtime-build action-components-test
+    moon test game/loadout game/tutorial --target js
     moon test platform_web/input platform_web/render platform_web/playback platform_web/diagnostics platform_web/ui_sync platform_web/fetch game/inventory game/inventory_web core/anim3d/playback core/statistics --target js
     moon test -p mizchi/web_runtime_hooks --target js
     moon test -p mizchi/kagura_ui --target js

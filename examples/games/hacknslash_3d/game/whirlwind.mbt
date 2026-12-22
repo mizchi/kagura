@@ -48,7 +48,7 @@ pub fn GameWorld::set_whirlwind(
   if pressed {
     channel.interrupted = false
   }
-  if !held {
+  if !held || !self.can_use_action(50) {
     self.stop_whirlwind()
     channel.interrupted = false
     return

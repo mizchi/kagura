@@ -1,6 +1,11 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "mizchi/belt_action/sim"
 
+import {
+  "mizchi/kagura_game/action_timing",
+  "mizchi/kagura_game/hitstop",
+}
+
 // Values
 pub let boss_extra_recovery_ms : Int32
 
@@ -82,7 +87,7 @@ pub(all) struct Game {
   mut serial : Int32
   mut stage : Int32
   mut camera : Double
-  mut hit_stop : Int32
+  hit_stop : @hitstop.Hitstop
   mut shake : Int32
   mut score : Int32
   mut hits : Int32
@@ -140,11 +145,10 @@ pub(all) struct Player {
   mut combo : Int32
   mut combo_timer : Int32
   mut serial : Int32
-  mut buffer : Int32
-  mut heavy_buffer : Bool
+  attack : @action_timing.Buffer[Bool]
   mut invulnerable : Int32
   mut evade_cooldown : Int32
-  mut evade_buffer : Int32
+  evade_buffer : @action_timing.Buffer[Unit]
   mut evade_x : Double
   mut evade_z : Double
 }

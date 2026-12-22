@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura_game/tutorial"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) enum Entry[S] {
+  Step(S, String)
+  Substep(S, String)
+}
+
+pub struct Track[S] {
+  total : Int32
+  // private fields
+}
+pub fn[S : Eq] Track::checkpoint(Self[S], S) -> String?
+pub fn[S : Eq] Track::new(Array[Entry[S]], complete~ : (S, String)) -> Self[S]?
+pub fn[S : Eq] Track::next(Self[S], S) -> S?
+pub fn[S : Eq] Track::reached(Self[S], S, S) -> Bool
+pub fn[S] Track::restore(Self[S], String) -> S?
+pub fn[S] Track::start(Self[S]) -> S
+pub fn[S : Eq] Track::step_number(Self[S], S) -> Int32?
+
+// Type aliases
+
+// Traits

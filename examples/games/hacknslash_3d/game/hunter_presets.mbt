@@ -91,7 +91,9 @@ pub fn GameWorld::apply_hunter_preset(
   self : GameWorld,
   preset : HunterPreset,
 ) -> Bool {
-  if !self.hunting_grounds || !self.equip_player_weapon(preset.profile().weapon) {
+  if self.journey != FreeHunt ||
+    !self.hunting_grounds ||
+    !self.equip_player_weapon(preset.profile().weapon) {
     return false
   }
   self.hunter_preset = preset

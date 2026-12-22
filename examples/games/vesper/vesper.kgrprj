@@ -1,0 +1,43 @@
+{
+  "format": "kagura.project",
+  "version": 1,
+  "name": "VESPER",
+  "editor": {
+    "id": "kagura.example",
+    "apiVersion": 1
+  },
+  "scene": "scenes/court.json",
+  "resources": {
+    "host": "assets/host.mjs",
+    "sceneFlow": "editor/scene-flow.json"
+  },
+  "id": "mizchi.kagura.examples.vesper",
+  "game": "vesper",
+  "save": {
+    "namespace": "mizchi.kagura.examples.vesper",
+    "version": 1
+  },
+  "runtime": {
+    "kind": "script",
+    "apiVersion": 1,
+    "targets": [
+      "js"
+    ],
+    "entry": "editor/dist/runtime.js"
+  },
+  "build": {
+    "package": ".",
+    "artifact": "vesper.js"
+  },
+  "display": {
+    "width": 1280,
+    "height": 720
+  },
+  "sceneSchema": {
+    "id": "kagura.example",
+    "version": 1
+  },
+  "sceneFlow": {
+    "resource": "sceneFlow"
+  }
+}

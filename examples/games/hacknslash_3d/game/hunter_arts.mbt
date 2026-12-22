@@ -122,7 +122,7 @@ pub fn GameWorld::set_guard(
   held : Bool,
   angle : Double,
 ) -> Unit {
-  if !held {
+  if !held || !self.can_use_action(70) {
     self.arts.guarding = false
     self.arts.guard_frame = 0
     return
@@ -213,7 +213,9 @@ pub fn GameWorld::request_ground_strike(
   x : Double,
   y : Double,
 ) -> Bool {
-  if !self.can_begin_art() || self.arts.ground_cooldown > 0 {
+  if !self.can_use_action(84) ||
+    !self.can_begin_art() ||
+    self.arts.ground_cooldown > 0 {
     return false
   }
   let (x, y) = self.ground_strike_target(x, y)
@@ -237,7 +239,9 @@ pub fn GameWorld::request_ground_strike(
 
 ///|
 pub fn GameWorld::request_dash_strike(self : GameWorld, angle : Double) -> Bool {
-  if !self.can_begin_art() || self.arts.dash_cooldown > 0 {
+  if !self.can_use_action(86) ||
+    !self.can_begin_art() ||
+    self.arts.dash_cooldown > 0 {
     return false
   }
   let angle = self.assist_melee_angle(angle, self.player_weapon)
@@ -253,6 +257,16 @@ pub fn GameWorld::request_hunter_spell(
   kind : HunterArtKind,
 ) -> Bool {
   if !self.can_begin_art() {
+    return false
+  }
+  let key = match kind {
+    LightningArt => 53
+    FlameArt => 51
+    RaiseZombieArt => 48
+    FlamingSkullArt => 57
+    _ => return false
+  }
+  if !self.can_use_action(key) {
     return false
   }
   let ready = match kind {

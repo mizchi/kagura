@@ -128,7 +128,8 @@ pub fn GameWorld::equip_player_weapon(
   self : GameWorld,
   weapon : PlayerWeaponKind,
 ) -> Bool {
-  if self.hunter_action_locked() ||
+  if self.journey.on_road() ||
+    self.hunter_action_locked() ||
     self.mode != Playing ||
     self.ui_mode != UIMode::None ||
     self.weapon_attack is Some(_) ||

@@ -55,6 +55,7 @@ test('calculation, rendering, and gameplay packages have distinct owners', () =>
     'engine/hud/moon.pkg', 'engine/tilemap2d/moon.pkg', 'engine/sprite_packer/moon.pkg',
     'engine/inspection/moon.pkg', 'benchmarks/landscape/moon.pkg',
     'game/gameplay2d/moon.pkg', 'game/progression/moon.pkg',
+    'game/loadout/moon.pkg', 'game/tutorial/moon.pkg',
     'game/scene_flow/moon.pkg', 'game/scene_manager/moon.pkg', 'game/inventory_web/moon.pkg',
     'core/inputstate/moon.pkg', 'game/inpututil/moon.pkg',
   ]) assert.ok(existsSync(join(REPO_ROOT, file)), file);

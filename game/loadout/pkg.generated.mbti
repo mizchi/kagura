@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura_game/loadout"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct Layout[T] {
+  size : Int32
+  empty : T
+  allow_empty : Bool
+}
+pub fn[T : Eq] Layout::assign(Self[T], Array[T], Int32, T, available? : (T) -> Bool) -> Array[T]?
+pub fn[T : Eq] Layout::restore(Self[T], Array[T], available? : (T) -> Bool) -> Array[T]?
+
+// Type aliases
+
+// Traits

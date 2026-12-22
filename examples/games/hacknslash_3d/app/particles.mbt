@@ -8,13 +8,23 @@ fn game_to_3d(x : Double, y : Double, height : Double) -> @math3d.Vec3 {
 }
 
 ///|
-fn spawn_hit_sparks(
-  pm : @particle3d.ParticleManager,
+fn GameState::effect_position(
+  self : GameState,
+  x : Double,
+  y : Double,
+  offset : Double,
+) -> @math3d.Vec3 {
+  game_to_3d(x, y, @game.get_tile_height(self.world.dungeon, x, y) + offset)
+}
+
+///|
+fn GameState::spawn_hit_sparks(
+  self : GameState,
   x : Double,
   y : Double,
 ) -> Unit {
-  let pos = game_to_3d(x, y, 0.5)
-  pm.spawn({
+  let pos = self.effect_position(x, y, 0.5)
+  self.particle_manager.spawn({
     position: pos,
     spawn_rate: 1200.0,
     initial_velocity_min: @math3d.Vec3::new(-2.0, 2.0, -2.0),
@@ -31,13 +41,13 @@ fn spawn_hit_sparks(
 }
 
 ///|
-fn spawn_death_burst(
-  pm : @particle3d.ParticleManager,
+fn GameState::spawn_death_burst(
+  self : GameState,
   x : Double,
   y : Double,
 ) -> Unit {
-  let pos = game_to_3d(x, y, 0.4)
-  pm.spawn({
+  let pos = self.effect_position(x, y, 0.4)
+  self.particle_manager.spawn({
     position: pos,
     spawn_rate: 2000.0,
     initial_velocity_min: @math3d.Vec3::new(-3.0, 1.0, -3.0),
@@ -54,13 +64,13 @@ fn spawn_death_burst(
 }
 
 ///|
-fn spawn_dash_trail(
-  pm : @particle3d.ParticleManager,
+fn GameState::spawn_dash_trail(
+  self : GameState,
   x : Double,
   y : Double,
 ) -> Unit {
-  let pos = game_to_3d(x, y, 0.3)
-  pm.spawn({
+  let pos = self.effect_position(x, y, 0.3)
+  self.particle_manager.spawn({
     position: pos,
     spawn_rate: 500.0,
     initial_velocity_min: @math3d.Vec3::new(-0.3, 0.5, -0.3),
@@ -77,13 +87,13 @@ fn spawn_dash_trail(
 }
 
 ///|
-fn spawn_item_pickup(
-  pm : @particle3d.ParticleManager,
+fn GameState::spawn_item_pickup(
+  self : GameState,
   x : Double,
   y : Double,
   is_health : Bool,
 ) -> Unit {
-  let pos = game_to_3d(x, y, 0.3)
+  let pos = self.effect_position(x, y, 0.3)
   let (cs, ce) = if is_health {
     (
       @math3d.Vec4::new(0.2, 1.0, 0.4, 1.0),
@@ -95,7 +105,7 @@ fn spawn_item_pickup(
       @math3d.Vec4::new(1.0, 1.0, 1.0, 0.0),
     )
   }
-  pm.spawn({
+  self.particle_manager.spawn({
     position: pos,
     spawn_rate: 800.0,
     initial_velocity_min: @math3d.Vec3::new(-1.5, 2.0, -1.5),
@@ -112,36 +122,13 @@ fn spawn_item_pickup(
 }
 
 ///|
-fn spawn_fireball_trail(
-  pm : @particle3d.ParticleManager,
+fn GameState::spawn_player_hurt(
+  self : GameState,
   x : Double,
   y : Double,
 ) -> Unit {
-  let pos = game_to_3d(x, y, 0.28)
-  pm.spawn({
-    position: pos,
-    spawn_rate: 340.0,
-    initial_velocity_min: @math3d.Vec3::new(-0.18, 0.35, -0.18),
-    initial_velocity_max: @math3d.Vec3::new(0.18, 0.95, 0.18),
-    lifetime_min: 0.16,
-    lifetime_max: 0.28,
-    size_min: 0.05,
-    size_max: 0.11,
-    color_start: @math3d.Vec4::new(1.0, 0.76, 0.18, 0.92),
-    color_end: @math3d.Vec4::new(0.70, 0.10, 0.02, 0.0),
-    gravity: @math3d.Vec3::new(0.0, -2.0, 0.0),
-    max_particles: 9,
-  })
-}
-
-///|
-fn spawn_player_hurt(
-  pm : @particle3d.ParticleManager,
-  x : Double,
-  y : Double,
-) -> Unit {
-  let pos = game_to_3d(x, y, 0.5)
-  pm.spawn({
+  let pos = self.effect_position(x, y, 0.5)
+  self.particle_manager.spawn({
     position: pos,
     spawn_rate: 1500.0,
     initial_velocity_min: @math3d.Vec3::new(-2.5, 1.0, -2.5),
@@ -160,8 +147,8 @@ fn spawn_player_hurt(
 // Ambient dust particles — spawned periodically near the player
 
 ///|
-fn spawn_ambient_dust(
-  pm : @particle3d.ParticleManager,
+fn GameState::spawn_ambient_dust(
+  self : GameState,
   x : Double,
   y : Double,
   frame : Int32,
@@ -169,8 +156,8 @@ fn spawn_ambient_dust(
   // Pseudo-random offset around player using frame as seed
   let ox = ((frame * 73 + 17) % 200 - 100).to_double() / 100.0 * 3.0
   let oz = ((frame * 37 + 53) % 200 - 100).to_double() / 100.0 * 3.0
-  let pos = game_to_3d(x + ox * tile_size, y + oz * tile_size, 0.1)
-  pm.spawn({
+  let pos = self.effect_position(x + ox * tile_size, y + oz * tile_size, 0.1)
+  self.particle_manager.spawn({
     position: pos,
     spawn_rate: 100.0,
     initial_velocity_min: @math3d.Vec3::new(-0.1, 0.1, -0.1),

@@ -12,7 +12,7 @@ pub fn Game::begin_attack(self : Game, heavy : Bool) -> Unit {
   p.combo_timer = 72
   p.age = 0
   p.serial += 1
-  p.buffer = 0
+  ignore(p.attack.take())
   self.attacks += 1
 }
 
@@ -107,7 +107,7 @@ pub fn Game::resolve_strike(self : Game) -> Unit {
   }
   // Marks belong to individual targets. Time, camera and sound are shared.
   if hit {
-    self.hit_stop = self.hit_stop.max(if heavy || finisher { 8 } else { 5 })
+    self.hit_stop.request(if heavy || finisher { 8 } else { 5 })
     self.shake = self.shake.max(if heavy || finisher { 9 } else { 4 })
     self.play_cue(
       if broke_guard {
@@ -119,7 +119,7 @@ pub fn Game::resolve_strike(self : Game) -> Unit {
       },
     )
   } else if blocked {
-    self.hit_stop = self.hit_stop.max(3)
+    self.hit_stop.request(3)
     self.play_cue("block")
   }
 }
@@ -145,7 +145,7 @@ pub fn Game::hurt_player(
   )
   self.taken += damage
   self.chain = 0
-  self.hit_stop = self.hit_stop.max(7)
+  self.hit_stop.request(7)
   self.shake = 12
   self.effect(p.x, p.z - 56.0, "hurt")
   if p.hp == 0 {

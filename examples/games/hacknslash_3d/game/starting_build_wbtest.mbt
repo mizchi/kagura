@@ -29,7 +29,7 @@ test "starting a mage replaces selection defaults but applying or loading a buil
     w.equipment.item_for_slot(Armor).unwrap().name,
     "見習いのローブ",
   )
-  assert_eq(w.inventory.items[1].unwrap().motion_weapon(), Some(Focus))
+  assert_true(w.inventory.items.all(item => item is None))
   ignore(w.equipment.unequip(Helmet))
   w.apply_archetype(Mage)
   assert_true(w.equipment.item_for_slot(Helmet) is None)
@@ -44,4 +44,15 @@ test "archer primary slot shoots the equipped bow and its other slots are usable
   let w = GameWorld::new(seed=42, archetype=Ranger, hunting_grounds=true)
   assert_eq(w.hunter_slots, [74, 54, 86, 70])
   assert_true(w.skills.get_level(HomingMissile) >= 1)
+}
+
+///|
+test "summon preview retains its class-specific sandbox inventory" {
+  let w = GameWorld::new(seed=42, hunting_grounds=true)
+  w.begin_starting_build(Summoner, tutorial=false)
+  assert_eq(w.journey, FreeHunt)
+  assert_eq(w.skills.skill_points, 3)
+  assert_eq(w.hunter_slots, [57, 48, 52, 86])
+  assert_true(w.inventory.items[0].unwrap().motion_weapon() == Some(Knuckles))
+  assert_true(w.inventory.items[1].unwrap().motion_weapon() == Some(Focus))
 }

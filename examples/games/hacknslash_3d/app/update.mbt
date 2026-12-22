@@ -77,12 +77,12 @@ fn GameState::new_with_params(
   let lighting = @light3d.LightingEnvironment::new(
     @light3d.DirectionalLight::new(
       @math3d.Vec3::new(-0.4, -1.0, -0.6),
-      @math3d.Vec3::new(0.80, 0.89, 1.0), // moonlit edges
+      @math3d.Vec3::new(0.90, 0.85, 0.89), // moonlit edges
       1.15,
     ),
     @light3d.AmbientLight::new(
-      @math3d.Vec3::new(0.65, 0.72, 0.84), // keep dark cloth readable
-      0.48,
+      @math3d.Vec3::new(0.56, 0.61, 0.76), // keep dark cloth readable
+      0.39,
     ),
   )
   let meshes = Meshes3D::new()
@@ -116,6 +116,7 @@ fn GameState::new_with_params(
     world,
     inspection: @inspection.new_field_control(),
     scenery,
+    ground_uniforms: [],
     scenery_shader: @gfx.new_shader_handle(119, scenery_shader_wgsl()),
     sky_mesh: @draw3d.sky_mesh(),
     sky_shader: @gfx.new_shader_handle(120, @draw3d.shader3d_sky_wgsl()),
@@ -156,15 +157,15 @@ fn GameState::new_with_params(
     ),
     shader3d_skinned: @gfx.new_shader_handle(
       101,
-      @draw3d.shader3d_lit_skinned_wgsl(),
+      actor_shader(@draw3d.shader3d_lit_skinned_wgsl()),
     ),
     shader3d_skinned_instanced: @gfx.new_shader_handle(
       104,
-      @draw3d.shader3d_lit_skinned_instanced_wgsl(),
+      actor_shader(@draw3d.shader3d_lit_skinned_instanced_wgsl()),
     ),
     shader3d_skinned_instanced_monochrome: @gfx.new_shader_handle(
       105,
-      @draw3d.shader3d_lit_skinned_instanced_monochrome_wgsl(),
+      actor_shader(@draw3d.shader3d_lit_skinned_instanced_monochrome_wgsl()),
     ),
     meshes,
     character,
@@ -351,7 +352,7 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
       !self.paused &&
       self.world.ui_mode == @game.UIMode::None &&
       !self.motion_preview &&
-      self.combat_feedback.hitstop == 0
+      self.combat_feedback.hitstop.remaining == 0
     ) {
     self.world.frame_count = self.world.frame_count + 1
   }
@@ -452,6 +453,9 @@ fn GameState::update_character_select(
   if @inpututil.is_confirm_just_pressed(self.input) {
     let chosen = archetypes[self.world.select_cursor]
     self.world.begin_starting_build(chosen)
+    if self.world.journey.on_road() {
+      self.rebuild_dungeon_rendering()
+    }
     self.world.set_mode(@game.Playing)
     self.sync_character_equipment()
     self.save_game()
@@ -479,6 +483,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
   self.sync_character_equipment()
   // Auto-play toggle (F2)
   if !self.paused &&
+    self.world.journey == @game.FreeHunt &&
     @inputstate.is_key_just_pressed(self.input.key_state, key_f2) {
     self.world.auto_play = !self.world.auto_play
   }
@@ -540,17 +545,19 @@ fn GameState::update_playing(self : GameState) -> Unit {
   if @inputstate.is_key_just_pressed(self.input.key_state, 66) {
     ignore(self.world.open_nearby_chest())
   }
-  if self.combat_feedback.hitstop > 0 {
-    // Dodge wins over hitstop; a quick press must never disappear into the freeze.
-    if @inputstate.is_key_just_pressed(self.input.key_state, 32) ||
-      @inputstate.is_key_just_pressed(self.input.key_state, key_shift) {
-      self.combat_feedback.hitstop = 0
-    } else {
-      self.combat_feedback.hitstop -= 1
-      self.update_damage_popups()
-      self.update_combat_camera()
-      return
-    }
+  // A dodge cancels the hold before this tick is consumed.
+  let stop = self.combat_feedback.hitstop
+  if stop.remaining > 0 &&
+    (
+      @inputstate.is_key_just_pressed(self.input.key_state, 32) ||
+      @inputstate.is_key_just_pressed(self.input.key_state, key_shift)
+    ) {
+    stop.cancel()
+  }
+  if stop.consume_tick() {
+    self.update_damage_popups()
+    self.update_combat_camera()
+    return
   }
   if @inputstate.is_key_just_pressed(self.input.key_state, key_pickup_item) {
     ignore(self.apply_loot_pickup(hunter_web_selection()))
@@ -619,6 +626,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
     let dodge_pressed = shift_pressed ||
       @inputstate.is_key_just_pressed(self.input.key_state, 32)
     if dodge_pressed &&
+      self.world.journey.can_dodge() &&
       self.world.player.dash_cooldown_timer <= 0 &&
       (dx != 0.0 || dy != 0.0 || hunter_web_enabled()) {
       let dodge_x = if dx == 0.0 && dy == 0.0 {
@@ -730,6 +738,17 @@ fn GameState::update_playing(self : GameState) -> Unit {
       None => self.world.tick(dx, dy)
     }
   }
+  if self.world.advance_road() {
+    if self.world.journey == @game.Adventure {
+      self.clear_session_presentation()
+      self.rebuild_dungeon_rendering()
+    }
+    self.save_game()
+    self.play_sound_cue(SfxDodge)
+    if self.world.journey == @game.Adventure {
+      return
+    }
+  }
   self.update_damage_popups()
   // Process events from world tick
   if self.try_cross_region_boundary() {
@@ -755,7 +774,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
         if fire {
           self.queue_fireball_cast_effect(x, y)
         } else {
-          spawn_item_pickup(self.particle_manager, x, y, true)
+          self.spawn_item_pickup(x, y, true)
         }
       @game.GuardBlocked(_, _, _) => self.play_sound_cue(SfxEnemyHit)
       @game.CombatImpact(kind, _, _, _, _) =>
@@ -769,20 +788,20 @@ fn GameState::update_playing(self : GameState) -> Unit {
           },
         )
       @game.MeleeImpact(_, _, _, _, _, _) | @game.EnemyMeleeWarning(_, _) => ()
-      @game.HitSparks(x, y) => spawn_hit_sparks(self.particle_manager, x, y)
-      @game.DeathBurst(x, y) => spawn_death_burst(self.particle_manager, x, y)
-      @game.DashTrail(x, y) => spawn_dash_trail(self.particle_manager, x, y)
-      @game.PlayerHurt(x, y) => spawn_player_hurt(self.particle_manager, x, y)
+      @game.HitSparks(x, y) => self.spawn_hit_sparks(x, y)
+      @game.DeathBurst(x, y) => self.spawn_death_burst(x, y)
+      @game.DashTrail(x, y) => self.spawn_dash_trail(x, y)
+      @game.PlayerHurt(x, y) => self.spawn_player_hurt(x, y)
       @game.PlayerDamageNumber(x, y, amount) =>
         self.spawn_damage_popup(x, y, amount, 0xFF7777)
       @game.EnemyDamageNumber(x, y, amount) =>
         self.spawn_damage_popup(x, y, amount, 0xFFF0BB)
       @game.ChestOpened(x, y) => {
-        spawn_item_pickup(self.particle_manager, x, y, false)
+        self.spawn_item_pickup(x, y, false)
         self.save_game()
       }
       @game.ItemPickup(x, y, is_health) =>
-        spawn_item_pickup(self.particle_manager, x, y, is_health)
+        self.spawn_item_pickup(x, y, is_health)
       @game.GroundTelegraphRing(x, y, radius) =>
         self.queue_ground_ring_telegraph_effect(x, y, radius)
       @game.GroundTelegraphLine(x0, y0, x1, y1) =>
@@ -811,7 +830,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
           let t = (s + 1).to_double() / steps.to_double()
           let bx = x0 + (x1 - x0) * t
           let by = y0 + (y1 - y0) * t
-          spawn_hit_sparks(self.particle_manager, bx, by)
+          self.spawn_hit_sparks(bx, by)
         }
       }
       @game.MeteorCastStart(x, y, radius) => {
@@ -823,8 +842,8 @@ fn GameState::update_playing(self : GameState) -> Unit {
       @game.MeteorImpact(x, y, radius) => {
         // Meteor descends from above and explodes on impact
         self.queue_meteor_fall_effect(x, y, radius)
-        spawn_death_burst(self.particle_manager, x, y)
-        spawn_death_burst(self.particle_manager, x, y)
+        self.spawn_death_burst(x, y)
+        self.spawn_death_burst(x, y)
         self.queue_fireball_burst_effect(x, y)
       }
       @game.EnemyTelegraphRing(x, y, radius) =>
@@ -832,8 +851,8 @@ fn GameState::update_playing(self : GameState) -> Unit {
       @game.MeleeSlash(_x, _y, _radius) => () // the rig drives the blade trail
       @game.RoomCleared(_room_idx, x, y) => {
         // Celebration burst for room clear
-        spawn_death_burst(self.particle_manager, x, y)
-        spawn_death_burst(self.particle_manager, x, y)
+        self.spawn_death_burst(x, y)
+        self.spawn_death_burst(x, y)
         self.queue_fireball_burst_effect(x, y)
       }
       @game.AttackTriggered =>
@@ -909,8 +928,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
   self.enemy_models.update(1.0 / 60.0)
   // Ambient dust particles (every 15 frames)
   if self.world.frame_count % 15 == 0 {
-    spawn_ambient_dust(
-      self.particle_manager,
+    self.spawn_ambient_dust(
       self.world.player.x,
       self.world.player.y,
       self.world.frame_count,
@@ -965,8 +983,11 @@ fn GameState::rebuild_dungeon_rendering(self : GameState) -> Unit {
     ignore(self.world.set_hunting_terrain(self.terrain_lab.config))
   }
   self.refresh_terrain_stats()
+  if self.world.journey.on_road() {
+    self.camera = self.camera.orbit(-self.camera.yaw, 0.0)
+  }
   self.expedition_map = build_expedition_map(self.world)
-  self.combat_feedback.hitstop = 0
+  self.combat_feedback.hitstop.cancel()
   self.combat_feedback.look_x = 0.0
   self.combat_feedback.look_y = 0.0
   self.ground_targeting = false
@@ -980,6 +1001,7 @@ fn GameState::rebuild_dungeon_rendering(self : GameState) -> Unit {
       self.world.dungeon,
       self.world.seed,
       region=self.world.atlas.map(atlas => atlas.current).or(-1),
+      road=self.world.journey.on_road(),
     )
   } else {
     build_dungeon_chunks(self.world.dungeon, self.meshes)

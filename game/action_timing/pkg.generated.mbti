@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura_game/action_timing"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Buffer[T] {
+  mut pending : T?
+  // private fields
+}
+pub fn[T] Buffer::advance(Self[T]) -> Unit
+pub fn[T] Buffer::new() -> Self[T]
+pub fn[T] Buffer::offer(Self[T], T, ticks~ : Int32) -> Unit
+pub fn[T] Buffer::take(Self[T]) -> T?
+
+#derive(Eq)
+pub(all) enum Phase {
+  Startup
+  Active
+  Recovery
+  Done
+}
+
+pub struct Timing {
+  contact : Int32
+  active_end : Int32
+  end : Int32
+  cancel_from : Int32?
+}
+pub fn Timing::can_cancel(Self, Int32) -> Bool
+pub fn Timing::new(contact~ : Int32, end~ : Int32, active? : Int32, cancel_from? : Int32) -> Self
+pub fn Timing::phase(Self, Int32) -> Phase
+
+// Type aliases
+
+// Traits

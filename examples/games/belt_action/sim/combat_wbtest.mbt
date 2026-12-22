@@ -145,7 +145,7 @@ test "a swing hits only in front and within its depth lane, once per action" {
   let once = front.hp
   g.resolve_strike()
   assert_eq(front.hp, once)
-  assert_true(g.hit_stop > 0)
+  assert_true(g.hit_stop.remaining > 0)
 }
 
 ///|
@@ -194,13 +194,13 @@ test "evade has invulnerability and a cooldown, and hitstop buffers input withou
   let hp = g.player.hp
   g.hurt_player(1, -1.0)
   assert_eq(g.player.hp, hp)
-  g.hit_stop = 4
+  g.hit_stop.request(4)
   let tick = g.tick
   let x = g.player.x
   g.step({ ..idle_input(), strike: true, x: 1.0, })
   assert_eq(g.tick, tick)
   assert_eq(g.player.x, x)
-  assert_true(g.player.buffer > 0)
+  assert_true(g.player.attack.pending is Some(_))
 }
 
 ///|
@@ -308,7 +308,7 @@ test "simultaneous contacts keep local marks and one order-independent impact cu
       g.resolve_strike()
       assert_eq(g.blocks, 1)
       assert_eq(g.hits, 1)
-      assert_eq(g.hit_stop, if heavy { 8 } else { 5 })
+      assert_eq(g.hit_stop.remaining, if heavy { 8 } else { 5 })
       assert_eq(g.sound, if heavy { "heavy" } else { "hit" })
       assert_eq(g.sound_id, 1)
       assert_eq(g.bursts.length(), 2)
@@ -318,7 +318,7 @@ test "simultaneous contacts keep local marks and one order-independent impact cu
       assert_eq(g.sound_id, 1)
       let tick = g.tick
       let age = g.player.age
-      let hold = g.hit_stop
+      let hold = g.hit_stop.remaining
       for _ in 0..<hold {
         g.step(idle_input())
       }

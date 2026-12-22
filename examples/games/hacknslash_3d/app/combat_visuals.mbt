@@ -117,13 +117,10 @@ fn combat_ring_geometry(inner : Double, arc : Double) -> @mesh3d.Mesh3D {
 }
 
 ///|
-let combat_ring : @mesh3d.Mesh3D = combat_ring_geometry(0.94, @math.PI * 2.0)
+let combat_ring : @mesh3d.Mesh3D = combat_ring_geometry(0.967, @math.PI * 2.0)
 
 ///|
-let combat_disk : @mesh3d.Mesh3D = combat_ring_geometry(0.0, @math.PI * 2.0)
-
-///|
-let combat_arc : @mesh3d.Mesh3D = combat_ring_geometry(0.82, @math.PI * 1.12)
+let combat_arc : @mesh3d.Mesh3D = combat_ring_geometry(0.951, @math.PI * 1.12)
 
 ///|
 let combat_core : @mesh3d.Mesh3D = @mesh3d.Mesh3D::box(1.0, 1.0, 1.0)
@@ -183,7 +180,7 @@ fn GameState::push_combat_mesh(
       0,
       0,
       0,
-      @gfx.BlendMode::from_int(0),
+      @gfx.BlendMode::from_int(if color.w < 1.0 { 1 } else { 0 }),
       mesh,
       model,
       vp,
@@ -313,9 +310,12 @@ fn GameState::push_combat_visuals(
     let z = v.y / tile_size
     let t = v.age.to_double() / 30.0
     match v.kind {
-      Melee => self.push_melee_impact(v, vp, dst, cmds)
+      Melee => () // Contact sparks are batched in push_embers.
       Impact(@game.WhirlwindCut) => () // The channel owns its moving footprint.
       Impact(kind) => {
+        if v.age >= 11 {
+          continue
+        }
         let r = v.radius / tile_size
         let color = match kind {
           FlameBlast =>
@@ -349,40 +349,6 @@ fn GameState::push_combat_visuals(
             dst,
             cmds,
           )
-          if v.age < 12 {
-            let size = r * (0.25 + t * 1.6)
-            self.push_surface_combat_mesh(
-              combat_disk,
-              combat_transform(x, 0.09, z, size, 1.0, size),
-              @math3d.Vec4::new(2.0, 1.9, 1.5, 1.0),
-              vp,
-              dst,
-              cmds,
-            )
-          }
-          if kind == @game.AstralBlast && v.age < 10 {
-            self.push_surface_combat_mesh(
-              combat_core,
-              combat_transform(x, 2.5, z, 0.18, 5.0, 0.18),
-              @math3d.Vec4::new(1.8, 2.0, 2.3, 1.0),
-              vp,
-              dst,
-              cmds,
-            )
-          }
-          // Hit confirmation is a brief cross above the impact, absent for an empty explosion.
-          if v.hits > 0 && v.age < 10 {
-            for yaw in [-0.65, 0.65] {
-              self.push_surface_combat_mesh(
-                combat_core,
-                combat_transform(x, 0.9, z, 0.07, 0.07, 0.9, yaw~),
-                @math3d.Vec4::new(2.0, 2.0, 1.7, 1.0),
-                vp,
-                dst,
-                cmds,
-              )
-            }
-          }
         }
       }
       Bolt => {
@@ -445,52 +411,16 @@ fn GameState::push_combat_visuals(
         )
     }
   }
-  for p in self.world.projectiles {
-    if p.alive && p.is_player && p.kind is @game.Fireball(_) {
-      let x = p.x / tile_size
-      let z = p.y / tile_size
-      let yaw = @math.atan2(p.vx, p.vy)
-      self.push_surface_combat_mesh(
-        combat_core,
-        combat_transform(x, 0.4, z, 0.17, 0.17, 0.42, yaw~),
-        @math3d.Vec4::new(2.5, 2.0, 0.95, 1.0),
-        vp,
-        dst,
-        cmds,
-      )
-      let speed = (p.vx * p.vx + p.vy * p.vy).sqrt().max(0.01)
-      for i in 1..<4 {
-        let distance = i.to_double() * 0.28
-        let size = 0.18 - i.to_double() * 0.035
-        self.push_surface_combat_mesh(
-          combat_core,
-          combat_transform(
-            x - p.vx / speed * distance,
-            0.4,
-            z - p.vy / speed * distance,
-            size,
-            size,
-            0.3,
-            yaw~,
-          ),
-          @math3d.Vec4::new(2.0, 0.7, 0.08, 1.0),
-          vp,
-          dst,
-          cmds,
-        )
-      }
-    }
-  }
 }
 
 ///|
 let hunter_guard_parts : Array[CharacterPart] = {
   let rim = @procedural3d.RigidGeometry::new()
   let face = @procedural3d.RigidGeometry::new()
-  rim.loft(-0.30, 0.02, [(0.38, 0.32, 0.40), (0.46, 0.32, 0.40)], 8, 7)
-  face.loft(-0.30, 0.02, [(0.365, 0.265, 0.34), (0.375, 0.265, 0.34)], 8, 7)
-  rim.box(-0.30, 0.35, 0.02, 0.055, 0.045, 0.43, 7)
-  rim.box(-0.30, 0.35, 0.04, 0.3, 0.045, 0.055, 7)
+  rim.loft(-0.30, 0.02, [(0.8, 0.32, 0.40), (0.88, 0.32, 0.40)], 8, 7)
+  face.loft(-0.30, 0.02, [(0.785, 0.265, 0.34), (0.795, 0.265, 0.34)], 8, 7)
+  rim.box(-0.30, 0.77, 0.02, 0.055, 0.045, 0.43, 7)
+  rim.box(-0.30, 0.77, 0.04, 0.3, 0.045, 0.055, 7)
   [
     finish_hunter_part(rim, "shield_rim", 0xC1AA77),
     finish_hunter_part(face, "shield_iron", 0x334953),

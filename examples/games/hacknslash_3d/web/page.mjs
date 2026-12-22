@@ -5,7 +5,9 @@ export function renderHunterPage({scriptTag,homeHref,homeLabel,libPrefix}) {
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${renderWebRuntimeImportMap(libPrefix)}
-<meta name="theme-color" content="#14231a"><title>ASHEN REALMS — 装備とスキルでつくるアクションRPG</title>
+<meta name="theme-color" content="#101016"><title>ASHEN REALMS — 装備とスキルでつくるアクションRPG</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f9b756' d='M16 0L26 17 16 32 6 17Z'/%3E%3C/svg%3E">
+<link rel="preload" href="./assets/ashen-realms.webp" as="image">
 <link rel="stylesheet" href="./assets/hunter-ui.css"></head><body>
 <main id="game-surface" data-kagura-surface aria-label="ASHEN REALMS ゲーム画面">
 <canvas id="app" width="640" height="480" data-kagura-presentation="fullscreen" data-kagura-fit="viewport" tabindex="0" aria-label="冒険フィールド"></canvas>

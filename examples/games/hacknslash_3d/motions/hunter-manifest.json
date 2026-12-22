@@ -17,7 +17,7 @@
         "parent": 0,
         "position": [
           0,
-          0.55,
+          1.02,
           0
         ],
         "source": "Spine3",
@@ -28,14 +28,14 @@
         "parent": 1,
         "position": [
           0.24,
-          0.63,
+          1.225,
           0
         ],
         "source": "R_Shoulder",
         "sourceTip": "R_Elbow",
         "tip": [
           0.3,
-          0.46,
+          0.936,
           0.02
         ],
         "aimWeapon": false
@@ -45,14 +45,14 @@
         "parent": 2,
         "position": [
           0.3,
-          0.46,
+          0.936,
           0.02
         ],
         "source": "R_Elbow",
         "sourceTip": "R_Wrist",
         "tip": [
           0.33,
-          0.33,
+          0.68,
           0.08
         ],
         "aimWeapon": false
@@ -62,7 +62,7 @@
         "parent": 3,
         "position": [
           0.33,
-          0.33,
+          0.68,
           0.08
         ],
         "aimWeapon": true
@@ -72,7 +72,7 @@
         "parent": 1,
         "position": [
           0,
-          0.7,
+          1.31,
           0
         ],
         "source": "Head",
@@ -83,14 +83,14 @@
         "parent": 1,
         "position": [
           -0.24,
-          0.63,
+          1.225,
           0
         ],
         "source": "L_Shoulder",
         "sourceTip": "L_Elbow",
         "tip": [
           -0.3,
-          0.46,
+          0.936,
           0.02
         ],
         "aimWeapon": false
@@ -100,14 +100,14 @@
         "parent": 6,
         "position": [
           -0.3,
-          0.46,
+          0.936,
           0.02
         ],
         "source": "L_Elbow",
         "sourceTip": "L_Wrist",
         "tip": [
           -0.32,
-          0.3,
+          0.65,
           0.08
         ],
         "aimWeapon": false
@@ -117,14 +117,14 @@
         "parent": 0,
         "position": [
           -0.115,
-          0.38,
+          0.765,
           0
         ],
         "source": "L_Hip",
         "sourceTip": "L_Knee",
         "tip": [
           -0.115,
-          0.2,
+          0.4,
           0
         ],
         "aimWeapon": false
@@ -134,14 +134,14 @@
         "parent": 8,
         "position": [
           -0.115,
-          0.2,
+          0.4,
           0
         ],
         "source": "L_Knee",
         "sourceTip": "L_Ankle",
         "tip": [
           -0.115,
-          0.055,
+          0.07,
           0.045
         ],
         "aimWeapon": false
@@ -151,14 +151,14 @@
         "parent": 0,
         "position": [
           0.115,
-          0.38,
+          0.765,
           0
         ],
         "source": "R_Hip",
         "sourceTip": "R_Knee",
         "tip": [
           0.115,
-          0.2,
+          0.4,
           0
         ],
         "aimWeapon": false
@@ -168,14 +168,14 @@
         "parent": 10,
         "position": [
           0.115,
-          0.2,
+          0.4,
           0
         ],
         "source": "R_Knee",
         "sourceTip": "R_Ankle",
         "tip": [
           0.115,
-          0.055,
+          0.07,
           0.045
         ],
         "aimWeapon": false
@@ -185,7 +185,7 @@
         "parent": 1,
         "position": [
           -0.12,
-          0.46,
+          0.89,
           -0.14
         ],
         "aimWeapon": false
@@ -195,7 +195,7 @@
         "parent": 1,
         "position": [
           0.12,
-          0.46,
+          0.89,
           -0.14
         ],
         "aimWeapon": false
@@ -205,7 +205,7 @@
         "parent": 7,
         "position": [
           -0.32,
-          0.3,
+          0.65,
           0.08
         ],
         "aimWeapon": false
@@ -215,7 +215,7 @@
         "parent": 14,
         "position": [
           -0.32,
-          0.3,
+          0.65,
           -0.05
         ],
         "aimWeapon": false
@@ -225,7 +225,7 @@
         "parent": 15,
         "position": [
           -0.32,
-          0.3,
+          0.65,
           -0.05
         ],
         "aimWeapon": false
@@ -235,7 +235,7 @@
       "handJoint": 3,
       "handPosition": [
         0.33,
-        0.33,
+        0.68,
         0.08
       ]
     },

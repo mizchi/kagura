@@ -49,6 +49,9 @@ fn clear_enemy_render_buckets(buckets : EnemyRenderBuckets) -> Unit {
 }
 
 ///|
+let biped_stature : Double = 1.33
+
+///|
 fn enemy_facing_model_matrix(
   ex : Double,
   ey : Double,
@@ -56,6 +59,7 @@ fn enemy_facing_model_matrix(
   dx : Double,
   dy : Double,
   scale~ : Double = 1.0,
+  stature~ : Double = 1.0,
 ) -> @math3d.Mat4 {
   let len_sq = dx * dx + dy * dy
   let (c, s) = if len_sq <= 1.0e-9 {
@@ -66,7 +70,7 @@ fn enemy_facing_model_matrix(
   }
   @math3d.Mat4::from_cols(
     @math3d.Vec4::new(c * scale, 0.0, -s * scale, 0.0),
-    @math3d.Vec4::new(0.0, scale, 0.0, 0.0),
+    @math3d.Vec4::new(0.0, scale * stature, 0.0, 0.0),
     @math3d.Vec4::new(s * scale, 0.0, c * scale, 0.0),
     @math3d.Vec4::new(ex, ey, ez, 1.0),
   )
@@ -91,9 +95,12 @@ fn GameState::rebuild_enemy_render_buckets(
       let ez = enemy.y / tile_size
       let ey = @game.get_tile_height(dungeon, enemy.x, enemy.y)
       let color = if enemy.damage_timer > 0 {
-        @math3d.Vec4::new(1.8, 1.35, 1.35, 1.0)
+        @math3d.Vec4::new(1.45, 1.22, 1.14, 1.0)
+      } else if enemy.kind == @game.Zombie {
+        // Keep the raised arms green against the cooler ambient light.
+        @math3d.Vec4::new(1.0, 1.06, 0.81, 1.0)
       } else {
-        @math3d.Vec4::new(1.0, 1.0, 1.0, 1.0)
+        @math3d.Vec4::new(0.78, 0.80, 0.86, 1.0)
       }
       if enemy.kind == @game.Wolf || enemy.kind == @game.Zombie {
         let attacking = enemy.attack_motion == @game.Bite ||
@@ -119,7 +126,16 @@ fn GameState::rebuild_enemy_render_buckets(
             wolf_pose_key(enemy, frame=self.world.frame_count),
           )
         }
-        poses.add(key, enemy_facing_model_matrix(ex, ey, ez, dx, dy), color)
+        let stature = if enemy.kind == @game.Zombie {
+          biped_stature
+        } else {
+          1.0
+        }
+        poses.add(
+          key,
+          enemy_facing_model_matrix(ex, ey, ez, dx, dy, stature~),
+          color,
+        )
         continue
       }
       let clip_index = enemy_attack_clip_index(enemy.attack_motion)
@@ -171,7 +187,15 @@ fn GameState::rebuild_enemy_render_buckets(
         @game.Swarm => 0.78
         _ => 1.0
       }
-      let model = enemy_facing_model_matrix(ex, ey, ez, dx, dy, scale~)
+      let model = enemy_facing_model_matrix(
+        ex,
+        ey,
+        ez,
+        dx,
+        dy,
+        scale~,
+        stature=biped_stature,
+      )
       match enemy.kind {
         @game.Wolf | @game.Zombie => ()
         @game.Fast | @game.Exploder | @game.Teleporter => {
@@ -219,6 +243,7 @@ fn GameState::rebuild_enemy_render_buckets(
         body.y / tile_size,
         @math.cos(angle),
         @math.sin(angle),
+        stature=biped_stature,
       ),
       if body.damage_timer > 0 {
         @math3d.Vec4::new(1.7, 1.8, 1.7, 1.0)
@@ -489,9 +514,9 @@ fn GameState::push_player_character_commands_with_view_projection(
     facing_rot,
     @math3d.Vec3::one(),
   )
-  for part in self.character.parts {
+  fn draw_part(part : CharacterPart) -> Unit {
     if self.world.arts.guarding && is_stowed_shield(part) {
-      continue
+      return
     }
     @web_hooks.register_static_geometry(part.packed, part.mesh.indices)
     let color = if self.world.player.damage_timer > 0 {
@@ -513,5 +538,12 @@ fn GameState::push_player_character_commands_with_view_projection(
       screen_h,
       cmds,
     )
+  }
+  for part in self.character.parts {
+    draw_part(part)
+  }
+  if self.world.hunting_grounds &&
+    self.character.outfit.style(@game.Armor) is Some(Worn) {
+    draw_part(hunter_scarf[self.world.frame_count / 3 % hunter_scarf.length()])
   }
 }

@@ -39,7 +39,7 @@ test "hunter bowstring follows the drawing hand and hides the arrow on the relea
   let _ = character.compute_skinning()
   let world = character.skeleton.compute_world_transforms(character.local_poses)
   let string = world[15].mul_vec4(@math3d.Vec4::new(0.0, 0.0, 0.0, 1.0))
-  let hand = world[3].mul_vec4(@math3d.Vec4::new(-0.03, -0.13, 0.06, 1.0))
+  let hand = world[4].mul_vec4(@math3d.Vec4::new(0.0, 0.0, 0.0, 1.0))
   assert_true(
     (string.x - hand.x).abs() +
     (string.y - hand.y).abs() +
@@ -50,4 +50,33 @@ test "hunter bowstring follows the drawing hand and hides the arrow on the relea
   character.update(1.0 / 60.0)
   let _ = character.compute_skinning()
   assert_eq(character.local_poses[16].scale.x, 0.0)
+}
+
+///|
+test "forearm equipment reaches both hunter grip sockets" {
+  for kind in [@game.Knuckles, @game.Focus] {
+    let actor = CharacterModel::new()
+    actor.equip_weapon(kind)
+    let rest = actor.skeleton.compute_world_transforms(
+      actor.skeleton.bones.map(b => b.local_transform),
+    )
+    for (arm, socket) in [(3, 4), (7, 14)] {
+      if kind == @game.Focus && arm == 7 {
+        continue
+      }
+      let grip = rest[socket].mul_vec4(@math3d.Vec4::new(0.0, 0.0, 0.0, 1.0))
+      let mut low = 10.0
+      let mut high = -10.0
+      for part in actor.weapon.parts {
+        for i in 0..<part.skin.vertex_count {
+          if part.skin.joint_indices[4 * i] == arm {
+            let y = part.mesh.vertex_data[8 * i + 1]
+            low = low.min(y)
+            high = high.max(y)
+          }
+        }
+      }
+      assert_true(low < grip.y && high > grip.y)
+    }
+  }
 }

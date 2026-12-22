@@ -229,6 +229,7 @@ fn GameState::draw_playing(
   let rt = if gpu_capture { ctx.dst } else { self.pipeline.scene_target }
   let identity = @math3d.Mat4::identity()
   let visible_dungeon_cache = self.get_visible_dungeon_mesh_cache_for_player()
+  self.prepare_ground_light()
   self.push_sky_commands(camera, rt, cmds)
   // === Pass 1-2: Dungeon shadow/depth + shaded geometry ===
   self.push_dungeon_chunk_commands(
@@ -292,6 +293,7 @@ fn GameState::draw_playing(
   self.push_hunter_guard(view_projection, rt, cmds)
   self.push_combat_visuals(view_projection, rt, cmds)
   // === Pass 6: Particles ===
+  self.push_embers(camera, rt, cmds)
   self.particle_manager.append_draw_commands(
     cmds,
     rt,

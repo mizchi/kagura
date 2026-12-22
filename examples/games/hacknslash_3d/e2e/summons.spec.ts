@@ -5,10 +5,8 @@ const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const quiet='/?snapshot=summons&peaceful=1&seed=42&mute=1';
 const waitReady=page=>expect.poll(async()=>(await hud(page))?.weapon_locked).toBe(false);
 
-test('new summoner oath exposes learned skills, slot assignments and a persistent preset',async({page},info)=>{
-  await page.goto('/?mute=1');
-  await page.locator('[data-save-slot="0"]').click();
-  await page.getByRole('button',{name:/召喚師/}).click();
+test('summoner sandbox exposes learned skills, slot assignments and a persistent preset',async({page},info)=>{
+  await page.goto(quiet);
   await expect.poll(async()=>(await hud(page))?.preset_name).toBe('召喚師');
   expect((await hud(page)).skills.map(s=>s.key)).toEqual([57,48,52,86]);
   await page.keyboard.press('KeyK');

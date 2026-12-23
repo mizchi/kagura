@@ -80,7 +80,7 @@ Unity / Godot で当たり前の機能を kagura の preview-first 戦略で段�
 | Prefab | 関数 / struct constructor |
 | Scene file (.unity / .tscn) | MoonBit ソースコード |
 | Inspector | AI prompt / preview-shell |
-| Asset Database | `@asset` repository + `@asset_loader` |
+| Asset Database | `mizchi/atlas` の画像リポジトリ |
 | Animator | `@animation2d` / `@animation3d` state machine |
 | Physics Body | `@physics2d` / `@physics3d` rigid body |
 | Shader Graph | WGSL テキスト (`@gfx.ShaderHandle`) |

@@ -22,7 +22,7 @@
 | `platform/` | 共通の platform contract と型付き hook 境界 | ルートが `mizchi/kagura_platform` |
 | `platform_web/` | contract に従う JS adapter と MoonBit JS ランタイム | `mizchi/kagura_platform_web` |
 | `platform_native/` | native host の既存統合 module。platform contract に従って注入 | `mizchi/native_runtime_hooks` |
-| `engine/` | 描画・アセット・ランタイム基盤 | ルートが `mizchi/kagura_engine`、`renderer2d`, `text`, `widget2d`, `ui`, `atlas`, `asset_loader`, `audio` は独立モジュール |
+| `engine/` | 描画・アセット・ランタイム基盤 | ルートが `mizchi/kagura_engine`、`renderer2d`, `text`, `widget2d`, `ui`, `atlas`, `audio` は独立モジュール |
 | `game/` | ゲーム側のロジック（描画基盤に依存してよい） | ルートが `mizchi/kagura_game`、`machinations` は独立モジュール |
 | `editor/` | オーサリング／確認用ツール | `studio`, `model-viewer`, `effect-studio`, `modeling3d` |
 

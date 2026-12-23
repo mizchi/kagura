@@ -113,7 +113,6 @@ import {
 | [`mizchi/renderer2d`](../../engine/renderer2d/) | 線、矩形、画像をまとめて描く。頂点やバッチを直接制御したいときの入口。 | [draw2d_ui_demo](../../examples/demos-2d/draw2d_ui_demo/) |
 | [`mizchi/geom/camera2d`](../../core/geom/camera2d/) | キャラクターを追従し、ワールド上の位置を画面座標に変換する。 | [survivor](../../examples/games/survivor/) |
 | [`mizchi/atlas`](../../engine/atlas/) | 画像を登録し、アトラス上の領域や元画像との対応を管理する。 | [fetch_image](../../examples/demos-2d/fetch_image/) |
-| [`mizchi/kagura_asset_loader`](../../engine/asset_loader/) | 大量の画像を優先度付きで非同期に読み込み、進み具合を追う。 | [テスト](../../engine/asset_loader/contracts_wbtest.mbt) |
 | [`mizchi/kagura_core/packing2d`](../../core/packing2d/) | 画像を持たずに、複数の矩形が収まる配置だけを MaxRects で計算する。 | [テスト](../../core/packing2d/maxrects_wbtest.mbt) |
 | [`mizchi/kagura_engine/sprite_packer`](../../engine/sprite_packer/) | 実験API。複数の画像をスプライトシートに詰め、参照用の領域表も作る。 | [sprite_anim](../../examples/demos-2d/sprite_anim/) |
 | [`mizchi/kagura_engine/sprite2d`](../../engine/sprite2d/) | アトラスの一部を指定し、スプライトの描画コマンドを作る。 | [fetch_image](../../examples/demos-2d/fetch_image/) |

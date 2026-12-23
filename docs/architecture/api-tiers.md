@@ -46,7 +46,6 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `audio` | オーディオミキサー |
 | `audio3d` | 3D 空間オーディオ |
 | `atlas` | 画像の登録・配置、アセットリポジトリ |
-| `asset_loader` | ストリーミングローダー |
 
 ## Tier C: Experimental (API 変更あり)
 

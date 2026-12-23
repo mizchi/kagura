@@ -13,7 +13,6 @@ members = [
   "./platform",
   "./engine/ui",
   "./engine/audio",
-  "./engine/asset_loader",
   "./engine",
   "./core/pathfind",
   "./game/machinations",

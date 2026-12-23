@@ -23,7 +23,6 @@ declare -A THRESHOLDS=(
   [src/engine/runtime/]=15
   [src/engine/gfx/]=60
   [src/scene/]=90
-  [src/engine/asset_loader/]=30
   [src/engine/asset/]=80
   [src/engine/platform/]=30
   [src/engine/]=540

@@ -51,9 +51,9 @@ extern "js" fn js_get_query_param_bool(
   #| }
 
 ///|
-/// Camera yaw in degrees, so a capture can show any side of the model.
-extern "js" fn js_get_yaw_degrees() -> Double =
-  #| () => { const v = parseFloat(new URLSearchParams(location.search).get("yaw")); return Number.isFinite(v) ? v : 30 }
+/// A query parameter as a number, or `fallback` when absent or malformed.
+extern "js" fn js_get_query_number(key : String, fallback : Double) -> Double =
+  #| (key, fallback) => { const v = parseFloat(new URLSearchParams(location.search).get(key)); return Number.isFinite(v) ? v : fallback }
 
 ///|
 fn get_initial_asset_query() -> String {
@@ -66,11 +66,18 @@ fn get_initial_hud_enabled() -> Bool {
 }
 
 ///|
-fn start_viewer(graph : @scene3d.SceneGraph, show_hud : Bool) -> Unit {
+fn start_viewer(
+  graph : @scene3d.SceneGraph,
+  show_hud : Bool,
+  rig : RiggedModel?,
+) -> Unit {
   let state = ViewerState::new(
     graph,
     show_hud~,
-    yaw=js_get_yaw_degrees() * @math.PI / 180.0,
+    yaw=js_get_query_number("yaw", 30.0) * @math.PI / 180.0,
+    rig~,
+    // `time` holds one pose of the clip, for captures.
+    held=js_get_query_number("time", -1.0),
   )
   let prev_x : Ref[Double] = Ref(0.0)
   let prev_y : Ref[Double] = Ref(0.0)
@@ -97,12 +104,21 @@ fn main {
             return
           }
         }
-        let graph = @gltf.scene_graph_from_gltf(json, buffers) catch {
+        let (graph, skeleton, clips, skin) = @gltf.skinned_scene_from_gltf(
+          json, buffers,
+        ) catch {
           _ => {
             println("Failed to build scene graph")
             return
           }
         }
+        let rig = RiggedModel::load(
+          graph,
+          skeleton,
+          clips,
+          skin,
+          clip=js_get_query_number("clip", 0.0).to_int(),
+        )
         js_decode_base_color(data, fn(width, height, rgba8) {
           if width > 0 {
             @web_hooks.register_source_image_rgba8(
@@ -113,7 +129,7 @@ fn main {
             )
             apply_base_color_texture(graph, base_color_image_id)
           }
-          start_viewer(graph, show_hud)
+          start_viewer(graph, show_hud, rig)
         })
       })
   }

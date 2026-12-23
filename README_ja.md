@@ -103,17 +103,11 @@ just run-native native_triangle
 
 ### Native 実行
 
-`just run-native <name>` は Homebrew の GLFW ヘッダ・ライブラリパスを自動設定します:
+`just run-native <name>` はネイティブ用の描画を組み込んでビルドし、ウィンドウを開きます。macOS では Homebrew の GLFW のパスも自動で設定します:
 
 ```bash
 # flappy_bird を native で実行
 just run-native flappy_bird
-
-# 手動で実行する場合は CPATH / LIBRARY_PATH の指定が必要
-cd examples/games/flappy_bird && \
-  CPATH="$(brew --prefix glfw)/include:${CPATH:-}" \
-  LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}" \
-  moon run . --target native
 ```
 
 ## Web で動かす

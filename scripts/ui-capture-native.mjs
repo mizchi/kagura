@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { basename, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findExampleDir, EXAMPLE_ROOT } from './example-dirs.mjs';
+import { buildNativeEntry, nativeEntry } from './native-entry.mjs';
 import { parseModuleName } from './render-frame-utils.mjs';
 import { buildCaptureConfig } from './stage-capture-config.mjs';
 import { createHeadlessRequest } from '../assets/web/kagura-headless-frame.js';
@@ -43,25 +44,18 @@ export function parseNativeCapture(png, summary, context) {
   return frame;
 }
 
-export function nativeGpuBinaryPath(exampleDir, moduleName) {
-  return join(exampleDir, '_build/native/debug/build', moduleName, 'native', 'native.exe');
-}
-
 export function prepareNativeCapture(example, { build = true, backend = 'cpu' } = {}) {
   const exampleDir = findExampleDir(example, [EXAMPLE_ROOT.examples]);
   if (!exampleDir) throw Error(`Example not found: ${example}`);
   const manifest = join(exampleDir, existsSync(join(exampleDir, 'moon.mod')) ? 'moon.mod' : 'moon.mod.json');
   const moduleName = parseModuleName(readFileSync(manifest, 'utf8'));
+  if (backend === 'gpu' && build) return { exampleDir, binaryPath: buildNativeEntry(exampleDir) };
   if (build) {
     prepareMoonDeps(exampleDir, { target: 'native' });
     execFileSync('moon', ['build', '.', '--target', 'native', '--debug'], { cwd: exampleDir, stdio: 'inherit' });
-    if (backend === 'gpu' && existsSync(join(exampleDir, 'native/moon.pkg'))) {
-      execFileSync('moon', ['build', 'native', '--target', 'native', '--debug'], { cwd: exampleDir, stdio: 'inherit' });
-    }
   }
-  const rootBinary = join(exampleDir, '_build/native/debug/build', moduleName, `${basename(moduleName)}.exe`);
-  const gpuBinary = nativeGpuBinaryPath(exampleDir, moduleName);
-  const binaryPath = backend === 'gpu' && existsSync(gpuBinary) ? gpuBinary : rootBinary;
+  const binaryPath = backend === 'gpu' ? nativeEntry(exampleDir).binary
+    : join(exampleDir, '_build/native/debug/build', moduleName, `${basename(moduleName)}.exe`);
   if (!existsSync(binaryPath)) throw Error(`Native executable missing: ${binaryPath}`);
   return { exampleDir, binaryPath };
 }

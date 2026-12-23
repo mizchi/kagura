@@ -329,6 +329,8 @@ jobs:
           cd examples/smoke/native_vrt && moon build . --target native
       - name: Native VRT
         run: xvfb-run -a -s "-screen 0 640x480x24" bash examples/smoke/native_vrt/verify-display.sh
+      - name: Games for js and native on the GPU
+        run: xvfb-run -a node scripts/native-entry.integration.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

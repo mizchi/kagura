@@ -139,7 +139,7 @@ initializes the modeling workspace directly from a shareable URL.
 ```bash
 bash scripts/setup-wgpu-native.sh
 
-# Run with just (recommended -- sets CPATH/LIBRARY_PATH automatically)
+# Run with just (adds the native renderer; sets CPATH/LIBRARY_PATH on macOS)
 just run-native flappy_bird
 
 # Non-visual smoke test (window can appear black)

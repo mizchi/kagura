@@ -70,6 +70,10 @@ All notable changes to this project will be documented in this file.
   Bones are named after their nodes.
 - `kagura_engine/gltf`: a node transform stored as `matrix` is applied. It used to
   be ignored, so the node and its children lost their position, rotation and scale.
+- `just run-native` opens a window for the games that also run in the browser. They
+  used to exit with "Native runtime hooks are not installed".
+  `--backend gpu` captures work for them too.
+- Images given to `web_runtime_hooks` reach the native renderer. They were drawn white.
 - Native rendering no longer drops triangles after the first 4,096 in a frame.
 - Native sprites keep their texture colors, and `blend` is applied.
 - Two or more texture patches between frames all reach the GPU.

@@ -110,7 +110,7 @@ fn Avatar::new(
     apex: if winged {
       None
     } else {
-      clips.get(Jump).map(clip => highest_moment(skeleton, clip, root))
+      clips.get(Jump).bind(clip => highest_moment(skeleton, clip, root))
     },
     player: None,
     motion: Idle,
@@ -164,22 +164,29 @@ fn highest_moment(
   skeleton : @skeleton3d.Skeleton,
   clip : @animation3d.AnimationClip,
   root : Int32,
-) -> Double {
+) -> Double? {
   let player = @animation3d.AnimationPlayer::new(clip)
   let mut best = 0.0
   let mut top = -1.0e30
+  let mut low = 1.0e30
   for i in 0..<40 {
     let time = clip.duration * i.to_double() / 40.0
     player.set_time(time)
     let pose = skeleton.bones.map(bone => bone.local_transform)
     @animation3d.apply_node_poses(pose, player.sample())
     let height = root_height(skeleton, pose, root)
+    low = low.min(height)
     if height > top {
       top = height
       best = time
     }
   }
-  best
+  // A jump recorded on the spot has no top to hold, so it just plays.
+  if top - low > top.abs() * 0.01 {
+    Some(best)
+  } else {
+    None
+  }
 }
 
 ///|

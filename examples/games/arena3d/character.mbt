@@ -57,6 +57,7 @@ fn GameState::select_character(self : GameState, index : Int32) -> Unit {
         if self.character == index {
           avatar.face(self.aim_direction())
           self.avatar = Some(avatar)
+          self.avatar_id = spec.id
         }
       })
     None => self.avatar = None
@@ -79,12 +80,10 @@ fn GameState::use_characters(
 
 ///|
 fn GameState::character_snapshot(self : GameState) -> Json {
-  guard self.avatar is Some(avatar) &&
-    self.characters.get(self.character) is Some(spec) else {
-    return null
-  }
+  // The requested character may still be loading; report the visible one.
+  guard self.avatar is Some(avatar) else { return null }
   {
-    "id": spec.id,
+    "id": self.avatar_id,
     "motion": avatar.motion().name(),
     "acting": avatar.is_acting(),
     "heading": avatar.heading(),

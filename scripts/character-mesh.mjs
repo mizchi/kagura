@@ -63,11 +63,28 @@ async function shrinkTextures(document, size) {
   }
 }
 
+/** Give the node its own copy of a mesh that other nodes use too. */
+function ownMesh(node) {
+  const mesh = node.getMesh();
+  if (mesh.listParents().filter((parent) => parent.propertyType === "Node").length < 2) return;
+  const copy = mesh.clone();
+  for (const primitive of mesh.listPrimitives()) {
+    const own = primitive.clone();
+    for (const semantic of own.listSemantics()) {
+      own.setAttribute(semantic, own.getAttribute(semantic).clone());
+    }
+    copy.removePrimitive(primitive).addPrimitive(own);
+  }
+  node.setMesh(copy);
+}
+
 async function readFlat(io, bytes) {
   const document = await io.readBinary(new Uint8Array(bytes));
   await document.transform(dequantize(), flatten());
   for (const node of document.getRoot().listNodes()) {
-    if (node.getMesh()) clearNodeTransform(node);
+    if (!node.getMesh()) continue;
+    ownMesh(node);
+    clearNodeTransform(node);
   }
   return document;
 }
@@ -91,10 +108,14 @@ export async function prepareForRigging(bytes, { kind, maxFaces, textureSize, ya
   const before = triangleCount(document);
   if (before > maxFaces) {
     await MeshoptSimplifier.ready;
-    await document.transform(
-      weld(),
-      simplify({ simplifier: MeshoptSimplifier, ratio: maxFaces / before, error: 0.02 }),
-    );
+    await document.transform(weld());
+    // Allow more change only when the gentle pass stops early.
+    for (const error of [0.02, 0.1]) {
+      const ratio = maxFaces / triangleCount(document);
+      if (ratio < 1) {
+        await document.transform(simplify({ simplifier: MeshoptSimplifier, ratio, error }));
+      }
+    }
   }
   await shrinkTextures(document, textureSize);
   await document.transform(prune({ keepSolidTextures: true }));

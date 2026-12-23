@@ -40,13 +40,14 @@ pub fn base_color_image(
         ..
       } => image.to_int()
       { "source": Number(image, ..), .. } => image.to_int()
-      _ => continue
+      _ => return None
     }
     guard images.get(image)
       is Some({ "bufferView": Number(view, ..), "mimeType": String(mime), .. }) &&
       views.get(view.to_int())
       is Some({ "byteLength": Number(length, ..), .. } as range) else {
-      continue
+      // Another material's image would be the wrong picture.
+      return None
     }
     let buffer = if range is { "buffer": Number(i, ..), .. } {
       i.to_int()
@@ -61,6 +62,7 @@ pub fn base_color_image(
     let end = start + length.to_int()
     guard buffers.get(buffer) is Some(bytes) &&
       start >= 0 &&
+      start <= end &&
       end <= bytes.length() else {
       raise GltfError::ParseError("image is outside its buffer")
     }

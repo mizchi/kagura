@@ -56,6 +56,8 @@ const number = (flag, value, accepts = (parsed) => parsed > 0) => {
   return parsed;
 };
 
+const count = (parsed) => Number.isInteger(parsed) && parsed > 0;
+
 export function parseCharacterArgs(argv) {
   const options = {
     name: "",
@@ -89,8 +91,8 @@ export function parseCharacterArgs(argv) {
       case "--kind": options.kind = value; break;
       case "--model": options.model = value; break;
       case "--game": options.game = value; break;
-      case "--faces": options.faces = number(flag, value); break;
-      case "--texture-size": options.textureSize = number(flag, value); break;
+      case "--faces": options.faces = number(flag, value, count); break;
+      case "--texture-size": options.textureSize = number(flag, value, count); break;
       case "--height": options.height = number(flag, value); break;
       case "--yaw": options.yaw = number(flag, value, () => true); break;
       default: throw new Error(`unknown option: ${flag}`);

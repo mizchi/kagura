@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { Document, NodeIO } from "@gltf-transform/core";
 import sharp from "sharp";
 
 import { turnToFront } from "./character-facing.mjs";
+import { replaceFile, submitOnce, withLock, writeJson } from "./character-files.mjs";
 import { finishRigged, prepareForRigging } from "./character-mesh.mjs";
 import {
   CHARACTER_KINDS,
@@ -138,6 +142,7 @@ test("options are checked before anything is paid for", () => {
     [["knight", "--image", "k.png", "--kind", "fish"], /unknown kind/],
     [["knight", "--image", "k.png", "--model", "none"], /unknown model/],
     [["knight", "--image", "k.png", "--faces", "0"], /invalid value/],
+    [["knight", "--image", "k.png", "--texture-size", "1.5"], /invalid value/],
     [["knight", "--image"], /needs a value/],
     [["knight", "--image", "k.png", "--typo", "1"], /unknown option/],
   ]) {
@@ -175,3 +180,71 @@ test("registering again replaces the entry in place", () => {
     characters: [{ id: "a", height: 2 }, { id: "b", height: 1 }],
   });
 });
+
+test("two nodes that share a mesh keep their own places", async () => {
+  const io = new NodeIO();
+  const document = await io.readBinary(await glb(box([-0.1, 0, -0.1], [0.1, 1, 0.1])));
+  const [node] = document.getRoot().listNodes();
+  node.setTranslation([-1, 0, 0]);
+  const twin = document.createNode("twin").setMesh(node.getMesh()).setTranslation([1, 0, 0]);
+  document.getRoot().listScenes()[0].addChild(twin);
+  const result = await prepareForRigging(await io.writeBinary(document), {
+    kind: "human", maxFaces: 1000, textureSize: 32, yaw: 0,
+  });
+  const sides = (await io.readBinary(result.bytes)).getRoot().listMeshes().map(
+    (mesh) => Math.round(mesh.listPrimitives()[0].getAttribute("POSITION").getMin([])[0]),
+  );
+  assert.deepEqual(sides.sort((a, b) => a - b), [-1, 1]);
+});
+
+async function workspace(run) {
+  const directory = await mkdtemp(join(tmpdir(), "kagura-character-"));
+  try {
+    await run(directory);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+const load = async (path) => JSON.parse(await readFile(path, "utf8"));
+
+test("a failed write keeps the old file and leaves nothing behind", () =>
+  workspace(async (directory) => {
+    const path = join(directory, "state.json");
+    await writeJson(path, { step: 1 });
+    await assert.rejects(replaceFile(path, { not: "bytes" }));
+    assert.deepEqual(await load(path), { step: 1 });
+    assert.deepEqual(await readdir(directory), ["state.json"]);
+  }));
+
+test("characters registered at the same time are all kept", () =>
+  workspace(async (directory) => {
+    const path = join(directory, "index.json");
+    await writeJson(path, null);
+    const ids = ["a", "b", "c", "d"];
+    await Promise.all(ids.map((id) => withLock(path, async () =>
+      writeJson(path, upsertCharacter(await load(path), { id })),
+    )));
+    assert.deepEqual((await load(path)).characters.map(({ id }) => id).sort(), ids);
+    await withLock(path, () => assert.rejects(withLock(path, () => {}, 60), /held by another run/));
+  }));
+
+test("a paid job is not submitted again unless it was clearly refused", () =>
+  workspace(async (directory) => {
+    const recordPath = join(directory, "job.json");
+    let calls = 0;
+    const run = async (submit) => {
+      const record = await load(recordPath).catch(() => null);
+      return submitOnce({ recordPath, record, endpoint: "e", submit: () => { calls += 1; return submit(); } });
+    };
+    const refuse = () => { throw Object.assign(new Error("bad"), { status: 422 }); };
+    const vanish = () => { throw new Error("connection lost"); };
+    await assert.rejects(run(refuse), /bad/);
+    await assert.rejects(run(vanish), /connection lost/);
+    await assert.rejects(run(() => ({ request_id: "x" })), /may already be running/);
+    assert.equal(calls, 2);
+    await rm(recordPath);
+    assert.equal((await run(() => ({ request_id: "x" }))).request_id, "x");
+    assert.equal((await run(vanish)).request_id, "x");
+    assert.equal(calls, 3);
+  }));

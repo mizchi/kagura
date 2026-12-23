@@ -136,6 +136,7 @@ struct GameState {
   characters : Array[@avatar3d.AvatarSpec]
   mut character : Int32
   mut avatar : @avatar3d.Avatar?
+  mut avatar_id : String
   mut prev_cursor_x : Double
   mut prev_cursor_y : Double
   mut physics : @physics3d.PhysicsWorld
@@ -235,6 +236,7 @@ fn GameState::new() -> GameState {
     characters: [],
     character: -1,
     avatar: None,
+    avatar_id: "",
     prev_cursor_x: 0.0,
     prev_cursor_y: 0.0,
     physics: new_physics_world(),

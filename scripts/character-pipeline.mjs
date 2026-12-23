@@ -7,7 +7,7 @@
 // connection does not pay for the same job twice.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { basename, dirname, relative, resolve } from "node:path";
 
 import {
@@ -18,6 +18,7 @@ import {
   bytesToDataUri,
   mimeTypeFromImagePath,
 } from "../examples/experimental/fal_trellis_demo/scripts/fal_trellis_asset_utils.mjs";
+import { replaceFile, submitOnce, withLock, writeJson } from "./character-files.mjs";
 import { finishRigged, prepareForRigging } from "./character-mesh.mjs";
 import {
   CHARACTER_KINDS,
@@ -38,7 +39,6 @@ const log = (step, message) => console.log(`[${step}] ${message}`);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const digest = (value) => createHash("sha256").update(value).digest("hex").slice(0, 16);
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
-const writeJson = (path, value) => writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 
 function authorization() {
   const key = process.env.FAL_KEY || process.env.FAL_API_KEY || process.env.FAL_AI;
@@ -50,6 +50,7 @@ async function request(url, options = {}) {
   const response = await fetch(url, options);
   if (!response.ok) {
     const error = new Error(`${new URL(url).host} answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    error.status = response.status;
     error.retryable = response.status >= 500 || response.status === 429;
     throw error;
   }
@@ -69,20 +70,17 @@ async function read(url, options) {
 }
 
 async function runJob(step, endpoint, recordPath, buildInput) {
-  let job = existsSync(recordPath) ? await readJson(recordPath) : null;
-  if (!job) {
-    const submitted = await request(`${QUEUE}/${endpoint}`, {
-      method: "POST",
-      headers: { ...authorization(), "Content-Type": "application/json" },
-      body: JSON.stringify(await buildInput()),
-    });
-    const { request_id, status_url, response_url } = await submitted.json();
-    job = { endpoint, request_id, status_url, response_url };
-    await writeJson(recordPath, job);
-    log(step, `submitted to ${endpoint} (${request_id})`);
-  } else {
-    log(step, `continuing ${job.request_id}`);
-  }
+  const record = existsSync(recordPath) ? await readJson(recordPath) : null;
+  const body = record ? null : JSON.stringify(await buildInput());
+  const headers = { ...authorization(), "Content-Type": "application/json" };
+  const job = await submitOnce({
+    recordPath,
+    record,
+    endpoint,
+    submit: async () =>
+      (await request(`${QUEUE}/${endpoint}`, { method: "POST", headers, body })).json(),
+  });
+  log(step, record ? `continuing ${job.request_id}` : `submitted to ${endpoint} (${job.request_id})`);
   let last = "";
   for (;;) {
     const { status } = await (await read(job.status_url, { headers: authorization() })).json();
@@ -95,8 +93,9 @@ async function runJob(step, endpoint, recordPath, buildInput) {
   try {
     return await (await read(job.response_url, { headers: authorization() })).json();
   } catch (error) {
-    // The stored answer of a failed job never changes, so let a re-run submit.
-    if (error.retryable === false) await rm(recordPath);
+    // The job itself was rejected and will stay so; let a re-run submit. Other
+    // errors, such as a key without access, say nothing about the job.
+    if (error.status === 400 || error.status === 422) await rm(recordPath);
     throw error;
   }
 }
@@ -119,7 +118,7 @@ async function upload(path) {
 async function download(result, path) {
   const url = extractModelUrl(result);
   if (!url) throw new Error(`the result has no model: ${JSON.stringify(result).slice(0, 500)}`);
-  await writeFile(path, Buffer.from(await (await read(url)).arrayBuffer()));
+  await replaceFile(path, Buffer.from(await (await read(url)).arrayBuffer()));
 }
 
 async function main() {
@@ -139,6 +138,11 @@ async function main() {
   const statePath = resolve(paths.work, "state.json");
   const state = !options.fresh && existsSync(statePath) ? await readJson(statePath) : {};
   const done = (step, key, path) => state[step] === key && existsSync(path);
+  // An interruption must not leave the old key next to the new file.
+  const begin = async (step) => {
+    delete state[step];
+    await writeJson(statePath, state);
+  };
   const finish = async (step, key) => {
     state[step] = key;
     await writeJson(statePath, state);
@@ -152,7 +156,8 @@ async function main() {
   if (done("generate", generateKey, paths.generated)) {
     log("generate", "already done");
   } else if (options.glb) {
-    await writeFile(paths.generated, source);
+    await begin("generate");
+    await replaceFile(paths.generated, source);
     log("generate", `using ${options.glb}`);
   } else {
     const model = resolveImageTo3dModel(options.model);
@@ -162,6 +167,7 @@ async function main() {
         faces: options.faces,
       }),
     );
+    await begin("generate");
     await download(result, paths.generated);
   }
   await finish("generate", generateKey);
@@ -175,8 +181,12 @@ async function main() {
       textureSize: options.textureSize,
       yaw: options.yaw,
     });
-    await writeFile(paths.prepared, prepared.bytes);
+    await begin("prepare");
+    await replaceFile(paths.prepared, prepared.bytes);
     log("prepare", `turned ${prepared.turn} degrees, ${prepared.before} -> ${prepared.after} triangles`);
+    if (prepared.after > options.faces) {
+      log("prepare", `could not get down to ${options.faces} triangles without breaking the shape`);
+    }
     if (!prepared.certain) {
       log("prepare", "could not tell the front from the back; if it walks backwards, pass --yaw");
     }
@@ -189,6 +199,7 @@ async function main() {
     const result = await runJob("rig", RIGGING_ENDPOINT, record("rig", rigKey), async () =>
       riggingInput(options.kind, await upload(paths.prepared)),
     );
+    await begin("rig");
     await download(result, paths.rigged);
     await finish("rig", rigKey);
   }
@@ -197,17 +208,17 @@ async function main() {
   const problems = riggedProblems(options.kind, finished);
   if (problems.length > 0) throw new Error(`the rig is not usable: ${problems.join("; ")}`);
   await mkdir(dirname(paths.model), { recursive: true });
-  await writeFile(paths.model, finished.bytes);
-  const index = existsSync(paths.index) ? await readJson(paths.index) : null;
-  await writeJson(
-    paths.index,
-    upsertCharacter(index, {
-      id: options.name,
-      model: `./assets/characters/${options.name}.glb`,
-      height: options.height,
-      motions: CHARACTER_KINDS[options.kind].motions,
-    }),
-  );
+  await replaceFile(paths.model, finished.bytes);
+  const entry = {
+    id: options.name,
+    model: `./assets/characters/${options.name}.glb`,
+    height: options.height,
+    motions: CHARACTER_KINDS[options.kind].motions,
+  };
+  await withLock(paths.index, async () => {
+    const index = existsSync(paths.index) ? await readJson(paths.index) : null;
+    await writeJson(paths.index, upsertCharacter(index, entry));
+  });
   log(
     "register",
     `${relative(process.cwd(), paths.model)}: ${finished.triangles} triangles, ${finished.joints.length} bones, ${finished.clips.length} motions, ${(finished.bytes.length / 1e6).toFixed(1)} MB`,

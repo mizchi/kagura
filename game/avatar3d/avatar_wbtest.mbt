@@ -179,3 +179,13 @@ test "a recorded jump does not lift the body on top of the physics" {
   // It holds the top of the jump instead of landing in the air.
   assert_true(avatar.player.unwrap().current_time() <= avatar.apex.unwrap())
 }
+
+///|
+test "a jump recorded on the spot keeps playing" {
+  let jump = clip("jump", 1, [0.0, 1.0], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+  let avatar = box_avatar(Map([(Jump, jump)]))
+  assert_true(avatar.apex is None)
+  run_for(avatar, 30, @math3d.Vec3::zero(), false)
+  assert_eq(avatar.motion(), Jump)
+  assert_true(avatar.player.unwrap().current_time() > 0.3)
+}

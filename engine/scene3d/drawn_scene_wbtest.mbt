@@ -68,3 +68,39 @@ test "names from assets become valid keys" {
   let paths = drawn.snapshot().nodes.map(n => n.path)
   assert_eq(paths, ["stage", "stage/___A_1", "stage/___A_1/0"])
 }
+
+///|
+test "every key stays valid, even an empty, long or repeated one" {
+  let drawn = DrawnScene::new(looking_at_origin())
+  let here = @math3d.Mat4::identity()
+  let long = "k".repeat(128)
+  drawn.add("stage//wall", here)
+  drawn.add(long, here)
+  drawn.add(long, here)
+  drawn.add(long + "tail", here)
+  let nodes = drawn.snapshot().nodes
+  assert_eq(nodes[1].path, "stage/_")
+  assert_eq(nodes.length(), 6)
+  for node in nodes {
+    assert_true(
+      node.path.split("/").all(k => @hierarchy.valid_key(k.to_owned())),
+    )
+  }
+}
+
+///|
+test "the ball holds every vertex of a skinned vertex layout" {
+  let stride = @mesh3d.VertexFormat::skinned_3d().stride()
+  let points = [(0.0, 0.0), (0.0, 1.0), (-10.0, 0.0), (10.0, 0.0)]
+  let data = Array::make(stride * points.length(), 0.0)
+  for i, p in points {
+    data[i * stride] = p.0
+    data[i * stride + 1] = p.1
+  }
+  let skinned = @mesh3d.Mesh3D::new_with_format(
+    data,
+    [0, 1, 2, 0, 1, 3],
+    @mesh3d.VertexFormat::skinned_3d(),
+  )
+  assert_true(local_ball_radius(skinned) >= 10.0)
+}

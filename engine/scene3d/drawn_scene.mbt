@@ -27,7 +27,7 @@ pub fn DrawnScene::new(camera : @camera3d.Camera3D) -> DrawnScene {
 
 ///|
 /// Record one node at `path`, `path/id` or `path/id/part`. Characters a key
-/// cannot hold (see `@hierarchy.valid_key`) become `_`. Without a mesh it is a group: give it the
+/// cannot hold (see `@hierarchy.valid_key`) become `_`, and long keys are cut. Without a mesh it is a group: give it the
 /// object's transform before adding its parts. Missing parents become groups at
 /// the origin, and a path used twice gets a `-2`, `-3` suffix.
 pub fn DrawnScene::add(
@@ -79,23 +79,37 @@ fn cached_ball_radius(mesh : @mesh3d.Mesh3D) -> Double {
 }
 
 ///|
+/// Keys hold 128 characters; the rest is room for the suffix of a repeat.
+let max_key_length : Int32 = 112
+
+///|
 /// Keys may come from asset and level files; one that tools reject would hide
 /// the whole tree.
 fn valid_path(path : String) -> String {
-  let keys = path.split("/").map(k => k.to_owned())
-  if keys.all(@hierarchy.valid_key) {
-    return path
-  }
-  let out = StringBuilder::new()
-  for c in path {
-    out.write_char(
-      match c {
-        'a'..<='z' | 'A'..<='Z' | '0'..<='9' | '_' | '.' | '-' | '/' => c
-        _ => '_'
-      },
-    )
-  }
-  out.to_string()
+  path
+  .split("/")
+  .map(part => {
+    let key = part.to_owned()
+    if key.length() <= max_key_length && @hierarchy.valid_key(key) {
+      return key
+    }
+    let out = StringBuilder::new()
+    for c in key.iter().take(max_key_length) {
+      out.write_char(
+        match c {
+          'a'..<='z' | 'A'..<='Z' | '0'..<='9' | '_' | '.' | '-' => c
+          _ => '_'
+        },
+      )
+    }
+    if key.is_empty() {
+      "_"
+    } else {
+      out.to_string()
+    }
+  })
+  .collect()
+  .join("/")
 }
 
 ///|

@@ -95,7 +95,7 @@ fn local_center(mesh : @mesh3d.Mesh3D) -> @math3d.Vec3 {
 fn local_ball_radius(mesh : @mesh3d.Mesh3D) -> Double {
   let center = local_center(mesh)
   let data = mesh.vertex_data
-  let stride = @mesh3d.vertex3d_stride
+  let stride = mesh.format.stride()
   let mut r2 = 0.0
   for i in 0..<mesh.vertex_count() {
     let dx = data[i * stride] - center.x

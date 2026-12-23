@@ -337,7 +337,7 @@ fn draw(
       draw_selection(a, ctx, commands, vp)
     }
   }
-  for i, p in a.game.projectiles {
+  for p in a.game.projectiles {
     let hex = if p.kind == 0 {
       0xfff1b3
     } else if p.kind == 1 {
@@ -351,7 +351,7 @@ fn draw(
     let width = if p.kind == 1 { 0.22 } else { 0.13 }
     beam(a, ctx, commands, p.position, end, width, hex, vp)
     if segment_model(p.position, end, width) is Some(model) {
-      drawn.add("projectiles", model, id=i, mesh=a.cube)
+      drawn.add("projectiles", model, id=p.id, mesh=a.cube)
     }
     if p.kind == 1 {
       for i in 1..<p.trail.length() {

@@ -1,0 +1,16 @@
+import {
+  "Milky2018/wgpu_mbt" @wgpu,
+  "Milky2018/wgpu_mbt/c" @wgpu_c,
+  "mizchi/glfw",
+  "mizchi/gfx",
+  "mizchi/kagura_engine/raster",
+  "moonbitlang/core/bench",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+options(
+  "native-stub": [ "window_handle.c" ],
+)

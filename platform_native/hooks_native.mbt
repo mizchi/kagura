@@ -424,13 +424,14 @@ fn bridge_gfx_on_draw(
     dispatch.src_image_count,
     dispatch.uniform_dword_count,
   )
+  let (vertices, vertex_indices) = if command.vertex_data.length() >= 12 {
+    (command.vertex_data, indices)
+  } else {
+    @wgpu_native.expand_positions(command.vertex_data, indices)
+  }
   let _ = @wgpu_native.runtime_record_draw_geometry(
-    if command.vertex_data.length() >= 12 {
-      command.vertex_data
-    } else {
-      with_default_uv(command.vertex_data)
-    },
-    indices,
+    vertices,
+    vertex_indices,
     payload.uniform_r,
     payload.uniform_g,
     payload.uniform_b,
@@ -438,20 +439,6 @@ fn bridge_gfx_on_draw(
     payload.texture_seed,
     blend_key_of(command.blend),
   )
-}
-
-///|
-/// A payload too short for three `x, y, u, v` vertices is positions only,
-/// matching `@renderer2d.decode_triangle_payload`.
-fn with_default_uv(positions : Array[Double]) -> Array[Double] {
-  let vertices : Array[Double] = []
-  for i in 0..<(positions.length() / 2) {
-    vertices.push(positions[i * 2])
-    vertices.push(positions[i * 2 + 1])
-    vertices.push(if i % 3 == 0 { 0.0 } else { 1.0 })
-    vertices.push(if i % 3 == 2 { 1.0 } else { 0.0 })
-  }
-  vertices
 }
 
 ///|
@@ -484,6 +471,8 @@ fn bridge_gfx_on_read_pixels(
   }
   match @wgpu_native.runtime_read_pixels(x, y, width, height) {
     Some(pixels) => Some(pixels)
+    // Do not pass another image off as a frame that lost geometry.
+    None if @wgpu_native.last_frame_incomplete() => None
     None =>
       match last_offscreen_image.val {
         None => None

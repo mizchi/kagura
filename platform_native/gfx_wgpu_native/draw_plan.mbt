@@ -113,6 +113,18 @@ fn DrawPlan::push_builtin_batch(self : DrawPlan, draw_calls : Int32) -> Unit {
 }
 
 ///|
+/// How many triangles the last batch draws.
+fn DrawPlan::last_batch_repeat(self : DrawPlan) -> Int32 {
+  let base = (self.batch_count - 1) * plan_batch_ints
+  let count = self.batches[base + 2]
+  if self.batches[base] == plan_batch_builtin {
+    count
+  } else {
+    count / 3
+  }
+}
+
+///|
 /// Point the last batch at geometry appended from `first_index` on.
 fn DrawPlan::set_last_batch_geometry(
   self : DrawPlan,
@@ -280,4 +292,32 @@ pub fn runtime_record_draw_geometry(
     )
   }
   (plan.index_count - first_index) / 3
+}
+
+///|
+/// A payload too short for three `x, y, u, v` vertices is positions only.
+/// `@renderer2d.decode_triangle_payload` gives the corners of each triangle
+/// fixed UVs, so shared vertices are split. Triangles that reference a missing
+/// vertex are dropped.
+pub fn expand_positions(
+  positions : Array[Double],
+  indices : Array[Int32],
+) -> (Array[Double], Array[Int32]) {
+  let vertex_count = positions.length() / 2
+  let vertices : Array[Double] = []
+  let expanded : Array[Int32] = []
+  for t in 0..<(indices.length() / 3) {
+    let corners = [indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2]]
+    if corners.iter().any(i => i < 0 || i >= vertex_count) {
+      continue
+    }
+    for corner, index in corners {
+      expanded.push(expanded.length())
+      vertices.push(positions[index * 2])
+      vertices.push(positions[index * 2 + 1])
+      vertices.push(if corner == 0 { 0.0 } else { 1.0 })
+      vertices.push(if corner == 2 { 1.0 } else { 0.0 })
+    }
+  }
+  (vertices, expanded)
 }

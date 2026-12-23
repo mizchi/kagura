@@ -785,13 +785,19 @@ native-vrt:
     cd examples/smoke/native_vrt && moon run . --target native
 
 native-vrt-update:
-    cd examples/smoke/native_vrt && touch .update_baselines && moon run . --target native && rm -f .update_baselines
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd examples/smoke/native_vrt
+    # A marker left behind would make the next `just native-vrt` overwrite the baselines.
+    trap 'rm -f .update_baselines' EXIT
+    touch .update_baselines
+    moon run . --target native
 
 # Capture a frame + its context natively, the portable path: the web canvas
 # capture is transparent headless and the Linux Dawn readback never completes.
 # Stages the capture config the example reads, then runs it on the native
 # backend. cpu is the 2D rasterizer; gpu is the real wgpu pipeline. Both draw
-# 2D only and report 3D commands as skipped_commands.
+# 2D only: cpu fails on 3D commands, gpu reports them as skipped_commands.
 #   just capture ui_demo
 #   just capture <example> output/capture "--backend gpu"
 # Feed the artifacts to `just ui-check` / `vlmkit diff png`.

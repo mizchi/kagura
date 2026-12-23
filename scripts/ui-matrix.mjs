@@ -42,10 +42,12 @@ export async function runMatrix(example, { build = true, outDir, baselineDir, up
   for (const cell of cells) {
     const dir = resolve(out, cell.name);
     mkdirSync(dir, { recursive: true });
+    let skipped = {};
     try {
       const frame = backend === 'js'
         ? await renderHeadlessFrame(bundlePath, cell)
         : renderNativeCapture(prepared, cell, { backend: backend === 'gpu' ? 'gpu' : 'cpu', timeout: backend === 'gpu' ? 120000 : 30000 });
+      if (backend === 'gpu') skipped = { skippedCommands: frame.skippedCommands };
       const png = resolve(dir, 'frame.png');
       writeFileSync(png, frame.png);
       if (frame.uiSnapshotJson) writeFileSync(resolve(dir, 'snapshot.json'), frame.uiSnapshotJson);
@@ -65,10 +67,9 @@ export async function runMatrix(example, { build = true, outDir, baselineDir, up
         writeFileSync(resolve(dir, 'diff.json'), JSON.stringify(diff, null, 2));
       }
       results.push({ cell: cell.name, png, baseline, ok: integrity.ok && (!comparePixels || !diff || diff.diffPixels === 0),
-        integrity: integrity.ok, changedPixels: diff?.diffPixels ?? null,
-        ...(frame.skippedCommands ? { skippedCommands: frame.skippedCommands } : {}) });
+        integrity: integrity.ok, changedPixels: diff?.diffPixels ?? null, ...skipped });
     } catch (error) {
-      results.push({ cell: cell.name, ok: false, error: error.message });
+      results.push({ cell: cell.name, ok: false, error: error.message, ...skipped });
     }
   }
   const ok = results.every(cell => cell.ok);

@@ -48,3 +48,30 @@ test "draw plan skips triangles that reference a missing vertex" {
   assert_eq(planned_draw_plan.index_count, 3)
   planned_draw_plan.clear()
 }
+
+///|
+test "a triangle payload keeps the repeat count of its command" {
+  for repeat in [1, 2] {
+    planned_draw_plan.clear()
+    runtime_record_draw_command(repeat, 0, 0, 1, 0, 0, 0, 1, 3, 12, 3, 0, 4)
+    runtime_record_draw_triangle_payload(
+      0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0,
+      0.5, 0,
+    )
+    assert_eq(planned_draw_plan.vertex_count, 3)
+    assert_eq(planned_draw_plan.index_count, 3 * repeat)
+    assert_eq(planned_draw_plan.batch_field(0, 2), Some(3 * repeat))
+  }
+  planned_draw_plan.clear()
+}
+
+///|
+test "position-only geometry gets its default UVs by triangle corner" {
+  let (vertices, indices) = expand_positions([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [
+    2, 0, 1, 0, 1, 9,
+  ])
+  assert_eq(indices, [0, 1, 2])
+  assert_eq(vertices, [
+    4.0, 5.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 2.0, 3.0, 1.0, 1.0,
+  ])
+}

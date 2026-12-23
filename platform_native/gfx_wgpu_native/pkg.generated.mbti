@@ -54,6 +54,8 @@ pub fn ensure_headless_runtime_context(Int, Int) -> Bool
 
 pub fn ensure_runtime_context(Int, Int, String) -> Bool
 
+pub fn expand_positions(Array[Double], Array[Int]) -> (Array[Double], Array[Int])
+
 pub fn font_file_byte_at(Int) -> Int
 
 pub fn font_file_release() -> Unit
@@ -67,6 +69,8 @@ pub fn init_triangle_context(Int, Int, String) -> TriangleContext
 pub fn instance_add_ref(WGPUInstance) -> Unit
 
 pub fn instance_release(WGPUInstance) -> Unit
+
+pub fn last_frame_incomplete() -> Bool
 
 pub fn load_font_file(String) -> Int
 

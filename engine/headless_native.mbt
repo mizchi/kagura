@@ -203,7 +203,7 @@ fn write_native_capture_png(
 
 ///|
 /// Drive the real wgpu pipeline. It draws 2D commands only; 3D ones are
-/// reported as `skipped_commands`, as with the CPU rasterizer. Offscreen, no
+/// reported as `skipped_commands`, where the CPU capture aborts. Offscreen, no
 /// window. Readback goes through
 /// `GraphicsDriver.read_pixels`, which native hooks resolve onto the last
 /// offscreen target when there is no swapchain.
@@ -290,7 +290,7 @@ fn run_native_gpu_capture(
   let rgba = match rgba {
     None =>
       abort(
-        "Native GPU capture readback returned no pixels. Import mizchi/native_runtime_hooks so wgpu hooks are installed.",
+        "Native GPU capture readback returned no pixels. Import mizchi/native_runtime_hooks so wgpu hooks are installed, and check stderr for a renderer error.",
       )
     Some(value) => value
   }

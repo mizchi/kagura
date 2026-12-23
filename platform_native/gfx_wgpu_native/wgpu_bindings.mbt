@@ -857,3 +857,13 @@ pub extend WGPUBackendType with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 pub extend WGPUBackendType with Show::{to_string, output}
+
+///|
+extern "C" fn moonbit_last_frame_incomplete() -> Int32 = "moonbit_last_frame_incomplete"
+
+///|
+/// The last frame lost geometry (allocation failure or a device limit), so its
+/// pixels are not readable.
+pub fn last_frame_incomplete() -> Bool {
+  moonbit_last_frame_incomplete() != 0
+}

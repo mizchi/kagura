@@ -532,7 +532,8 @@ void moonbit_configure_surface(
   }
 
   // 色は sRGB のまま計算・合成する (Web の canvas と CPU ラスタライザと同じ)。
-  // 書き込み時に変換が入る *Srgb は、他に選べないときだけ使う。
+  // 書き込み時に変換が入る *Srgb は、他に選べないときだけ使う。その場合は
+  // ブレンドがリニア空間になり、半透明だけ CPU ラスタライザより明るくなる。
   WGPUTextureFormat format = capabilities.formatCount > 0
     ? capabilities.formats[0]
     : WGPUTextureFormat_BGRA8Unorm;
@@ -2343,6 +2344,15 @@ static void moonbit_ensure_offscreen_gpu_texture(
 // Rendering
 // ===============================
 
+// 記録した描画を GPU へ渡しきれなかった。欠けた画面を完成品として
+// 読ませないため、そのフレームの読み戻しを無効にする。
+static int g_draw_plan_incomplete = 0;
+static int g_last_frame_incomplete = 0;
+
+int32_t moonbit_last_frame_incomplete(void) {
+  return g_last_frame_incomplete;
+}
+
 // 容量が足りなければ倍々で伸ばす。失敗したら元の領域は残し 0 を返す。
 static int moonbit_reserve_plan_array(
     void** data,
@@ -2387,10 +2397,12 @@ static int moonbit_reserve_draw_plan(
     return 1;
   }
   fprintf(stderr, "[ERROR] draw plan allocation failed; geometry dropped\n");
+  g_draw_plan_incomplete = 1;
   return 0;
 }
 
 void moonbit_reset_planned_draw_queue(void) {
+  g_draw_plan_incomplete = 0;
   g_draw_plan.vertex_count = 0;
   g_draw_plan.index_count = 0;
   g_draw_plan.batch_count = 0;
@@ -2544,7 +2556,7 @@ static int moonbit_upload_draw_plan(WGPUDevice device, WGPUQueue queue) {
   if (plan->vertex_count == 0 || plan->index_count == 0) {
     return 0;
   }
-  return moonbit_upload_plan_buffer(
+  const int uploaded = moonbit_upload_plan_buffer(
            device, queue, &g_plan_vertex_buffer, &g_plan_vertex_buffer_size,
            WGPUBufferUsage_Vertex, "Draw Plan Vertex Buffer", plan->vertices,
            (uint64_t)plan->vertex_count * sizeof(moonbit_payload_vertex)) &&
@@ -2552,6 +2564,10 @@ static int moonbit_upload_draw_plan(WGPUDevice device, WGPUQueue queue) {
            device, queue, &g_plan_index_buffer, &g_plan_index_buffer_size,
            WGPUBufferUsage_Index, "Draw Plan Index Buffer", plan->indices,
            (uint64_t)plan->index_count * sizeof(uint32_t));
+  if (!uploaded) {
+    g_draw_plan_incomplete = 1;
+  }
+  return uploaded;
 }
 
 // 続くバッチが同じ状態で、インデックスも連続していれば 1 回の描画にまとめる。
@@ -2755,6 +2771,11 @@ void moonbit_render_frame_with_staged_plan(
     device, encoder, surfaceTexture.texture,
     wgpuTextureGetWidth(surfaceTexture.texture),
     wgpuTextureGetHeight(surfaceTexture.texture));
+  g_last_frame_incomplete = g_draw_plan_incomplete;
+  if (g_draw_plan_incomplete) {
+    g_readback_pending = 0;
+    g_readback_valid = 0;
+  }
 
   WGPUCommandBufferDescriptor cmdBufferDesc = {
     .nextInChain = NULL,

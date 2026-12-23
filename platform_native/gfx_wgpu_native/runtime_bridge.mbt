@@ -703,14 +703,16 @@ pub fn runtime_record_draw_triangle_payload(
   )
   let plan = planned_draw_plan
   if plan.batch_count > 0 {
-    plan.reserve_geometry(3, 3)
+    // The command may ask for the triangle more than once.
+    let repeat = plan.last_batch_repeat()
+    plan.reserve_geometry(3, 3 * repeat)
     let first_index = plan.index_count
     let r = Float::from_double(uniform_r)
     let g = Float::from_double(uniform_g)
     let b = Float::from_double(uniform_b)
     let a = Float::from_double(uniform_a)
-    for i in 0..<3 {
-      plan.push_index(plan.vertex_count + i)
+    for i in 0..<(3 * repeat) {
+      plan.push_index(plan.vertex_count + i % 3)
     }
     plan.push_vertex(ax, ay, au, av, r, g, b, a)
     plan.push_vertex(bx, by, bu, bv, r, g, b, a)

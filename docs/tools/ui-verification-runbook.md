@@ -145,7 +145,8 @@ just ui-capture ui_demo idle standard "--backend gpu"
 
 `just capture` は `scripts/stage-capture-config.mjs` で config を置き、native で 1 回走らせる。
 `@engine.run` がこれを読む。`backend=cpu`（既定）は CPU ラスタライザ、`backend=gpu` は
-実 wgpu。どちらも 2D コマンドだけを描き、3D は `skipped_commands` に数える。
+実 wgpu。どちらも 2D コマンドだけを描く。3D があると CPU は summary を
+書かずに失敗し、GPU は 3D を除いて描いて件数を `skipped_commands` に書く。
 example は `mizchi/native_runtime_hooks` を import している必要がある（gpu の readback）。
 
 | API | 用途 |

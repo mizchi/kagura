@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "human",
+      "model": "./assets/characters/human.glb",
+      "height": 1.7,
+      "motions": {
+        "idle": "human_000090",
+        "walk": "human_000089",
+        "run": "human_000118",
+        "jump": "human_000171",
+        "action": "human_000108"
+      }
+    },
+    {
+      "id": "robot",
+      "model": "./assets/characters/robot.glb",
+      "height": 1.9,
+      "motions": {
+        "idle": "human_000090",
+        "walk": "human_000089",
+        "run": "human_000118",
+        "jump": "human_000171",
+        "action": "human_000108"
+      }
+    },
+    {
+      "id": "dragon",
+      "model": "./assets/characters/dragon.glb",
+      "height": 1.8,
+      "motions": {}
+    },
+    {
+      "id": "knight",
+      "model": "./assets/characters/knight.glb",
+      "height": 1.7,
+      "motions": {
+        "idle": "human_000090",
+        "walk": "human_000089",
+        "run": "human_000118",
+        "jump": "human_000171",
+        "action": "human_000108"
+      }
+    }
+  ]
+}

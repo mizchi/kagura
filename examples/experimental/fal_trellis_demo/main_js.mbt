@@ -3,39 +3,6 @@ extern "js" fn js_fetch_bytes(url : String, cb : (Bytes) -> Unit) -> Unit =
   #| (url, cb) => { fetch(url).then(r=>r.arrayBuffer()).then(b=>cb(new Uint8Array(b))); }
 
 ///|
-/// Decode the base color texture of the GLB's first textured material, at most
-/// 1024 px per side. Calls back with a zero size when there is none.
-extern "js" fn js_decode_base_color(
-  glb : Bytes,
-  cb : (Int32, Int32, FixedArray[Int32]) -> Unit,
-) -> Unit =
-  #| async (glb, cb) => {
-  #|   try {
-  #|     const view = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
-  #|     const jsonLength = view.getUint32(12, true);
-  #|     const doc = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLength)));
-  #|     const index = doc.materials?.map(m => m.pbrMetallicRoughness?.baseColorTexture?.index)
-  #|       .find(i => i != null);
-  #|     const texture = doc.textures?.[index];
-  #|     const image = doc.images?.[texture?.extensions?.EXT_texture_webp?.source ?? texture?.source];
-  #|     if (image?.bufferView == null) return cb(0, 0, []);
-  #|     const range = doc.bufferViews[image.bufferView];
-  #|     const start = 28 + jsonLength + (range.byteOffset ?? 0);
-  #|     const bitmap = await createImageBitmap(
-  #|       new Blob([glb.subarray(start, start + range.byteLength)], { type: image.mimeType }));
-  #|     const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
-  #|     const w = Math.max(1, Math.round(bitmap.width * scale));
-  #|     const h = Math.max(1, Math.round(bitmap.height * scale));
-  #|     const context = new OffscreenCanvas(w, h).getContext("2d");
-  #|     context.drawImage(bitmap, 0, 0, w, h);
-  #|     cb(w, h, Array.from(context.getImageData(0, 0, w, h).data));
-  #|   } catch (error) {
-  #|     console.warn("base color texture was not decoded:", error);
-  #|     cb(0, 0, []);
-  #|   }
-  #| }
-
-///|
 extern "js" fn js_get_query_param(key : String) -> String =
   #| (key) => new URLSearchParams(location.search).get(key) ?? ""
 
@@ -119,18 +86,19 @@ fn main {
           skin,
           clip=js_get_query_number("clip", 0.0).to_int(),
         )
-        js_decode_base_color(data, fn(width, height, rgba8) {
-          if width > 0 {
-            @web_hooks.register_source_image_rgba8(
-              base_color_image_id,
-              width,
-              height,
-              Array::from_fixed_array(rgba8),
-            )
+        let start = (textured : Bool) => {
+          if textured {
             apply_base_color_texture(graph, base_color_image_id)
           }
           start_viewer(graph, show_hud, rig)
-        })
+        }
+        match (@gltf.base_color_image(json, buffers) catch { _ => None }) {
+          Some((image, mime)) =>
+            @web_hooks.load_source_image(
+              base_color_image_id, image, mime, start,
+            )
+          None => start(false)
+        }
       })
   }
 }

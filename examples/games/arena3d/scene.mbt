@@ -50,6 +50,7 @@ fn GameState::scene_snapshot(self : GameState) -> String {
     .map(body => [body.velocity.x, body.velocity.y, body.velocity.z])
     .unwrap_or([0.0, 0.0, 0.0]),
     "grounded": self.on_ground,
+    "character": self.character_snapshot(),
     "camera": { "yaw": self.camera.yaw, "pitch": self.camera.pitch },
     "score": self.score,
     "mode": self.mode,
@@ -136,8 +137,13 @@ fn GameState::authored_nodes(
         if self.first_person {
           continue
         }
-        pos = self.player.position
-        mesh = self.meshes.player
+        nodes.push(
+          @scene3d.subject(
+            "player",
+            self.player_view(e.id, scene_vec(e.scale), scene_color(e.color)),
+          ),
+        )
+        continue
       }
       "item" => {
         let item = self.items[item_index]
@@ -159,19 +165,14 @@ fn GameState::authored_nodes(
       }
       _ => ()
     }
-    let node = @scene3d.mesh(
-      key=e.id,
-      mesh~,
-      position=pos,
-      scale=scene_vec(e.scale),
-      color=scene_color(e.color),
-    )
     nodes.push(
-      if e.kind == "spawn" {
-        @scene3d.subject("player", node)
-      } else {
-        node
-      },
+      @scene3d.mesh(
+        key=e.id,
+        mesh~,
+        position=pos,
+        scale=scene_vec(e.scale),
+        color=scene_color(e.color),
+      ),
     )
   }
   nodes

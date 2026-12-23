@@ -43,6 +43,9 @@ Games choose which inputs can interrupt a hold and call `cancel()` before the ch
 Overlapping requests keep the longest hold by default. Use `request(ticks, replace=true)`
 when the latest reaction determines the hold.
 
+`avatar3d/` plays a rigged model from `just character` and picks its motion from the
+velocity. See [avatar3d](avatar3d/README.md).
+
 `character3d/` provides a force-driven movement motor and spherical ground probes.
 It controls acceleration toward a desired speed while keeping collision momentum
 in `core/physics3d`. See [character3d](character3d/README.md).

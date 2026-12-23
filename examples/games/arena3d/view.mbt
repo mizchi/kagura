@@ -113,12 +113,7 @@ fn GameState::scene_view(self : GameState) -> @scene3d.View {
         [
           @scene3d.subject(
             "player",
-            @scene3d.mesh(
-              key="body",
-              mesh=self.meshes.player,
-              position=self.player.position,
-              color=color_player,
-            ),
+            self.player_view("body", @math3d.Vec3::one(), color_player),
           ),
         ]
       },

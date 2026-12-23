@@ -12,6 +12,7 @@ impl @engine.EngineGame for GameState with fn draw_game(self, ctx) {
 fn main {
   let state = GameState::new()
   state.load_editor_scene()
+  state.load_characters()
   @engine.run_game(
     state,
     audio_ctx=state.audio_ctx,

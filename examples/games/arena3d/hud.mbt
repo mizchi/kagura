@@ -63,7 +63,7 @@ fn GameState::append_hud(
   arena_label(
     commands,
     frame,
-    "RIGHT DRAG LOOK / Q E TURN / I K TILT",
+    "RIGHT DRAG LOOK / Q E TURN / I K TILT / C CHARACTER",
     sw / 2.0,
     sh - 13.0,
     scale * 0.8,
@@ -125,6 +125,11 @@ fn arena_label(
   y : Double,
   scale : Double,
 ) -> Unit {
+  let scale = fitting_scale(
+    text.length(),
+    scale,
+    frame.screen_w.to_double() - 8.0,
+  )
   @renderer2d.append_dot_text(
     commands,
     frame,
@@ -136,4 +141,15 @@ fn arena_label(
       color=@renderer2d.color_from_hex_alpha(0xE8EEE8, 1.0),
     ),
   )
+}
+
+///|
+/// `scale`, or less when the text would be wider than `width`.
+fn fitting_scale(chars : Int32, scale : Double, width : Double) -> Double {
+  let (natural, _) = @renderer2d.dot_text_size(chars, scale~)
+  if natural > width {
+    scale * width / natural
+  } else {
+    scale
+  }
 }

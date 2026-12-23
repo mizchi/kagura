@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { Document, NodeIO } from "@gltf-transform/core";
+import sharp from "sharp";
+
+import { turnToFront } from "./character-facing.mjs";
+import { replaceFile, submitOnce, withLock, writeJson } from "./character-files.mjs";
+import { finishRigged, prepareForRigging } from "./character-mesh.mjs";
+import {
+  CHARACTER_KINDS,
+  characterPaths,
+  parseCharacterArgs,
+  riggedProblems,
+  riggingInput,
+  upsertCharacter,
+} from "./character-pipeline-utils.mjs";
+
+/** Triangles of an axis-aligned box from `lo` to `hi`. */
+function box([x0, y0, z0], [x1, y1, z1]) {
+  const p = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+    [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
+  ];
+  const faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]];
+  return faces.flatMap(([a, b, c, d]) => [[p[a], p[b], p[c]], [p[a], p[c], p[d]]]);
+}
+
+function turned(triangles, degrees) {
+  const angle = (degrees * Math.PI) / 180;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  return triangles.map((t) => t.map(([x, y, z]) => [x * c + z * s, y, -x * s + z * c]));
+}
+
+// Both face +Z: toes in front of the legs, a raised head and a low tail.
+const person = [
+  ...box([-0.3, 0.9, -0.12], [0.3, 1.8, 0.12]),
+  ...box([-0.28, 0, -0.08], [-0.08, 0.9, 0.08]),
+  ...box([0.08, 0, -0.08], [0.28, 0.9, 0.08]),
+  ...box([-0.28, 0, 0.08], [-0.08, 0.08, 0.26]),
+  ...box([0.08, 0, 0.08], [0.28, 0.08, 0.26]),
+];
+const dragon = [
+  ...box([-0.2, 0.5, -0.6], [0.2, 0.9, 0.6]),
+  ...box([-0.1, 0.9, 0.5], [0.1, 1.5, 0.9]),
+  ...box([-0.08, 0.3, -1.6], [0.08, 0.5, -0.6]),
+  ...box([-1.6, 1, -0.2], [-0.2, 1.05, 0.3]),
+  ...box([0.2, 1, -0.2], [1.6, 1.05, 0.3]),
+];
+
+const angleBetween = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+test("a character is turned to +Z from any direction", () => {
+  for (const [kind, model] of [["human", person], ["dragon", dragon]]) {
+    for (const degrees of [0, 90, 180, -90, 25]) {
+      const { turn, certain } = turnToFront(turned(model, degrees), kind);
+      assert.ok(angleBetween(turn, -degrees) <= 4, `${kind} at ${degrees}: ${turn}`);
+      assert.ok(certain);
+    }
+  }
+});
+
+test("a model with the same front and back is reported as uncertain", () => {
+  assert.equal(turnToFront(box([-0.4, 0, -0.1], [0.4, 1.8, 0.1]), "human").certain, false);
+});
+
+async function glb(triangles) {
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const position = document
+    .createAccessor()
+    .setType("VEC3")
+    .setArray(new Float32Array(triangles.flat(2)))
+    .setBuffer(buffer);
+  const uv = document
+    .createAccessor()
+    .setType("VEC2")
+    .setArray(new Float32Array((triangles.length * 3) * 2))
+    .setBuffer(buffer);
+  const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: "red" } })
+    .png()
+    .toBuffer();
+  const texture = (name) => document.createTexture(name).setImage(png).setMimeType("image/png");
+  const material = document
+    .createMaterial()
+    .setBaseColorTexture(texture("color"))
+    .setNormalTexture(texture("normal"));
+  const primitive = document
+    .createPrimitive()
+    .setAttribute("POSITION", position)
+    .setAttribute("TEXCOORD_0", uv)
+    .setMaterial(material);
+  const node = document.createNode("body").setMesh(document.createMesh().addPrimitive(primitive));
+  document.createScene().addChild(node);
+  return new NodeIO().writeBinary(document);
+}
+
+test("the mesh for the rigging service faces +Z and has small JPEG textures", async () => {
+  const result = await prepareForRigging(await glb(turned(person, 90)), {
+    kind: "human",
+    maxFaces: 1000,
+    textureSize: 32,
+    yaw: null,
+  });
+  assert.ok(angleBetween(result.turn, -90) <= 4);
+  const document = await new NodeIO().readBinary(result.bytes);
+  const position = document.getRoot().listMeshes()[0].listPrimitives()[0].getAttribute("POSITION");
+  // Depth, front to back, is now along Z and the shoulders are along X.
+  assert.ok(Math.abs(position.getMax([])[0] - 0.3) < 0.03);
+  assert.ok(position.getMax([])[2] > 0.24);
+  for (const texture of document.getRoot().listTextures()) {
+    assert.equal(texture.getMimeType(), "image/jpeg");
+    assert.deepEqual(texture.getSize(), [32, 32]);
+  }
+  const byHand = await prepareForRigging(await glb(person), {
+    kind: "human", maxFaces: 1000, textureSize: 32, yaw: 45,
+  });
+  assert.equal(byHand.turn, 45);
+});
+
+test("the finished model keeps only the texture Kagura draws", async () => {
+  const result = await finishRigged(await glb(person));
+  const document = await new NodeIO().readBinary(result.bytes);
+  assert.deepEqual(document.getRoot().listTextures().map((texture) => texture.getName()), ["color"]);
+  assert.ok(Math.abs(result.extent[1] - 1.8) < 1e-6);
+  assert.deepEqual([result.joints, result.clips], [[], []]);
+});
+
+test("options are checked before anything is paid for", () => {
+  const options = parseCharacterArgs(["knight", "--image", "k.png", "--yaw", "-90"]);
+  assert.equal(options.kind, "human");
+  assert.equal(options.yaw, -90);
+  assert.equal(options.height, CHARACTER_KINDS.human.height);
+  for (const [argv, message] of [
+    [["--image", "k.png"], /needs a name/],
+    [["../up", "--image", "k.png"], /needs a name/],
+    [["knight"], /either --image or --glb/],
+    [["knight", "--image", "k.png", "--glb", "k.glb"], /either --image or --glb/],
+    [["knight", "--image", "k.png", "--kind", "fish"], /unknown kind/],
+    [["knight", "--image", "k.png", "--model", "none"], /unknown model/],
+    [["knight", "--image", "k.png", "--faces", "0"], /invalid value/],
+    [["knight", "--image", "k.png", "--texture-size", "1.5"], /invalid value/],
+    [["knight", "--image"], /needs a value/],
+    [["knight", "--image", "k.png", "--typo", "1"], /unknown option/],
+  ]) {
+    assert.throws(() => parseCharacterArgs(argv), message);
+  }
+});
+
+test("results go to the chosen game", () => {
+  const paths = characterPaths({ name: "knight", game: "examples/games/mine" }, "/repo");
+  assert.equal(paths.model, "/repo/examples/games/mine/assets/characters/knight.glb");
+  assert.equal(paths.work, "/repo/output/characters/knight");
+});
+
+test("the rig request avoids the stretching default and asks for in-place motions", () => {
+  const human = riggingInput("human", "u");
+  assert.equal(human.skinning_method, "core");
+  assert.equal(human.in_place, true);
+  assert.equal(human.animation_presets.length, 5);
+  assert.equal("animation_presets" in riggingInput("dragon", "u"), false);
+});
+
+test("an unusable rig is reported", () => {
+  const { requiredJoints, motions } = CHARACTER_KINDS.human;
+  const good = { joints: requiredJoints, clips: Object.values(motions), extent: [1, 2, 1] };
+  assert.deepEqual(riggedProblems("human", good), []);
+  assert.match(riggedProblems("human", { ...good, joints: ["Hips"] })[0], /missing bones: Spine/);
+  assert.match(riggedProblems("human", { ...good, clips: [] })[0], /missing motions/);
+});
+
+test("registering again replaces the entry in place", () => {
+  const first = upsertCharacter(null, { id: "a", height: 1 });
+  const both = upsertCharacter(first, { id: "b", height: 1 });
+  assert.deepEqual(upsertCharacter(both, { id: "a", height: 2 }), {
+    version: 1,
+    characters: [{ id: "a", height: 2 }, { id: "b", height: 1 }],
+  });
+});
+
+test("two nodes that share a mesh keep their own places", async () => {
+  const io = new NodeIO();
+  const document = await io.readBinary(await glb(box([-0.1, 0, -0.1], [0.1, 1, 0.1])));
+  const [node] = document.getRoot().listNodes();
+  node.setTranslation([-1, 0, 0]);
+  const twin = document.createNode("twin").setMesh(node.getMesh()).setTranslation([1, 0, 0]);
+  document.getRoot().listScenes()[0].addChild(twin);
+  const result = await prepareForRigging(await io.writeBinary(document), {
+    kind: "human", maxFaces: 1000, textureSize: 32, yaw: 0,
+  });
+  const sides = (await io.readBinary(result.bytes)).getRoot().listMeshes().map(
+    (mesh) => Math.round(mesh.listPrimitives()[0].getAttribute("POSITION").getMin([])[0]),
+  );
+  assert.deepEqual(sides.sort((a, b) => a - b), [-1, 1]);
+});
+
+async function workspace(run) {
+  const directory = await mkdtemp(join(tmpdir(), "kagura-character-"));
+  try {
+    await run(directory);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+const load = async (path) => JSON.parse(await readFile(path, "utf8"));
+
+test("a failed write keeps the old file and leaves nothing behind", () =>
+  workspace(async (directory) => {
+    const path = join(directory, "state.json");
+    await writeJson(path, { step: 1 });
+    await assert.rejects(replaceFile(path, { not: "bytes" }));
+    assert.deepEqual(await load(path), { step: 1 });
+    assert.deepEqual(await readdir(directory), ["state.json"]);
+  }));
+
+test("characters registered at the same time are all kept", () =>
+  workspace(async (directory) => {
+    const path = join(directory, "index.json");
+    await writeJson(path, null);
+    const ids = ["a", "b", "c", "d"];
+    await Promise.all(ids.map((id) => withLock(path, async () =>
+      writeJson(path, upsertCharacter(await load(path), { id })),
+    )));
+    assert.deepEqual((await load(path)).characters.map(({ id }) => id).sort(), ids);
+    await withLock(path, () => assert.rejects(withLock(path, () => {}, 60), /held by another run/));
+  }));
+
+test("a paid job is not submitted again unless it was clearly refused", () =>
+  workspace(async (directory) => {
+    const recordPath = join(directory, "job.json");
+    let calls = 0;
+    const run = async (submit) => {
+      const record = await load(recordPath).catch(() => null);
+      return submitOnce({ recordPath, record, endpoint: "e", submit: () => { calls += 1; return submit(); } });
+    };
+    const refuse = () => { throw Object.assign(new Error("bad"), { status: 422 }); };
+    const vanish = () => { throw new Error("connection lost"); };
+    await assert.rejects(run(refuse), /bad/);
+    await assert.rejects(run(vanish), /connection lost/);
+    await assert.rejects(run(() => ({ request_id: "x" })), /may already be running/);
+    assert.equal(calls, 2);
+    await rm(recordPath);
+    assert.equal((await run(() => ({ request_id: "x" }))).request_id, "x");
+    assert.equal((await run(vanish)).request_id, "x");
+    assert.equal(calls, 3);
+  }));

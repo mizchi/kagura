@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "mizchi/web_runtime_hooks"
 
 import {
@@ -12,6 +12,8 @@ pub fn clear_source_image_palettes() -> Unit
 pub fn install(String) -> Unit
 
 pub fn is_ready() -> Bool
+
+pub fn load_source_image(Int32, Bytes, String, max_size? : Int32, (Bool) -> Unit) -> Unit
 
 pub fn patch_source_image_rgba8(Int32, Int32, Int32, Int32, Int32, Int32, Int32, Array[Int32]) -> Bool
 

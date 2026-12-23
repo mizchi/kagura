@@ -78,4 +78,16 @@ export const PLAYKIT_SCENES = {
       "click c_7_5", "key space", "wait 180",
     ],
   },
+  autochess: {
+    // The fourth battle, fire mages against the front row.
+    script: [
+      "click start", "click shop_0", "click cell_3_1", "click shop_3", "click cell_3_2", "click shop_1",
+      "click cell_3_0", "click shop_2", "click fight", "click speed", "click speed", "wait 240",
+      "click proceed", "wait 1", "click news", "click shop_1", "click shop_3", "click cell_0_3", "click shop_4",
+      "click fight", "wait 340", "click proceed", "wait 1", "click news", "click shop_1", "click shop_2",
+      "click fight", "wait 290", "click speed", "wait 440", "click proceed", "wait 1", "click news",
+      "click slot", "click slot", "click shop_2", "click cell_0_0", "drag bench_2 cell_1_2", "click fight",
+      "wait 112",
+    ],
+  },
 };

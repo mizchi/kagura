@@ -52,7 +52,9 @@ just ui-check output/play/td.snapshot.json
 node examples/shared/playkit/scripts/browser-check.mjs http://127.0.0.1:8080/ "click start" --out output/play/browser.png
 ```
 
-`play.mjs` の `click` は、ゲームと同じ当たり判定を通ります。無い部品、押せない部品、ほかの部品に隠れた部品を指定すると失敗します。`--spots` で、いま押せるものを一覧できます。
+`play.mjs` の `click` は、ゲームと同じ当たり判定を通ります。無い部品、押せない部品、ほかの部品に隠れた部品を指定すると失敗します。`--spots` で、いま押せるものを一覧できます。キーの名前は `enter`、`space`、`escape` のように小文字で書きます。`--store file.json` を付けると、その保存データから始め、終わりに書き戻します。
+
+`scenes.mjs` に、各ゲームの中盤まで進める操作の列があります。画像テスト(`just frame-vrt <ゲーム>`)と公開ページのサムネイルが、同じ列を使います。ブラウザではクリックの間にもゲームの時計が進むので、一時停止中や手番の間に操作し、最後に `wait` で見せ場へ進む形にします。
 
 Linux でブラウザの画面を撮るには、Mesa の lavapipe と次の環境変数が要ります。
 

@@ -150,7 +150,35 @@ fn test_triangle() -> VrtResult {
 }
 
 ///|
+fn run_bench() -> Unit {
+  if !@native_hooks.initialize_context(
+      vrt_width, vrt_height, "native_vrt bench",
+    ) {
+    abort("native_vrt: context initialization failed")
+  }
+  report_frame_times(
+    "c",
+    @native_hooks.poll_events,
+    commands => render(commands),
+    () => {
+      // Reading a pixel is the only wait this renderer offers. It also copies
+      // the frame out, which the no-triangle case includes.
+      guard @wgpu_native.runtime_read_pixels(0, 0, 1, 1) is Some(_) else {
+        fail("readback failed")
+      }
+    },
+  ) catch {
+    error => abort("native_vrt: \{error}")
+  }
+  @native_hooks.shutdown_context()
+}
+
+///|
 fn main {
+  if @env.args().contains("--bench") {
+    run_bench()
+    return
+  }
   // Check for update mode: touch .update_baselines to regenerate
   let update = @wgpu_native.read_file_bytes(".update_baselines") != None
   if !@native_hooks.initialize_headless_context(vrt_width, vrt_height) {

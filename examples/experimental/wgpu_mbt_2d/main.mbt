@@ -163,6 +163,17 @@ fn run() -> Unit raise {
   )
   renderer.register_texture(41, 2, 2, checker)
   let clear : Array[Float] = [0.2, 0.4, 0.6, 1.0]
+  if @env.args().contains("--bench") {
+    report_frame_times(
+      "wgpu_mbt",
+      @glfw.poll_events,
+      commands => renderer.render(commands, clear) |> ignore,
+      () => renderer.device.poll(wait=true) |> ignore,
+    )
+    @glfw.destroy_window(window)
+    @glfw.terminate()
+    return
+  }
   let mut failed = 0
   for size in [(grid_width, grid_height), (448, 300)] {
     let (width, height) = size
@@ -182,24 +193,6 @@ fn run() -> Unit raise {
         failed += 1
       }
     }
-  }
-  for colors in [1, 100] {
-    let commands = Array::makei(2000, i => {
-      quad((i % 80).to_double() * 4.0, (i / 80).to_double() * 4.0, 4.0, 4.0, [
-        i % colors * 2,
-        80,
-        120,
-        255,
-      ])
-    })
-    renderer.render(commands, clear) |> ignore
-    let start = @bench.monotonic_clock_start()
-    for _ in 0..<120 {
-      @glfw.poll_events()
-      renderer.render(commands, clear) |> ignore
-    }
-    let elapsed = @bench.monotonic_clock_end(start) / 1000.0
-    println("4000 triangles, \{colors} colors: \{elapsed / 120.0} ms/frame")
   }
   // Keep the last scene on screen so that a screenshot of the display shows
   // what was presented, not what was rendered.

@@ -6,7 +6,9 @@ on:
   pull_request:
     paths:
       - "examples/experimental/wgpu_mbt_2d/**"
+      - "examples/smoke/native_vrt/bench.mbt"
       - "scripts/moon-native-cc-win.cjs"
+      - "scripts/native-bench.sh"
       - ".github/workflows/wgpu-mbt.yml"
   workflow_dispatch:
 
@@ -24,7 +26,8 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libglfw3-dev clang libasound2-dev mesa-vulkan-drivers xvfb imagemagick
+          sudo apt-get install -y libglfw3-dev clang libasound2-dev mesa-vulkan-drivers xvfb imagemagick \
+            libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libxxf86vm-dev
           sudo ln -sf "$(which clang)" /usr/bin/cc
       - name: Install MoonBit CLI
         run: |
@@ -36,6 +39,14 @@ jobs:
           cd examples/experimental/wgpu_mbt_2d && moon build . --target native
       - name: Run and capture the display
         run: xvfb-run -a -s "-screen 0 640x480x24" bash examples/experimental/wgpu_mbt_2d/verify-display.sh
+      # After the display check, so that taking screenshots does not slow it down.
+      - name: Compare frame times with the C renderer
+        shell: bash
+        run: |
+          bash scripts/setup-wgpu-native.sh
+          export LIBRARY_PATH="$(pwd)/deps/wgpu-native/lib:${LIBRARY_PATH:-}"
+          xvfb-run -a -s "-screen 0 640x480x24" bash scripts/native-bench.sh
+          xvfb-run -a -s "-screen 0 640x480x24" bash scripts/native-bench.sh --no-vsync
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,6 +61,7 @@ jobs:
       VCPKG_DEFAULT_TRIPLET: x64-windows-static
       # The static library needs the Vulkan SDK to link. The DLL does not.
       MBT_WGPU_LINK_MODE: dynamic
+      KAGURA_WGPU_WINDOWS_TOOLCHAIN: msvc
       WGPU_ZIP: wgpu-windows-x86_64-msvc-release.zip
       WGPU_SHA256: 7e67d7445c42aeb85e30f88930fd8d7d83ee769e3390aeb1ada75ebf3cf78132
     steps:
@@ -80,6 +92,14 @@ jobs:
           moon build . --target native
       - name: Run and capture the display
         run: ./examples/experimental/wgpu_mbt_2d/verify-display.ps1
+      # After the display check, so that taking screenshots does not slow it down.
+      - name: Compare frame times with the C renderer
+        shell: bash
+        run: |
+          bash scripts/setup-wgpu-native.sh
+          export LIBRARY_PATH="$(pwd)/deps/wgpu-native/lib:${LIBRARY_PATH:-}"
+          bash scripts/native-bench.sh
+          bash scripts/native-bench.sh --no-vsync
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -108,3 +128,10 @@ jobs:
           cd examples/experimental/wgpu_mbt_2d
           moon build . --target native
           ./_build/native/debug/build/mizchi/wgpu_mbt_2d/wgpu_mbt_2d.exe
+      - name: Compare frame times with the C renderer
+        shell: bash
+        run: |
+          bash scripts/setup-wgpu-native.sh
+          export LIBRARY_PATH="$(pwd)/deps/wgpu-native/lib:${LIBRARY_PATH:-}"
+          bash scripts/native-bench.sh
+          bash scripts/native-bench.sh --no-vsync

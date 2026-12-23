@@ -784,6 +784,10 @@ vlm-ui-daemon-start example extra="":
 native-vrt:
     cd examples/smoke/native_vrt && moon run . --target native
 
+# Frame times: the C renderer against the wgpu_mbt prototype ("--no-vsync" to ignore the display).
+native-bench extra="":
+    bash scripts/native-bench.sh {{extra}}
+
 native-vrt-update:
     #!/usr/bin/env bash
     set -euo pipefail

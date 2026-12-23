@@ -26,7 +26,8 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libglfw3-dev clang libasound2-dev mesa-vulkan-drivers xvfb imagemagick
+          sudo apt-get install -y libglfw3-dev clang libasound2-dev mesa-vulkan-drivers xvfb imagemagick \
+            libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libxxf86vm-dev
           sudo ln -sf "$(which clang)" /usr/bin/cc
       - name: Install MoonBit CLI
         run: |

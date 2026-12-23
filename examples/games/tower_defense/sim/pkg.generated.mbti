@@ -1,0 +1,164 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/tower_defense/sim"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let columns : Int32
+
+pub let corners : Array[(Int32, Int32)]
+
+pub let early_bonus : Int32
+
+pub fn inside(Int32, Int32) -> Bool
+
+pub fn is_road(Int32, Int32) -> Bool
+
+pub let max_boulders : Int32
+
+pub let max_level : Int32
+
+pub let road_length : Double
+
+pub fn road_point(Double) -> (Double, Double)
+
+pub let rows : Int32
+
+pub let splash : Double
+
+pub let start_lives : Int32
+
+pub fn toughness(Int32) -> Double
+
+pub let tower_kinds : Array[TowerKind]
+
+pub let waves : Array[Array[Group]]
+
+// Errors
+
+// Types and methods
+pub struct Enemy {
+  id : Int32
+  kind : EnemyKind
+  max_hp : Int32
+  mut hp : Int32
+  mut walked : Double
+  mut chilled : Int32
+}
+pub fn Enemy::position(Self) -> (Double, Double)
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EnemyKind {
+  Goblin
+  Rat
+  Wolf
+  Knight
+  Ogre
+}
+pub fn EnemyKind::stats(Self) -> EnemyStats
+
+pub(all) struct EnemyStats {
+  hp : Int32
+  speed : Double
+  armor : Int32
+  bounty : Int32
+  harm : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Fired(TowerKind, (Double, Double), (Double, Double))
+  Hurt((Double, Double), Int32)
+  Killed((Double, Double), EnemyKind)
+  Leaked(Int32)
+  Called(Int32)
+  Cleared(Int32, Int32)
+  Boulder((Double, Double))
+}
+
+pub(all) struct Group {
+  kind : EnemyKind
+  count : Int32
+  gap : Int32
+  delay : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Income {
+  KillBounty
+  ConstructionCredit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Status {
+  Playing
+  Won
+  Lost
+}
+
+pub struct Tower {
+  kind : TowerKind
+  column : Int32
+  row : Int32
+  mut level : Int32
+  mut wait : Int32
+  mut spent : Int32
+}
+pub fn Tower::center(Self) -> (Double, Double)
+pub fn Tower::refund(Self) -> Int32
+pub fn Tower::stats(Self) -> TowerStats
+pub fn Tower::upgrade_cost(Self) -> Int32?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TowerKind {
+  Bow
+  Cannon
+  Frost
+}
+pub fn TowerKind::stats(Self, Int32) -> TowerStats
+pub fn TowerKind::unlocked_at(Self) -> Int32
+
+pub(all) struct TowerStats {
+  cost : Int32
+  damage : Int32
+  range : Double
+  period : Int32
+}
+
+pub struct World {
+  income : Income
+  mut status : Status
+  mut gold : Int32
+  mut lives : Int32
+  mut relief : Int32
+  mut wave : Int32
+  towers : Array[Tower]
+  enemies : Array[Enemy]
+  mut focus : Int32
+  mut boulders : Int32
+  events : Array[Event]
+  losses : Array[Int32]
+  // private fields
+}
+pub fn World::affords(Self, Int32) -> Bool
+pub fn World::build(Self, TowerKind, Int32, Int32) -> Bool
+pub fn World::build_problem(Self, TowerKind, Int32, Int32) -> String
+pub fn World::call_wave(Self) -> Int32
+pub fn World::can_call(Self) -> Bool
+pub fn World::drop_boulder(Self, Double, Double) -> Bool
+pub fn World::fighting(Self) -> Bool
+pub fn World::new(income? : Income) -> Self
+pub fn World::sell(Self, Tower) -> Unit
+pub fn World::snapshot(Self) -> String
+pub fn World::step(Self) -> Unit
+pub fn World::toggle_focus(Self, Enemy) -> Unit
+pub fn World::tower_at(Self, Int32, Int32) -> Tower?
+pub fn World::unlocked(Self, TowerKind) -> Bool
+pub fn World::upgrade(Self, Tower) -> Bool
+pub fn World::waiting(Self) -> Int32
+
+// Type aliases
+
+// Traits

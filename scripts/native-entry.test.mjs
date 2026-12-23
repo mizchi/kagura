@@ -13,6 +13,7 @@ test("addImport adds to the first import block only", () => {
     addImport('import {\n  "a/b",\n}\n\nimport {\n  "c/d",\n} for "test"\n', "x/y"),
     'import {\n  "x/y",\n  "a/b",\n}\n\nimport {\n  "c/d",\n} for "test"\n',
   );
+  assert.equal(addImport('import {\r\n  "a/b",\r\n}\r\n', "x/y"), 'import {\r\n  "x/y",\r\n  "a/b",\r\n}\r\n');
   assert.throws(() => addImport("warnings = \"-1\"\n", "x/y"), /no import block/);
 });
 

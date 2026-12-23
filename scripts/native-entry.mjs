@@ -18,7 +18,7 @@ const posix = (path) => path.replaceAll("\\", "/");
 
 /** Add an import to the first `import { ... }` block of a moon.mod or moon.pkg. */
 export function addImport(source, entry) {
-  const result = source.replace(/^import \{\n/m, (open) => `${open}  "${entry}",\n`);
+  const result = source.replace(/^import \{(\r?\n)/m, (open, eol) => `${open}  "${entry}",${eol}`);
   if (result === source) throw new Error(`no import block to add ${entry} to`);
   return result;
 }

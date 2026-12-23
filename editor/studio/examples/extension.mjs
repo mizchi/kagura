@@ -3,7 +3,7 @@ import { createRuntimeSession } from "../runtime/session.mjs";
 import { createRuntimeFieldSession } from "../runtime/field-session.mjs";
 import { readRuntimeObservation } from "../runtime/observation.mjs";
 import { readRuntimeControl } from "../runtime/control.mjs";
-import { readDevtools, readSceneNodes } from "../runtime/devtools.mjs";
+import { readDevtools, readSceneNodes, sceneHierarchy } from "../runtime/devtools.mjs";
 import { runtimeEntry, runtimeSettings } from "../projects/settings.mjs";
 import { compileProject } from "../scene/profile.mjs";
 import catalog from "../../../examples/catalog.json";
@@ -368,9 +368,11 @@ export function activate(
         frame?.dataset.ready === "true"
           ? frame.contentWindow.kaguraSceneRuntime
           : undefined;
-      return typeof runtime?.hierarchy === "function"
-        ? validateHierarchy(runtime.hierarchy())
-        : undefined;
+      const tree =
+        typeof runtime?.hierarchy === "function"
+          ? runtime.hierarchy()
+          : sceneHierarchy(readSceneNodes(realm()));
+      return tree ? validateHierarchy(tree) : undefined;
     },
     canPlay: () => !disposed && !!runtimeEntry(project.manifest),
     async importScene(doc, revision) {

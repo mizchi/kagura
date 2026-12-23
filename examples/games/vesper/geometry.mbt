@@ -200,11 +200,12 @@ fn Sculpt::finish(self : Sculpt) -> @mesh3d.Mesh3D {
 ///|
 priv struct Batch {
   data : @draw3d.InstancedMeshBatch
+  mesh : @mesh3d.Mesh3D
 }
 
 ///|
 fn batch(mesh : @mesh3d.Mesh3D) -> Batch {
-  { data: @draw3d.InstancedMeshBatch::new(mesh), }
+  { data: @draw3d.InstancedMeshBatch::new(mesh), mesh, }
 }
 
 ///|

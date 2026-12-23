@@ -35,6 +35,7 @@ fn Rig::pose(
   boss : Bool,
   time : Double,
   fx : @fx3d.Batch,
+  drawn : @scene3d.DrawnScene,
   shield~ : ShieldMotion = lowered(),
   hit? : @sim.Burst,
 ) -> Array[Batch] {
@@ -103,9 +104,11 @@ fn Rig::pose(
     twist=-stride * 0.13 + turn,
     tilt=-f.speed * 0.14 - curl * 0.91 - 0.76 * stumble + flinch,
   )
+  let name = if boss { "warden" } else { "hero" }
+  drawn.add(name, root, subject=name)
   self.body.put(body, power=if f.flash > 0 { 1.91 } else { 1.0 })
-  self.cape.put(
-    body
+  drawn.add(name, body, part="body", mesh=self.body.mesh)
+  let cape = body
     .multiply(tr(v(0, 1.55, 0)))
     .multiply(Mat4::rotation_y(-swing.cloak * 0.76))
     .multiply(
@@ -116,8 +119,9 @@ fn Rig::pose(
         swing.step * 0.23,
       ),
     )
-    .multiply(tr(v(0, -1.55, 0))),
-  )
+    .multiply(tr(v(0, -1.55, 0)))
+  self.cape.put(cape)
+  drawn.add(name, cape, part="cape", mesh=self.cape.mesh)
   let steel = if boss { 0x826247 } else { Steel }
   let sip = if f.motion == Drink {
     ease(t / 22) * (1.0 - ease((t - 40) / 22))
@@ -207,6 +211,7 @@ fn Rig::pose(
         hex=if boss { 0xffb982 } else { 0xffffff },
         power=1 + swing.weight * 0.36,
       )
+      drawn.add(name, sword, part="sword", mesh=self.blade.mesh)
       if boss || (attacking && (t - contact).abs() <= 5) {
         let c = if boss {
           if f.motion == Lunge {
@@ -263,7 +268,9 @@ fn Rig::pose(
         Iron,
       )
       if !boss && sip < 0.1 {
-        self.shield.put(shield.model(hand, f.yaw))
+        let model = shield.model(hand, f.yaw)
+        self.shield.put(model)
+        drawn.add(name, model, part="shield", mesh=self.shield.mesh)
       }
       if sip > 0 {
         self.light.link(hand, hand.add(v(0, 0.22, 0)), 0.089, 0xffac33)

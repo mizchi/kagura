@@ -45,6 +45,10 @@ fn App::draw(
     g.camera(ctx.screen_w.to_double() / ctx.screen_h.to_double()),
   )
   let vp = camera.view_projection_matrix()
+  let drawn = @scene3d.DrawnScene::new(camera)
+  for p in self.scene.placed {
+    drawn.add(p.name, p.model, id=p.id, mesh=p.mesh)
+  }
   let commands = [
     @draw3d.new_sky_draw_command(
       ctx.dst,
@@ -70,9 +74,9 @@ fn App::draw(
   }
   for
     group in [
-      self.scene,
-      self.hero.pose(g.hero, false, t, fx, shield=self.shield),
-      self.boss.pose(g.warden, true, t, fx, hit?=g.burst),
+      self.scene.batches,
+      self.hero.pose(g.hero, false, t, fx, drawn, shield=self.shield),
+      self.boss.pose(g.warden, true, t, fx, drawn, hit?=g.burst),
       [self.glow],
     ] {
     for batch in group {
@@ -95,6 +99,7 @@ fn App::draw(
     ctx.screen_h,
     vp,
   )
+  drawn.publish()
   self.hud(vp)
   commands
 }

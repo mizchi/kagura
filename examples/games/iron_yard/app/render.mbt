@@ -150,6 +150,26 @@ fn submit(
 }
 
 ///|
+/// Stretches a unit cube from `start` to `end`. None when they coincide.
+fn segment_model(
+  start : @math3d.Vec3,
+  end : @math3d.Vec3,
+  width : Double,
+) -> @math3d.Mat4? {
+  let d = end.sub(start)
+  let length = d.length()
+  if length < 0.00001 {
+    return None
+  }
+  let yaw = @math.atan2(d.x, d.z)
+  let pitch = -@math.atan2(d.y, (d.x * d.x + d.z * d.z).sqrt())
+  let q = @math3d.Quaternion::from_axis_angle(@sim.vec(0.0, 1.0, 0.0), yaw).multiply(
+    @math3d.Quaternion::from_axis_angle(@sim.vec(1.0, 0.0, 0.0), pitch),
+  )
+  Some(trs(start.lerp(end, 0.5), @sim.vec(width, width, length), rotation=q))
+}
+
+///|
 fn beam(
   a : App,
   ctx : @engine.EngineContext,
@@ -160,25 +180,8 @@ fn beam(
   hex : Int32,
   vp : @math3d.Mat4,
 ) -> Unit {
-  let d = end.sub(start)
-  let length = d.length()
-  if length < 0.00001 {
-    return
-  }
-  let yaw = @math.atan2(d.x, d.z)
-  let pitch = -@math.atan2(d.y, (d.x * d.x + d.z * d.z).sqrt())
-  let q = @math3d.Quaternion::from_axis_angle(@sim.vec(0.0, 1.0, 0.0), yaw).multiply(
-    @math3d.Quaternion::from_axis_angle(@sim.vec(1.0, 0.0, 0.0), pitch),
-  )
-  submit(
-    a,
-    ctx,
-    commands,
-    a.cube,
-    trs(start.lerp(end, 0.5), @sim.vec(width, width, length), rotation=q),
-    material(hex, glow=true),
-    vp,
-  )
+  guard segment_model(start, end, width) is Some(model) else { return }
+  submit(a, ctx, commands, a.cube, model, material(hex, glow=true), vp)
 }
 
 ///|
@@ -198,6 +201,7 @@ fn draw(
   a.aspect = ctx.screen_w.to_double() / ctx.screen_h.to_double()
   let view = @devtools3d.view_camera(camera(a))
   a.view_eye = view.position
+  let drawn = @scene3d.DrawnScene::new(view)
   let vp = view.view_projection_matrix()
   let commands = if a.edit_action {
     [
@@ -226,11 +230,12 @@ fn draw(
     vp,
     sky=true,
   )
-  draw_ground(a, ctx, commands, vp)
+  draw_ground(a, ctx, commands, vp, drawn)
   if a.edit_action {
     draw_attack(a, ctx, commands, vp)
   } else {
-    for part in a.scenery {
+    for i, part in a.scenery {
+      drawn.add("stage/" + part.owner, part.model, id=i, mesh=part.mesh)
       submit(
         a,
         ctx,
@@ -264,7 +269,9 @@ fn draw(
     }
     for pair in enemies {
       let (e, root) = pair
+      drawn.add("enemies", root, id=e.id)
       for b in a.bastion.batches {
+        drawn.add("enemies", root, id=e.id, part="armor", mesh=b.mesh)
         if b.material.transparent {
           submit(
             a,
@@ -281,6 +288,15 @@ fn draw(
       if e.warning > 0.0 {
         beam(a, ctx, commands, @sim.enemy_muzzle(e), e.aim, 0.04, 0xff6644, vp)
       }
+    }
+    drawn.add("player", a.animator.world[0], subject="player")
+    for b in a.strix.batches {
+      drawn.add(
+        "player",
+        a.animator.world[b.bone],
+        part=a.strix.bones[b.bone].name,
+        mesh=b.mesh,
+      )
     }
     for transparent in [false, true] {
       for b in a.strix.batches {
@@ -321,7 +337,7 @@ fn draw(
       draw_selection(a, ctx, commands, vp)
     }
   }
-  for p in a.game.projectiles {
+  for i, p in a.game.projectiles {
     let hex = if p.kind == 0 {
       0xfff1b3
     } else if p.kind == 1 {
@@ -332,20 +348,11 @@ fn draw(
     let end = p.position.add(
       p.velocity.normalize().scale(if p.kind == 1 { 0.8 } else { 1.4 }),
     )
-    beam(
-      a,
-      ctx,
-      commands,
-      p.position,
-      end,
-      if p.kind == 1 {
-        0.22
-      } else {
-        0.13
-      },
-      hex,
-      vp,
-    )
+    let width = if p.kind == 1 { 0.22 } else { 0.13 }
+    beam(a, ctx, commands, p.position, end, width, hex, vp)
+    if segment_model(p.position, end, width) is Some(model) {
+      drawn.add("projectiles", model, id=i, mesh=a.cube)
+    }
     if p.kind == 1 {
       for i in 1..<p.trail.length() {
         beam(a, ctx, commands, p.trail[i - 1], p.trail[i], 0.09, 0x94a8b0, vp)
@@ -382,6 +389,7 @@ fn draw(
       Copy,
     ),
   )
+  drawn.publish()
   commands
 }
 
@@ -467,6 +475,7 @@ fn draw_ground(
   ctx : @engine.EngineContext,
   commands : Array[@gfx.DrawTrianglesCommand],
   vp : @math3d.Mat4,
+  drawn : @scene3d.DrawnScene,
 ) -> Unit {
   let stage = a.game.stage
   for
@@ -479,12 +488,14 @@ fn draw_ground(
       ),
     ] {
     let (position, size, hex) = part
+    let model = trs(position, size)
+    drawn.add("ground", model, mesh=a.plane)
     submit(
       a,
       ctx,
       commands,
       a.plane,
-      trs(position, size),
+      model,
       { ..material(hex), metallic: 0.0, roughness: 0.95, },
       vp,
     )

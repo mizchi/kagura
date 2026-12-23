@@ -255,22 +255,52 @@ fn foundation() -> @mesh3d.Mesh3D {
 }
 
 ///|
-fn scenery() -> Array[Batch] {
+/// The chapel's instances never move, so tools get the list built with them.
+/// The foundation is left out: it reaches from the floor to the horizon, and its
+/// box would cover everything standing on it.
+priv struct Placed {
+  name : String
+  id : Int32
+  mesh : @mesh3d.Mesh3D
+  model : Mat4
+}
+
+///|
+priv struct Scenery {
+  batches : Array[Batch]
+  placed : Array[Placed]
+}
+
+///|
+fn scenery() -> Scenery {
   let floor = batch(foundation())
   floor.put(Mat4::identity())
   let arches = batch(arcade())
   let towers = batch(spire())
   let trees = batch(thorn())
   let grass = batch(meadow())
+  let placed : Array[Placed] = []
+  fn place(name : String, id : Int32, batch : Batch, model : Mat4) -> Unit {
+    batch.put(model)
+    placed.push({ name, id, mesh: batch.mesh, model, })
+  }
   for i in 0..<18 {
     let a = i.to_double() * @math.PI / 9
     let dir = @sim.facing(a)
     if i % 5 != 2 && i % 5 != 4 && i != 1 {
-      arches.put(world(dir.scale(19.1).add(v(0, -1.75 * noise(i), 0)), a))
+      place(
+        "arches",
+        i,
+        arches,
+        world(dir.scale(19.1).add(v(0, -1.75 * noise(i), 0)), a),
+      )
     }
     if i % 3 != 0 && i != 1 {
       let x = a + (if i == 2 { 0.28 } else { -0.053 })
-      trees.put(
+      place(
+        "trees",
+        i,
+        trees,
         world(
           @sim.facing(x).scale(17.25),
           a * 5.7,
@@ -291,7 +321,12 @@ fn scenery() -> Array[Batch] {
     let r = noise(i + 72)
     let height = (0.44 + noise(i + 4) * 1.17) *
       (if @math.cos(a - 0.28) > 0.967 { 0.19 } else { 1.0 })
-    towers.put(world(@sim.facing(a).scale(31 + r * 41), a, scale=height))
+    place(
+      "towers",
+      i,
+      towers,
+      world(@sim.facing(a).scale(31 + r * 41), a, scale=height),
+    )
   }
-  [floor, arches, towers, trees, grass]
+  { batches: [floor, arches, towers, trees, grass], placed, }
 }

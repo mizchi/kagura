@@ -101,6 +101,16 @@ pub fn BakedSkinningClip::from_pose_sampler(@skeleton3d.Skeleton, Int32, (Int32)
 pub fn BakedSkinningClip::matrices(Self, Int32) -> Array[@math3d.Mat4]
 pub fn BakedSkinningClip::new(@skeleton3d.Skeleton, @animation3d.AnimationClip, Int32) -> Self
 
+pub struct DrawnScene {
+  camera : @camera3d.Camera3D
+  // private fields
+}
+pub fn DrawnScene::add(Self, String, @math3d.Mat4, mesh? : @mesh3d.Mesh3D, id? : Int32, part? : String, subject? : String) -> Unit
+pub fn DrawnScene::add_object(Self, String, Object3D, id? : Int32, subject? : String) -> Unit
+pub fn DrawnScene::new(@camera3d.Camera3D) -> Self
+pub fn DrawnScene::publish(Self) -> Unit
+pub fn DrawnScene::snapshot(Self) -> Scene3DSnapshot
+
 pub(all) struct InstanceData {
   transform : @transform3d.Transform3D
   color : @math3d.Vec4

@@ -12,6 +12,7 @@ import { createGamePreview } from "../../../../../editor/studio/web/game-preview
 import {
   readDevtools,
   readSceneNodes,
+  sceneHierarchy,
 } from "../../../../../editor/studio/runtime/devtools.mjs";
 import { readRuntimeObservation } from "../../../../../editor/studio/runtime/observation.mjs";
 import { createIronYardAuthoring } from "./panels.mjs";
@@ -273,6 +274,7 @@ export function installIronYard({
     canPause: () => preview.snapshot() != null,
     devtools: () => readDevtools(preview.realm()),
     sceneNodes: () => readSceneNodes(preview.realm()),
+    hierarchy: () => sceneHierarchy(readSceneNodes(preview.realm())),
     open,
     closeView: closeEditor,
     active: () => !!authoring,

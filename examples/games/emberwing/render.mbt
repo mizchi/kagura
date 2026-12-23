@@ -29,12 +29,16 @@ fn Batch::put(
 }
 
 ///|
+let wing_names : FixedArray[String] = ["wing-left", "wing-right"]
+
+///|
 fn draw(
   a : App,
   ctx : @engine.EngineContext,
 ) -> Array[@gfx.DrawTrianglesCommand] {
   a.aspect = ctx.screen_w.to_double() / ctx.screen_h.to_double()
   let camera = @devtools3d.view_camera(@sim.camera(a.aspect))
+  let drawn = @scene3d.DrawnScene::new(camera)
   let vp = camera.view_projection_matrix()
   let g = a.game
   let t = a.clock
@@ -57,14 +61,16 @@ fn draw(
     ),
   ]
   let sea = batch(a.plane)
-  sea.put(@sim.vec(0, -17, -140), @sim.vec(750, 1, 650), hex=0x478e90)
+  let sea_model = transform(@sim.vec(0, -17, -140), @sim.vec(750, 1, 650))
+  sea.push(sea_model, hex=0x478e90)
+  drawn.add("sea", sea_model, mesh=a.plane)
   let stones = batch(a.island)
   for i = 0; i < 18; i = i + 1 {
     let n = i.to_double()
     let side = if i % 2 == 0 { -1.0 } else { 1.0 }
     let z = (n * 29 + t * 9) % 300 - 270
     let scale = 0.85 + (i % 4).to_double() * 0.36
-    stones.put(
+    let model = transform(
       @sim.vec(
         side * (25 + @math.sin(n * 7.3) * 10),
         -12 + @math.sin(n * 2.7) * 3,
@@ -73,6 +79,8 @@ fn draw(
       @sim.vec(scale, scale, scale),
       yaw=n * 1.7,
     )
+    stones.push(model)
+    drawn.add("islands", model, id=i, mesh=a.island)
   }
   let clouds = batch(a.glow)
   let foam = batch(a.glow)
@@ -118,12 +126,14 @@ fn draw(
       0xffffff
     }
     duck[0].push(root, hex=tint)
+    drawn.add("enemies", root, id=enemy.id)
+    drawn.add("enemies", root, id=enemy.id, part="body", mesh=a.duck[0])
     if enemy.boss {
-      crowns.push(
-        root
+      let crown = root
         .multiply(@math3d.Mat4::translation(0, 2.58, 0.45))
-        .multiply(@math3d.Mat4::scaling(0.55, 0.55, 0.55)),
-      )
+        .multiply(@math3d.Mat4::scaling(0.55, 0.55, 0.55))
+      crowns.push(crown)
+      drawn.add("enemies", crown, id=enemy.id, part="crown", mesh=a.crown)
     } else if enemy.shot_clock > 0 &&
       enemy.shot_clock < 0.6 &&
       (if g.wave >= 4 { enemy.id % 2 == 0 } else { enemy.id % 3 == 0 }) {
@@ -136,8 +146,7 @@ fn draw(
     }
     for i = 0; i < 2; i = i + 1 {
       let side = if i == 0 { -1.0 } else { 1.0 }
-      duck[i + 1].push(
-        root
+      let wing = root
         .multiply(@math3d.Mat4::translation(side * 0.5015, 0.9945, -0.1275))
         .multiply(
           @math3d.Mat4::rotation_z(
@@ -145,23 +154,27 @@ fn draw(
             @math.sin(t * (if enemy.boss { 3.5 } else { 9.0 }) + enemy.phase) *
             0.65,
           ),
-        ),
-        hex=tint,
+        )
+      duck[i + 1].push(wing, hex=tint)
+      drawn.add(
+        "enemies",
+        wing,
+        id=enemy.id,
+        part=wing_names[i],
+        mesh=a.duck[i + 1],
       )
     }
   }
   let dishes = batch(a.bowl)
   for bowl in g.bowls {
     let scale = (1.6 + @math.exp(-bowl.age * 6) * 0.65) * bowl.scale
-    dishes.push(
-      transform(
-        bowl.position,
-        @sim.vec(scale, scale, scale),
-        yaw=bowl.age * 0.8,
-      ).multiply(
-        @math3d.Mat4::rotation_x(0.32 + @math.sin(bowl.age * 2) * 0.12),
-      ),
-    )
+    let dish = transform(
+      bowl.position,
+      @sim.vec(scale, scale, scale),
+      yaw=bowl.age * 0.8,
+    ).multiply(@math3d.Mat4::rotation_x(0.32 + @math.sin(bowl.age * 2) * 0.12))
+    dishes.push(dish)
+    drawn.add("bowls", dish, id=bowl.id, mesh=a.bowl)
     for k = 0; k < 3; k = k + 1 {
       let age = (bowl.age + k.to_double() * 0.3) % 1.1
       let size = 0.1 + age * 0.19
@@ -194,8 +207,10 @@ fn draw(
       }
     }
   }
-  for ball in g.balls {
-    fire.put(ball.position, @sim.vec(0.28, 0.28, 0.45), hex=0xfff2b5)
+  for i, ball in g.balls {
+    let model = transform(ball.position, @sim.vec(0.28, 0.28, 0.45))
+    fire.push(model, hex=0xfff2b5)
+    drawn.add("fireballs", model, id=i, mesh=a.glow)
     for i = 0; i < ball.trail.length(); i = i + 2 {
       let size = 0.07 + i.to_double() * 0.023
       fire.put(
@@ -205,7 +220,7 @@ fn draw(
       )
     }
   }
-  for shot in g.shots {
+  for i, shot in g.shots {
     let direction = shot.velocity.normalize()
     fire.segment(
       shot.position.sub(direction.scale(0.65)),
@@ -213,20 +228,21 @@ fn draw(
       0.26,
       0xe54c9a,
     )
-    fire.put(
+    let tip = transform(
       shot.position.add(direction.scale(0.25)),
       @sim.vec(0.14, 0.14, 0.14),
-      hex=0xfff3e3,
     )
+    fire.push(tip, hex=0xfff3e3)
+    drawn.add("shots", tip, id=i, mesh=a.glow)
   }
-  for rock in g.rocks {
-    rocks.push(
-      transform(
-        rock.position,
-        @sim.vec(rock.radius, rock.radius, rock.radius),
-        yaw=rock.phase + t * 1.8,
-      ).multiply(@math3d.Mat4::rotation_x(t * 1.3)),
-    )
+  for i, rock in g.rocks {
+    let model = transform(
+      rock.position,
+      @sim.vec(rock.radius, rock.radius, rock.radius),
+      yaw=rock.phase + t * 1.8,
+    ).multiply(@math3d.Mat4::rotation_x(t * 1.3))
+    rocks.push(model)
+    drawn.add("rocks", model, id=i, mesh=a.rock)
     let direction = rock.velocity.normalize()
     for i = 1; i < 5; i = i + 1 {
       let size = rock.radius * (0.22 - i.to_double() * 0.025)
@@ -296,17 +312,19 @@ fn draw(
     0xffffff
   }
   body.push(root, hex=tint)
+  drawn.add("player", root, subject="player")
+  drawn.add("player/body", root, mesh=a.dragon)
   for i = 0; i < 2; i = i + 1 {
     let side = if i == 0 { -1.0 } else { 1.0 }
-    wing[i].push(
-      root
+    let model = root
       .multiply(@math3d.Mat4::translation(side * 0.5, 0.4, -0.3))
       .multiply(
         @math3d.Mat4::rotation_z(side * (0.15 + @math.sin(t * 4) * 0.28)),
-      ),
-      hex=tint,
-    )
+      )
+    wing[i].push(model, hex=tint)
+    drawn.add("player", model, part=wing_names[i], mesh=a.wings[i])
   }
+  drawn.publish()
   a.triangles = a.sky.indices.length() / 3
   for
     b in [

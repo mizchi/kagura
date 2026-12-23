@@ -44,3 +44,5 @@ assert_true(snap.distance("world/player", "world/door").distance > 0.5)
 描画のたびに `publish_scene3d_snapshot_lazy(fn() { root.snapshot(camera~) })` を呼ぶと、
 `just render` と `kagura scene3d` がファイルとして読める（JS のみ。読まれたときだけ作る）。
 カメラを渡した snapshot は `pick(x, y)`（画像上の点にあるメッシュを近い順に返す）と `outline(path)`（箱の辺の投影）にも答え、Studio の 3D 選択はこれを使う。
+
+`SceneRoot` を使わず描画コマンドを自分で組み立てるゲームは、描いた行列とメッシュを `DrawnScene` に記録して `publish()` を呼ぶと、同じ snapshot を公開できる。

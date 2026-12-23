@@ -88,8 +88,9 @@ fn GameState::rebuild_enemy_render_buckets(
   self.enemy_models.active_attack_keys.clear()
   self.enemy_models.wolf.clear()
   self.enemy_models.zombie.clear()
+  self.enemy_models.drawn.clear()
   let dungeon = self.world.dungeon
-  for enemy in self.world.enemies {
+  for index, enemy in self.world.enemies {
     if enemy.alive && is_entity_visible(vis_region, enemy.x, enemy.y) {
       let ex = enemy.x / tile_size
       let ez = enemy.y / tile_size
@@ -131,11 +132,9 @@ fn GameState::rebuild_enemy_render_buckets(
         } else {
           1.0
         }
-        poses.add(
-          key,
-          enemy_facing_model_matrix(ex, ey, ez, dx, dy, stature~),
-          color,
-        )
+        let model = enemy_facing_model_matrix(ex, ey, ez, dx, dy, stature~)
+        poses.add(key, model, color)
+        self.enemy_models.drawn.push((index, enemy.kind, model))
         continue
       }
       let clip_index = enemy_attack_clip_index(enemy.attack_motion)
@@ -196,6 +195,7 @@ fn GameState::rebuild_enemy_render_buckets(
         scale~,
         stature=biped_stature,
       )
+      self.enemy_models.drawn.push((index, enemy.kind, model))
       match enemy.kind {
         @game.Wolf | @game.Zombie => ()
         @game.Fast | @game.Exploder | @game.Teleporter => {
@@ -489,6 +489,26 @@ fn GameState::push_player_character_commands(
 }
 
 ///|
+fn GameState::player_transform(self : GameState) -> @transform3d.Transform3D {
+  @transform3d.Transform3D::from_components(
+    @math3d.Vec3::new(
+      self.world.player.x / tile_size,
+      @game.get_tile_height(
+        self.world.dungeon,
+        self.world.player.x,
+        self.world.player.y,
+      ),
+      self.world.player.y / tile_size,
+    ),
+    @math3d.Quaternion::from_axis_angle(
+      @math3d.Vec3::unit_y(),
+      -self.world.player.facing_angle + @math.PI / 2.0,
+    ),
+    @math3d.Vec3::one(),
+  )
+}
+
+///|
 fn GameState::push_player_character_commands_with_view_projection(
   self : GameState,
   view_projection : @math3d.Mat4,
@@ -497,23 +517,8 @@ fn GameState::push_player_character_commands_with_view_projection(
   screen_h : Int32,
   cmds : Array[@gfx.DrawTrianglesCommand],
 ) -> Unit {
-  let px = self.world.player.x / tile_size
-  let pz = self.world.player.y / tile_size
-  let py = @game.get_tile_height(
-    self.world.dungeon,
-    self.world.player.x,
-    self.world.player.y,
-  )
   let skinning_matrices = self.character.compute_skinning()
-  let facing_rot = @math3d.Quaternion::from_axis_angle(
-    @math3d.Vec3::unit_y(),
-    -self.world.player.facing_angle + @math.PI / 2.0,
-  )
-  let transform = @transform3d.Transform3D::from_components(
-    @math3d.Vec3::new(px, py, pz),
-    facing_rot,
-    @math3d.Vec3::one(),
-  )
+  let transform = self.player_transform()
   fn draw_part(part : CharacterPart) -> Unit {
     if self.world.arts.guarding && is_stowed_shield(part) {
       return

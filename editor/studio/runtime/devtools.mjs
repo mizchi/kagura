@@ -18,6 +18,27 @@ export function readSceneNodes(realm) {
   return realm?.__kaguraScene3DSnapshot?.parsed?.nodes ?? null;
 }
 
+/** The tree of a game that names what it draws but declares no hierarchy. */
+export function sceneHierarchy(nodes) {
+  if (!nodes?.length) return undefined;
+  const roots = [],
+    byPath = new Map();
+  for (const { path, name, kind, subject } of nodes) {
+    const node = {
+      id: path,
+      name,
+      kind,
+      generated: true,
+      ...(subject ? { subject } : {}),
+      children: [],
+    };
+    byPath.set(path, node);
+    const parent = byPath.get(path.slice(0, Math.max(0, path.lastIndexOf("/"))));
+    (parent?.children ?? roots).push(node);
+  }
+  return roots;
+}
+
 const STEP_TIMEOUT_MS = 2000;
 
 /** Queue one update and wait until the game's own frame loop has run it. */

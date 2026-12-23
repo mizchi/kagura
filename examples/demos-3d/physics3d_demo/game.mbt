@@ -231,6 +231,15 @@ fn DemoState::draw(
     })
   }
   let camera = @devtools3d.view_camera(self.camera.to_camera3d())
+  let drawn = @scene3d.DrawnScene::new(camera)
+  for i, body in self.world.bodies {
+    if body.id == 0 {
+      drawn.add_object("ground", objects[i])
+    } else {
+      drawn.add_object("bodies", objects[i], id=body.id)
+    }
+  }
+  drawn.publish()
   let scene = @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
   @renderer3d.render_scene3d_to_dst(
     scene,

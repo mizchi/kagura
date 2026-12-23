@@ -1,5 +1,6 @@
 import {
   "mizchi/kagura_engine/devtools3d",
+  "mizchi/kagura_engine/scene3d",
   "mizchi/anim3d/spring",
   "mizchi/kagura_engine/fx3d",
   "mizchi/vesper/sim",

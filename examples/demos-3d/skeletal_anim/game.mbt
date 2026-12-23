@@ -452,6 +452,16 @@ fn DemoState::draw(
     ),
   )
   let camera = @devtools3d.view_camera(self.camera.to_camera3d())
+  let drawn = @scene3d.DrawnScene::new(camera)
+  let ground = objects.length() - 1
+  for i, object in objects {
+    if i == ground {
+      drawn.add_object("ground", object)
+    } else {
+      drawn.add_object("tentacles", object, id=i)
+    }
+  }
+  drawn.publish()
   let scene = @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
   @renderer3d.render_scene3d_to_dst(
     scene,

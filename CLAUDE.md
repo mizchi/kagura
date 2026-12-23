@@ -627,7 +627,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 
 - 3D の位置・回転・当たりを扱う前に `docs/architecture/coordinates.md` を読む（右手系・+Y 上・-Z 前、`a.multiply(b)` は b が先で `a.then(b)` は a が先、`Quaternion` は w が最後、`ColliderShape` はラベル付き）。規約を足すときは数値例を `core/geom/math3d/conventions_wbtest.mbt` に先に書く。凸形状の距離・最近接点・交差は手計算せず `@convex.distance`（`core/collision3d/convex`）で求める
 
-- `cc-link-flags` は依存パッケージから伝播しない。native ビルドする example では個別に `-lglfw` 等を指定する必要がある
+- `moon.pkg` の `cc-link-flags` は依存パッケージから伝播しないが、prebuild が返す `link_configs` は実行ファイルのリンクに伝わる。wgpu / GLFW / 音声のリンク設定は `mizchi/native_runtime_hooks` の prebuild が渡すので、それを import する example は `link` も prebuild も書かなくてよい（`examples/smoke/native_triangle`）。残りの example は移行前で、従来の `cc-link-flags` を持つ
 - `extern "C"` を含む `.mbt` ファイルは `moon.pkg` の `targets` で native のみに制限する（`supported-targets` だけでは不十分）
 
 ## Studio の位置づけ

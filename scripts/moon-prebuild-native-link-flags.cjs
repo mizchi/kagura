@@ -95,6 +95,17 @@ function resolveNativeCc() {
   return toForwardSlash(path.join(__dirname, wrapperName));
 }
 
+// Moon runs the script in the module directory; MOON_MOD names its manifest.
+function currentModuleName() {
+  const candidates = [process.env.MOON_MOD, "moon.mod", "moon.mod.json"].filter(Boolean);
+  const manifest = candidates.find((file) => fs.existsSync(file));
+  if (!manifest) {
+    return "";
+  }
+  const source = fs.readFileSync(manifest, "utf8");
+  return source.match(/^\s*"?name"?\s*[=:]\s*"([^"]+)"/m)?.[1] ?? "";
+}
+
 const glfwCflags = resolveGlfwCflags();
 const glfwLibs = resolveGlfwLibs();
 
@@ -129,5 +140,19 @@ const payload = {
     KAGURA_NATIVE_WGPU_RPATH: wgpuRpath,
   },
 };
+
+// Moon adds link_configs of a dependency to every executable that uses the
+// package, so executables do not have to repeat these flags. A package can only
+// be configured by its own module, and this script serves several modules.
+if (currentModuleName() === "mizchi/native_runtime_hooks") {
+  payload.link_configs = [
+    {
+      package: "mizchi/native_runtime_hooks/gfx_wgpu_native",
+      link_flags: [`-L${wgpuLibDir}`, "-lwgpu_native", glfwLibs, wgpuRpath, audioLibs]
+        .filter(Boolean)
+        .join(" "),
+    },
+  ];
+}
 
 process.stdout.write(`${JSON.stringify(payload)}\n`);

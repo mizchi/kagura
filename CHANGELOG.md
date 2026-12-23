@@ -10,8 +10,10 @@ All notable changes to this project will be documented in this file.
   to `0.7.2` stay on mooncakes. To load an image, call
   `@atlas.fetch_image`. There is no replacement for its priority
   queue, concurrency limit or LRU eviction.
-- `fetch_bytes` and `JsFetcher` now report HTTP errors such as 404 as failures
-  (`None`). They used to return the error page as the file contents.
+- `fetch_bytes` now reports HTTP errors such as 404 as failures (`None`) in the
+  browser. It used to return the error page as the file contents.
+- The `BytesFetcher` trait, `FetchProgress`, `FetchHandle`, `JsFetcher` and
+  `NativeFetcher` are gone. Use `fetch_bytes`; it has no progress or cancellation.
 
 ### Added
 
@@ -42,6 +44,8 @@ All notable changes to this project will be documented in this file.
 ### Removed
 
 - Remove `mizchi/kagura_asset_loader`. Nothing in this repository used it.
+- Remove `BytesFetcher` and its browser and native implementations, including the
+  `native_runtime_hooks/fetch` package. Only the asset loader needed them.
 
 ## [0.7.1] - 2026-11-09
 

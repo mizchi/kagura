@@ -237,7 +237,6 @@ import {
 | [`mizchi/kagura_platform_web/services`](../../platform_web/services/) | ブラウザの時計やフレーム予約を共通のサービスに登録する。 | [API](../../platform_web/services/pkg.generated.mbti) |
 | [`mizchi/kagura_platform_web/fetch`](../../platform_web/fetch/) | ブラウザの通信でアセットのバイト列を取得する。 | [テスト](../../platform_web/fetch/bytes_wbtest.mbt) |
 | [`mizchi/native_runtime_hooks/services`](../../platform_native/services/) | GPU 初期化前からネイティブの時計とファイル入出力を使う。 | [実装](../../platform_native/services/clock.mbt) |
-| [`mizchi/native_runtime_hooks/fetch`](../../platform_native/fetch/) | ローカルファイルを読み、取得結果をキュー経由で通知する。 | [実装](../../platform_native/fetch/stream.mbt) |
 | [`mizchi/native_runtime_hooks/capture`](../../platform_native/capture/) | キャプチャ済みのフレームをネイティブ環境のファイルに保存する。 | [実装](../../platform_native/capture/io.mbt) |
 | [`mizchi/native_runtime_hooks/gfx_wgpu_native`](../../platform_native/gfx_wgpu_native/) | 内部実装。wgpu-native の描画、GPU 資源、読み戻しを調べる。 | [headless_screenshot](../../examples/smoke/headless_screenshot/) |
 

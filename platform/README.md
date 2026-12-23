@@ -1,7 +1,7 @@
 # mizchi/kagura_platform
 
 `services/` defines injectable clocks, file access and frame scheduling;
-`fetch/` defines byte loading and the cancellable `BytesFetcher` contract.
+`fetch/` defines the injectable `fetch_bytes` loader.
 They have no browser/OS FFI or graphics-device lifetime. Runtime integrations
 install implementations before constructing application state.
 

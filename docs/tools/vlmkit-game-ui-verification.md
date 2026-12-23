@@ -20,7 +20,7 @@
 | #10 | **完了** | `engine/ui/snapshot.mbt`（`UISnapshot` + `to_json`）、`snapshot_publish_js.mbt`（`__kaguraUISnapshot`）、`scripts/ui-snapshot-to-vlmkit-elements.mjs`、`examples/demos-2d/ui_demo` で実配線 |
 | #12 | **完了** | `scripts/ui-integrity-gate.mjs` + `ui-integrity-utils.mjs`（幾何 9 種 + PNG 由来の `low-contrast-text`、`--allow` 監査付き）、`just ui-check --image` |
 | #18 | **完了** | マトリクス example ごとの `editor/theme.json` + `just ui-matrix-gates --theme`、`editor/assets.json` + `just ui-assets`。CI が standard セルのパレットと空の素材リストを回す |
-| #9 | **完了** | 2D は CPU raster（`just render` / `just ui-capture`）。3D と実 GPU は `@engine.run` の `backend=gpu`（`just capture pbr_demo output/capture "--backend gpu"`） |
+| #9 | **完了** | 2D は CPU raster（`just render` / `just ui-capture`）。実 GPU の 2D は `@engine.run` の `backend=gpu`（`just capture <example> output/capture "--backend gpu"`）。3D の native 描画は未対応 |
 | #16 | **完了（2D UI）** | `just vlm-ui-review` / `--matrix` / `just vlm-ui-daemon-start`。決定的ゲート → VLM、`--compare` で修正の帰属確認 |
 | #8 | **2D は完了** | `scripts/frame-vrt.mjs` + `just frame-vrt`。CPU レンダリングは決定的なので閾値ゼロで gate でき、CI の js job が回している。baseline 13 枚（`e2e/frame-vrt-snapshots/`）。3D と実 GPU 経路は Playwright VRT のまま非 gating |
 | #13 #15 #17 | **完了** | 状態マトリクス・操作性・flipbook |

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <math.h>
 
 // WebGPU と GLFW ヘッダー
 #if __has_include("../../../deps/wgpu-native/include/webgpu/webgpu.h")
@@ -75,12 +76,16 @@ static uint32_t g_readback_width = 0;
 static uint32_t g_readback_height = 0;
 static uint8_t* g_readback_data = NULL;
 static int32_t g_readback_valid = 0;
+// 直近のフレームは g_readback_buffer にコピー済みで、まだ CPU へ読んでいない。
+static int32_t g_readback_pending = 0;
+static WGPUDevice g_readback_device = NULL;
+static int32_t g_readback_is_rgba = 0;
+static int32_t g_readback_resolve_count = 0;
 
 // Forward declarations for readback (defined later in file)
 static void moonbit_readback_encode_copy(
     WGPUDevice device, WGPUCommandEncoder encoder, WGPUTexture surface_texture,
     uint32_t tex_width, uint32_t tex_height);
-static void moonbit_readback_map_and_read(WGPUDevice device);
 static int32_t moonbit_readback_copy_texture_now(
     WGPUDevice device,
     WGPUQueue queue,
@@ -88,58 +93,68 @@ static int32_t moonbit_readback_copy_texture_now(
     uint32_t tex_width,
     uint32_t tex_height);
 
-#define MOONBIT_MAX_PLANNED_DRAW_COMMANDS 4096
-typedef struct {
-  int32_t draw_calls;
-  int32_t has_triangle_payload;
-  double ax;
-  double ay;
-  double bx;
-  double by;
-  double cx;
-  double cy;
-  double au;
-  double av;
-  double bu;
-  double bv;
-  double cu;
-  double cv;
-  double uniform_r;
-  double uniform_g;
-  double uniform_b;
-  double uniform_a;
-  int32_t texture_seed;
-  int32_t dst_image_id;
-} moonbit_planned_draw_command;
-static moonbit_planned_draw_command g_planned_draw_commands[MOONBIT_MAX_PLANNED_DRAW_COMMANDS];
-static int32_t g_planned_draw_command_count = 0;
-
+// 1フレーム分の描画計画。頂点・インデックス・バッチを可変長で持つので、
+// 三角形数の上限はない (GPU の maxBufferSize だけが上限になる)。
 typedef struct {
   float x;
   float y;
   float u;
   float v;
+  float r;
+  float g;
+  float b;
+  float a;
 } moonbit_payload_vertex;
+#define MOONBIT_PAYLOAD_VERTEX_FLOATS 8
 
-// --- Batch drawing: static CPU + pre-allocated GPU buffers ---
-static moonbit_payload_vertex g_batch_vertices[MOONBIT_MAX_PLANNED_DRAW_COMMANDS * 3];
-static uint32_t g_batch_indices[MOONBIT_MAX_PLANNED_DRAW_COMMANDS * 3];
-static WGPUBuffer g_batched_vertex_buffer = NULL;
-static WGPUBuffer g_batched_index_buffer = NULL;
-static uint32_t g_batched_buffer_capacity = 0; // in triangles
+// MoonBit 側 (draw_plan.mbt) が同じ並びの Int32 列として渡す。
+// 並びを変えるときは両方を直すこと。
+typedef struct {
+  int32_t kind;         // 0: 頂点なし (組み込み三角形を count 回), 1: indexed geometry
+  int32_t first_index;
+  int32_t count;        // kind 1: インデックス数, kind 0: 描画回数
+  int32_t texture_seed;
+  int32_t blend_key;    // moonbit_decode_blend_key を参照
+  int32_t dst_image_id;
+} moonbit_draw_batch;
+#define MOONBIT_DRAW_BATCH_INTS 6
+#define MOONBIT_BATCH_BUILTIN 0
+#define MOONBIT_BATCH_GEOMETRY 1
 
-#define MOONBIT_MAX_PLANNED_PIPELINE_CACHE_ENTRIES 128
+// src-alpha / one-minus-src-alpha (alpha は one / one-minus-src-alpha)
+#define MOONBIT_BLEND_KEY_ALPHA (2 | (3 << 4) | (0 << 8) | (1 << 12) | (3 << 16) | (0 << 20))
+
+typedef struct {
+  moonbit_payload_vertex* vertices;
+  uint32_t vertex_count;
+  uint32_t vertex_capacity;
+  uint32_t* indices;
+  uint32_t index_count;
+  uint32_t index_capacity;
+  moonbit_draw_batch* batches;
+  uint32_t batch_count;
+  uint32_t batch_capacity;
+} moonbit_draw_plan;
+static moonbit_draw_plan g_draw_plan;
+
+static WGPUBuffer g_plan_vertex_buffer = NULL;
+static uint64_t g_plan_vertex_buffer_size = 0;
+static WGPUBuffer g_plan_index_buffer = NULL;
+static uint64_t g_plan_index_buffer_size = 0;
+
+#define MOONBIT_MAX_PLANNED_PIPELINE_CACHE_ENTRIES 32
 typedef struct {
   int32_t used;
   uintptr_t device_key;
   WGPUTextureFormat format;
-  char shader_key[512];
+  int32_t blend_key;
   WGPUShaderModule shader;
   WGPURenderPipeline pipeline;
   uint64_t stamp;
 } moonbit_planned_pipeline_cache_entry;
 static moonbit_planned_pipeline_cache_entry g_planned_pipeline_cache[MOONBIT_MAX_PLANNED_PIPELINE_CACHE_ENTRIES];
 static uint64_t g_planned_pipeline_cache_stamp = 1;
+static int32_t g_planned_pipeline_create_count = 0;
 
 #define MOONBIT_MAX_PLANNED_TEXTURE_CACHE_ENTRIES 256
 typedef struct {
@@ -516,10 +531,19 @@ void moonbit_configure_surface(
     printf("[C]   format[0]=%d\n", capabilities.formats[0]);
   }
 
-  // 最初のフォーマットを使用（通常は BGRA8Unorm）
+  // 色は sRGB のまま計算・合成する (Web の canvas と CPU ラスタライザと同じ)。
+  // 書き込み時に変換が入る *Srgb は、他に選べないときだけ使う。その場合は
+  // ブレンドがリニア空間になり、半透明だけ CPU ラスタライザより明るくなる。
   WGPUTextureFormat format = capabilities.formatCount > 0
     ? capabilities.formats[0]
     : WGPUTextureFormat_BGRA8Unorm;
+  for (size_t i = 0; i < capabilities.formatCount; i++) {
+    if (capabilities.formats[i] == WGPUTextureFormat_BGRA8Unorm ||
+        capabilities.formats[i] == WGPUTextureFormat_RGBA8Unorm) {
+      format = capabilities.formats[i];
+      break;
+    }
+  }
   g_configured_surface_format = format;
 
   printf("[C] Using format: %d\n", format);
@@ -543,6 +567,10 @@ void moonbit_configure_surface(
 
   // capabilities のメモリを解放
   wgpuSurfaceCapabilitiesFreeMembers(capabilities);
+}
+
+int32_t moonbit_configured_surface_format(void) {
+  return (int32_t)g_configured_surface_format;
 }
 
 // ===============================
@@ -742,7 +770,7 @@ static void moonbit_release_planned_pipeline_cache_entry(
   entry->used = 0;
   entry->device_key = 0;
   entry->format = WGPUTextureFormat_Undefined;
-  entry->shader_key[0] = '\0';
+  entry->blend_key = 0;
   entry->shader = NULL;
   entry->pipeline = NULL;
   entry->stamp = 0;
@@ -755,16 +783,21 @@ void moonbit_clear_planned_pipeline_cache(void) {
   }
   g_planned_pipeline_cache_stamp = 1;
 
-  // Release batch GPU buffers
-  if (g_batched_vertex_buffer != NULL) {
-    wgpuBufferRelease(g_batched_vertex_buffer);
-    g_batched_vertex_buffer = NULL;
+  if (g_plan_vertex_buffer != NULL) {
+    wgpuBufferRelease(g_plan_vertex_buffer);
+    g_plan_vertex_buffer = NULL;
   }
-  if (g_batched_index_buffer != NULL) {
-    wgpuBufferRelease(g_batched_index_buffer);
-    g_batched_index_buffer = NULL;
+  g_plan_vertex_buffer_size = 0;
+  if (g_plan_index_buffer != NULL) {
+    wgpuBufferRelease(g_plan_index_buffer);
+    g_plan_index_buffer = NULL;
   }
-  g_batched_buffer_capacity = 0;
+  g_plan_index_buffer_size = 0;
+}
+
+// これまでに作った 2D パイプライン数。色ごとに増えないことをテストで見る。
+int32_t moonbit_planned_pipeline_create_count(void) {
+  return g_planned_pipeline_create_count;
 }
 
 static uint64_t moonbit_next_planned_texture_cache_stamp(void) {
@@ -1124,6 +1157,30 @@ static void moonbit_mark_source_image_touched(
   }
 }
 
+// 転送前に同じ画像へ複数回パッチが当たると、最後の矩形だけでは先の変更を取りこぼす。
+// GPU へ転送するまでは全パッチを囲む矩形を持つ。
+static void moonbit_merge_source_image_dirty_rect(
+    moonbit_planned_source_image_entry* entry
+) {
+  uint32_t min_x = entry->touched_min_x;
+  uint32_t min_y = entry->touched_min_y;
+  uint32_t max_x = entry->touched_max_x;
+  uint32_t max_y = entry->touched_max_y;
+  if (entry->dirty_has_rect != 0) {
+    const uint32_t dirty_max_x = entry->dirty_x + entry->dirty_width - 1U;
+    const uint32_t dirty_max_y = entry->dirty_y + entry->dirty_height - 1U;
+    if (entry->dirty_x < min_x) min_x = entry->dirty_x;
+    if (entry->dirty_y < min_y) min_y = entry->dirty_y;
+    if (dirty_max_x > max_x) max_x = dirty_max_x;
+    if (dirty_max_y > max_y) max_y = dirty_max_y;
+  }
+  entry->dirty_has_rect = 1;
+  entry->dirty_x = min_x;
+  entry->dirty_y = min_y;
+  entry->dirty_width = max_x - min_x + 1U;
+  entry->dirty_height = max_y - min_y + 1U;
+}
+
 void moonbit_clear_planned_source_image_registry(void) {
   for (int i = 0; i < MOONBIT_MAX_PLANNED_SOURCE_IMAGE_ENTRIES; i++) {
     moonbit_release_planned_source_image_entry(&g_planned_source_images[i]);
@@ -1247,6 +1304,39 @@ void moonbit_set_planned_source_image_pixel(
   entry->stamp = moonbit_next_planned_source_image_stamp();
 }
 
+// 矩形をまとめて書く。rgba は width * height * 4 バイトで行間の詰め物なし。
+// begin / end の間で呼ぶ。範囲外なら何もせず 0 を返す。
+int32_t moonbit_set_planned_source_image_region(
+    int32_t image_id,
+    int32_t x,
+    int32_t y,
+    int32_t width,
+    int32_t height,
+    const uint8_t* rgba
+) {
+  moonbit_planned_source_image_entry* entry = moonbit_lookup_planned_source_image_entry(
+    image_id,
+    0
+  );
+  if (entry == NULL || entry->pixels == NULL || rgba == NULL ||
+      x < 0 || y < 0 || width <= 0 || height <= 0 ||
+      (int64_t)x + width > (int64_t)entry->width ||
+      (int64_t)y + height > (int64_t)entry->height) {
+    return 0;
+  }
+  const size_t row_bytes = (size_t)width * 4U;
+  for (int32_t row = 0; row < height; row++) {
+    const size_t offset =
+      ((size_t)(y + row) * (size_t)entry->width + (size_t)x) * 4U;
+    memcpy(entry->pixels + offset, rgba + (size_t)row * row_bytes, row_bytes);
+  }
+  moonbit_mark_source_image_touched(entry, (uint32_t)x, (uint32_t)y);
+  moonbit_mark_source_image_touched(
+    entry, (uint32_t)(x + width - 1), (uint32_t)(y + height - 1));
+  entry->stamp = moonbit_next_planned_source_image_stamp();
+  return 1;
+}
+
 void moonbit_end_planned_source_image_upload(int32_t image_id) {
   moonbit_planned_source_image_entry* entry = moonbit_lookup_planned_source_image_entry(
     image_id,
@@ -1262,11 +1352,7 @@ void moonbit_end_planned_source_image_upload(int32_t image_id) {
     entry->dirty_width = entry->width;
     entry->dirty_height = entry->height;
   } else if (entry->upload_mode == 2 && entry->touched_any != 0) {
-    entry->dirty_has_rect = 1;
-    entry->dirty_x = entry->touched_min_x;
-    entry->dirty_y = entry->touched_min_y;
-    entry->dirty_width = entry->touched_max_x - entry->touched_min_x + 1U;
-    entry->dirty_height = entry->touched_max_y - entry->touched_min_y + 1U;
+    moonbit_merge_source_image_dirty_rect(entry);
   }
   entry->generation = moonbit_next_resource_generation(entry->generation);
   moonbit_reset_source_image_upload_state(entry, 0);
@@ -1285,11 +1371,7 @@ int32_t moonbit_end_planned_source_image_patch(int32_t image_id) {
     moonbit_reset_source_image_upload_state(entry, 0);
     return 0;
   }
-  entry->dirty_has_rect = 1;
-  entry->dirty_x = entry->touched_min_x;
-  entry->dirty_y = entry->touched_min_y;
-  entry->dirty_width = entry->touched_max_x - entry->touched_min_x + 1U;
-  entry->dirty_height = entry->touched_max_y - entry->touched_min_y + 1U;
+  moonbit_merge_source_image_dirty_rect(entry);
   entry->generation = moonbit_next_resource_generation(entry->generation);
   moonbit_reset_source_image_upload_state(entry, 0);
   entry->stamp = moonbit_next_planned_source_image_stamp();
@@ -1380,35 +1462,9 @@ static uint32_t moonbit_fill_seed_texture_pixels(int32_t texture_seed, uint8_t o
     memcpy(out_pixels, entry->pixels, sizeof(entry->pixels));
     return entry->generation;
   }
-  // Seed 0 means solid color (no texture) → use white 2x2 so
-  // fragment shader output = uniform_color × white = uniform_color.
-  // Non-zero seeds keep the old debug pattern for visual identification.
-  if (texture_seed == 0) {
-    for (int i = 0; i < 16; i++) out_pixels[i] = 255;
-  } else {
-    const uint8_t seed0 = (uint8_t)((texture_seed * 53 + 17) & 0xFF);
-    const uint8_t seed1 = (uint8_t)((texture_seed * 97 + 73) & 0xFF);
-    const uint8_t seed2 = (uint8_t)((texture_seed * 193 + 151) & 0xFF);
-    const uint8_t inv0 = (uint8_t)(255 - seed0);
-    const uint8_t inv1 = (uint8_t)(255 - seed1);
-    const uint8_t inv2 = (uint8_t)(255 - seed2);
-    out_pixels[0] = seed0;
-    out_pixels[1] = seed1;
-    out_pixels[2] = seed2;
-    out_pixels[3] = 255;
-    out_pixels[4] = inv0;
-    out_pixels[5] = inv1;
-    out_pixels[6] = inv2;
-    out_pixels[7] = 255;
-    out_pixels[8] = inv0;
-    out_pixels[9] = seed1;
-    out_pixels[10] = seed2;
-    out_pixels[11] = 255;
-    out_pixels[12] = seed0;
-    out_pixels[13] = inv1;
-    out_pixels[14] = inv2;
-    out_pixels[15] = 255;
-  }
+  // 未登録の id は白。Web の既定テクスチャと CPU ラスタライザに合わせ、
+  // 色 (頂点色) がそのまま出る。
+  memset(out_pixels, 255, 16);
   return 0U;
 }
 
@@ -1454,6 +1510,7 @@ static int moonbit_create_seed_texture_resources(
     texture_width = source_image->width;
     texture_height = source_image->height;
     resolved_generation = source_image->generation;
+    source_image->dirty_has_rect = 0;
   } else {
     resolved_generation = moonbit_fill_seed_texture_pixels(texture_seed, fallback_pixels);
   }
@@ -1524,9 +1581,9 @@ static int moonbit_create_seed_texture_resources(
   WGPUSamplerDescriptor sampler_desc = {
     .nextInChain = NULL,
     .label = "Payload Sampler",
-    .addressModeU = WGPUAddressMode_Repeat,
-    .addressModeV = WGPUAddressMode_Repeat,
-    .addressModeW = WGPUAddressMode_Repeat,
+    .addressModeU = WGPUAddressMode_ClampToEdge,
+    .addressModeV = WGPUAddressMode_ClampToEdge,
+    .addressModeW = WGPUAddressMode_ClampToEdge,
     .magFilter = WGPUFilterMode_Nearest,
     .minFilter = WGPUFilterMode_Nearest,
     .mipmapFilter = WGPUMipmapFilterMode_Linear,
@@ -1700,6 +1757,7 @@ static int moonbit_try_update_cached_seed_texture_resources(
         )) {
       return 0;
     }
+    source_image->dirty_has_rect = 0;
     cache_entry->texture_generation = target_generation;
     cache_entry->stamp = moonbit_next_planned_texture_cache_stamp();
     return 1;
@@ -1931,121 +1989,123 @@ static WGPUBindGroup moonbit_get_or_create_planned_payload_bind_group(
   return target->bind_group;
 }
 
-static int moonbit_build_payload_shader_key(
-    char* key_buffer,
-    size_t key_buffer_size,
-    WGPUTextureFormat format,
-    const moonbit_planned_draw_command* command
-) {
-  if (key_buffer == NULL || key_buffer_size == 0 || command == NULL) {
-    return 0;
-  }
-  const int n = snprintf(
-    key_buffer,
-    key_buffer_size,
-    "%d|%.6f|%.6f|%.6f|%.6f|%d",
-    (int)format,
-    command->uniform_r,
-    command->uniform_g,
-    command->uniform_b,
-    command->uniform_a,
-    command->texture_seed
-  );
-  return n > 0 && (size_t)n < key_buffer_size;
+// 色は頂点属性なので、シェーダーは全コマンドで共通。
+// fs_main は CPU ラスタライザ (engine/raster) と Web の組み込み 2D シェーダーと同じ
+// 「テクセル × 色」。sRGB フォーマットしか無いサーフェスでは、書き込み時の
+// エンコードを打ち消すため fs_main_srgb を使う。
+static const char* const MOONBIT_PAYLOAD_WGSL =
+  "struct VsOut {\n"
+  "  @builtin(position) position: vec4f,\n"
+  "  @location(0) uv: vec2f,\n"
+  "  @location(1) color: vec4f,\n"
+  "};\n\n"
+  "@group(0) @binding(0) var tex_sampler: sampler;\n"
+  "@group(0) @binding(1) var tex: texture_2d<f32>;\n\n"
+  "@vertex\n"
+  "fn vs_main(\n"
+  "  @location(0) position: vec2f,\n"
+  "  @location(1) uv: vec2f,\n"
+  "  @location(2) color: vec4f,\n"
+  ") -> VsOut {\n"
+  "  var out: VsOut;\n"
+  "  out.position = vec4f(position, 0.0, 1.0);\n"
+  "  out.uv = uv;\n"
+  "  out.color = color;\n"
+  "  return out;\n"
+  "}\n\n"
+  "@fragment\n"
+  "fn fs_main(in: VsOut) -> @location(0) vec4f {\n"
+  "  return textureSample(tex, tex_sampler, in.uv) * in.color;\n"
+  "}\n\n"
+  "@fragment\n"
+  "fn fs_main_srgb(in: VsOut) -> @location(0) vec4f {\n"
+  "  let c = textureSample(tex, tex_sampler, in.uv) * in.color;\n"
+  "  let low = c.rgb / 12.92;\n"
+  "  let high = pow((max(c.rgb, vec3f(0.0)) + 0.055) / 1.055, vec3f(2.4));\n"
+  "  return vec4f(select(high, low, c.rgb <= vec3f(0.04045)), c.a);\n"
+  "}\n";
+
+static int moonbit_is_srgb_format(WGPUTextureFormat format) {
+  return format == WGPUTextureFormat_BGRA8UnormSrgb ||
+         format == WGPUTextureFormat_RGBA8UnormSrgb;
 }
 
-static int moonbit_build_payload_wgsl(
-    char* wgsl_buffer,
-    size_t wgsl_buffer_size,
-    const moonbit_planned_draw_command* command
+static double moonbit_srgb_to_linear(double value) {
+  return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4);
+}
+
+static WGPUColor moonbit_target_clear_color(double r, double g, double b, double a) {
+  if (moonbit_is_srgb_format(g_configured_surface_format)) {
+    r = moonbit_srgb_to_linear(r);
+    g = moonbit_srgb_to_linear(g);
+    b = moonbit_srgb_to_linear(b);
+  }
+  return (WGPUColor){ .r = r, .g = g, .b = b, .a = a };
+}
+
+// @gfx.BlendFactor::to_int の並び
+static WGPUBlendFactor moonbit_decode_blend_factor(int32_t value) {
+  switch (value) {
+    case 0: return WGPUBlendFactor_Zero;
+    case 2: return WGPUBlendFactor_SrcAlpha;
+    case 3: return WGPUBlendFactor_OneMinusSrcAlpha;
+    case 4: return WGPUBlendFactor_DstAlpha;
+    case 5: return WGPUBlendFactor_OneMinusDstAlpha;
+    case 6: return WGPUBlendFactor_Src;
+    case 7: return WGPUBlendFactor_OneMinusSrc;
+    case 8: return WGPUBlendFactor_Dst;
+    case 9: return WGPUBlendFactor_OneMinusDst;
+    default: return WGPUBlendFactor_One;
+  }
+}
+
+// @gfx.BlendOperation::to_int の並び
+static WGPUBlendOperation moonbit_decode_blend_operation(int32_t value) {
+  switch (value) {
+    case 1: return WGPUBlendOperation_Subtract;
+    case 2: return WGPUBlendOperation_ReverseSubtract;
+    case 3: return WGPUBlendOperation_Min;
+    case 4: return WGPUBlendOperation_Max;
+    default: return WGPUBlendOperation_Add;
+  }
+}
+
+static WGPUBlendComponent moonbit_decode_blend_component(
+    int32_t src_factor,
+    int32_t dst_factor,
+    int32_t operation
 ) {
-  if (wgsl_buffer == NULL || wgsl_buffer_size == 0 || command == NULL) {
-    return 0;
+  WGPUBlendComponent component = {
+    .operation = moonbit_decode_blend_operation(operation),
+    .srcFactor = moonbit_decode_blend_factor(src_factor),
+    .dstFactor = moonbit_decode_blend_factor(dst_factor),
+  };
+  // WebGPU は Min / Max のとき係数 One しか受け付けない
+  if (component.operation == WGPUBlendOperation_Min ||
+      component.operation == WGPUBlendOperation_Max) {
+    component.srcFactor = WGPUBlendFactor_One;
+    component.dstFactor = WGPUBlendFactor_One;
   }
-  int n;
-  if (command->texture_seed == 0) {
-    // Solid color: sample white texture × tint, no checker pattern
-    n = snprintf(
-      wgsl_buffer,
-      wgsl_buffer_size,
-      "struct VsIn {\n"
-      "  @location(0) position: vec2f,\n"
-      "  @location(1) uv: vec2f,\n"
-      "};\n\n"
-      "struct VsOut {\n"
-      "  @builtin(position) position: vec4f,\n"
-      "  @location(0) uv: vec2f,\n"
-      "};\n\n"
-      "@group(0) @binding(0) var tex_sampler: sampler;\n"
-      "@group(0) @binding(1) var tex: texture_2d<f32>;\n\n"
-      "@vertex\n"
-      "fn vs_main(in: VsIn) -> VsOut {\n"
-      "  var out : VsOut;\n"
-      "  out.position = vec4f(in.position, 0.0, 1.0);\n"
-      "  out.uv = in.uv;\n"
-      "  return out;\n"
-      "}\n\n"
-      "@fragment\n"
-      "fn fs_main(@location(0) in_uv: vec2f) -> @location(0) vec4f {\n"
-      "  let sampled = textureSample(tex, tex_sampler, in_uv);\n"
-      "  let tint = vec3f(%f, %f, %f);\n"
-      "  let linear = sampled.rgb * tint;\n"
-      "  return vec4f(pow(linear, vec3f(2.2)), sampled.a * %f);\n"
-      "}\n",
-      command->uniform_r,
-      command->uniform_g,
-      command->uniform_b,
-      command->uniform_a
-    );
-  } else {
-    // Textured: use texture alpha as mask, apply tint color
-    // For glyph atlases: white glyphs on transparent bg, alpha = glyph shape
-    n = snprintf(
-      wgsl_buffer,
-      wgsl_buffer_size,
-      "struct VsIn {\n"
-      "  @location(0) position: vec2f,\n"
-      "  @location(1) uv: vec2f,\n"
-      "};\n\n"
-      "struct VsOut {\n"
-      "  @builtin(position) position: vec4f,\n"
-      "  @location(0) uv: vec2f,\n"
-      "};\n\n"
-      "@group(0) @binding(0) var tex_sampler: sampler;\n"
-      "@group(0) @binding(1) var tex: texture_2d<f32>;\n\n"
-      "@vertex\n"
-      "fn vs_main(in: VsIn) -> VsOut {\n"
-      "  var out : VsOut;\n"
-      "  out.position = vec4f(in.position, 0.0, 1.0);\n"
-      "  out.uv = in.uv;\n"
-      "  return out;\n"
-      "}\n\n"
-      "@fragment\n"
-      "fn fs_main(@location(0) in_uv: vec2f) -> @location(0) vec4f {\n"
-      "  let sampled = textureSample(tex, tex_sampler, in_uv);\n"
-      "  let tint = vec3f(%f, %f, %f);\n"
-      "  let tc = tint * sampled.a;\n"
-      "  return vec4f(pow(tc, vec3f(2.2)), sampled.a * %f);\n"
-      "}\n",
-      command->uniform_r,
-      command->uniform_g,
-      command->uniform_b,
-      command->uniform_a
-    );
-  }
-  if (command->texture_seed != 0) {
-    printf("[wgsl] seed=%d tint=(%f,%f,%f) alpha=%f\n",
-           command->texture_seed, command->uniform_r, command->uniform_g, command->uniform_b, command->uniform_a);
-  }
-  return n > 0 && (size_t)n < wgsl_buffer_size;
+  return component;
+}
+
+// BlendEquation を 4bit ずつ詰めた整数:
+// src_rgb | dst_rgb << 4 | op_rgb << 8 | src_a << 12 | dst_a << 16 | op_a << 20
+static WGPUBlendState moonbit_decode_blend_key(int32_t key) {
+  WGPUBlendState state = {
+    .color = moonbit_decode_blend_component(key & 15, (key >> 4) & 15, (key >> 8) & 15),
+    .alpha = moonbit_decode_blend_component((key >> 12) & 15, (key >> 16) & 15, (key >> 20) & 15),
+  };
+  return state;
 }
 
 static WGPURenderPipeline moonbit_create_payload_render_pipeline(
     WGPUDevice device,
     WGPUShaderModule shaderModule,
-    uint32_t format
+    WGPUTextureFormat format,
+    int32_t blend_key
 ) {
-  WGPUVertexAttribute attributes[2] = {
+  WGPUVertexAttribute attributes[3] = {
     {
       .format = WGPUVertexFormat_Float32x2,
       .offset = 0,
@@ -2055,13 +2115,18 @@ static WGPURenderPipeline moonbit_create_payload_render_pipeline(
       .format = WGPUVertexFormat_Float32x2,
       .offset = sizeof(float) * 2,
       .shaderLocation = 1
+    },
+    {
+      .format = WGPUVertexFormat_Float32x4,
+      .offset = sizeof(float) * 4,
+      .shaderLocation = 2
     }
   };
   WGPUVertexBufferLayout buffers[1] = {
     {
       .arrayStride = sizeof(moonbit_payload_vertex),
       .stepMode = WGPUVertexStepMode_Vertex,
-      .attributeCount = 2,
+      .attributeCount = 3,
       .attributes = attributes
     }
   };
@@ -2075,27 +2140,17 @@ static WGPURenderPipeline moonbit_create_payload_render_pipeline(
     .buffers = buffers
   };
 
-  static WGPUBlendState payloadAlphaBlend = {
-    .color = {
-      .operation = WGPUBlendOperation_Add,
-      .srcFactor = WGPUBlendFactor_One,
-      .dstFactor = WGPUBlendFactor_OneMinusSrcAlpha,
-    },
-    .alpha = {
-      .operation = WGPUBlendOperation_Add,
-      .srcFactor = WGPUBlendFactor_One,
-      .dstFactor = WGPUBlendFactor_OneMinusSrcAlpha,
-    },
-  };
+  WGPUBlendState blend = moonbit_decode_blend_key(blend_key);
   WGPUColorTargetState colorTarget = {
     .format = format,
-    .blend = &payloadAlphaBlend,
+    .blend = &blend,
     .writeMask = WGPUColorWriteMask_All
   };
 
+  const char* entry_point = moonbit_is_srgb_format(format) ? "fs_main_srgb" : "fs_main";
   WGPUFragmentState fragmentState = {
     .module = shaderModule,
-    .entryPoint = {.data = "fs_main", .length = 7},
+    .entryPoint = {.data = entry_point, .length = strlen(entry_point)},
     .constantCount = 0,
     .constants = NULL,
     .targetCount = 1,
@@ -2128,14 +2183,9 @@ static WGPURenderPipeline moonbit_create_payload_render_pipeline(
 static WGPURenderPipeline moonbit_get_or_create_planned_payload_pipeline(
     WGPUDevice device,
     WGPUTextureFormat format,
-    const moonbit_planned_draw_command* command
+    int32_t blend_key
 ) {
-  if (device == NULL || command == NULL) {
-    return NULL;
-  }
-
-  char shader_key[512];
-  if (!moonbit_build_payload_shader_key(shader_key, sizeof(shader_key), format, command)) {
+  if (device == NULL) {
     return NULL;
   }
 
@@ -2157,30 +2207,28 @@ static WGPURenderPipeline moonbit_get_or_create_planned_payload_pipeline(
     }
     if (entry->device_key == device_key &&
         entry->format == format &&
-        strcmp(entry->shader_key, shader_key) == 0) {
+        entry->blend_key == blend_key) {
       entry->stamp = moonbit_next_planned_pipeline_cache_stamp();
       return entry->pipeline;
     }
   }
 
-  char wgsl[2048];
-  if (!moonbit_build_payload_wgsl(wgsl, sizeof(wgsl), command)) {
-    return NULL;
-  }
-
-  WGPUShaderModule shader = moonbit_create_shader_module_from_utf8(device, wgsl);
+  WGPUShaderModule shader =
+    moonbit_create_shader_module_from_utf8(device, MOONBIT_PAYLOAD_WGSL);
   if (shader == NULL) {
     return NULL;
   }
   WGPURenderPipeline pipeline = moonbit_create_payload_render_pipeline(
     device,
     shader,
-    format
+    format,
+    blend_key
   );
   if (pipeline == NULL) {
     wgpuShaderModuleRelease(shader);
     return NULL;
   }
+  g_planned_pipeline_create_count += 1;
 
   const int cache_index = empty_index >= 0 ? empty_index : lru_index;
   moonbit_planned_pipeline_cache_entry* target = &g_planned_pipeline_cache[cache_index];
@@ -2191,8 +2239,7 @@ static WGPURenderPipeline moonbit_get_or_create_planned_payload_pipeline(
   target->used = 1;
   target->device_key = device_key;
   target->format = format;
-  strncpy(target->shader_key, shader_key, sizeof(target->shader_key) - 1);
-  target->shader_key[sizeof(target->shader_key) - 1] = '\0';
+  target->blend_key = blend_key;
   target->shader = shader;
   target->pipeline = pipeline;
   target->stamp = moonbit_next_planned_pipeline_cache_stamp();
@@ -2297,10 +2344,113 @@ static void moonbit_ensure_offscreen_gpu_texture(
 // Rendering
 // ===============================
 
-void moonbit_reset_planned_draw_queue(void) {
-  g_planned_draw_command_count = 0;
+// 記録した描画を GPU へ渡しきれなかった。欠けた画面を完成品として
+// 読ませないため、そのフレームの読み戻しを無効にする。
+static int g_draw_plan_incomplete = 0;
+static int g_last_frame_incomplete = 0;
+
+int32_t moonbit_last_frame_incomplete(void) {
+  return g_last_frame_incomplete;
 }
 
+// 容量が足りなければ倍々で伸ばす。失敗したら元の領域は残し 0 を返す。
+static int moonbit_reserve_plan_array(
+    void** data,
+    uint32_t* capacity,
+    uint64_t required,
+    size_t element_size
+) {
+  if (required <= *capacity) {
+    return 1;
+  }
+  if (required > INT32_MAX) {
+    return 0;
+  }
+  uint64_t next = *capacity == 0 ? 256U : *capacity;
+  while (next < required) {
+    next *= 2U;
+  }
+  void* grown = realloc(*data, (size_t)next * element_size);
+  if (grown == NULL) {
+    return 0;
+  }
+  *data = grown;
+  *capacity = (uint32_t)next;
+  return 1;
+}
+
+static int moonbit_reserve_draw_plan(
+    uint32_t extra_vertices,
+    uint32_t extra_indices,
+    uint32_t extra_batches
+) {
+  moonbit_draw_plan* plan = &g_draw_plan;
+  if (moonbit_reserve_plan_array(
+        (void**)&plan->vertices, &plan->vertex_capacity,
+        (uint64_t)plan->vertex_count + extra_vertices, sizeof(moonbit_payload_vertex)) &&
+      moonbit_reserve_plan_array(
+        (void**)&plan->indices, &plan->index_capacity,
+        (uint64_t)plan->index_count + extra_indices, sizeof(uint32_t)) &&
+      moonbit_reserve_plan_array(
+        (void**)&plan->batches, &plan->batch_capacity,
+        (uint64_t)plan->batch_count + extra_batches, sizeof(moonbit_draw_batch))) {
+    return 1;
+  }
+  fprintf(stderr, "[ERROR] draw plan allocation failed; geometry dropped\n");
+  g_draw_plan_incomplete = 1;
+  return 0;
+}
+
+void moonbit_reset_planned_draw_queue(void) {
+  g_draw_plan_incomplete = 0;
+  g_draw_plan.vertex_count = 0;
+  g_draw_plan.index_count = 0;
+  g_draw_plan.batch_count = 0;
+}
+
+// フレーム全体をまとめて受け取る。頂点は 8 float、バッチは 6 int の固定並び。
+// インデックスは渡された頂点列の先頭からの番号で、範囲内であることは
+// 呼び出し側 (draw_plan.mbt) が保証する。
+void moonbit_stage_draw_plan(
+    const float* vertices,
+    int32_t vertex_count,
+    const int32_t* indices,
+    int32_t index_count,
+    const int32_t* batches,
+    int32_t batch_count
+) {
+  if (vertex_count < 0 || index_count < 0 || batch_count <= 0) {
+    return;
+  }
+  if (!moonbit_reserve_draw_plan(
+        (uint32_t)vertex_count, (uint32_t)index_count, (uint32_t)batch_count)) {
+    return;
+  }
+  moonbit_draw_plan* plan = &g_draw_plan;
+  const uint32_t base_vertex = plan->vertex_count;
+  const uint32_t base_index = plan->index_count;
+  memcpy(
+    plan->vertices + base_vertex, vertices,
+    (size_t)vertex_count * sizeof(moonbit_payload_vertex));
+  for (int32_t i = 0; i < index_count; i++) {
+    plan->indices[base_index + (uint32_t)i] = base_vertex + (uint32_t)indices[i];
+  }
+  for (int32_t i = 0; i < batch_count; i++) {
+    const int32_t* source = batches + (size_t)i * MOONBIT_DRAW_BATCH_INTS;
+    moonbit_draw_batch* batch = &plan->batches[plan->batch_count + (uint32_t)i];
+    batch->kind = source[0];
+    batch->first_index = (int32_t)base_index + source[1];
+    batch->count = source[2];
+    batch->texture_seed = source[3];
+    batch->blend_key = source[4];
+    batch->dst_image_id = source[5];
+  }
+  plan->vertex_count += (uint32_t)vertex_count;
+  plan->index_count += (uint32_t)index_count;
+  plan->batch_count += (uint32_t)batch_count;
+}
+
+// 三角形を 1 つずつ積む互換 API。まとまった描画は moonbit_stage_draw_plan を使う。
 void moonbit_push_planned_draw_command(
     int32_t draw_calls,
     int32_t has_triangle_payload,
@@ -2323,198 +2473,226 @@ void moonbit_push_planned_draw_command(
     int32_t texture_seed,
     int32_t dst_image_id
 ) {
-  if (g_planned_draw_command_count >= MOONBIT_MAX_PLANNED_DRAW_COMMANDS) {
+  const int32_t repeat = draw_calls <= 0 ? 1 : draw_calls;
+  const float r = (float)uniform_r;
+  const float g = (float)uniform_g;
+  const float b = (float)uniform_b;
+  const float a = (float)uniform_a;
+  const moonbit_payload_vertex vertices[3] = {
+    { (float)ax, (float)ay, (float)au, (float)av, r, g, b, a },
+    { (float)bx, (float)by, (float)bu, (float)bv, r, g, b, a },
+    { (float)cx, (float)cy, (float)cu, (float)cv, r, g, b, a },
+  };
+  const int32_t indices[3] = { 0, 1, 2 };
+  const int32_t batch[MOONBIT_DRAW_BATCH_INTS] = {
+    has_triangle_payload != 0 ? MOONBIT_BATCH_GEOMETRY : MOONBIT_BATCH_BUILTIN,
+    0,
+    has_triangle_payload != 0 ? 3 : repeat,
+    texture_seed < 0 ? 0 : texture_seed,
+    MOONBIT_BLEND_KEY_ALPHA,
+    dst_image_id
+  };
+  if (has_triangle_payload == 0) {
+    moonbit_stage_draw_plan((const float*)vertices, 0, indices, 0, batch, 1);
     return;
   }
-  moonbit_planned_draw_command* command = &g_planned_draw_commands[g_planned_draw_command_count++];
-  command->draw_calls = draw_calls <= 0 ? 1 : draw_calls;
-  command->has_triangle_payload = has_triangle_payload != 0 ? 1 : 0;
-  command->ax = ax;
-  command->ay = ay;
-  command->bx = bx;
-  command->by = by;
-  command->cx = cx;
-  command->cy = cy;
-  command->au = au;
-  command->av = av;
-  command->bu = bu;
-  command->bv = bv;
-  command->cu = cu;
-  command->cv = cv;
-  command->uniform_r = uniform_r;
-  command->uniform_g = uniform_g;
-  command->uniform_b = uniform_b;
-  command->uniform_a = uniform_a;
-  command->texture_seed = texture_seed < 0 ? 0 : texture_seed;
-  command->dst_image_id = dst_image_id;
+  for (int32_t i = 0; i < repeat; i++) {
+    moonbit_stage_draw_plan((const float*)vertices, 3, indices, 3, batch, 1);
+  }
 }
 
-static int moonbit_same_material(
-    const moonbit_planned_draw_command* a,
-    const moonbit_planned_draw_command* b
+static int moonbit_upload_plan_buffer(
+    WGPUDevice device,
+    WGPUQueue queue,
+    WGPUBuffer* buffer,
+    uint64_t* buffer_size,
+    WGPUBufferUsage usage,
+    const char* label,
+    const void* data,
+    uint64_t data_size
 ) {
-  return a->texture_seed == b->texture_seed &&
-         a->uniform_r == b->uniform_r &&
-         a->uniform_g == b->uniform_g &&
-         a->uniform_b == b->uniform_b &&
-         a->uniform_a == b->uniform_a &&
-         a->dst_image_id == b->dst_image_id &&
-         a->has_triangle_payload == b->has_triangle_payload;
-}
-
-static void moonbit_fill_payload_vertices(
-    const moonbit_planned_draw_command* command,
-    moonbit_payload_vertex out_vertices[3]
-) {
-  if (command == NULL || out_vertices == NULL) {
-    return;
+  if (*buffer == NULL || *buffer_size < data_size) {
+    uint64_t next_size = *buffer_size == 0 ? 65536U : *buffer_size;
+    while (next_size < data_size) {
+      next_size *= 2U;
+    }
+    // 倍々にした端数だけで maxBufferSize を越えないようにする
+    WGPULimits limits = {0};
+    if (wgpuDeviceGetLimits(device, &limits) == WGPUStatus_Success) {
+      if (data_size > limits.maxBufferSize) {
+        fprintf(stderr, "[ERROR] %s needs %llu bytes, device limit is %llu\n",
+                label, (unsigned long long)data_size,
+                (unsigned long long)limits.maxBufferSize);
+        return 0;
+      }
+      if (next_size > limits.maxBufferSize) {
+        next_size = data_size;
+      }
+    }
+    if (*buffer != NULL) {
+      wgpuBufferRelease(*buffer);
+      *buffer = NULL;
+      *buffer_size = 0;
+    }
+    WGPUBufferDescriptor descriptor = {
+      .nextInChain = NULL,
+      .label = { .data = label, .length = strlen(label) },
+      .usage = usage | WGPUBufferUsage_CopyDst,
+      .size = next_size,
+      .mappedAtCreation = 0
+    };
+    *buffer = wgpuDeviceCreateBuffer(device, &descriptor);
+    if (*buffer == NULL) {
+      return 0;
+    }
+    *buffer_size = next_size;
   }
-  out_vertices[0].x = (float)command->ax;
-  out_vertices[0].y = (float)command->ay;
-  out_vertices[0].u = (float)command->au;
-  out_vertices[0].v = (float)command->av;
-  out_vertices[1].x = (float)command->bx;
-  out_vertices[1].y = (float)command->by;
-  out_vertices[1].u = (float)command->bu;
-  out_vertices[1].v = (float)command->bv;
-  out_vertices[2].x = (float)command->cx;
-  out_vertices[2].y = (float)command->cy;
-  out_vertices[2].u = (float)command->cu;
-  out_vertices[2].v = (float)command->cv;
-}
-
-
-// Ensure GPU batch buffers can hold at least `tri_count` triangles.
-// Recreates only when capacity is insufficient.
-static int moonbit_ensure_batch_buffers(WGPUDevice device, uint32_t tri_count) {
-  if (device == NULL || tri_count == 0) return 0;
-  if (g_batched_vertex_buffer != NULL && g_batched_buffer_capacity >= tri_count) return 1;
-
-  // Release old buffers
-  if (g_batched_vertex_buffer != NULL) {
-    wgpuBufferRelease(g_batched_vertex_buffer);
-    g_batched_vertex_buffer = NULL;
-  }
-  if (g_batched_index_buffer != NULL) {
-    wgpuBufferRelease(g_batched_index_buffer);
-    g_batched_index_buffer = NULL;
-  }
-
-  uint64_t vb_size = (uint64_t)tri_count * 3 * sizeof(moonbit_payload_vertex);
-  uint64_t ib_size = (uint64_t)tri_count * 3 * sizeof(uint32_t);
-
-  WGPUBufferDescriptor vb_desc = {
-    .nextInChain = NULL,
-    .label = "Batched Vertex Buffer",
-    .usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst,
-    .size = vb_size,
-    .mappedAtCreation = 0
-  };
-  g_batched_vertex_buffer = wgpuDeviceCreateBuffer(device, &vb_desc);
-  if (g_batched_vertex_buffer == NULL) return 0;
-
-  WGPUBufferDescriptor ib_desc = {
-    .nextInChain = NULL,
-    .label = "Batched Index Buffer",
-    .usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
-    .size = ib_size,
-    .mappedAtCreation = 0
-  };
-  g_batched_index_buffer = wgpuDeviceCreateBuffer(device, &ib_desc);
-  if (g_batched_index_buffer == NULL) {
-    wgpuBufferRelease(g_batched_vertex_buffer);
-    g_batched_vertex_buffer = NULL;
-    return 0;
-  }
-
-  g_batched_buffer_capacity = tri_count;
+  wgpuQueueWriteBuffer(queue, *buffer, 0, data, (size_t)data_size);
   return 1;
 }
 
-// Draw commands[start..start+count) as a single batched draw call.
-// All commands in the range must share the same material.
-// gpu_vert_offset: where in the shared GPU buffer to write (avoids overwrites between batches).
-// Returns the number of vertices written (caller must advance gpu_vert_offset), or 0 on failure.
-static uint32_t moonbit_draw_batched_payload(
+static int moonbit_upload_draw_plan(WGPUDevice device, WGPUQueue queue) {
+  const moonbit_draw_plan* plan = &g_draw_plan;
+  if (plan->vertex_count == 0 || plan->index_count == 0) {
+    return 0;
+  }
+  const int uploaded = moonbit_upload_plan_buffer(
+           device, queue, &g_plan_vertex_buffer, &g_plan_vertex_buffer_size,
+           WGPUBufferUsage_Vertex, "Draw Plan Vertex Buffer", plan->vertices,
+           (uint64_t)plan->vertex_count * sizeof(moonbit_payload_vertex)) &&
+         moonbit_upload_plan_buffer(
+           device, queue, &g_plan_index_buffer, &g_plan_index_buffer_size,
+           WGPUBufferUsage_Index, "Draw Plan Index Buffer", plan->indices,
+           (uint64_t)plan->index_count * sizeof(uint32_t));
+  if (!uploaded) {
+    g_draw_plan_incomplete = 1;
+  }
+  return uploaded;
+}
+
+// 続くバッチが同じ状態で、インデックスも連続していれば 1 回の描画にまとめる。
+static int moonbit_can_merge_batches(
+    const moonbit_draw_batch* first,
+    int32_t merged_count,
+    const moonbit_draw_batch* next
+) {
+  return next->kind == MOONBIT_BATCH_GEOMETRY &&
+         next->first_index == first->first_index + merged_count &&
+         next->texture_seed == first->texture_seed &&
+         next->blend_key == first->blend_key;
+}
+
+static void moonbit_draw_geometry(
     WGPUDevice device,
     WGPUQueue queue,
     WGPURenderPassEncoder pass,
-    WGPURenderPipeline pipeline,
-    const moonbit_planned_draw_command* commands,
-    int32_t start,
-    int32_t count,
-    uint32_t gpu_vert_offset
+    const moonbit_draw_batch* batch,
+    int32_t index_count
 ) {
-  if (device == NULL || queue == NULL || pass == NULL || pipeline == NULL || count <= 0) {
-    return 0;
+  WGPURenderPipeline pipeline = moonbit_get_or_create_planned_payload_pipeline(
+    device, g_configured_surface_format, batch->blend_key);
+  if (pipeline == NULL) {
+    return;
   }
-
-  // Compute total triangle count (each command may have draw_calls > 1)
-  uint32_t total_tris = 0;
-  for (int32_t i = 0; i < count; i++) {
-    int32_t dc = commands[start + i].draw_calls;
-    total_tris += (dc <= 0) ? 1 : (uint32_t)dc;
-  }
-  if (total_tris == 0) return 0;
-
-  uint32_t total_vertices = total_tris * 3;
-
-  // Fill CPU buffers (indices are 0-based within this batch)
-  uint32_t vert_offset = 0;
-  for (int32_t i = 0; i < count; i++) {
-    const moonbit_planned_draw_command* cmd = &commands[start + i];
-    int32_t dc = cmd->draw_calls <= 0 ? 1 : cmd->draw_calls;
-    moonbit_payload_vertex tri_verts[3];
-    moonbit_fill_payload_vertices(cmd, tri_verts);
-    for (int32_t d = 0; d < dc; d++) {
-      if (vert_offset >= total_vertices) break;
-      g_batch_vertices[vert_offset + 0] = tri_verts[0];
-      g_batch_vertices[vert_offset + 1] = tri_verts[1];
-      g_batch_vertices[vert_offset + 2] = tri_verts[2];
-      g_batch_indices[vert_offset + 0] = vert_offset + 0;
-      g_batch_indices[vert_offset + 1] = vert_offset + 1;
-      g_batch_indices[vert_offset + 2] = vert_offset + 2;
-      vert_offset += 3;
-    }
-  }
-
-  uint64_t vb_bytes = (uint64_t)total_vertices * sizeof(moonbit_payload_vertex);
-  uint64_t ib_bytes = (uint64_t)total_vertices * sizeof(uint32_t);
-  uint64_t vb_gpu_offset = (uint64_t)gpu_vert_offset * sizeof(moonbit_payload_vertex);
-  uint64_t ib_gpu_offset = (uint64_t)gpu_vert_offset * sizeof(uint32_t);
-
-  // Write to GPU at the batch's own offset (no overwrites between batches)
-  wgpuQueueWriteBuffer(queue, g_batched_vertex_buffer, vb_gpu_offset, g_batch_vertices, vb_bytes);
-  wgpuQueueWriteBuffer(queue, g_batched_index_buffer, ib_gpu_offset, g_batch_indices, ib_bytes);
-
-  // Get texture/bind resources from first command (all share same material)
-  const moonbit_planned_draw_command* first = &commands[start];
   WGPUTextureView texture_view = NULL;
   WGPUSampler sampler = NULL;
   uint32_t texture_generation = 0U;
   if (!moonbit_get_or_create_seed_texture_resources(
-        device, queue, first->texture_seed,
+        device, queue, batch->texture_seed,
         &texture_view, &sampler, &texture_generation)) {
-    return 0;
+    return;
   }
-
   WGPUBindGroup bind_group = moonbit_get_or_create_planned_payload_bind_group(
-    device, pipeline, first->texture_seed, texture_generation,
-    texture_view, sampler
-  );
-  if (bind_group == NULL) return 0;
-
+    device, pipeline, batch->texture_seed, texture_generation, texture_view, sampler);
+  if (bind_group == NULL) {
+    return;
+  }
   wgpuRenderPassEncoderSetPipeline(pass, pipeline);
   wgpuRenderPassEncoderSetBindGroup(pass, 0, bind_group, 0, NULL);
-  wgpuRenderPassEncoderSetVertexBuffer(pass, 0, g_batched_vertex_buffer, vb_gpu_offset, vb_bytes);
-  wgpuRenderPassEncoderSetIndexBuffer(
-    pass, g_batched_index_buffer, WGPUIndexFormat_Uint32, ib_gpu_offset, ib_bytes
-  );
-  wgpuRenderPassEncoderDrawIndexed(pass, total_vertices, 1, 0, 0, 0);
-  return total_vertices;
+  wgpuRenderPassEncoderDrawIndexed(
+    pass, (uint32_t)index_count, 1, (uint32_t)batch->first_index, 0, 0);
 }
 
-static void moonbit_render_frame_impl(
+// batches[start, end) を 1 つのレンダーパスで描く。
+static void moonbit_encode_batches(
+    WGPUDevice device,
+    WGPUQueue queue,
+    WGPURenderPassEncoder pass,
+    WGPURenderPipeline builtin_pipeline,
+    int geometry_ready,
+    uint32_t start,
+    uint32_t end
+) {
+  if (geometry_ready) {
+    wgpuRenderPassEncoderSetVertexBuffer(
+      pass, 0, g_plan_vertex_buffer, 0,
+      (uint64_t)g_draw_plan.vertex_count * sizeof(moonbit_payload_vertex));
+    wgpuRenderPassEncoderSetIndexBuffer(
+      pass, g_plan_index_buffer, WGPUIndexFormat_Uint32, 0,
+      (uint64_t)g_draw_plan.index_count * sizeof(uint32_t));
+  }
+  uint32_t cursor = start;
+  while (cursor < end) {
+    const moonbit_draw_batch* batch = &g_draw_plan.batches[cursor++];
+    if (batch->kind == MOONBIT_BATCH_BUILTIN) {
+      wgpuRenderPassEncoderSetPipeline(pass, builtin_pipeline);
+      for (int32_t i = 0; i < batch->count; i++) {
+        wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+      }
+      continue;
+    }
+    if (!geometry_ready || batch->count <= 0) {
+      continue;
+    }
+    int32_t index_count = batch->count;
+    while (cursor < end &&
+           moonbit_can_merge_batches(batch, index_count, &g_draw_plan.batches[cursor])) {
+      index_count += g_draw_plan.batches[cursor++].count;
+    }
+    moonbit_draw_geometry(device, queue, pass, batch, index_count);
+  }
+}
+
+// 同じ出力先 (画面は 0 以下をひとまとめ) が続く範囲の終わりを返す。
+static uint32_t moonbit_batch_target_end(uint32_t start) {
+  const moonbit_draw_batch* batches = g_draw_plan.batches;
+  const int32_t target = batches[start].dst_image_id;
+  uint32_t end = start + 1;
+  while (end < g_draw_plan.batch_count &&
+         (batches[end].dst_image_id == target ||
+          (target <= 0 && batches[end].dst_image_id <= 0))) {
+    end++;
+  }
+  return end;
+}
+
+static WGPURenderPassEncoder moonbit_begin_color_pass(
+    WGPUCommandEncoder encoder,
+    WGPUTextureView view,
+    WGPULoadOp load_op,
+    WGPUColor clear_value
+) {
+  WGPURenderPassColorAttachment attachment = {
+    .view = view,
+    .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED,
+    .resolveTarget = NULL,
+    .loadOp = load_op,
+    .storeOp = WGPUStoreOp_Store,
+    .clearValue = clear_value
+  };
+  WGPURenderPassDescriptor descriptor = {
+    .nextInChain = NULL,
+    .label = "Render Pass",
+    .colorAttachmentCount = 1,
+    .colorAttachments = &attachment,
+    .depthStencilAttachment = NULL,
+    .occlusionQuerySet = NULL,
+    .timestampWrites = NULL
+  };
+  return wgpuCommandEncoderBeginRenderPass(encoder, &descriptor);
+}
+
+void moonbit_render_frame_with_staged_plan(
     WGPUSurface surface,
     WGPUDevice device,
     WGPUQueue queue,
@@ -2522,46 +2700,22 @@ static void moonbit_render_frame_impl(
     double clear_r,
     double clear_g,
     double clear_b,
-    double clear_a,
-    int32_t draw_calls,
-    int32_t has_triangle_payload,
-    double ax,
-    double ay,
-    double bx,
-    double by,
-    double cx,
-    double cy,
-    double au,
-    double av,
-    double bu,
-    double bv,
-    double cu,
-    double cv,
-    double uniform_r,
-    double uniform_g,
-    double uniform_b,
-    double uniform_a,
-    int32_t texture_seed
+    double clear_a
 ) {
-  if (draw_calls < 0) {
-    draw_calls = 0;
-  }
-
-  // Surface から現在のテクスチャを取得
   WGPUSurfaceTexture surfaceTexture;
   wgpuSurfaceGetCurrentTexture(surface, &surfaceTexture);
 
   if (surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
       surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
     printf("[ERROR] Failed to get surface texture: status=%d\n", surfaceTexture.status);
+    moonbit_reset_planned_draw_queue();
     return;
   }
 
-  // TextureView を作成
   WGPUTextureViewDescriptor viewDesc = {
     .nextInChain = NULL,
     .label = "Surface Texture View",
-    .format = WGPUTextureFormat_Undefined,  // Use texture's format
+    .format = WGPUTextureFormat_Undefined,
     .dimension = WGPUTextureViewDimension_2D,
     .baseMipLevel = 0,
     .mipLevelCount = 1,
@@ -2569,97 +2723,60 @@ static void moonbit_render_frame_impl(
     .arrayLayerCount = 1,
     .aspect = WGPUTextureAspect_All
   };
-
   WGPUTextureView view = wgpuTextureCreateView(surfaceTexture.texture, &viewDesc);
 
-  // CommandEncoder を作成
   WGPUCommandEncoderDescriptor encoderDesc = {
     .nextInChain = NULL,
     .label = "Command Encoder"
   };
   WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(device, &encoderDesc);
 
-  // RenderPass を開始
-  WGPURenderPassColorAttachment colorAttachment = {
-    .view = view,
-    .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED,
-    .resolveTarget = NULL,
-    .loadOp = WGPULoadOp_Clear,
-    .storeOp = WGPUStoreOp_Store,
-    .clearValue = {(float)clear_r, (float)clear_g, (float)clear_b, (float)clear_a}
-  };
+  const int geometry_ready = moonbit_upload_draw_plan(device, queue);
+  const uint32_t batch_count = g_draw_plan.batch_count;
 
-  WGPURenderPassDescriptor renderPassDesc = {
-    .nextInChain = NULL,
-    .label = "Render Pass",
-    .colorAttachmentCount = 1,
-    .colorAttachments = &colorAttachment,
-    .depthStencilAttachment = NULL,
-    .occlusionQuerySet = NULL,
-    .timestampWrites = NULL
-  };
-
-  WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &renderPassDesc);
-
-  if (draw_calls > 0) {
-    int used_payload_buffer_draw = 0;
-    if (has_triangle_payload != 0) {
-      moonbit_planned_draw_command payload_command;
-      payload_command.draw_calls = draw_calls;
-      payload_command.has_triangle_payload = has_triangle_payload != 0 ? 1 : 0;
-      payload_command.ax = ax;
-      payload_command.ay = ay;
-      payload_command.bx = bx;
-      payload_command.by = by;
-      payload_command.cx = cx;
-      payload_command.cy = cy;
-      payload_command.au = au;
-      payload_command.av = av;
-      payload_command.bu = bu;
-      payload_command.bv = bv;
-      payload_command.cu = cu;
-      payload_command.cv = cv;
-      payload_command.uniform_r = uniform_r;
-      payload_command.uniform_g = uniform_g;
-      payload_command.uniform_b = uniform_b;
-      payload_command.uniform_a = uniform_a;
-      payload_command.texture_seed = texture_seed < 0 ? 0 : texture_seed;
-      WGPURenderPipeline cached_payload_pipeline =
-        moonbit_get_or_create_planned_payload_pipeline(
-          device,
-          g_configured_surface_format,
-          &payload_command
-        );
-      if (cached_payload_pipeline != NULL) {
-        payload_command.dst_image_id = 0;
-        moonbit_ensure_batch_buffers(device, (uint32_t)draw_calls);
-        used_payload_buffer_draw = moonbit_draw_batched_payload(
-          device, queue, pass, cached_payload_pipeline,
-          &payload_command, 0, 1, 0) > 0 ? 1 : 0;
+  // オフスクリーンを先に描き、最後に画面へ描く
+  for (uint32_t start = 0; start < batch_count;) {
+    const uint32_t end = moonbit_batch_target_end(start);
+    const int32_t target_id = g_draw_plan.batches[start].dst_image_id;
+    if (target_id > 0) {
+      moonbit_offscreen_target* target = moonbit_find_offscreen_target(target_id);
+      moonbit_ensure_offscreen_gpu_texture(device, target);
+      if (target != NULL && target->view != NULL) {
+        WGPURenderPassEncoder pass = moonbit_begin_color_pass(
+          encoder, target->view, WGPULoadOp_Load, (WGPUColor){0});
+        moonbit_encode_batches(device, queue, pass, pipeline, geometry_ready, start, end);
+        wgpuRenderPassEncoderEnd(pass);
+        wgpuRenderPassEncoderRelease(pass);
       }
     }
-
-    if (!used_payload_buffer_draw) {
-      // Fallback: no payload path, keep fixed triangle pipeline.
-      wgpuRenderPassEncoderSetPipeline(pass, pipeline);
-      for (int32_t i = 0; i < draw_calls; i++) {
-        wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);  // 3 vertices
-      }
-    }
+    start = end;
   }
 
-  // RenderPass を終了
+  WGPURenderPassEncoder pass = moonbit_begin_color_pass(
+    encoder, view, WGPULoadOp_Clear,
+    moonbit_target_clear_color(clear_r, clear_g, clear_b, clear_a));
+  for (uint32_t start = 0; start < batch_count;) {
+    const uint32_t end = moonbit_batch_target_end(start);
+    if (g_draw_plan.batches[start].dst_image_id <= 0) {
+      moonbit_encode_batches(device, queue, pass, pipeline, geometry_ready, start, end);
+    }
+    start = end;
+  }
   wgpuRenderPassEncoderEnd(pass);
   wgpuRenderPassEncoderRelease(pass);
 
-  // Readback: encode copy command into same encoder (before finish)
-  {
-    uint32_t tw = wgpuTextureGetWidth(surfaceTexture.texture);
-    uint32_t th = wgpuTextureGetHeight(surfaceTexture.texture);
-    moonbit_readback_encode_copy(device, encoder, surfaceTexture.texture, tw, th);
+  // GPU 内のコピーだけを積む。同期待ちは実際に読まれたときに
+  // moonbit_readback_resolve が行う。
+  moonbit_readback_encode_copy(
+    device, encoder, surfaceTexture.texture,
+    wgpuTextureGetWidth(surfaceTexture.texture),
+    wgpuTextureGetHeight(surfaceTexture.texture));
+  g_last_frame_incomplete = g_draw_plan_incomplete;
+  if (g_draw_plan_incomplete) {
+    g_readback_pending = 0;
+    g_readback_valid = 0;
   }
 
-  // CommandBuffer を作成して Queue に送信
   WGPUCommandBufferDescriptor cmdBufferDesc = {
     .nextInChain = NULL,
     .label = "Command Buffer"
@@ -2667,100 +2784,13 @@ static void moonbit_render_frame_impl(
   WGPUCommandBuffer cmdBuffer = wgpuCommandEncoderFinish(encoder, &cmdBufferDesc);
   wgpuQueueSubmit(queue, 1, &cmdBuffer);
 
-  // Readback: map buffer and read pixels (after submit)
-  moonbit_readback_map_and_read(device);
-
-  // リソースをクリーンアップ
   wgpuCommandBufferRelease(cmdBuffer);
   wgpuCommandEncoderRelease(encoder);
   wgpuTextureViewRelease(view);
 
-  // Present
   wgpuSurfacePresent(surface);
-
-  // Texture を解放
   wgpuTextureRelease(surfaceTexture.texture);
-}
-
-// 1フレーム描画（後方互換 API）
-void moonbit_render_frame(
-    WGPUSurface surface,
-    WGPUDevice device,
-    WGPUQueue queue,
-    WGPURenderPipeline pipeline
-) {
-  moonbit_render_frame_impl(
-    surface,
-    device,
-    queue,
-    pipeline,
-    0.1,
-    0.2,
-    0.3,
-    1.0,
-    1,
-    0,
-    0.0,
-    0.5,
-    -0.5,
-    -0.5,
-    0.5,
-    -0.5,
-    0.0,
-    0.0,
-    1.0,
-    0.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    0
-  );
-}
-
-// 1フレーム描画（clear 色・draw 回数を指定）
-void moonbit_render_frame_with_plan(
-    WGPUSurface surface,
-    WGPUDevice device,
-    WGPUQueue queue,
-    WGPURenderPipeline pipeline,
-    double clear_r,
-    double clear_g,
-    double clear_b,
-    double clear_a,
-    int32_t draw_calls
-) {
-  moonbit_render_frame_impl(
-    surface,
-    device,
-    queue,
-    pipeline,
-    clear_r,
-    clear_g,
-    clear_b,
-    clear_a,
-    draw_calls,
-    0,
-    0.0,
-    0.5,
-    -0.5,
-    -0.5,
-    0.5,
-    -0.5,
-    0.0,
-    0.0,
-    1.0,
-    0.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    0
-  );
+  moonbit_reset_planned_draw_queue();
 }
 
 void moonbit_render_frame_with_plan_payload(
@@ -2792,38 +2822,19 @@ void moonbit_render_frame_with_plan_payload(
     double uniform_a,
     int32_t texture_seed
 ) {
-  moonbit_render_frame_impl(
-    surface,
-    device,
-    queue,
-    pipeline,
-    clear_r,
-    clear_g,
-    clear_b,
-    clear_a,
-    draw_calls,
-    has_triangle_payload,
-    ax,
-    ay,
-    bx,
-    by,
-    cx,
-    cy,
-    au,
-    av,
-    bu,
-    bv,
-    cu,
-    cv,
-    uniform_r,
-    uniform_g,
-    uniform_b,
-    uniform_a,
-    texture_seed
-  );
+  moonbit_reset_planned_draw_queue();
+  if (draw_calls > 0) {
+    moonbit_push_planned_draw_command(
+      draw_calls, has_triangle_payload,
+      ax, ay, bx, by, cx, cy, au, av, bu, bv, cu, cv,
+      uniform_r, uniform_g, uniform_b, uniform_a, texture_seed, 0);
+  }
+  moonbit_render_frame_with_staged_plan(
+    surface, device, queue, pipeline, clear_r, clear_g, clear_b, clear_a);
 }
 
-void moonbit_render_frame_with_staged_plan(
+// 1フレーム描画（clear 色・draw 回数を指定）
+void moonbit_render_frame_with_plan(
     WGPUSurface surface,
     WGPUDevice device,
     WGPUQueue queue,
@@ -2831,238 +2842,25 @@ void moonbit_render_frame_with_staged_plan(
     double clear_r,
     double clear_g,
     double clear_b,
-    double clear_a
+    double clear_a,
+    int32_t draw_calls
 ) {
-  WGPUSurfaceTexture surfaceTexture;
-  wgpuSurfaceGetCurrentTexture(surface, &surfaceTexture);
+  moonbit_render_frame_with_plan_payload(
+    surface, device, queue, pipeline, clear_r, clear_g, clear_b, clear_a,
+    draw_calls, 0,
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    1.0, 1.0, 1.0, 1.0, 0);
+}
 
-  if (surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
-      surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
-    printf("[ERROR] Failed to get surface texture: status=%d\n", surfaceTexture.status);
-    g_planned_draw_command_count = 0;
-    return;
-  }
-
-  WGPUTextureViewDescriptor viewDesc = {
-    .nextInChain = NULL,
-    .label = "Surface Texture View",
-    .format = WGPUTextureFormat_Undefined,
-    .dimension = WGPUTextureViewDimension_2D,
-    .baseMipLevel = 0,
-    .mipLevelCount = 1,
-    .baseArrayLayer = 0,
-    .arrayLayerCount = 1,
-    .aspect = WGPUTextureAspect_All
-  };
-
-  WGPUTextureView view = wgpuTextureCreateView(surfaceTexture.texture, &viewDesc);
-
-  WGPUCommandEncoderDescriptor encoderDesc = {
-    .nextInChain = NULL,
-    .label = "Command Encoder"
-  };
-  WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(device, &encoderDesc);
-
-  // Debug: dump planned commands
-  // Pre-count total vertices for both passes to ensure shared GPU buffer capacity
-  uint32_t total_all_verts = 0;
-  for (int32_t ci = 0; ci < g_planned_draw_command_count; ci++) {
-    if (g_planned_draw_commands[ci].has_triangle_payload == 0) continue;
-    int32_t dc = g_planned_draw_commands[ci].draw_calls;
-    total_all_verts += ((dc <= 0) ? 1 : (uint32_t)dc) * 3;
-  }
-  if (total_all_verts > 0) {
-    moonbit_ensure_batch_buffers(device, (total_all_verts + 2) / 3);
-  }
-  uint32_t gpu_vert_offset = 0;
-
-  // First pass: render to offscreen targets (batched by target, then by material)
-  {
-    int32_t command_index = 0;
-    while (command_index < g_planned_draw_command_count) {
-      if (g_planned_draw_commands[command_index].dst_image_id <= 0) {
-        command_index++;
-        continue;
-      }
-
-      // Group consecutive commands targeting the same offscreen target
-      int32_t group_start = command_index;
-      int32_t target_id = g_planned_draw_commands[command_index].dst_image_id;
-      int32_t group_end = command_index + 1;
-      while (group_end < g_planned_draw_command_count &&
-             g_planned_draw_commands[group_end].dst_image_id == target_id) {
-        group_end++;
-      }
-
-      moonbit_offscreen_target* target = moonbit_find_offscreen_target(target_id);
-      if (target == NULL || !target->used) {
-        command_index = group_end;
-        continue;
-      }
-      moonbit_ensure_offscreen_gpu_texture(device, target);
-      if (target->texture == NULL || target->view == NULL) {
-        command_index = group_end;
-        continue;
-      }
-
-      // One render pass per target group
-      WGPURenderPassColorAttachment offscreenAttachment = {
-        .view = target->view,
-        .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED,
-        .resolveTarget = NULL,
-        .loadOp = WGPULoadOp_Load,
-        .storeOp = WGPUStoreOp_Store,
-        .clearValue = {0.0f, 0.0f, 0.0f, 0.0f}
-      };
-      WGPURenderPassDescriptor offscreenPassDesc = {
-        .nextInChain = NULL,
-        .label = "Offscreen Render Pass",
-        .colorAttachmentCount = 1,
-        .colorAttachments = &offscreenAttachment,
-        .depthStencilAttachment = NULL,
-        .occlusionQuerySet = NULL,
-        .timestampWrites = NULL
-      };
-      WGPURenderPassEncoder offscreenPass = wgpuCommandEncoderBeginRenderPass(encoder, &offscreenPassDesc);
-
-      // Within target group, batch by material
-      int32_t inner = group_start;
-      while (inner < group_end) {
-        moonbit_planned_draw_command* first_cmd = &g_planned_draw_commands[inner];
-
-        if (first_cmd->has_triangle_payload == 0) {
-          int32_t dc = first_cmd->draw_calls <= 0 ? 1 : first_cmd->draw_calls;
-          wgpuRenderPassEncoderSetPipeline(offscreenPass, pipeline);
-          for (int32_t i = 0; i < dc; i++) {
-            wgpuRenderPassEncoderDraw(offscreenPass, 3, 1, 0, 0);
-          }
-          inner++;
-          continue;
-        }
-
-        int32_t batch_start = inner;
-        int32_t batch_end = inner + 1;
-        while (batch_end < group_end &&
-               moonbit_same_material(first_cmd, &g_planned_draw_commands[batch_end])) {
-          batch_end++;
-        }
-        int32_t batch_count = batch_end - batch_start;
-
-        WGPURenderPipeline cached_payload_pipeline =
-          moonbit_get_or_create_planned_payload_pipeline(
-            device, g_configured_surface_format, first_cmd);
-        if (cached_payload_pipeline != NULL) {
-          uint32_t verts_used = moonbit_draw_batched_payload(
-            device, queue, offscreenPass, cached_payload_pipeline,
-            g_planned_draw_commands, batch_start, batch_count, gpu_vert_offset);
-          gpu_vert_offset += verts_used;
-        }
-
-        inner = batch_end;
-      }
-
-      wgpuRenderPassEncoderEnd(offscreenPass);
-      wgpuRenderPassEncoderRelease(offscreenPass);
-      command_index = group_end;
-    }
-  }
-
-  // Second pass: render screen commands (dst_image_id == 0) to swap chain
-  WGPURenderPassColorAttachment colorAttachment = {
-    .view = view,
-    .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED,
-    .resolveTarget = NULL,
-    .loadOp = WGPULoadOp_Clear,
-    .storeOp = WGPUStoreOp_Store,
-    .clearValue = {(float)clear_r, (float)clear_g, (float)clear_b, (float)clear_a}
-  };
-
-  WGPURenderPassDescriptor renderPassDesc = {
-    .nextInChain = NULL,
-    .label = "Render Pass",
-    .colorAttachmentCount = 1,
-    .colorAttachments = &colorAttachment,
-    .depthStencilAttachment = NULL,
-    .occlusionQuerySet = NULL,
-    .timestampWrites = NULL
-  };
-
-  WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &renderPassDesc);
-
-  // Batched screen pass: group consecutive same-material commands
-  {
-    int32_t command_index = 0;
-    while (command_index < g_planned_draw_command_count) {
-      if (g_planned_draw_commands[command_index].dst_image_id > 0) {
-        command_index++;
-        continue;
-      }
-
-      moonbit_planned_draw_command* first_cmd = &g_planned_draw_commands[command_index];
-
-      if (first_cmd->has_triangle_payload == 0) {
-        int32_t draw_calls = first_cmd->draw_calls <= 0 ? 1 : first_cmd->draw_calls;
-        wgpuRenderPassEncoderSetPipeline(pass, pipeline);
-        for (int32_t i = 0; i < draw_calls; i++) {
-          wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
-        }
-        command_index++;
-        continue;
-      }
-
-      // Find batch: consecutive screen commands with same material
-      int32_t batch_start = command_index;
-      int32_t batch_end = command_index + 1;
-      while (batch_end < g_planned_draw_command_count) {
-        moonbit_planned_draw_command* next = &g_planned_draw_commands[batch_end];
-        if (next->dst_image_id > 0) break;
-        if (!moonbit_same_material(first_cmd, next)) break;
-        batch_end++;
-      }
-      int32_t batch_count = batch_end - batch_start;
-
-      WGPURenderPipeline cached_payload_pipeline =
-        moonbit_get_or_create_planned_payload_pipeline(
-          device, g_configured_surface_format, first_cmd);
-      if (cached_payload_pipeline != NULL) {
-        uint32_t verts_used = moonbit_draw_batched_payload(
-          device, queue, pass, cached_payload_pipeline,
-          g_planned_draw_commands, batch_start, batch_count, gpu_vert_offset);
-        gpu_vert_offset += verts_used;
-      } else {
-      }
-
-      command_index = batch_end;
-    }
-  }
-
-  wgpuRenderPassEncoderEnd(pass);
-  wgpuRenderPassEncoderRelease(pass);
-
-  // Readback: encode copy command into same encoder (before finish)
-  {
-    uint32_t tw = wgpuTextureGetWidth(surfaceTexture.texture);
-    uint32_t th = wgpuTextureGetHeight(surfaceTexture.texture);
-    moonbit_readback_encode_copy(device, encoder, surfaceTexture.texture, tw, th);
-  }
-
-  WGPUCommandBufferDescriptor cmdBufferDesc = {
-    .nextInChain = NULL,
-    .label = "Command Buffer"
-  };
-  WGPUCommandBuffer cmdBuffer = wgpuCommandEncoderFinish(encoder, &cmdBufferDesc);
-  wgpuQueueSubmit(queue, 1, &cmdBuffer);
-
-  // Readback: map buffer and read pixels (after submit)
-  moonbit_readback_map_and_read(device);
-
-  wgpuCommandBufferRelease(cmdBuffer);
-  wgpuCommandEncoderRelease(encoder);
-  wgpuTextureViewRelease(view);
-
-  wgpuSurfacePresent(surface);
-  wgpuTextureRelease(surfaceTexture.texture);
-  g_planned_draw_command_count = 0;
+// 1フレーム描画（後方互換 API）
+void moonbit_render_frame(
+    WGPUSurface surface,
+    WGPUDevice device,
+    WGPUQueue queue,
+    WGPURenderPipeline pipeline
+) {
+  moonbit_render_frame_with_plan(
+    surface, device, queue, pipeline, 0.1, 0.2, 0.3, 1.0, 1);
 }
 
 // ===============================
@@ -3094,6 +2892,9 @@ static void moonbit_readback_encode_copy(
     uint32_t tex_width,
     uint32_t tex_height
 ) {
+  // 前のフレームの内容はここで無効になる
+  g_readback_valid = 0;
+  g_readback_pending = 0;
   if (device == NULL || encoder == NULL || surface_texture == NULL) {
     return;
   }
@@ -3105,7 +2906,8 @@ static void moonbit_readback_encode_copy(
   uint64_t buffer_size = (uint64_t)bpr * tex_height;
 
   // (Re)create buffer if size changed
-  if (g_readback_buffer == NULL || g_readback_width != tex_width || g_readback_height != tex_height) {
+  if (g_readback_buffer == NULL || g_readback_device != device ||
+      g_readback_width != tex_width || g_readback_height != tex_height) {
     if (g_readback_buffer != NULL) {
       wgpuBufferRelease(g_readback_buffer);
       g_readback_buffer = NULL;
@@ -3122,7 +2924,6 @@ static void moonbit_readback_encode_copy(
     g_readback_height = tex_height;
   }
   if (g_readback_buffer == NULL) {
-    g_readback_valid = 0;
     return;
   }
 
@@ -3146,10 +2947,15 @@ static void moonbit_readback_encode_copy(
     .depthOrArrayLayers = 1,
   };
   wgpuCommandEncoderCopyTextureToBuffer(encoder, &src_info, &dst_info, &copy_size);
+  const WGPUTextureFormat format = wgpuTextureGetFormat(surface_texture);
+  g_readback_is_rgba = format == WGPUTextureFormat_RGBA8Unorm ||
+                       format == WGPUTextureFormat_RGBA8UnormSrgb;
+  g_readback_device = device;
+  g_readback_pending = 1;
 }
 
 // Phase 2: After queue submit, synchronously map the readback buffer
-// and copy BGRA→RGBA into g_readback_data.
+// and copy it into g_readback_data as RGBA.
 static void moonbit_readback_map_and_read(WGPUDevice device) {
   if (device == NULL || g_readback_buffer == NULL) {
     g_readback_valid = 0;
@@ -3200,20 +3006,46 @@ static void moonbit_readback_map_and_read(WGPUDevice device) {
     return;
   }
 
-  // Copy with BGRA→RGBA swizzle
+  // Copy as RGBA (swizzle when the texture is BGRA)
+  const int red = g_readback_is_rgba ? 0 : 2;
   for (uint32_t row = 0; row < g_readback_height; row++) {
     const uint8_t* src_row = mapped + row * bpr;
     uint8_t* dst_row = g_readback_data + row * g_readback_width * 4;
     for (uint32_t col = 0; col < g_readback_width; col++) {
-      dst_row[col * 4 + 0] = src_row[col * 4 + 2]; // R ← B
-      dst_row[col * 4 + 1] = src_row[col * 4 + 1]; // G ← G
-      dst_row[col * 4 + 2] = src_row[col * 4 + 0]; // B ← R
-      dst_row[col * 4 + 3] = src_row[col * 4 + 3]; // A ← A
+      dst_row[col * 4 + 0] = src_row[col * 4 + red];
+      dst_row[col * 4 + 1] = src_row[col * 4 + 1];
+      dst_row[col * 4 + 2] = src_row[col * 4 + 2 - red];
+      dst_row[col * 4 + 3] = src_row[col * 4 + 3];
     }
   }
 
   wgpuBufferUnmap(g_readback_buffer);
   g_readback_valid = 1;
+}
+
+// 未読のフレームがあればここで初めて GPU を待って読む。同じフレームの 2 回目以降は待たない。
+static int32_t moonbit_readback_resolve(void) {
+  if (g_readback_pending != 0) {
+    g_readback_pending = 0;
+    g_readback_resolve_count += 1;
+    moonbit_readback_map_and_read(g_readback_device);
+  }
+  return g_readback_valid;
+}
+
+// GPU を待った回数。読まない限り増えないことをテストで見る。
+int32_t moonbit_readback_resolve_count(void) {
+  return g_readback_resolve_count;
+}
+
+// デバイスを解放する前に呼ぶ。最後のフレームは解放後も読めるように残す。
+void moonbit_release_readback(void) {
+  moonbit_readback_resolve();
+  if (g_readback_buffer != NULL) {
+    wgpuBufferRelease(g_readback_buffer);
+    g_readback_buffer = NULL;
+  }
+  g_readback_device = NULL;
 }
 
 static int32_t moonbit_readback_copy_texture_now(
@@ -3256,7 +3088,7 @@ static int32_t moonbit_readback_copy_texture_now(
   }
 
   wgpuQueueSubmit(queue, 1, &cmdBuffer);
-  moonbit_readback_map_and_read(device);
+  moonbit_readback_resolve();
 
   wgpuCommandBufferRelease(cmdBuffer);
   wgpuCommandEncoderRelease(encoder);
@@ -3265,19 +3097,19 @@ static int32_t moonbit_readback_copy_texture_now(
 
 // FFI: readback query functions
 int32_t moonbit_read_pixels_available(void) {
-  return g_readback_valid;
+  return moonbit_readback_resolve();
 }
 
 int32_t moonbit_read_pixels_width(void) {
-  return g_readback_valid ? (int32_t)g_readback_width : 0;
+  return moonbit_readback_resolve() ? (int32_t)g_readback_width : 0;
 }
 
 int32_t moonbit_read_pixels_height(void) {
-  return g_readback_valid ? (int32_t)g_readback_height : 0;
+  return moonbit_readback_resolve() ? (int32_t)g_readback_height : 0;
 }
 
 int32_t moonbit_read_pixels_channel(int32_t offset) {
-  if (!g_readback_valid || g_readback_data == NULL || offset < 0) {
+  if (!moonbit_readback_resolve() || g_readback_data == NULL || offset < 0) {
     return 0;
   }
   uint32_t rgba_size = g_readback_width * g_readback_height * 4;
@@ -3289,7 +3121,7 @@ int32_t moonbit_read_pixels_channel(int32_t offset) {
 
 // BMP writer: save readback RGBA data to a BMP file
 int32_t moonbit_write_readback_bmp(uint16_t* path_utf16) {
-  if (!g_readback_valid || g_readback_data == NULL || path_utf16 == NULL) {
+  if (!moonbit_readback_resolve() || g_readback_data == NULL || path_utf16 == NULL) {
     return 0;
   }
 

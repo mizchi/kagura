@@ -71,7 +71,7 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 
 - CPU ラスタライザが描くのは **2D コマンドだけ**。3D（`vertex_stride_hint` 8 / 16）は
   深度もプロジェクションも持たないので描かず、`skipped_commands` に数える。
-  `just render` はその数を warning で出す。3D の目視は `just capture`（native）か実ブラウザ側
+  `just render` はその数を warning で出す。3D の目視は実ブラウザ側（native wgpu も 2D だけ）
 - **アトラスのテクスチャは載る。** `@gfx.GraphicsDriver` に upload が無く、実バックエンドは
   `web_runtime_hooks` から直接 GPU に送っているので、headless の間だけ hooks が
   source image を `globalThis.__kaguraSourceImages` に出し、engine が拾って
@@ -137,7 +137,7 @@ private だった）、web の canvas capture と Linux Dawn readback が両方�
 
 ```sh
 just capture ui_demo
-just capture pbr_demo output/capture "--backend gpu"
+just capture <example> output/capture "--backend gpu"
 just ui-capture ui_demo idle standard
 just ui-capture ui_demo idle standard "--backend gpu"
 # → PNG + context JSON + summary.txt
@@ -145,7 +145,8 @@ just ui-capture ui_demo idle standard "--backend gpu"
 
 `just capture` は `scripts/stage-capture-config.mjs` で config を置き、native で 1 回走らせる。
 `@engine.run` がこれを読む。`backend=cpu`（既定）は CPU ラスタライザ、`backend=gpu` は
-実 wgpu。3D は CPU では `skipped_commands` で abort するので gpu を使う。
+実 wgpu。どちらも 2D コマンドだけを描く。3D があると CPU は summary を
+書かずに失敗し、GPU は 3D を除いて描いて件数を `skipped_commands` に書く。
 example は `mizchi/native_runtime_hooks` を import している必要がある（gpu の readback）。
 
 | API | 用途 |
@@ -156,9 +157,9 @@ example は `mizchi/native_runtime_hooks` を import している必要がある
 | `@capture_native.read_capture_config()` | 設定ファイルの読み込み（native） |
 | `@capture_native.write_capture_artifacts(...)` | 3 つの artifact 書き出し（native） |
 
-2D UI は `just ui-capture`（CPU、JS headless と snapshot 一致を検査済み）。3D と実 GPU
-パイプラインは `just capture <example> output/capture "--backend gpu"`。CPU ラスタライザが
-描かない 3D コマンドは gpu 側で描いて PNG にする。
+2D UI は `just ui-capture`（CPU、JS headless と snapshot 一致を検査済み）。実 GPU
+パイプラインの 2D は `just capture <example> output/capture "--backend gpu"`。3D は実ブラウザで
+確認する。native の 2D 描画自体は `just native-vrt` が CPU ラスタライザと画素比較する。
 
 ---
 
@@ -553,10 +554,10 @@ PNGとUI snapshotを取得する。出力は `output/ui-capture/<example>/<state
 example だけ回す。対象は各パッケージの supported_targets から決める。
 レポートは `output/ui-matrix-native/<example>/` に出る。macOS CIは `--all` で回す。
 
-3D は CPU ラスタライザが描かないので `just ui-matrix hacknslash_3d --backend gpu`。
-native wgpu の readback。ピクセル baseline は貼らない（機械で揺れる）。integrity と
+3D ゲームの HUD は `just ui-matrix hacknslash_3d --backend gpu` で見る。
+native wgpu の readback。3D は描かれず、その数をレポートの `skippedCommands` に残す。ピクセル baseline は貼らない（機械で揺れる）。integrity と
 blank 拒否と snapshot state で見る。JS CI には入れない。playing は HUD を `ctx.dst`
-に載せる。3D ジオメトリは PostFX 用ハンドルがキャプチャデバイスに無いのでまだ黒。
+に載せる。3D ジオメトリは native renderer が未対応。
 GPU エントリは `examples/games/hacknslash_3d/native/` で、ゲーム本体は
 `app/` library。`native_runtime_hooks` は js+native の main パッケージから import できない。
 
@@ -641,8 +642,8 @@ releaseへの検証用状態の指定が拒否されることも確認する。
 
 | やりたいこと | 状況 |
 |---|---|
-| 2D フレームの自動キャプチャ | **できる**（1.5）。native 経路 `just capture` は 3D と実 GPU 用 |
-| 3D フレームの browser 抜きキャプチャ | **できる**（`just capture <example> output/capture "--backend gpu"`）。`@engine.run` が wgpu readback する |
+| 2D フレームの自動キャプチャ | **できる**（1.5）。native 経路 `just capture` は実 GPU の 2D 用 |
+| 3D フレームの browser 抜きキャプチャ | **未対応**。native renderer は 2D だけを描き、3D は `skipped_commands` に数える |
 | VRT の gating 化 | **2D は完了**（5.5、CI が `just frame-vrt` を回している）。3D と実 GPU 経路は [#8](https://github.com/mizchi/kagura/issues/8) のまま |
 | 状態 × 解像度マトリクス | **2D入力レシピの全走査を実装**（9）。JS は `just ui-matrix --all`。native は js-only を除いて `--all --backend native`。MoonBit初期状態APIも実装済み（9.2、[#13](https://github.com/mizchi/kagura/issues/13)） |
 | i18n ストレス | **実装済み**（`just ui-i18n-stress` / `just ui-matrix-gates --i18n`）。既定は DE 風の単語膨張。scene label は矩形=文字幅なのでゲームは advisory。`--profiles all` で全角・RTL・絵文字・桁溢れと missing glyph |

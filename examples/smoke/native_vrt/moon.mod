@@ -9,6 +9,7 @@ import {
   "mizchi/pixelmatch@0.6.1",
   "mizchi/image@0.5.0",
   "mizchi/kagura_engine@0.8.0",
+  "mizchi/gfx@0.1.1",
 }
 
 options(

@@ -3,6 +3,8 @@ import type {
   SceneHierarchyNode,
   RuntimeObservation,
   RuntimeFieldSession,
+  RuntimeDevtools,
+  RuntimeSceneNode,
 } from "./runtime.d.ts";
 import type { StudioAPI, PaneAPI } from "./contract.d.ts";
 export interface SchemaVersion {
@@ -101,6 +103,10 @@ export interface GameEditor {
   fields?(): RuntimeFieldSession | undefined;
   observe?(): RuntimeObservation | null;
   hierarchy?(): SceneHierarchyNode[] | undefined;
+  /** Engine-owned pause/step and observer camera of the running game. */
+  devtools?(): RuntimeDevtools | null;
+  /** World transforms of the running scene; null when the game publishes none. */
+  sceneNodes?(): RuntimeSceneNode[] | null;
   open(): void | Promise<void>;
   active(): boolean;
   frame(): void;

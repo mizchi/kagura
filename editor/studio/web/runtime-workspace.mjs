@@ -1,6 +1,12 @@
 /** Runtime layout owns presentation only; existing slots and authoring state survive. */
 import { runtimePickTargets } from "../runtime/picking.mjs";
-export function installRuntimeWorkspace(host, panes, selection = {}) {
+import { installCameraControls } from "./camera-controls.mjs";
+export function installRuntimeWorkspace(
+  host,
+  panes,
+  selection = {},
+  { devtools, setStatus, focusSelection },
+) {
   const studio = document.querySelector(".studio"),
     workspace = document.querySelector(".workspace");
   const center = workspace.querySelector('[data-column="1"]');
@@ -115,6 +121,14 @@ export function installRuntimeWorkspace(host, panes, selection = {}) {
   const overlay = make("div", "runtime-pick-layer");
   overlay.setAttribute("aria-label", "Runtime object picking");
   viewport.append(overlay);
+  const cameraControls = installCameraControls({
+    host,
+    devtools,
+    controls,
+    viewport,
+    setStatus,
+    focusSelection,
+  });
   let pickSignature;
   function updatePicking() {
     const frame = viewport.querySelector(".game-frame"),
@@ -298,6 +312,7 @@ export function installRuntimeWorkspace(host, panes, selection = {}) {
         restore(tools);
       }
     }
+    cameraControls.render();
     if (!active) {
       overlay.hidden = true;
       overlay.replaceChildren();
@@ -311,7 +326,9 @@ export function installRuntimeWorkspace(host, panes, selection = {}) {
           : "Running"
         : state.paused
           ? "Paused · Read only"
-          : "Read only";
+          : state.canPause
+            ? "Running · Read only"
+            : "Read only";
     status.dataset.paused = String(state.paused);
     meta.textContent = state.debugging
       ? `revision ${host.debug("snapshot").revision} · Runtime state`
@@ -330,6 +347,7 @@ export function installRuntimeWorkspace(host, panes, selection = {}) {
       unsubscribe();
       lifetime.abort();
       resize.disconnect();
+      cameraControls.dispose();
       for (const id of ["history", "resources", "scene"])
         panes.unregister("studio.runtime-" + id);
       for (const [node, marker] of placements) {

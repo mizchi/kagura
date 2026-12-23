@@ -206,11 +206,18 @@ fn GameState::draw(
 }
 
 ///|
+/// The camera this frame is drawn with. World-anchored labels use it too, so
+/// they stay on their targets while devtools observe from elsewhere.
+fn GameState::drawn_camera(self : GameState) -> @camera3d.Camera3D {
+  @devtools3d.view_camera(self.camera.to_camera3d())
+}
+
+///|
 fn GameState::draw_playing(
   self : GameState,
   ctx : @engine.EngineContext,
 ) -> Array[@gfx.DrawTrianglesCommand] {
-  let camera = self.camera.to_camera3d()
+  let camera = self.drawn_camera()
   let view_projection = camera.view_projection_matrix()
   let shadow_state = compute_shadow_frame_state(
     self.shadows_enabled,

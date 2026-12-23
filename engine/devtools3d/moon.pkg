@@ -1,0 +1,14 @@
+import {
+  "moonbitlang/core/double",
+  "mizchi/geom/camera3d",
+  "mizchi/geom/math3d",
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+}
+
+options(
+  targets: {
+    "register_js.mbt": [ "js" ],
+    "register_other.mbt": [ "not", "js" ],
+  },
+)

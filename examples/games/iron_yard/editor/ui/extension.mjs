@@ -9,6 +9,10 @@ import {
   validateSceneDocument,
 } from "./scene-plugin.mjs";
 import { createGamePreview } from "../../../../../editor/studio/web/game-preview.mjs";
+import {
+  readDevtools,
+  readSceneNodes,
+} from "../../../../../editor/studio/runtime/devtools.mjs";
 import { readRuntimeObservation } from "../../../../../editor/studio/runtime/observation.mjs";
 import { createIronYardAuthoring } from "./panels.mjs";
 import { downloadBlob } from "../../../../../editor/studio/web/storage.mjs";
@@ -267,6 +271,8 @@ export function installIronYard({
       preview.snapshot()?.phase === "paused",
     fields: () => preview.fields(),
     canPause: () => preview.snapshot() != null,
+    devtools: () => readDevtools(preview.realm()),
+    sceneNodes: () => readSceneNodes(preview.realm()),
     open,
     closeView: closeEditor,
     active: () => !!authoring,

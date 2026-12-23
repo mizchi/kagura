@@ -33,7 +33,7 @@ fn GameState::hunter_loot_view(self : GameState) -> Array[HunterLootView] {
     return labels
   }
   let nearest = self.world.nearest_pickup_id()
-  let camera = self.camera.to_camera3d()
+  let camera = self.drawn_camera()
   for item in self.world.items {
     if !item.alive {
       continue

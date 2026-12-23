@@ -11,7 +11,7 @@
 - 共通の `commit` が停止・revision・scope を確認し、成功時だけ revision を進める。失敗時に状態を部分変更しない責任はゲームが持つ。
 - 同じゲーム内でリセットするときは Control を作り直さず `restart()` し、`scope(game)` から新しい世代の識別子を得る。
 
-JS 登録は `kaguraSceneRuntime.fieldEditor` と読み取り専用の `observe()` を公開し、同じゲームの既存 `snapshot / hierarchy` を保つ。ネイティブのホストも `fields_json / observation_json / commit` を利用できる。session の検証と操作履歴は Studio が担当する。FieldControl は Undo・Step・checkpoint の対応を意味しない。
+JS 登録は `kaguraSceneRuntime.fieldEditor` と読み取り専用の `observe()` を公開し、同じゲームの既存 `snapshot / hierarchy` を保つ。ネイティブのホストも `fields_json / observation_json / commit` を利用できる。session の検証と操作履歴は Studio が担当する。FieldControl は Undo・checkpoint の対応を意味しない。Step は [エンジンの停止制御](../../docs/editor/runtime-inspection.md#停止とコマ送り) が担当する。
 
 ## 全状態の編集
 

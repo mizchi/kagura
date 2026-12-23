@@ -4,6 +4,7 @@ import {
 } from "../projects/settings.mjs";
 import { downloadBlob } from "../web/storage.mjs";
 import * as core from "./core.mjs";
+import { stepFields, stepSimulation } from "../runtime/devtools.mjs";
 /** Generic editing is built in. A game extension may add only panes or replace selected editing modes. */
 export function createExtensionHost(context, catalog) {
   const base = core.activate(context);
@@ -77,6 +78,8 @@ export function createExtensionHost(context, catalog) {
         "resume",
         "paused",
         "canPause",
+        "devtools",
+        "sceneNodes",
       ].some(
         (key) =>
           additions[key] !== undefined && typeof additions[key] !== "function",
@@ -156,12 +159,38 @@ export function createExtensionHost(context, catalog) {
           !!current.resume &&
           !!current.paused &&
           (current.canPause?.() ?? true)),
+      canStep: !!current.debug?.() || !!current.devtools?.(),
       paused:
         current.debug?.()?.snapshot().paused ??
         current.paused?.() ??
         current.fields?.()?.inspect().paused ??
         false,
     }),
+    devtools: () => current.devtools?.() ?? null,
+    sceneNodes: () => current.sceneNodes?.() ?? null,
+    /** Pause, resume or step through whichever contract the game offers. */
+    async control(action) {
+      if (!project || !current.playing?.()) throw Error("No running game");
+      const debug = current.debug?.(),
+        fields = current.fields?.(),
+        run = current.devtools?.()?.run;
+      try {
+        if (action === "pause")
+          await (debug ?? fields ?? { pause: this.pause }).pause();
+        else if (action === "resume") {
+          if (debug) debug.resume(debug.snapshot());
+          else if (fields) fields.resume(fields.inspect());
+          else await this.resume();
+        } else if (action === "step") {
+          if (debug) debug.step(debug.snapshot());
+          else if (!run) throw Error("Runtime step is not available");
+          else if (fields) await stepFields(run, fields);
+          else await stepSimulation(run);
+        } else throw Error("Unknown control action");
+      } finally {
+        notifyState();
+      }
+    },
     hierarchy: () => current.hierarchy?.(),
     observe: () => current.observe?.() ?? null,
     fields(method, ...args) {

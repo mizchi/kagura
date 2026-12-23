@@ -202,3 +202,86 @@ export interface RuntimeInspectorAdapter {
   /** Pure reducer; return a candidate logical state. replace() validates and commits it. */
   reduce(state: JsonValue, edit: RuntimeFieldEdit): JsonValue;
 }
+
+export type Vector3 = [number, number, number];
+/** `globalThis.kaguraDevtools`, published by the engine for every running game. */
+export interface EngineRunControl {
+  apiVersion: 1;
+  state(): { paused: boolean; pendingSteps: number; updates: number };
+  /** Stops calling the game's update. Drawing continues. */
+  pause(paused: boolean): void;
+  /** Runs updates one per frame while paused. */
+  step(count?: number): void;
+}
+export interface CameraPose {
+  position: Vector3;
+  target: Vector3;
+}
+export interface ViewCameraState {
+  detached: boolean;
+  /** The game's own camera at the last draw; null before it. */
+  player: CameraPose | null;
+  view: CameraPose | null;
+}
+/** `globalThis.kaguraDevtoolsCamera`, present once a game draws through
+ * `devtools3d.view_camera`. */
+export interface EngineViewCamera {
+  apiVersion: 1;
+  state(): ViewCameraState;
+  detach(): void;
+  attach(): void;
+  orbit(yaw: number, pitch: number): void;
+  fly(right: number, up: number, forward: number): void;
+  pan(right: number, up: number): void;
+  dolly(factor: number): void;
+  focus(center: Vector3, radius?: number): void;
+}
+export interface RuntimeDevtools {
+  run: EngineRunControl;
+  camera: EngineViewCamera | null;
+}
+/** One node of the engine's scene3d snapshot, in world space. Non-finite values are null. */
+export interface RuntimeSceneNode {
+  path: string;
+  name: string;
+  kind: "mesh" | "group";
+  subject: string | null;
+  position: Vector3;
+  rotation: [number, number, number, number];
+  scale: Vector3;
+  box: {
+    center: Vector3;
+    half_extents: Vector3;
+    rotation: [number, number, number, number];
+  } | null;
+  sphere: { center: Vector3; radius: number } | null;
+}
+export type FocusTarget =
+  | { node: string }
+  | { subject: string }
+  | { center: Vector3; radius?: number };
+/** `kagura.runtime.devtools`: works for any running game, with no session token. */
+export interface RuntimeDevtoolsAPI {
+  control: {
+    state(): {
+      playing: boolean;
+      paused: boolean;
+      canPause: boolean;
+      canStep: boolean;
+    };
+    pause(): Promise<void>;
+    resume(): Promise<void>;
+    step(): Promise<void>;
+  };
+  camera: {
+    state(): ViewCameraState;
+    detach(): ViewCameraState;
+    attach(): ViewCameraState;
+    orbit(yaw: number, pitch: number): ViewCameraState;
+    fly(right: number, up: number, forward: number): ViewCameraState;
+    pan(right: number, up: number): ViewCameraState;
+    dolly(factor: number): ViewCameraState;
+    focus(target: FocusTarget): ViewCameraState;
+  };
+  node(id: string): RuntimeSceneNode | null;
+}

@@ -34,7 +34,7 @@ fn draw(
   ctx : @engine.EngineContext,
 ) -> Array[@gfx.DrawTrianglesCommand] {
   a.aspect = ctx.screen_w.to_double() / ctx.screen_h.to_double()
-  let camera = @sim.camera(a.aspect)
+  let camera = @devtools3d.view_camera(@sim.camera(a.aspect))
   let vp = camera.view_projection_matrix()
   let g = a.game
   let t = a.clock

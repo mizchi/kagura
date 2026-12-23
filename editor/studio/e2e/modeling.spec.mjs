@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 async function open(page) {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page
     .getByRole("button", { name: "Open 3D modeling", exact: true })
     .click();

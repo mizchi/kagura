@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 
 test('FATHOM keyboard play and party artwork work inside the Studio game frame',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/');await page.getByLabel('Examples',{exact:true}).selectOption('dungeon_rpg');
+  await page.goto('/?play=0');await page.getByLabel('Examples',{exact:true}).selectOption('dungeon_rpg');
   await expect(page.getByRole('status')).toContainText('Opened project');
   const controls=page.getByRole('group',{name:'Project controls',exact:true});
   await controls.getByRole('button',{name:'Play',exact:true}).click();

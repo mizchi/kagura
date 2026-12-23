@@ -4,7 +4,7 @@ for (const game of ['arena3d'])
   test(game + ' edits and runs an authored scene', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
+    await page.goto('/?play=0');
     const scenes = page.getByLabel('Project scene', { exact: true });
     await expect(scenes).toBeHidden();
     await page.getByLabel('Examples', { exact: true }).selectOption(game);
@@ -54,7 +54,7 @@ for (const game of ['arena3d'])
 test('MoonBit project saves source, preserves handwritten code and imports the downloaded scene', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.evaluate(async () => {
     const root = await (
       await navigator.storage.getDirectory()

@@ -9,7 +9,7 @@ test('project settings override catalog size and reach the running game', async 
     manifest.display = { width: 320, height: 240 };
     await route.fulfill({ response, json: manifest });
   });
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('draw2d_ui_demo');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -37,7 +37,7 @@ test('a different game or future schema is rejected without losing the open scen
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), ...patch } });
   });
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('arena3d');
   await expect(page.getByRole('status')).toContainText('Opened project');
   const before = await page.evaluate(() => kagura.snapshot());
@@ -53,7 +53,7 @@ test('a different game or future schema is rejected without losing the open scen
 
 test('IRON YARD carries project identity into its domain editor and game', async ({ page }) => {
   test.setTimeout(60000);
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('iron_yard');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await expect(page.getByLabel('Project settings')).toContainText(

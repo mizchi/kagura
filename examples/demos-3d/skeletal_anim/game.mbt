@@ -451,7 +451,7 @@ fn DemoState::draw(
       sort_bias=100.0,
     ),
   )
-  let camera = self.camera.to_camera3d()
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
   let scene = @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
   @renderer3d.render_scene3d_to_dst(
     scene,

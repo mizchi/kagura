@@ -31,21 +31,10 @@ export function installProjectTransport(host, setStatus) {
   const edit = button("Edit", () => host.edit());
   const play = button("Play", () => host.play());
   const stop = button("Stop", () => host.stop());
-  const pause = button("Pause", (intent) => {
-    const state = host.transport();
-    const resume = intent === "Resume";
-    if (!state.debugging) {
-      if (state.fieldEditing)
-        return resume
-          ? host.fields("resume", host.fields("inspect"))
-          : host.fields("pause");
-      return resume ? host.resume() : host.pause();
-    }
-    return resume
-      ? host.debug("resume", host.debug("snapshot"))
-      : host.debug("pause");
-  });
-  const step = button("Step", () => host.debug("step", host.debug("snapshot")));
+  const pause = button("Pause", (intent) =>
+    host.control(intent === "Resume" ? "resume" : "pause"),
+  );
+  const step = button("Step", () => host.control("step"));
   const restart = button("Restart", async () => {
     await host.stop();
     await host.play();
@@ -72,7 +61,7 @@ export function installProjectTransport(host, setStatus) {
       state.debugging || state.canPause
         ? "Pause / resume simulation"
         : "This runtime has no pause adapter";
-    step.disabled = busy || !state.debugging || !state.paused;
+    step.disabled = busy || !state.canStep || !state.paused;
     restart.disabled = busy;
     checkpoint.disabled = busy || !state.debugging;
     toolbar.classList.toggle("showing-game", state.playing);

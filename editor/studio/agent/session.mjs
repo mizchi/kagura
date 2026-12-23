@@ -36,6 +36,37 @@ export function editorToolSchemas(Type) {
     runtime_inspect: Type.Object({}),
     runtime_pause: Type.Object({}),
     runtime_observe: Type.Object({}),
+    runtime_control: Type.Object({
+      action: Type.Union(
+        ["state", "pause", "resume", "step"].map((v) => Type.Literal(v)),
+      ),
+    }),
+    runtime_camera: Type.Object({
+      action: Type.Union(
+        [
+          "state",
+          "detach",
+          "attach",
+          "orbit",
+          "fly",
+          "pan",
+          "dolly",
+          "focus",
+        ].map((v) => Type.Literal(v)),
+      ),
+      values: Type.Optional(Type.Array(Type.Number(), { maxItems: 3 })),
+      target: Type.Optional(
+        Type.Object({
+          node: Type.Optional(Type.String()),
+          subject: Type.Optional(Type.String()),
+          center: Type.Optional(
+            Type.Array(Type.Number(), { minItems: 3, maxItems: 3 }),
+          ),
+          radius: Type.Optional(Type.Number()),
+        }),
+      ),
+    }),
+    runtime_node: Type.Object({ id: Type.String() }),
     runtime_fields_inspect: Type.Object({}),
     runtime_fields_pause: Type.Object({}),
     runtime_fields_resume: Type.Object(fieldToken),

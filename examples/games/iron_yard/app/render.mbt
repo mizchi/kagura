@@ -138,7 +138,7 @@ fn submit(
       } else {
         m.emissive
       },
-      a.eye,
+      a.view_eye,
       textures,
       environment=Some(a.environment),
       shadow=Some(a.shadow),
@@ -196,7 +196,9 @@ fn draw(
     dst: @gfx.new_image_handle(900, ctx.screen_w, ctx.screen_h),
   }
   a.aspect = ctx.screen_w.to_double() / ctx.screen_h.to_double()
-  let vp = camera(a).view_projection_matrix()
+  let view = @devtools3d.view_camera(camera(a))
+  a.view_eye = view.position
+  let vp = view.view_projection_matrix()
   let commands = if a.edit_action {
     [
       @shadow3d.new_shadow_clear_command(
@@ -212,7 +214,7 @@ fn draw(
     ctx,
     commands,
     a.sky,
-    trs(a.eye, @sim.vec(450.0, 450.0, 450.0)),
+    trs(a.view_eye, @sim.vec(450.0, 450.0, 450.0)),
     material(
       if a.game.scene is Some(scene) {
         scene.sky

@@ -1,0 +1,22 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_engine/devtools"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct RunControl {
+  mut paused : Bool
+  mut pending_steps : Int32
+  mut updates : Int32
+}
+pub fn RunControl::begin_update(Self) -> Bool
+pub fn RunControl::new() -> Self
+pub fn RunControl::pause(Self, Bool) -> Unit
+pub fn RunControl::register(Self) -> () -> Unit
+pub fn RunControl::step(Self, Int32) -> Bool
+
+// Type aliases
+
+// Traits

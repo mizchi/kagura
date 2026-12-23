@@ -27,6 +27,9 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
   let latestRequest = 0,
     switching = Promise.resolve();
   const beginOpen = () => ++latestRequest;
+  // Studio inspects running games, so opening one starts it. `?play=0` keeps
+  // the editing view, for authoring sessions.
+  const autoplay = new URL(location.href).searchParams.get('play') !== '0';
   const superseded = (request) => disposed || request !== latestRequest;
   const controls = document.createElement('div');
   controls.className = 'project-controls';
@@ -197,6 +200,11 @@ export function installProjectUI({ host, panes, assets, motions, setStatus }) {
     refreshScenes();
     panes.open('studio.project');
     setStatus('Opened project · ' + next.manifest.name);
+    // Not awaited: loading a game must not block opening another project.
+    if (autoplay && !superseded(request) && host.transport().canPlay)
+      host.play().catch((error) => {
+        if (!superseded(request)) setStatus('Error · ' + error.message);
+      });
     return true;
   }
   async function discover(nextStore, knownPaths) {

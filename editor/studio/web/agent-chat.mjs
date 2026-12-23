@@ -1,4 +1,5 @@
 import { createEditorTools } from '../agent/tools.mjs';
+import { runCameraTool, runControlTool } from '../runtime/devtools.mjs';
 
 function kaguraHost(kagura) {
   return {
@@ -11,6 +12,9 @@ function kaguraHost(kagura) {
     select: (id) => kagura.select(id),
     selectScene: (id) => kagura.selectScene(id),
     graph: () => kagura.graph(),
+    runtimeControl: (args) => runControlTool(kagura.runtime.devtools, args),
+    runtimeCamera: (args) => runCameraTool(kagura.runtime.devtools, args),
+    runtimeNode: (id) => kagura.runtime.devtools.node(id),
     runtime: kagura.runtime,
   };
 }

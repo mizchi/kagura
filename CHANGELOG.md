@@ -2,10 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - 0.8.0
+## [0.8.0] - 2026-12-23
 
 ### Migration
 
+- Upgrade the Kagura modules together to `0.8.0`. This release is built and tested
+  with MoonBit `v1.0.0-rc3`.
 - `mizchi/kagura_asset_loader` is no longer developed or published. Versions up
   to `0.7.2` stay on mooncakes. To load an image, call
   `@atlas.fetch_image`. There is no replacement for its priority
@@ -31,6 +33,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Align all 19 public modules, examples, editors and CLI templates at `0.8.0`.
 - `FrameProfile` moved from `kagura_engine` to `renderer2d`. The engine package
   re-exports the type.
 - Pack WebGPU draw geometry directly into typed arrays.

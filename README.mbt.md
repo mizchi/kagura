@@ -97,7 +97,7 @@ browser runtime and Vite setup and depends on the published Kagura packages,
 without local path dependencies.
 
 Starting with 0.6.0, the CLI shares the root `mizchi/kagura` module and release
-version. Install it with `moon install mizchi/kagura/cmd/kagura@0.7.1`.
+version. Install it with `moon install mizchi/kagura/cmd/kagura@0.8.0`.
 
 For examples and Studio in this checkout:
 

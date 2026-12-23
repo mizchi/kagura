@@ -5,7 +5,7 @@ enum SampleAssetSource {
 
 ///|
 fn default_glb_asset_path() -> String {
-  "./assets/generated/gltf-viewer-proxy-chest-trellis.glb"
+  "./assets/generated/open-chest-tripo.glb"
 }
 
 ///|

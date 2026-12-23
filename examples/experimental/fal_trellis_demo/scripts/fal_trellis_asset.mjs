@@ -4,17 +4,16 @@ import { dirname, resolve } from "node:path";
 import { promisify } from "node:util";
 import {
   EXAMPLE_ROOT,
-  FAL_TRELLIS_MODEL_ID,
   applyFalTrellisPreset,
-  buildFalTrellisInput,
   bytesToDataUri,
   defaultOutputPathForImage,
   defaultPreprocessedPathForImage,
-  extractFalModelGlbUrl,
   mimeTypeFromImagePath,
   parseFalTrellisAssetArgs,
   toDemoQueryAssetPath,
+  trellisOptions,
 } from "./fal_trellis_asset_utils.mjs";
+import { extractModelUrl, resolveImageTo3dModel } from "./fal_image_to_3d_models.mjs";
 
 const FAL_QUEUE_BASE = "https://queue.fal.run";
 const execFileAsync = promisify(execFile);
@@ -98,12 +97,12 @@ async function preprocessImageIfRequested(args) {
 }
 
 async function pollFalCompletion(submitResult, pollIntervalMs) {
-  const statusUrl =
-    submitResult?.status_url ??
-    `${FAL_QUEUE_BASE}/${FAL_TRELLIS_MODEL_ID}/requests/${submitResult.request_id}/status`;
-  const responseUrl =
-    submitResult?.response_url ??
-    `${FAL_QUEUE_BASE}/${FAL_TRELLIS_MODEL_ID}/requests/${submitResult.request_id}`;
+  // The queue answers under the app id, which is shorter than some endpoint
+  // ids, so use the URLs it returns instead of rebuilding them.
+  const { status_url: statusUrl, response_url: responseUrl } = submitResult;
+  if (!statusUrl || !responseUrl) {
+    throw new Error(`fal submit returned no status url: ${JSON.stringify(submitResult)}`);
+  }
   let lastStatus = "";
   for (;;) {
     const status = await getJsonWithRetry(statusUrl);
@@ -133,31 +132,30 @@ async function downloadGlb(glbUrl, outputPath) {
 }
 
 async function main() {
+  const startedAt = Date.now();
   const args = applyFalTrellisPreset(parseFalTrellisAssetArgs(process.argv.slice(2)));
+  const model = resolveImageTo3dModel(args.model);
   const prepared = await preprocessImageIfRequested(args);
   const imageUrl = await resolveImageUrl({
     image: prepared.imagePath,
     imageUrl: args.imageUrl,
   });
-  const outputPath = resolve(args.output || defaultOutputPathForImage(args.image || "generated.png"));
-  const input = buildFalTrellisInput({
+  const outputPath = resolve(args.output || defaultOutputPathForImage(args.image || "generated.png", args.model));
+  const input = model.buildInput({
     imageUrl,
+    faces: args.faces,
     seed: args.seed,
-    resolution: args.resolution,
-    meshSimplify: args.meshSimplify,
-    textureSize: args.textureSize,
-    ssGuidanceStrength: args.ssGuidanceStrength,
-    shapeSlatGuidanceStrength: args.shapeSlatGuidanceStrength,
-    shapeSlatSamplingSteps: args.shapeSlatSamplingSteps,
-    remesh: args.remesh,
+    trellis: trellisOptions(args),
   });
 
-  console.log(`[fal] submit model=${FAL_TRELLIS_MODEL_ID}`);
-  const submitResult = await postJson(`${FAL_QUEUE_BASE}/${FAL_TRELLIS_MODEL_ID}`, input);
+  console.log(`[fal] submit model=${model.endpoint}`);
+  const submitResult = await postJson(`${FAL_QUEUE_BASE}/${model.endpoint}`, input);
+  // Print the id before polling: a lost connection must not lose a paid job.
+  console.log(`[fal] request_id=${submitResult.request_id}`);
   const result = await pollFalCompletion(submitResult, args.pollIntervalMs);
-  const glbUrl = extractFalModelGlbUrl(result);
+  const glbUrl = extractModelUrl(result);
   if (!glbUrl) {
-    throw new Error(`fal result did not contain model_glb.url: ${JSON.stringify(result)}`);
+    throw new Error(`fal result did not contain a model url: ${JSON.stringify(result)}`);
   }
   await downloadGlb(glbUrl, outputPath);
 
@@ -167,9 +165,10 @@ async function main() {
     sidecarPath,
     JSON.stringify(
       {
-        model: FAL_TRELLIS_MODEL_ID,
+        model: model.endpoint,
+        requestId: submitResult.request_id,
+        elapsedMs: Date.now() - startedAt,
         exampleRoot: EXAMPLE_ROOT,
-        outputPath,
         queryAssetPath,
         glbUrl,
         input: {
@@ -181,7 +180,7 @@ async function main() {
           preprocess: prepared.preprocessMode,
           preprocessPadding: args.preprocessPadding,
           preprocessSize: args.preprocessSize,
-          meshSimplify: args.meshSimplify,
+          faces: args.faces,
           resolution: args.resolution,
           textureSize: args.textureSize,
           ssGuidanceStrength: args.ssGuidanceStrength,

@@ -1,0 +1,25 @@
+{
+  "model": "tripo3d/h3.5/image-to-3d",
+  "requestId": "01a2a23d-2266-7b13-9806-ea7f3cbf8aaa",
+  "elapsedMs": 126602,
+  "exampleRoot": "examples/experimental/fal_trellis_demo",
+  "queryAssetPath": "./assets/generated/open-chest-tripo.glb",
+  "glbUrl": "https://v3b.fal.media/files/b/0ab78eec/Y5aieBBfdK0IzYPtDhaBr_model.glb",
+  "input": {
+    "image": "examples/experimental/fal_trellis_demo/assets/fal_samples/open-chest-reference.png",
+    "preparedImage": "",
+    "imageUrl": "",
+    "seed": null,
+    "preset": "",
+    "preprocess": "isolate",
+    "preprocessPadding": 0.14,
+    "preprocessSize": 1024,
+    "faces": 50000,
+    "resolution": null,
+    "textureSize": null,
+    "ssGuidanceStrength": null,
+    "shapeSlatGuidanceStrength": null,
+    "shapeSlatSamplingSteps": null,
+    "remesh": null
+  }
+}

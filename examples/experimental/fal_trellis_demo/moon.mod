@@ -13,6 +13,7 @@ import {
   "mizchi/mesh3d@0.8.0",
   "mizchi/renderer2d@0.8.0",
   "mizchi/geom@0.8.0",
+  "mizchi/anim3d@0.8.0",
 }
 
 supported_targets = "js+native"

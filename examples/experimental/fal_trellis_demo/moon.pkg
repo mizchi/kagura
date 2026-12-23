@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/cmp",
   "moonbitlang/core/math",
   "mizchi/geom/camera3d",
   "mizchi/kagura_core" @core,
@@ -8,6 +9,7 @@ import {
   "mizchi/kagura_engine/gltf",
   "mizchi/kagura_engine/light3d",
   "mizchi/geom/math3d",
+  "mizchi/anim3d/transform3d",
   "mizchi/mesh3d",
   "mizchi/renderer2d",
   "mizchi/kagura_engine/renderer3d",

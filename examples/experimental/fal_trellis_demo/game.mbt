@@ -20,7 +20,9 @@ struct ViewerState {
 fn ViewerState::new(
   graph : @scene3d.SceneGraph,
   show_hud~ : Bool = true,
+  yaw~ : Double = 0.5,
 ) -> ViewerState {
+  fit_to_ground(graph)
   let node_count = graph.nodes.length()
   let mut mesh_count = 0
   graph.nodes.each(fn(_id, node) {
@@ -37,9 +39,9 @@ fn ViewerState::new(
   {
     graph,
     camera: @camera3d.OrbitCamera::new(
-      @math3d.Vec3::new(0.0, 0.6, 0.0),
-      6.0,
-      0.5,
+      @math3d.Vec3::new(0.0, display_size * 0.38, 0.0),
+      display_size * 1.9,
+      yaw,
       0.4,
       @math.PI / 4.0,
       screen_w.to_double() / screen_h.to_double(),
@@ -50,9 +52,9 @@ fn ViewerState::new(
       @light3d.DirectionalLight::new(
         @math3d.Vec3::new(-0.5, 1.0, 0.8),
         @math3d.Vec3::new(1.0, 1.0, 1.0),
-        0.85,
+        1.8,
       ),
-      @light3d.AmbientLight::new(@math3d.Vec3::new(1.0, 1.0, 1.0), 0.32),
+      @light3d.AmbientLight::new(@math3d.Vec3::new(1.0, 1.0, 1.0), 0.9),
     ),
     shader3d: @gfx.new_shader_handle(
       100,

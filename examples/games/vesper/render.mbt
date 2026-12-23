@@ -41,7 +41,9 @@ fn App::draw(
 ) -> Array[@gfx.DrawTrianglesCommand] {
   let g = self.duel
   let t = g.ticks.to_double() / 60
-  let camera = g.camera(ctx.screen_w.to_double() / ctx.screen_h.to_double())
+  let camera = @devtools3d.view_camera(
+    g.camera(ctx.screen_w.to_double() / ctx.screen_h.to_double()),
+  )
   let vp = camera.view_projection_matrix()
   let commands = [
     @draw3d.new_sky_draw_command(

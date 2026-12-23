@@ -59,6 +59,8 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
   let accumulated = Ref(0.0)
   let previous = Ref(session.now_ms())
   let host = @services.capture_frame_host()
+  let control = @devtools.RunControl::new()
+  session.own(control.register())
   session.set_frame(fn() {
     let mut stage = Graphics
     try {
@@ -102,16 +104,23 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
         ctx.screen_h = height
       }
       stage = Update
-      let input = platform.capture_input(tick.val)
-      tick.val += 1
       let update_start = session.now_ms()
-      update(input)
-      if !session.is_active() {
-        return
-      }
-      match on_frame {
-        Some(callback) => callback()
-        None => ()
+      // Devtools pause here, so every game can be frozen and stepped while the
+      // frame keeps being drawn. Audio waits with the simulation.
+      let advance = control.begin_update()
+      // Read input even when paused: edges and wheel deltas made meanwhile must
+      // not arrive all at once on resume.
+      let input = platform.capture_input(tick.val)
+      if advance {
+        tick.val += 1
+        update(input)
+        if !session.is_active() {
+          return
+        }
+        match on_frame {
+          Some(callback) => callback()
+          None => ()
+        }
       }
       if !session.is_active() {
         return
@@ -147,7 +156,7 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
       let elapsed = (now - previous.val).max(0.0)
       previous.val = now
       match audio_ctx {
-        Some(audio) => {
+        Some(audio) if advance => {
           @audio.audio_resume()
           accumulated.val += elapsed
           while accumulated.val >= audio_tick_ms {
@@ -156,7 +165,7 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
             accumulated.val -= audio_tick_ms
           }
         }
-        None => ()
+        _ => ()
       }
     } catch {
       error => session.fail(stage, error.to_string())

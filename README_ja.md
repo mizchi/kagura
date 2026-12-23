@@ -30,11 +30,12 @@ kagura dev
 
 待ち伏せと隙ができた場面で A/B を遊び比べられます。`pnpm factory --use motion=factory/pipelines/reduced-motion.json` で踏み込みを止めるモーションに交換できます。別のゲームでは `--factory ./my-kit` にゲーム固有のソースと工程表を渡します。[ゲーム別ファクトリーの作り方](docs/design/game-factory.md)
 
-## 統合オーサリングエディタ
+## Kagura Studio
 
-[Kagura Studio](editor/studio/README.md) は Luna / MoonBit 製のエディタです。
+[Kagura Studio](editor/studio/README.md) は、実行中のゲームを調べる開発ツールです。
+一時停止と 1 更新ずつの実行、コードが生成したオブジェクトツリーの表示、プレイヤーとは別のカメラでの確認ができます。
 現在は開発途中で、未完成の機能や操作手順があり、今後変更される可能性があります。
-シーン・プリミティブ・演出を編集し、UIとAIが同じ検証・Undo/Redoを使います。
+補助機能としてシーン・プリミティブ・演出も編集でき、UIとAIが同じ検証・Undo/Redoを使います。
 `just studio-install` → `just studio-dev` で起動します。
 用途別の入口は [アセット制作ガイド](editor/README.md)、Studio の構成は [設計と移植方針](docs/design/studio-authoring.md) を参照してください。
 

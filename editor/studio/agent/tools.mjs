@@ -44,6 +44,26 @@ export function createEditorTools(host) {
       execute: async () => reply(await host.graph()),
     },
     {
+      name: "runtime_control",
+      description:
+        "Pause, resume or single-step any running game, including games without a debug adapter. step needs a paused game.",
+      execute: async (args) =>
+        reply(await host.runtimeControl(args)),
+    },
+    {
+      name: "runtime_camera",
+      description:
+        "Move an observer camera apart from the player's. values: orbit [yaw, pitch] radians, fly [right, up, forward] metres, pan [right, up] view heights, dolly [factor]. focus takes target {node}, {subject} or {center, radius}. attach returns to the player's view.",
+      execute: async (args) =>
+        reply(await host.runtimeCamera(args)),
+    },
+    {
+      name: "runtime_node",
+      description:
+        "Read the world transform and bounds of one render node from scene_graph.",
+      execute: async ({ id }) => reply(await host.runtimeNode(id)),
+    },
+    {
       name: "runtime_inspect",
       description:
         "Read game-owned subjects and typed fields plus the current runtime token.",

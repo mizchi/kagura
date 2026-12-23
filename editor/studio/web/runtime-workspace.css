@@ -283,3 +283,61 @@
     gap: 6px;
   }
 }
+.studio.runtime-layout #viewport.game-active > .runtime-camera-layer {
+  visibility: visible;
+}
+.runtime-camera-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: grab;
+  touch-action: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.runtime-camera-layer[hidden] {
+  display: none !important;
+}
+.runtime-camera-layer:active {
+  cursor: grabbing;
+}
+.runtime-camera-layer p {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: #1a2029e6;
+  color: #d5dde6;
+  font-size: 11px;
+  pointer-events: none;
+}
+.runtime-camera-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.runtime-scene-node[hidden] {
+  display: none;
+}
+.runtime-scene-node {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.runtime-scene-node dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 8px 0;
+  font-size: 11px;
+}
+.runtime-scene-node dt {
+  color: #b9c4d0;
+}
+.runtime-scene-node dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

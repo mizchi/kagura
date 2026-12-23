@@ -170,7 +170,7 @@ fn DemoState::draw(
     config,
   )
   // --- Pass 2: Lit pass ---
-  let camera = self.camera.to_camera3d()
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
   let view_projection = camera.view_projection_matrix()
   let lit_cmds : Array[@gfx.DrawTrianglesCommand] = []
   for i in 0..<objects.length() {

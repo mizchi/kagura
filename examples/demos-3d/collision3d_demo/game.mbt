@@ -333,7 +333,7 @@ fn DemoState::draw(
 
   let scene = @scene3d.scene3d(
     objects~,
-    camera=self.camera.to_camera3d(),
+    camera=@devtools3d.view_camera(self.camera.to_camera3d()),
     lighting=self.lighting,
   )
   let cmds = @renderer3d.render_scene3d_to_dst(

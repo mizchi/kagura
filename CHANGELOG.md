@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `kagura_engine/devtools`: every game started with `@engine.run` can be paused
+  and stepped from the browser through `globalThis.kaguraDevtools`. Drawing
+  continues while paused.
+- `kagura_engine/devtools3d.view_camera`: pass the camera through it when drawing
+  to let tools look around without changing the player's camera.
+- Kagura Studio: Pause and Step for games without debug code, a free camera,
+  world transforms of the selected render node, and the `runtime_control`,
+  `runtime_camera` and `runtime_node` tools.
+
 ## [0.8.0] - 2026-12-23
 
 ### Migration

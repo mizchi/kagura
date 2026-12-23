@@ -326,6 +326,7 @@ test("project transport delegates to the active extension and releases capabilit
     debugging: false,
     fieldEditing: false,
     canPause: false,
+    canStep: false,
     paused: false,
   });
   await assert.rejects(host.play(), /not available/);
@@ -342,6 +343,7 @@ test("project transport delegates to the active extension and releases capabilit
     debugging: false,
     fieldEditing: false,
     canPause: false,
+    canStep: false,
     paused: false,
   });
   await host.play();
@@ -358,6 +360,7 @@ test("project transport delegates to the active extension and releases capabilit
     debugging: false,
     fieldEditing: false,
     canPause: false,
+    canStep: false,
     paused: false,
   });
   assert.ok(notifications >= 4);

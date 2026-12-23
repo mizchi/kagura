@@ -28,6 +28,7 @@ export function installSceneHierarchy(
   const expanded = new Map();
   let mode = "objects",
     selected,
+    selectedNode,
     search = "",
     controls,
     content,
@@ -39,7 +40,7 @@ export function installSceneHierarchy(
     signature = undefined;
     container.classList.remove("runtime-inspecting", "scene-graph");
     expanded.clear();
-    selected = undefined;
+    selected = selectedNode = undefined;
     session = undefined;
   }
   function clear() {
@@ -109,11 +110,14 @@ export function installSceneHierarchy(
       inspection,
       selection: selected
         ? { kind: "subject", id: selected }
-        : selectionOf(editor, host),
+        : selectedNode
+          ? { kind: "node", id: selectedNode }
+          : selectionOf(editor, host),
     };
   }
-  function chooseSubject(id) {
+  function chooseSubject(id, node) {
     selected = id;
+    selectedNode = node;
     selectSubject(id);
     signature = undefined;
     render();
@@ -130,12 +134,12 @@ export function installSceneHierarchy(
       bar?.remove();
       bar = undefined;
       if (session !== input.inspection?.key) {
-        selected = undefined;
+        selected = selectedNode = undefined;
         session = input.inspection?.key;
         input.selection = undefined;
       }
       const graph = buildSceneGraph(input);
-      const next = JSON.stringify([graph, mode, search]);
+      const next = JSON.stringify([graph, mode, search, selectedNode]);
       if (next === signature) return;
       signature = next;
       errorMessage = undefined;
@@ -244,9 +248,9 @@ export function installSceneHierarchy(
           node.kind +
           (node.generated ? " · generated" : "") +
           (node.subject ? " · " + node.subject : "");
-        if (node.selected) row.classList.add("selected");
+        if (node.selected || node.id === selectedNode) row.classList.add("selected");
         label.addEventListener("click", (event) => {
-          if (node.subject) chooseSubject(node.subject);
+          chooseSubject(node.subject, node.id);
           event.stopPropagation();
         });
         row.open = expanded.get(node.id) ?? true;
@@ -270,7 +274,14 @@ export function installSceneHierarchy(
   render();
   return {
     selection: (key = session) => (key === session ? selected : undefined),
-    select: chooseSubject,
+    select: (id) => chooseSubject(id),
+    /** What the devtools panels act on: a clicked render node, or a subject. */
+    target: () =>
+      selectedNode
+        ? { node: selectedNode }
+        : selected
+          ? { subject: selected }
+          : undefined,
     dispose() {
       disposed = true;
       unsubscribe();

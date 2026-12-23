@@ -311,7 +311,7 @@ test("paused Player edits preserve the world, reject stale tokens and continue o
   ).toBeGreaterThanOrEqual(80);
   await expect(
     controls.getByRole("button", { name: "Step", exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expect(
     controls.getByRole("button", { name: "Checkpoint", exact: true }),
   ).toBeDisabled();

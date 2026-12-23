@@ -1,6 +1,28 @@
 # Kagura Studio
 
+Kagura Studio は、実行中のゲームを調べるための開発ツールです。ゲームを起動して一時停止し、コードから生成されたオブジェクトツリーと状態を読み、プレイヤーのカメラとは別のカメラで配置を確認します。シーンや状態の正本は MoonBit のコードで、Studio の画面から初期状態を組み立てることは前提にしません。
+
+シーン配置・モデリング・演出の編集機能も残していますが、コードを直接書くより画面で調整するほうが早い作業のための補助です。新しい機能は、実行中の観察・停止・コマ送り・視点移動を優先して追加します。
+
 現在は開発途中です。未完成の機能や操作手順があり、今後変更される可能性があります。
+
+## 実行中のゲームを調べる
+
+1. **Examples** からゲームを開き、**Play** で起動する。
+2. **Pause** で更新を止める。描画は続くので、停止した場面をそのまま見られる。**Step** は 1 回だけ更新する。
+3. 左の **Objects** で論理オブジェクトを、**Render nodes** で `view()` が生成した描画ツリーを選ぶ。右側に現在の値、ワールド座標、大きさが出る。
+4. **Free camera** で観察用カメラに切り替える。ゲームのカメラと入力は変わらず、`Esc` でプレイヤーの視点に戻る。
+
+| 操作 | 観察用カメラ |
+| --- | --- |
+| ドラッグ | 注視点を中心に回転 |
+| 右ドラッグ / Shift + ドラッグ | 平行移動 |
+| ホイール | 距離の変更 |
+| W A S D / Q E | 前後左右 / 上下に移動 |
+| F | 選択中のノードに注目 |
+| Esc | プレイヤーの視点に戻る |
+
+Pause と Step は `@engine.run` を使うゲームならコードの追加なしで動きます。観察用カメラは 3D ゲームが描画の入口で `@devtools3d.view_camera(camera)` を呼ぶと使えます。同じ操作は `kagura.runtime.devtools`、WebMCP、Agent からも実行できます。対応範囲と制限は [実行状態の観察](../../docs/editor/runtime-inspection.md) を参照してください。
 
 [コードとエディタの契約](../../docs/editor/code-editor-contract.md): 宣言した subject を Hierarchy で選択し、ゲーム所有の型付きフィールドを Inspector / AI から編集します。Flappy Bird の Bird が最初の対応例です。
 
@@ -34,7 +56,7 @@ just studio-e2e                    # ブラウザ操作とGLB出力を検証
 just studio-ci                     # 上記のまとめ
 ```
 
-## 操作
+## 編集画面の操作
 
 上部の **体験レポート** で、`just experience-run`の`recording.json`を読み込めます。指標・ループとアークの区間・原因付きイベントを確認し、別の記録との比較ができます。[計測とレポートの手順](../../game/experience/README.md)。
 
@@ -385,6 +407,9 @@ JSの `defineJSPlugin`、MoonBit JS用の `fromJSONModule`、wasm32用の `fromW
 | `kagura.dispatch` | シーン、演出、ゲームリソースの原子的編集 |
 | `kagura.history` | Undo / Redo |
 | `kagura.select` / `kagura.seek` | 選択と時刻 |
+| `kagura.runtime_control` | 実行中のゲームの停止・再開・1 更新の実行 |
+| `kagura.runtime_camera` | 観察用カメラの切り替え・移動・対象への注目 |
+| `kagura.runtime_node` | 描画ノードのワールド座標・回転・大きさの取得 |
 | `kagura.panes_list` | 利用可能なペーン一覧 |
 | `kagura.panes_open` / `kagura.panes_close` | ペーン切り替え |
 | `kagura.panes_create_form` | ゲーム固有フォームの作成・更新 |

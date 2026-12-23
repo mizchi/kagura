@@ -215,6 +215,7 @@ export interface BrowserStudioAPI extends StudioAPI {
     hierarchy(): SceneHierarchyNode[] | undefined;
     observe(): RuntimeObservation | null;
     fields?: import("./runtime.d.ts").RuntimeFieldAPI;
+    devtools?: import("./runtime.d.ts").RuntimeDevtoolsAPI;
   };
   /** State-based hierarchy: project scenes, logical subjects, observed view. */
   graph(): SceneGraph;

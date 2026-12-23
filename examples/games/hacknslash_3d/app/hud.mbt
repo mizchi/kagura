@@ -234,7 +234,7 @@ fn GameState::draw_item_drop_labels(
   ctx : @hud.HudContext,
   cmds : Array[@gfx.DrawTrianglesCommand],
 ) -> Unit {
-  let camera = self.camera.to_camera3d()
+  let camera = self.drawn_camera()
   for item in self.world.items {
     if !item.alive {
       continue
@@ -274,7 +274,7 @@ fn GameState::draw_damage_popups(
   if self.damage_popups.is_empty() {
     return
   }
-  let camera = self.camera.to_camera3d()
+  let camera = self.drawn_camera()
   for popup in self.damage_popups {
     let world_pos = @math3d.Vec3::new(
       popup.x / tile_size,

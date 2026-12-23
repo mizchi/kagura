@@ -1,4 +1,5 @@
 import { publishPaneTools } from "./plugin-webmcp.mjs";
+import { runCameraTool, runControlTool } from "../runtime/devtools.mjs";
 import {
   record,
   revision,
@@ -135,6 +136,51 @@ export function registerWebMCP(editor, modelContext) {
         editor.assets.close();
         return { ok: true };
       },
+    );
+  }
+  if (editor.runtime?.devtools) {
+    const { devtools } = editor.runtime;
+    tool(
+      "runtime_control",
+      "Pause, resume or single-step any running game, including games without a debug adapter. step needs a paused game and runs one update. Returns the transport state.",
+      record({ action: { enum: ["state", "pause", "resume", "step"] } }),
+      false,
+      async (input) => ({
+        ok: true,
+        state: await runControlTool(devtools, input),
+      }),
+    );
+    tool(
+      "runtime_camera",
+      "Move an observer camera apart from the player's camera. values: orbit [yaw, pitch] radians, fly [right, up, forward] metres, pan [right, up] view heights, dolly [distance factor]. focus takes target {node}, {subject} or {center, radius}. attach returns to the player's view. Game state is not changed.",
+      record(
+        {
+          action: {
+            enum: [
+              "state",
+              "detach",
+              "attach",
+              "orbit",
+              "fly",
+              "pan",
+              "dolly",
+              "focus",
+            ],
+          },
+          values: { type: "array", items: { type: "number" }, maxItems: 3 },
+          target: { type: "object" },
+        },
+        ["action"],
+      ),
+      false,
+      (input) => ({ ok: true, camera: runCameraTool(devtools, input) }),
+    );
+    tool(
+      "runtime_node",
+      "Read the world transform and bounds of one render node from runtime_hierarchy. Null when the game publishes none.",
+      record({ id: { type: "string" } }),
+      true,
+      ({ id }) => ({ ok: true, node: devtools.node(id) }),
     );
   }
   if (editor.runtime) {

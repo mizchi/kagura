@@ -1,0 +1,6 @@
+options(
+  targets: {
+    "register_js.mbt": [ "js" ],
+    "register_other.mbt": [ "not", "js" ],
+  },
+)

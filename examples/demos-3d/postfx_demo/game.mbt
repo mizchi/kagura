@@ -131,7 +131,7 @@ fn DemoState::build_scene(self : DemoState) -> @scene3d.Scene3D {
       color=@math3d.Vec4::new(1.0, 1.0, 1.0, 1.0),
     ),
   )
-  let camera = self.camera.to_camera3d()
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
   @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
 }
 

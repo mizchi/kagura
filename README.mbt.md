@@ -8,7 +8,7 @@ Kagura is a MoonBit game engine and a meta-factory for generating games. Each ga
 
 [Playground](https://mizchi.github.io/kagura/) · [Play ASHEN REALMS](https://mizchi.github.io/kagura/hacknslash_3d/) — a low-poly action RPG with hunter, mage, archer and summoner builds.
 
-[Kagura Studio](editor/studio/README.md) is a work in progress. Features and workflows are incomplete and may change. For modeling, motion, effects, and asset handoff, see the [asset authoring guide (Japanese)](editor/README.md).
+[Kagura Studio](editor/studio/README.md) inspects a running game: pause and step it, browse the object tree your code generates, and look around with a camera separate from the player's. It is a work in progress. Features and workflows are incomplete and may change. For modeling, motion, effects, and asset handoff, see the [asset authoring guide (Japanese)](editor/README.md).
 
 ## Features
 

@@ -10,7 +10,7 @@ let slow_at : Int32 = 110
 fn PackDuel::start_fight(self : PackDuel) -> Unit {
   self.let_go()
   let duel = self.run.fight()
-  self.screen = Fight
+  self.show(Fight)
   self.ended = 0
   self.lesson = false
   self.notice_ticks = 0
@@ -47,7 +47,7 @@ fn PackDuel::step_fight(self : PackDuel, frame : @kit.Frame) -> Unit {
     self.ended += 1
     if self.ended > 60 {
       self.run.settle()
-      self.screen = Report
+      self.show(Report)
       self.notice_ticks = 0
       @kit.play(if duel.winner is Some(Mine) { LevelUp } else { Lose })
     }
@@ -174,12 +174,12 @@ fn PackDuel::react(self : PackDuel, duel : @sim.Duel) -> Unit {
 fn PackDuel::leave_report(self : PackDuel, frame : @kit.Frame) -> Unit {
   match self.run.phase {
     Champion | Beaten => {
-      self.screen = Over
+      self.show(Over)
       @kit.play(if self.run.phase == Champion { Win } else { Lose })
     }
     _ => {
       self.run.next_shop()
-      self.screen = Shop
+      self.show(Shop)
       self.hover = ""
       self.rest = Some((frame.x, frame.y))
       self.changed()

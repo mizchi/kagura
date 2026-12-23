@@ -98,7 +98,7 @@ fn Farm::new() -> Farm {
 ///|
 fn Farm::restart(self : Farm) -> Unit {
   self.world = @sim.World::new(@kit.host_seed())
-  self.screen = Play
+  self.show(Play)
   self.window = Closed
   self.hand = Seed(Radish)
   self.stop()
@@ -357,11 +357,7 @@ fn Farm::end_day(self : Farm) -> Unit {
 
 ///|
 impl @kit.Game for Farm with fn snapshot(self) {
-  let screen = match self.screen {
-    Title => "title"
-    Play => "play"
-    Over => "over"
-  }
+  let screen = self.screen.id()
   let window = match self.window {
     Closed => ""
     News => "news"

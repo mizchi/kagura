@@ -38,6 +38,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 - `canvas.modal()` より前のボタンは押せなくなります。窓を重ねるときに使います。
 - 文字の大きさは整数倍にします。1倍で全角 16 px、半角 8 px です。
 - 色は `colors.mbt` の名前を使います。
+- 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、画面の切り替えをそこに通します。変えたら `node scripts/scene-flow-examples.mjs <ゲーム>` で `editor/scene-flow.json` を作り直します。
 
 ## 確かめる
 

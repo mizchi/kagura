@@ -69,7 +69,7 @@ fn ShipGame::new(seed : Int32) -> ShipGame {
 /// ask nothing.
 fn ShipGame::restart(self : ShipGame) -> Unit {
   self.voyage = @sim.Voyage::new(self.seed)
-  self.screen = Play
+  self.show(Play)
   self.fx.clear()
   self.sail(0)
 }
@@ -134,7 +134,7 @@ impl @kit.Game for ShipGame with fn step(self, frame) {
     Title => if frame.click == "start" { self.restart() }
     Teach =>
       if frame.click == "ready" {
-        self.screen = Play
+        self.show(Play)
         @kit.play(Start)
       }
     Over =>
@@ -154,7 +154,7 @@ impl @kit.Game for ShipGame with fn step(self, frame) {
             @kit.play(Tick)
           }
         Trade => self.act_market(frame)
-        Arrived | Sunk => self.screen = Over
+        Arrived | Sunk => self.show(Over)
       }
   }
 }
@@ -173,7 +173,7 @@ fn ShipGame::sail(self : ShipGame, row : Int32) -> Unit {
   if self.voyage.stage == Fight {
     self.open_battle()
     if lesson(self.voyage.column) is Some(_) {
-      self.screen = Teach
+      self.show(Teach)
     }
   }
   @kit.play(Start)
@@ -302,11 +302,6 @@ fn sell_id(index : Int32) -> String {
 
 ///|
 impl @kit.Game for ShipGame with fn snapshot(self) {
-  let screen = match self.screen {
-    Title => "title"
-    Teach => "teach"
-    Play => "play"
-    Over => "over"
-  }
+  let screen = self.screen.id()
   "{\"screen\":\"\{screen}\",\"paused\":\{self.paused},\"voyage\":\{self.voyage.snapshot()}}"
 }

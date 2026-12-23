@@ -39,6 +39,7 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 | `demos-2d/`, `demos-3d/` | 機能・API を学ぶための小さな例 | Studio または MoonBit |
 | `assets/` | 共通エディタで扱う素材と `.kgrprj` | Studio。MoonBit ビルド不要 |
 | `smoke/` | 実行基盤・画像・FFI の回帰検証 | CI / 個別タスク |
+| `shared/` | 複数のゲームが使う非公開の土台。[playkit](shared/playkit/README.md) は点で操作する2Dゲーム用 | 各ゲームから import |
 | `experimental/` | 外部サービスや別言語ホストを含む実験 | 各 README の手順 |
 
 入門は **Flappy Bird**（2D）または **Arena 3D**（3D）、ドメイン特化エディタの実装は **IRON YARD**、RPG の統合例は **ASHEN REALMS** を参照する。単一の API を調べる場合は、次の機能デモから選ぶ。
@@ -54,6 +55,24 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 `gltf_viewer` / `obj_viewer` の個別 MoonBit ランタイムを廃止し、素材を [Model Assets](assets/model_assets/model_assets.kgrprj) に統合した。表示・カメラ操作は `editor/model-viewer` が担当する。旧 CLI 名・公開デモ一覧・VRT 対象を整理し、GLB / OBJ の GPU readback 検証は Studio の `e2e/model-assets.spec.mjs` に集約した。
 
 素材を追加する際は、新しい viewer example を作らず、この素材プロジェクトか対象ゲームの `resources` に追加する。モデル以外も共通エディタで検査できるようになった時点で、同じ方針で整理する。
+
+## ジャンル別の小さなゲーム
+
+よく遊ばれるジャンルの中心になる規則を、1ジャンル1本、10〜15分で終わる形にしたもの。すでにゲームがあるジャンルには作っていない。どれも `shared/playkit` を土台にし、規則(`sim/`)と画面を分け、自動プレイで勝てる方針と負ける方針があることを確かめている。
+
+| ジャンル | ゲーム |
+|---|---|
+| タワーディフェンス | [峠の砦](games/tower_defense/README.md) |
+| 所持品対戦 | [背負い袋の決闘](games/pack_duel/README.md) |
+| オートチェス | [盤上の隊](games/autochess/README.md) |
+| ローグライク | [地の底の灯](games/roguelike/README.md) |
+| タクティクス | [二つの本陣](games/tactics/README.md) |
+| インクリメンタル | [星くず工房](games/incremental/README.md) |
+| 農場 | [谷の畑](games/farm/README.md) |
+| 工場 | [歯車の谷](games/factory/README.md) |
+| 船の危機管理 | [遠い港まで](games/ship/README.md) |
+
+サバイバー系は Survivor、デッキ構築は Ember Ascent、ハクスラは ASHEN REALMS、RPG は FATHOM、ソウル系は VESPER がある。
 
 ## 残す違いと次の統合候補
 

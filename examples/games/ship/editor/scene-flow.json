@@ -1,0 +1,37 @@
+{
+  "entry": "title",
+  "scenes": [
+    "title",
+    "play",
+    "teach",
+    "over"
+  ],
+  "terminal": [],
+  "transitions": [
+    {
+      "from": "title",
+      "event": "start",
+      "to": "play"
+    },
+    {
+      "from": "play",
+      "event": "new-rule",
+      "to": "teach"
+    },
+    {
+      "from": "teach",
+      "event": "ready",
+      "to": "play"
+    },
+    {
+      "from": "play",
+      "event": "finish",
+      "to": "over"
+    },
+    {
+      "from": "over",
+      "event": "retry",
+      "to": "play"
+    }
+  ]
+}

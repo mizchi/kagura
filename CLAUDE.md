@@ -7,7 +7,7 @@
 - `<layer>/<name>/` - ライブラリ本体。各ディレクトリが独立した moon module で、
   `moon.work` のメンバー。`core/`、`platform/`、`platform_web/`、`platform_native/`、`engine/`、`game/` 自体も module
 - `examples/<category>/<name>/` - サンプルプロジェクト（各ディレクトリが独立した moon プロジェクト）
-  - カテゴリ: `games`（遊べるサンプル）, `demos-2d` / `demos-3d`（単機能デモ）, `assets`（MoonBit を持たないエディタ素材プロジェクト）, `smoke`（CI の最小確認）, `experimental`
+  - カテゴリ: `games`（遊べるサンプル）, `demos-2d` / `demos-3d`（単機能デモ）, `assets`（MoonBit を持たないエディタ素材プロジェクト）, `smoke`（CI の最小確認）, `experimental`, `shared`（複数のゲームが使う土台。`playkit` は点で操作する2Dゲームの描画・入力・日本語文字・音で、カタログには載せない）
   - Studio の一覧と用途は `examples/catalog.json`、選び方と統合方針は `examples/README.md`
 - `scripts/` - ビルド・開発スクリプト
 - `cmd/kagura/` - ルート module 内の開発 CLI（`mizchi/kagura/cmd/kagura`）。`moon install ./cmd/kagura` でインストール、`kagura new --web` で雛形を生成。引数・雛形契約は MoonBit、Node は I/O とプロセスのホスト。`just cli-build` で ESM と native 埋め込みソースを同期
@@ -164,6 +164,9 @@ native では check のみになるから。だから native の shard 数を 4 
 分割は round-robin。連続ブロックで割ると `examples/games/*` が 1 runner に固まる。
 **プロジェクトごとのコスト表は作らないこと** — 保守されなくなる。
 
+表の数は shard 化した時点のもの。今の一覧は
+`node scripts/example-projects.mjs --target js --mode test` で出る。
+
 ### shard 化後の実測
 
 | | 変更前 | 変更後 |
@@ -271,6 +274,10 @@ just frame-vrt-update       # 意図した変更のあとに貼り直す
 CPU ラスタライザで描くので GPU もブラウザも要らず、**同じコマンド列から同じバイト列**が
 出る（プロセスをまたいで検証済み）。だから閾値ゼロで gate できる。対象は
 `scripts/frame-vrt-manifest.mjs`、baseline は `e2e/frame-vrt-snapshots/`。
+
+playkit のゲームは、実際にクリックして進めた中盤を固定する。操作の列は
+`examples/shared/playkit/scenes.mjs` にあり、Pages のサムネイルも同じ列で撮る。
+ゲームの規則を変えて途中の操作が通らなくなると、ここで落ちる。
 
 貼る前に 2 つ拒否する:
 

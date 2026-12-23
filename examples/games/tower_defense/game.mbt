@@ -68,7 +68,7 @@ fn TowerDefense::new() -> TowerDefense {
 ///|
 fn TowerDefense::restart(self : TowerDefense) -> Unit {
   self.world = @sim.World::new()
-  self.screen = Play
+  self.show(Play)
   self.tool = Place(Bow)
   self.notice_ticks = 0
   self.ended = 0
@@ -119,7 +119,7 @@ impl @kit.Game for TowerDefense with fn step(self, frame) {
       } else {
         self.ended += 1
         if self.ended > 70 {
-          self.screen = Over
+          self.show(Over)
         }
       }
       self.react()
@@ -312,11 +312,7 @@ fn TowerDefense::react(self : TowerDefense) -> Unit {
 
 ///|
 impl @kit.Game for TowerDefense with fn snapshot(self) {
-  let screen = match self.screen {
-    Title => "title"
-    Play => "play"
-    Over => "over"
-  }
+  let screen = self.screen.id()
   "{\"screen\":\"\{screen}\",\"world\":\{self.world.snapshot()}}"
 }
 

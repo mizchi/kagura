@@ -142,7 +142,7 @@ fn Rogue::begin(self : Rogue, world : @sim.World) -> Unit {
 fn Rogue::restart(self : Rogue) -> Unit {
   let seed = self.seed + self.world.knowledge.attempts * 7919
   self.begin(@sim.World::new(seed, knowledge=self.world.knowledge))
-  self.screen = Play
+  self.show(Play)
   @kit.play(Start)
 }
 
@@ -196,7 +196,7 @@ impl @kit.Game for Rogue with fn step(self, frame) {
   match self.screen {
     Title =>
       if frame.click == "start" {
-        self.screen = Play
+        self.show(Play)
         @kit.play(Start)
       }
     Over => if frame.click == "retry" { self.restart() }
@@ -206,7 +206,7 @@ impl @kit.Game for Rogue with fn step(self, frame) {
       } else {
         self.ended += 1
         if self.ended > 50 {
-          self.screen = Over
+          self.show(Over)
         }
       }
   }
@@ -336,11 +336,7 @@ fn Rogue::watch_for_lessons(self : Rogue) -> Unit {
 impl @kit.Game for Rogue with fn snapshot(self) {
   let state = self.world.state()
   let screen : Map[String, Json] = {
-    "screen": match self.screen {
-      Title => "title"
-      Play => "play"
-      Over => "over"
-    },
+    "screen": self.screen.id(),
     "reading": self.reading,
     "auto": self.auto != Still,
     "picked": self.picked,

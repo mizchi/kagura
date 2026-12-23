@@ -1,0 +1,43 @@
+{
+  "entry": "title",
+  "scenes": [
+    "title",
+    "shop",
+    "fight",
+    "report",
+    "over"
+  ],
+  "terminal": [],
+  "transitions": [
+    {
+      "from": "title",
+      "event": "start",
+      "to": "shop"
+    },
+    {
+      "from": "shop",
+      "event": "fight",
+      "to": "fight"
+    },
+    {
+      "from": "fight",
+      "event": "settle",
+      "to": "report"
+    },
+    {
+      "from": "report",
+      "event": "next-rival",
+      "to": "shop"
+    },
+    {
+      "from": "report",
+      "event": "finish",
+      "to": "over"
+    },
+    {
+      "from": "over",
+      "event": "retry",
+      "to": "shop"
+    }
+  ]
+}

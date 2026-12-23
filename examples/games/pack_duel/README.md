@@ -33,6 +33,7 @@ just dev pack_duel
 - `sim/` — 規則だけ。`items` 道具の表、`bag` 並べ方と助け、`duel` 戦い、`run` 店と勝敗、`moves` 持つ・置く・売る、`rivals` 相手の袋。乱数は店の品ぞろえと相手の選択だけに使い、種から決まります。
 - `game.mbt` — 画面の状態と店の操作、`fight.mbt` — 戦いの進行と反応、`text.mbt` / `hints.mbt` — 文言と「今やること」。
 - `view.mbt` / `shop_view.mbt` / `stall_view.mbt` / `pack_view.mbt` / `fight_view.mbt` / `report.mbt` — 描画。
+- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

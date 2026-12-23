@@ -41,6 +41,7 @@ pub let waves : Array[Array[Group]]
 // Types and methods
 pub struct Enemy {
   id : Int32
+  wave : Int32
   kind : EnemyKind
   max_hp : Int32
   mut hp : Int32

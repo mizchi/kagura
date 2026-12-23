@@ -1,9 +1,11 @@
 import {test, expect} from '@playwright/test';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {catalog} from '../scripts/example-catalog.mjs';
 import {startCardGameAdventure, clickCardGameNode, waitForCardGameState} from './helpers/card-game-pages';
 import {captureGameFrame} from '../scripts/capture-web.mjs';
+import {PLAYKIT_SCENES} from '../examples/shared/playkit/scenes.mjs';
+import {installStore, playInPage, readGameFrame} from '../examples/shared/playkit/scripts/browser.mjs';
 
 // Explicit maintenance task: never overwrite checked-in artwork in ordinary E2E runs.
 test.skip(process.env.KAGURA_UPDATE_THUMBNAILS !== '1', 'Run just pages-thumbnails to refresh gameplay captures');
@@ -15,7 +17,9 @@ for (const game of catalog.filter(item => item.gallery)) {
     page.on('pageerror', error => errors.push(error.message));
     const path = game.gallery.playPath ?? `${game.id}/`;
     const query = game.id === 'hacknslash_3d' ? '?snapshot=site&site=ruins&seed=42&mute=1'
-      : game.id === 'emberwing' ? '?encounter=swarm' : '';
+      : game.id === 'emberwing' ? '?encounter=swarm'
+      : game.id in PLAYKIT_SCENES ? '?seed=1' : '';
+    await installStore(page, PLAYKIT_SCENES[game.id]?.store);
     expect((await page.goto(`./${path}${query}`))?.ok()).toBe(true);
     const canvas = page.locator('#app');
     await expect(canvas).toBeVisible();
@@ -39,6 +43,9 @@ for (const game of catalog.filter(item => item.gallery)) {
       await expect(page.getByRole('button', {name: '出撃する', exact: true})).toBeEnabled();
       await page.getByRole('button', {name: '出撃する', exact: true}).click();
       await expect(page.getByRole('dialog', {name: '出撃メニュー'})).not.toBeVisible();
+    } else if (game.id in PLAYKIT_SCENES) {
+      test.setTimeout(120_000);
+      await playInPage(page, PLAYKIT_SCENES[game.id].script);
     } else if (game.id === 'vesper') {
       await page.waitForFunction(() => globalThis.vesper?.state?.tick > 0);
     } else if (game.id === 'emberwing') {
@@ -65,7 +72,9 @@ for (const game of catalog.filter(item => item.gallery)) {
     const directory = 'assets/pages/thumbnails';
     mkdirSync(directory, {recursive: true});
     const destination = join(directory, `${game.id}.jpg`);
-    if (['card_game', 'dungeon_rpg'].includes(game.id)) {
+    if (game.id in PLAYKIT_SCENES) {
+      writeFileSync(destination, await readGameFrame(page, {type: 'image/jpeg', quality: 0.85}));
+    } else if (['card_game', 'dungeon_rpg'].includes(game.id)) {
       await captureGameFrame(page, {path: destination});
     } else if (['emberwing', 'hacknslash_3d', 'iron_yard', 'vesper'].includes(game.id)) {
       await page.screenshot({path: destination, type: 'jpeg', quality: 85});

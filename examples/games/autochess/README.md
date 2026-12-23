@@ -53,6 +53,7 @@ just dev autochess
 - `sim/` — 規則だけ。時間は1/60秒のステップ、距離はマス。乱数は種から決まります。`data` 兵と特性、`rounds` 敵の隊と規則の開く順、`fighter` `battle` `aim` 戦い、`campaign` `shop` 進行と買い物、`clue` 負けた理由。
 - `game.mbt` 画面の状態、`prepare.mbt` 並べる操作、`hint.mbt` 「今やること」と結果の説明、`text.mbt` 文言。
 - `view.mbt` 盤、`panels.mbt` `money_view.mbt` 準備中の表示、`battle_view.mbt` 戦い中と結果、`look.mbt` 兵の絵。
+- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

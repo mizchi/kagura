@@ -31,11 +31,17 @@ export function normalizeEntry(entry) {
   if (!Number.isInteger(frames) || frames < 0) {
     throw new Error(`${entry.example}: \`frames\` wants a non-negative integer`);
   }
+  const script = entry.script ?? null;
+  if (script != null && entry.frames != null) {
+    throw new Error(`${entry.example}: \`script\` runs one line a frame, so leave \`frames\` out`);
+  }
   return {
     example: entry.example,
     state,
     key: state == null ? entry.example : `${entry.example}.${state}`,
-    frames,
+    frames: script == null ? frames : script.length,
+    script,
+    store: entry.store ?? {},
     width: entry.width ?? null,
     height: entry.height ?? null,
     cursorX: cursor == null ? null : cursor[0],

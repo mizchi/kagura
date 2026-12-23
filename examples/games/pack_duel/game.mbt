@@ -90,7 +90,7 @@ fn PackDuel::restart(self : PackDuel, frame : @kit.Frame) -> Unit {
   // The desktop seed is always the same; the time of the click is not.
   self.run = @sim.Run::new(@kit.host_seed() + frame.tick)
   self.rest = Some((frame.x, frame.y))
-  self.screen = Shop
+  self.show(Shop)
   self.let_go()
   self.outlook = self.run.outlook(self.run.bag)
   self.notice_ticks = 0
@@ -132,7 +132,7 @@ impl @kit.Game for PackDuel with fn step(self, frame) {
   match self.screen {
     Title =>
       if frame.click == "start" {
-        self.screen = Shop
+        self.show(Shop)
         self.rest = Some((frame.x, frame.y))
         @kit.play(Start)
       }
@@ -385,13 +385,7 @@ fn PackDuel::look(self : PackDuel, hover : String) -> Unit {
 ///|
 impl @kit.Game for PackDuel with fn snapshot(self) {
   let value : Json = {
-    "screen": match self.screen {
-      Title => "title"
-      Shop => "shop"
-      Fight => "fight"
-      Report => "report"
-      Over => "over"
-    },
+    "screen": self.screen.id(),
     "held": match self.held {
       Some(held) =>
         match self.run.held(held.source) {

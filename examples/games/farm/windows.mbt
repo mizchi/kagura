@@ -12,7 +12,7 @@ fn Farm::use_window(self : Farm, frame : @kit.Frame) -> Unit {
     Evening(_) =>
       if frame.click == "next" {
         if world.status != Playing {
-          self.screen = Over
+          self.show(Over)
         } else {
           self.window = if news(world.day) is Some(_) { News } else { Closed }
           @kit.play(Start)

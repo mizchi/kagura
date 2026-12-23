@@ -81,7 +81,7 @@ fn Factory::restart(self : Factory) -> Unit {
 
 ///|
 fn Factory::begin(self : Factory, tool : Tool) -> Unit {
-  self.screen = Play
+  self.show(Play)
   self.tool = tool
   self.paused = false
   self.path.clear()
@@ -145,7 +145,7 @@ impl @kit.Game for Factory with fn step(self, frame) {
         self.path.clear()
         self.ended += 1
         if self.ended > 70 {
-          self.screen = if self.world.status == Between { Brief } else { Over }
+          self.show(if self.world.status == Between { Brief } else { Over })
         }
       }
       self.react()
@@ -466,12 +466,7 @@ fn Factory::react(self : Factory) -> Unit {
 
 ///|
 impl @kit.Game for Factory with fn snapshot(self) {
-  let screen = match self.screen {
-    Title => "title"
-    Play => "play"
-    Brief => "brief"
-    Over => "over"
-  }
+  let screen = self.screen.id()
   let tool = match self.tool {
     Look => "look"
     Lay => "lay"

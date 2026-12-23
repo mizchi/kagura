@@ -100,6 +100,10 @@ async function main(argv) {
     if (!bundles.has(entry.example)) {
       bundles.set(entry.example, prepareBundle(entry.example, { build: options.build }).bundlePath);
     }
+    // Read by the playkit games (`examples/shared/playkit/script.mbt`).
+    globalThis.__playkitScript = entry.script ?? [];
+    globalThis.__playkitErrors = [];
+    globalThis.__playkitStore = { ...entry.store };
     const { frame, meta, written } = await renderExampleState({
       exampleName: entry.example,
       bundlePath: bundles.get(entry.example),
@@ -107,6 +111,12 @@ async function main(argv) {
       state: { ...entry, name: entry.state ?? "default" },
       renderHeadlessFrame,
     });
+
+    // The rest of a script that lost its way would pin some other screen.
+    if (globalThis.__playkitErrors.length > 0) {
+      results.push({ key: entry.key, status: "failed", detail: globalThis.__playkitErrors.join("; ") });
+      continue;
+    }
 
     // A frame missing part of its scene must never become a baseline: it would
     // pin the absence and pass forever.

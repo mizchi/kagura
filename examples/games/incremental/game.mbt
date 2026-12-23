@@ -120,7 +120,7 @@ fn Workshop::open(night : String, record : String) -> Workshop {
 ///|
 fn Workshop::begin(self : Workshop, world : @sim.World) -> Unit {
   self.world = world
-  self.screen = Play
+  self.show(Play)
   self.window = Closed
   self.saved = None
   self.sure = false
@@ -184,7 +184,7 @@ impl @kit.Game for Workshop with fn step(self, frame) {
         self.world.step()
         self.react()
         if self.ended > 240 {
-          self.screen = Over
+          self.show(Over)
         }
       } else if self.window != Closed {
         self.step_window(frame)
@@ -450,11 +450,7 @@ fn Workshop::finish(self : Workshop) -> Unit {
 
 ///|
 impl @kit.Game for Workshop with fn snapshot(self) {
-  let screen = match self.screen {
-    Title => "title"
-    Play => "play"
-    Over => "over"
-  }
+  let screen = self.screen.id()
   let window = match self.window {
     Closed => ""
     ChooseStyle => "style"

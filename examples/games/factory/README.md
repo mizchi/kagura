@@ -46,6 +46,7 @@ just dev factory
   - `world.mbt` 注文と期限、`diagnose.mbt` 遅い所の特定、`meter.mbt` 1分あたりの計測
 - `game.mbt` — 画面の状態と操作、`text.mbt` — 文言と「今やること」
 - `view.mbt` 盤面、`pointer.mbt` 置く前の表示、`panel.mbt` 注文と札、`inspector.mbt` 選んだ設備、`cards.mbt` 注文の説明、`shapes.mbt` 品物と設備の絵
+- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

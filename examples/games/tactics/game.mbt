@@ -92,7 +92,7 @@ fn Tactics::set_up(self : Tactics) -> Unit {
 ///|
 fn Tactics::begin(self : Tactics) -> Unit {
   self.set_up()
-  self.screen = Play
+  self.show(Play)
   if self.aid > 0 {
     self.say(
       "助けの歩兵が\{self.aid}体、本陣のそばに加わりました。",
@@ -110,7 +110,7 @@ fn Tactics::go_to(self : Tactics, stage : Int32) -> Unit {
     self.begin()
   } else {
     self.set_up()
-    self.screen = Briefing
+    self.show(Briefing)
     @kit.play(Tick)
   }
 }
@@ -208,7 +208,7 @@ fn Tactics::play(self : Tactics, frame : @kit.Frame) -> Unit {
     }
     self.ended += 1
     if self.ended > 70 {
-      self.screen = Over
+      self.show(Over)
     }
     return
   }
@@ -257,12 +257,7 @@ fn Tactics::point(self : Tactics, frame : @kit.Frame) -> Unit {
 
 ///|
 impl @kit.Game for Tactics with fn snapshot(self) {
-  let screen = match self.screen {
-    Title => "title"
-    Briefing => "briefing"
-    Play => "play"
-    Over => "over"
-  }
+  let screen = self.screen.id()
   let focus = match self.focus {
     Nothing => ""
     Picked(_, _) => "picked"

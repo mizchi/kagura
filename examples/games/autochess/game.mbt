@@ -106,7 +106,7 @@ fn Autochess::new() -> Autochess {
 fn Autochess::restart(self : Autochess) -> Unit {
   self.campaign = @sim.Campaign::new(@kit.host_seed() + self.runs)
   self.runs += 1
-  self.screen = Play
+  self.show(Play)
   self.held = -1
   self.grab = ""
   self.pin = Nothing
@@ -149,7 +149,7 @@ impl @kit.Game for Autochess with fn step(self, frame) {
         Fight => self.fight(frame)
         Report => self.report(frame)
         Cleared | Fallen => {
-          self.screen = Over
+          self.show(Over)
           @kit.play(if self.campaign.phase == Cleared { Win } else { Lose })
         }
       }

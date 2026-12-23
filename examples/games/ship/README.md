@@ -51,6 +51,7 @@ just dev ship
 - `game.mbt` — 画面の状態と航路の操作、`battle.mbt` — 戦いの操作と音・効果。
 - `text.mbt` — 名前と説明、`lessons.mbt` — 新しい要素の説明、`hints.mbt` — 「今やること」と結果の振り返り。
 - `view.mbt`、`battle_view.mbt`、`ships_view.mbt`、`panel_view.mbt`、`voyage_view.mbt` — 描画。
+- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

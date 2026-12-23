@@ -44,6 +44,7 @@ priv struct GltfMesh {
 
 ///|
 priv struct GltfNode {
+  name : String
   mesh : Int32?
   skin : Int32?
   children : Array[Int32]

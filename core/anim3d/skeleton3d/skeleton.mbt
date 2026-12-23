@@ -21,6 +21,11 @@ pub fn Skeleton::compute_world_transforms(
   let count = self.bones.length()
   let world : Array[@math3d.Mat4] = Array::make(count, @math3d.Mat4::identity())
   for i in 0..<count {
+    if self.bones[i].parent > i {
+      return self.compute_unordered_world_transforms(local_poses)
+    }
+  }
+  for i in 0..<count {
     let local_mat = local_poses[i].to_mat4()
     let parent = self.bones[i].parent
     if parent < 0 {
@@ -30,6 +35,30 @@ pub fn Skeleton::compute_world_transforms(
     }
   }
   world
+}
+
+///|
+/// glTF allows a joint to be listed before its parent.
+fn Skeleton::compute_unordered_world_transforms(
+  self : Skeleton,
+  local_poses : Array[@transform3d.Transform3D],
+) -> Array[@math3d.Mat4] {
+  let world : Array[@math3d.Mat4?] = Array::make(self.bones.length(), None)
+  fn resolve(i : Int32) -> @math3d.Mat4 {
+    if world[i] is Some(done) {
+      return done
+    }
+    let local_mat = local_poses[i].to_mat4()
+    let parent = self.bones[i].parent
+    let result = if parent < 0 {
+      local_mat
+    } else {
+      resolve(parent).multiply(local_mat)
+    }
+    world[i] = Some(result)
+    result
+  }
+  Array::makei(self.bones.length(), resolve)
 }
 
 ///|

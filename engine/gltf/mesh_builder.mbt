@@ -171,15 +171,16 @@ fn read_accessor_ushorts(
 }
 
 ///|
-/// Read joint indices from a primitive's JOINTS_0 attribute.
+/// Read joint indices from a primitive's JOINTS_`set` attribute.
 fn read_skin_joints_from_primitive(
   doc : GltfDocument,
   prim : GltfPrimitive,
   buffers : Array[Bytes],
+  set~ : Int32,
 ) -> Array[Int32] raise GltfError {
-  let joints_idx = match prim.attributes.get("JOINTS_0") {
+  let joints_idx = match prim.attributes.get("JOINTS_\{set}") {
     Some(i) => i
-    None => raise GltfError::MissingAttribute("JOINTS_0")
+    None => raise GltfError::MissingAttribute("JOINTS_\{set}")
   }
   let acc = doc.accessors[joints_idx]
   match acc.component_type {
@@ -192,15 +193,16 @@ fn read_skin_joints_from_primitive(
 }
 
 ///|
-/// Read weights from a primitive's WEIGHTS_0 attribute.
+/// Read weights from a primitive's WEIGHTS_`set` attribute.
 fn read_skin_weights_from_primitive(
   doc : GltfDocument,
   prim : GltfPrimitive,
   buffers : Array[Bytes],
+  set~ : Int32,
 ) -> Array[Double] raise GltfError {
-  let weights_idx = match prim.attributes.get("WEIGHTS_0") {
+  let weights_idx = match prim.attributes.get("WEIGHTS_\{set}") {
     Some(i) => i
-    None => raise GltfError::MissingAttribute("WEIGHTS_0")
+    None => raise GltfError::MissingAttribute("WEIGHTS_\{set}")
   }
   read_accessor_floats(doc, weights_idx, buffers)
 }

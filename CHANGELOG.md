@@ -38,6 +38,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `kagura_engine/gltf.skinned_scene_from_gltf`: rigged GLBs from auto-rigging services
+  load without distortion. Nodes above the root joint become extra bones after the
+  skin's joints, joints may be listed before their parents, vertices with more than
+  four influences keep the heaviest four, and every primitive of the mesh is skinned.
+  Bones are named after their nodes.
 - `kagura_engine/gltf`: a node transform stored as `matrix` is applied. It used to
   be ignored, so the node and its children lost their position, rotation and scale.
 - Native rendering no longer drops triangles after the first 4,096 in a frame.

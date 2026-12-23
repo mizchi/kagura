@@ -161,7 +161,7 @@ await io.write(dst,doc);
 ## どのサービスでも残る作業
 
 - **色**: `engine/gltf` のローダーはテクスチャを読まない。デモのようにベースカラーを自分で登録する。
-- **ノードの `matrix`**: `engine/gltf` は `translation` / `rotation` / `scale` だけを読み、`matrix` は無視する。`matrix` で回転を持つ GLB（Tripo の `align_image` など）は回転が抜けて表示される。
+- **ノードの `matrix`**: `kagura_engine` 0.8.0 までの `engine/gltf` は `matrix` を無視するので、`matrix` で回転を持つ GLB（Tripo の `align_image` など）は回転が抜けて表示される。修正は [#89](https://github.com/mizchi/kagura/pull/89)。
 - **可動部品**: 蓋などを独立したノードで返すサービスはなかった。動かす物は [AIで開閉できる宝箱を作る](./ai-3d-asset-pipeline.md) の方法を使う。
 - **当たり判定**: 生成メッシュをそのまま使わず、箱などの単純な形を別に用意する（推奨）。
 

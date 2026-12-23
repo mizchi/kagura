@@ -58,6 +58,12 @@ export function createEditorTools(host) {
         reply(await host.runtimeCamera(args)),
     },
     {
+      name: "runtime_pick",
+      description:
+        "List the render nodes under a point of the running game's image, nearest first. x and y are fractions from the top left.",
+      execute: async ({ x, y }) => reply(await host.runtimePick(x, y)),
+    },
+    {
       name: "runtime_node",
       description:
         "Read the world transform and bounds of one render node from scene_graph.",

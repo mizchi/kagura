@@ -1,10 +1,16 @@
 /** Engine-owned controls. Every game started through `engine.run` publishes the
- * simulation gate; games that draw with `devtools3d.view_camera` add a camera. */
+ * simulation gate; games that draw with `devtools3d.view_camera` add a camera,
+ * and games that publish a scene3d snapshot answer questions about the image. */
 export function readDevtools(realm) {
   const run = realm?.kaguraDevtools;
   if (run?.apiVersion !== 1) return null;
-  const camera = realm.kaguraDevtoolsCamera;
-  return { run, camera: camera?.apiVersion === 1 ? camera : null };
+  const camera = realm.kaguraDevtoolsCamera,
+    scene = realm.kaguraDevtoolsScene;
+  return {
+    run,
+    camera: camera?.apiVersion === 1 ? camera : null,
+    scene: scene?.apiVersion === 1 ? scene : null,
+  };
 }
 
 /** World transforms published by the running game, or null when it has none. */
@@ -78,6 +84,38 @@ export function selectionNodes(selection, hierarchy) {
   return ids;
 }
 
+/** Subject of each render node: its own, or the nearest one above it. */
+export function nodeSubjects(hierarchy) {
+  const subjects = new Map();
+  const visit = (nodes, inherited) => {
+    for (const node of nodes ?? []) {
+      const subject = node.subject ?? inherited;
+      subjects.set(node.id, subject);
+      visit(node.children, subject);
+    }
+  };
+  visit(hierarchy, null);
+  return subjects;
+}
+
+/** Which hit a click selects: the nearest, or the next one behind it when the
+ * same spot is clicked again. */
+export function createPickCycle(tolerance = 0.01) {
+  let last;
+  return (x, y, hits) => {
+    if (!hits.length) {
+      last = undefined;
+      return null;
+    }
+    const key = JSON.stringify(hits.map((hit) => hit.node));
+    const again =
+      last?.key === key && Math.hypot(x - last.x, y - last.y) <= tolerance;
+    const index = again ? (last.index + 1) % hits.length : 0;
+    last = again ? { ...last, index } : { x, y, key, index };
+    return { ...hits[index], index, count: hits.length };
+  };
+}
+
 const cameraActions = {
   detach: 0,
   attach: 0,
@@ -128,6 +166,19 @@ export function createDevtoolsAPI(host) {
         return camera().state();
       },
     }),
+    /** Render nodes under a point of the game image, nearest first. `x` and `y`
+     * are fractions from the top left. */
+    pick(x, y) {
+      const scene = host.devtools()?.scene;
+      if (!scene)
+        throw Error("The running game does not publish scene transforms");
+      const subjects = nodeSubjects(host.hierarchy());
+      return scene.pick(x, y).map(({ path, distance }) => ({
+        node: path,
+        subject: subjects.get(path) ?? null,
+        distance,
+      }));
+    },
     /** World transform and bounds of one render node. */
     node(id) {
       return host.sceneNodes()?.find((node) => node.path === id) ?? null;

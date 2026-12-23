@@ -275,6 +275,22 @@ export function installSceneHierarchy(
   return {
     selection: (key = session) => (key === session ? selected : undefined),
     select: (id) => chooseSubject(id),
+    /** Select a render node, and show it in a list that contains it. */
+    selectNode(node, subject) {
+      for (let path = node; path.includes("/"); ) {
+        path = path.slice(0, path.lastIndexOf("/"));
+        expanded.set(path, true);
+      }
+      chooseSubject(subject ?? undefined, node);
+      if (mode === "objects" && !content?.querySelector(".graph-subject.selected")) {
+        mode = "render";
+        signature = undefined;
+        render();
+      }
+      [...(content?.querySelectorAll(".selected") ?? [])]
+        .find((row) => row.offsetParent)
+        ?.scrollIntoView({ block: "nearest" });
+    },
     /** What the devtools panels act on: a clicked render node, or a subject. */
     target: () =>
       selectedNode

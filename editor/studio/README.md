@@ -11,10 +11,12 @@ Kagura Studio は、実行中のゲームを調べるための開発ツールで
 1. **Examples** または **Open project** でプロジェクトを開く。ブラウザで動くゲームは自動で起動し、観察画面になる。
 2. **Pause** で更新を止める。描画は続くので、停止した場面をそのまま見られる。**Step** は 1 回だけ更新する。
 3. 左の **Objects** で論理オブジェクトを、**Render nodes** で `view()` が生成した描画ツリーを選ぶ。右側に現在の値、ワールド座標、大きさが出る。
-4. **Free camera** で観察用カメラに切り替える。ゲームのカメラと入力は変わらず、`Esc` でプレイヤーの視点に戻る。
+4. 停止中にゲーム画面の 3D オブジェクトをクリックすると、そのノードを選んで輪郭を表示する。同じ場所を続けてクリックすると奥のものを選ぶ（`arena3d` が対応）。
+5. **Free camera** で観察用カメラに切り替える。ゲームのカメラと入力は変わらず、`Esc` でプレイヤーの視点に戻る。
 
 | 操作 | 観察用カメラ |
 | --- | --- |
+| クリック | オブジェクトの選択 |
 | ドラッグ | 注視点を中心に回転 |
 | 右ドラッグ / Shift + ドラッグ | 平行移動 |
 | ホイール | 距離の変更 |
@@ -411,6 +413,7 @@ JSの `defineJSPlugin`、MoonBit JS用の `fromJSONModule`、wasm32用の `fromW
 | `kagura.select` / `kagura.seek` | 選択と時刻 |
 | `kagura.runtime_control` | 実行中のゲームの停止・再開・1 更新の実行 |
 | `kagura.runtime_camera` | 観察用カメラの切り替え・移動・対象への注目 |
+| `kagura.runtime_pick` | 画面上の位置にある描画ノードの一覧 |
 | `kagura.runtime_node` | 描画ノードのワールド座標・回転・大きさの取得 |
 | `kagura.panes_list` | 利用可能なペーン一覧 |
 | `kagura.panes_open` / `kagura.panes_close` | ペーン切り替え |

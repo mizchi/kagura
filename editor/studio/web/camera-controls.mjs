@@ -10,7 +10,7 @@ const FLY_KEYS = {
 };
 const RADIANS_PER_PIXEL = 0.005;
 
-export function installCameraControls({ host, devtools, controls, viewport, setStatus, focusSelection }) {
+export function installCameraControls({ host, devtools, controls, viewport, setStatus, focusSelection, pickAt }) {
   const lifetime = new AbortController(),
     { signal } = lifetime;
   const toggle = document.createElement("button");
@@ -26,7 +26,7 @@ export function installCameraControls({ host, devtools, controls, viewport, setS
   layer.setAttribute("aria-label", "Free camera");
   const help = document.createElement("p");
   help.textContent =
-    "ドラッグ: 回転 / 右ドラッグ: 平行移動 / ホイール: 距離 / WASD・QE: 移動 / F: 選択対象 / Esc: プレーヤー視点";
+    "クリック: 選択 / ドラッグ: 回転 / 右ドラッグ: 平行移動 / ホイール: 距離 / WASD・QE: 移動 / F: 選択対象 / Esc: プレーヤー視点";
   layer.append(help);
   viewport.append(layer);
 
@@ -53,12 +53,16 @@ export function installCameraControls({ host, devtools, controls, viewport, setS
     { signal },
   );
 
+  // A press that barely moves is a click on the scene, not a camera drag.
+  const CLICK_PIXELS = 4;
+  let press;
   layer.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
   layer.addEventListener(
     "pointerdown",
     (e) => {
       layer.focus();
       layer.setPointerCapture(e.pointerId);
+      press = e.button === 0 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
       e.preventDefault();
     },
     { signal },
@@ -67,6 +71,11 @@ export function installCameraControls({ host, devtools, controls, viewport, setS
     "pointermove",
     (e) => {
       if (!layer.hasPointerCapture(e.pointerId)) return;
+      if (press) {
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) <= CLICK_PIXELS)
+          return;
+        press = null;
+      }
       attempt(() => {
         if (e.buttons & 2 || e.shiftKey) {
           const height = viewport.clientHeight || 1;
@@ -80,6 +89,15 @@ export function installCameraControls({ host, devtools, controls, viewport, setS
     },
     { signal },
   );
+  layer.addEventListener(
+    "pointerup",
+    (e) => {
+      if (press) attempt(() => pickAt(e.clientX, e.clientY));
+      press = null;
+    },
+    { signal },
+  );
+  layer.addEventListener("pointercancel", () => (press = null), { signal });
   layer.addEventListener(
     "wheel",
     (e) => {

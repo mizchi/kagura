@@ -66,6 +66,10 @@ export function editorToolSchemas(Type) {
         }),
       ),
     }),
+    runtime_pick: Type.Object({
+      x: Type.Number({ minimum: 0, maximum: 1 }),
+      y: Type.Number({ minimum: 0, maximum: 1 }),
+    }),
     runtime_node: Type.Object({ id: Type.String() }),
     runtime_fields_inspect: Type.Object({}),
     runtime_fields_pause: Type.Object({}),

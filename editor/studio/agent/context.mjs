@@ -32,7 +32,7 @@ export function formatEditorTurn(text, context) {
     (context.subjects.join(", ") || "(none)") +
     "\n- nodes: " +
     (context.nodes.join(", ") || "(none)") +
-    "\n\nUse editor_dispatch/editor_select/select_scene for authoring changes. Full-state games use runtime_inspect/runtime_pause/runtime_edit. Field-editing games use runtime_fields_inspect/runtime_fields_pause/runtime_fields_edit/runtime_fields_resume with the current session/revision/scope token. runtime_observe is read-only. runtime_control pauses and steps any running game; runtime_camera moves an observer camera without affecting the player; runtime_node reads computed world transforms. Fix what you find in the game code, not in the scene document. Do not invent subject or node IDs.\n\nUser:\n" +
+    "\n\nUse editor_dispatch/editor_select/select_scene for authoring changes. Full-state games use runtime_inspect/runtime_pause/runtime_edit. Field-editing games use runtime_fields_inspect/runtime_fields_pause/runtime_fields_edit/runtime_fields_resume with the current session/revision/scope token. runtime_observe is read-only. runtime_control pauses and steps any running game; runtime_camera moves an observer camera without affecting the player; runtime_pick finds the node at an image position; runtime_node reads computed world transforms. Fix what you find in the game code, not in the scene document. Do not invent subject or node IDs.\n\nUser:\n" +
     text
   );
 }

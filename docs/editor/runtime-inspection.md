@@ -11,7 +11,7 @@ Studio の中心の用途は、起動したゲームを止めて調べること�
 - 下部の折り畳み可能なドックに Changes、Agent、Terminal、Assets、Scene setup などを置く。
 - 幅 640px 未満では Objects / Game / State を切り替えて表示する。
 
-停止画面でのオブジェクト選択は、ゲームが公開した `subject` と描画領域の対応を使う。現在は Flappy Bird の Bird を画面から選択できる。名前からの推測、3D のレイキャスト、ドラッグによる位置変更は実装していない。
+停止画面でのオブジェクト選択は、ゲームが公開した `subject` と描画領域の対応を使う。現在は Flappy Bird の Bird を画面から選択できる。3D ゲームでの選択は [3D オブジェクトの選択](#3d-オブジェクトの選択) を参照。名前からの推測、ドラッグによる位置変更は実装していない。
 
 ## 停止とコマ送り
 
@@ -43,6 +43,17 @@ let camera = @devtools3d.view_camera(game.camera)
 
 `SceneRoot` を使い scene3d snapshot を公開するゲームでは、Render nodes で選んだノードのワールド座標・回転・大きさを Inspector に表示する。**Focus camera** はその範囲が収まる位置へ観察用カメラを移す。snapshot を公開しないゲームでは座標と Focus を表示しない。値は読み取り専用で、変更はコードか、ゲームが公開したフィールドから行う。
 
+## 3D オブジェクトの選択
+
+scene3d snapshot を公開するゲーム（現在は `arena3d`）では、ゲーム画面の 3D オブジェクトをクリックして選択できる。
+
+- 停止中は **Pick objects** が有効なら、画面のクリックで選択する。実行中のクリックはゲームの入力になる。
+- **Free camera** の間は、停止中かどうかに関係なくクリックで選択し、ドラッグで視点を動かす。
+- 同じ場所をもう一度クリックすると、その奥にあるものを順に選ぶ。
+- 選択したノードは、ツリーで選んだ場合も含めて画面上に輪郭を表示する。
+
+当たり判定と輪郭の計算は `Scene3DSnapshot::pick` / `outline` が描画と同じカメラで行い、`publish_scene3d_snapshot_lazy` が `globalThis.kaguraDevtoolsScene` として公開する。判定に使うのはメッシュの外形を包む箱と球で、三角形は見ない。穴の空いたものや斜めの細いものは、見えている部分の少し外側でも選択される。視点を内側に含むメッシュは対象から外す。2D の HUD や、SceneRoot を通さずに描いた粒子・エフェクトは選択できない。
+
 ## スクリプトと Agent からの操作
 
 ```js
@@ -50,6 +61,7 @@ const devtools = kagura.runtime.devtools;
 await devtools.control.pause();
 await devtools.control.step();
 devtools.node("arena/environment/ground"); // 描画ノード ID。position / sphere など、無ければ null
+devtools.pick(0.5, 0.5);                   // 画面中央のノードを近い順に。座標は左上 0、右下 1
 devtools.camera.detach();
 devtools.camera.orbit(0.8, 0.3);         // ラジアン
 devtools.camera.fly(0, 0, 2);
@@ -57,7 +69,7 @@ devtools.camera.focus({ subject: "player" }); // {node} / {center, radius} も�
 devtools.camera.attach();                // プレイヤーの視点に戻す
 ```
 
-WebMCP と Agent では `runtime_control`・`runtime_camera`・`runtime_node` を使う。
+WebMCP と Agent では `runtime_control`・`runtime_camera`・`runtime_pick`・`runtime_node` を使う。
 
 ## ゲームごとの対応範囲
 

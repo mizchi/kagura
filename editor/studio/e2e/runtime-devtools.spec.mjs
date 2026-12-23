@@ -91,6 +91,80 @@ for (const example of ["physics2d_demo", "vesper"])
     expect(errors).toEqual([]);
   });
 
+/** Page position of a scene node's centre in the game image. */
+const onScreen = (page, id) =>
+  page.evaluate((id) => {
+    const frame = document.querySelector(".game-frame"),
+      outer = frame.getBoundingClientRect(),
+      scale = outer.width / frame.clientWidth,
+      local = frame.contentDocument
+        .querySelector("canvas")
+        .getBoundingClientRect(),
+      edges = frame.contentWindow.kaguraDevtoolsScene.outline(id);
+    const middle = (values) =>
+      values.reduce((sum, value) => sum + value, 0) / values.length;
+    const x = middle(edges.flatMap((e) => [e[0], e[2]])),
+      y = middle(edges.flatMap((e) => [e[1], e[3]]));
+    return {
+      x: outer.left + (local.left + x * local.width) * scale,
+      y: outer.top + (local.top + y * local.height) * scale,
+    };
+  }, id);
+
+test("clicking a 3D object selects and outlines it", async ({ page }) => {
+  const { errors, controls } = await play(page, "arena3d");
+  const layer = page.getByLabel("Scene object picking");
+  const outline = page.locator(".runtime-scene-outline");
+  // Clicks belong to the player while the game runs.
+  await expect(layer).toBeHidden();
+  await controls.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(layer).toBeVisible();
+  await expect(outline).toBeHidden();
+  const player = await page.evaluate(() => {
+    const visit = (nodes) => nodes.flatMap((n) => [n, ...visit(n.children)]);
+    return visit(kagura.runtime.hierarchy()).find((n) => n.subject === "player")
+      .id;
+  });
+  const details = page.getByRole("region", { name: "Selected scene node" });
+  let at = await onScreen(page, player);
+  await page.mouse.click(at.x, at.y);
+  await expect(details).toContainText(player);
+  await expect(outline).toBeVisible();
+  await expect(outline.locator("path")).toHaveAttribute("d", /^M/);
+  await expect(page.locator(".graph-subject.selected")).toHaveText("Player");
+  await page.screenshot({ path: test.info().outputPath("picked.png") });
+
+  // The same spot again selects what is behind the player.
+  await page.mouse.click(at.x, at.y);
+  await expect(details).not.toContainText(player);
+  await expect(page.locator("[data-scene-id].selected > summary")).toBeVisible();
+
+  // The observer camera picks with a click and still turns with a drag.
+  await page.getByRole("button", { name: "Free camera", exact: true }).click();
+  // High enough that no crate stands in front of the player.
+  await page.evaluate(() => {
+    kagura.runtime.devtools.camera.orbit(0.9, 0.35);
+    kagura.runtime.devtools.camera.dolly(2.2);
+  });
+  await frames(page, 4);
+  at = await onScreen(page, player);
+  const view = () =>
+    page.evaluate(() => kagura.runtime.devtools.camera.state().view);
+  const before = await view();
+  await page.mouse.click(at.x, at.y);
+  await expect(details).toContainText(player);
+  expect(await view()).toEqual(before);
+  const drawn = await outline.locator("path").getAttribute("d");
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 80, at.y, { steps: 4 });
+  await page.mouse.up();
+  expect(await view()).not.toEqual(before);
+  await expect(details).toContainText(player);
+  await expect(outline.locator("path")).not.toHaveAttribute("d", drawn);
+  expect(errors).toEqual([]);
+});
+
 test("the observer camera explores a paused scene without touching the player", async ({
   page,
 }) => {

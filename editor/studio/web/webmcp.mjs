@@ -176,6 +176,16 @@ export function registerWebMCP(editor, modelContext) {
       (input) => ({ ok: true, camera: runCameraTool(devtools, input) }),
     );
     tool(
+      "runtime_pick",
+      "List the render nodes under a point of the running game's image, nearest first. x and y are fractions from the top left. Tests bounding volumes, so thin or hollow meshes may match beside their visible surface.",
+      record({
+        x: { type: "number", minimum: 0, maximum: 1 },
+        y: { type: "number", minimum: 0, maximum: 1 },
+      }),
+      true,
+      ({ x, y }) => ({ ok: true, hits: devtools.pick(x, y) }),
+    );
+    tool(
       "runtime_node",
       "Read the world transform and bounds of one render node from runtime_hierarchy. Null when the game publishes none.",
       record({ id: { type: "string" } }),

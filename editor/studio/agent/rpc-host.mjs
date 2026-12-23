@@ -16,6 +16,7 @@ export function createRpcHost(send, pending) {
     graph: () => call("scene_graph"),
     runtimeControl: (args) => call("runtime_control", args),
     runtimeCamera: (args) => call("runtime_camera", args),
+    runtimePick: (x, y) => call("runtime_pick", { x, y }),
     runtimeNode: (id) => call("runtime_node", { id }),
     runtime: {
       observe: () => call("runtime_observe"),

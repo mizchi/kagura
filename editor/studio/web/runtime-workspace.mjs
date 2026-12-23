@@ -1,6 +1,7 @@
 /** Runtime layout owns presentation only; existing slots and authoring state survive. */
 import { runtimePickTargets } from "../runtime/picking.mjs";
 import { installCameraControls } from "./camera-controls.mjs";
+import { installScenePicking } from "./scene-picking.mjs";
 export function installRuntimeWorkspace(
   host,
   panes,
@@ -121,6 +122,13 @@ export function installRuntimeWorkspace(
   const overlay = make("div", "runtime-pick-layer");
   overlay.setAttribute("aria-label", "Runtime object picking");
   viewport.append(overlay);
+  const scenePicking = installScenePicking({
+    host,
+    devtools,
+    selection,
+    viewport,
+    setStatus,
+  });
   const cameraControls = installCameraControls({
     host,
     devtools,
@@ -128,6 +136,7 @@ export function installRuntimeWorkspace(
     viewport,
     setStatus,
     focusSelection,
+    pickAt: scenePicking.pickAt,
   });
   let pickSignature;
   function updatePicking() {
@@ -141,9 +150,11 @@ export function installRuntimeWorkspace(
           new Set(inspection.subjects.map((s) => s.id)),
         )
       : [];
-    pick.disabled = !state.paused || !targets.length;
-    pickLabel.title = targets.length
-      ? "Select a declared object while paused"
+    const scene = !targets.length && !!host.devtools()?.scene;
+    pick.disabled = !state.paused || !(targets.length || scene);
+    scenePicking.enable(state.paused && pick.checked && scene);
+    pickLabel.title = targets.length || scene
+      ? "Select an object in the game view while paused"
       : "This runtime does not publish pickable visual bindings";
     const enabled = state.paused && pick.checked && targets.length > 0;
     overlay.hidden = !enabled;
@@ -314,6 +325,7 @@ export function installRuntimeWorkspace(
     }
     cameraControls.render();
     if (!active) {
+      scenePicking.enable(false);
       overlay.hidden = true;
       overlay.replaceChildren();
       pickSignature = undefined;
@@ -348,6 +360,7 @@ export function installRuntimeWorkspace(
       lifetime.abort();
       resize.disconnect();
       cameraControls.dispose();
+      scenePicking.dispose();
       for (const id of ["history", "resources", "scene"])
         panes.unregister("studio.runtime-" + id);
       for (const [node, marker] of placements) {

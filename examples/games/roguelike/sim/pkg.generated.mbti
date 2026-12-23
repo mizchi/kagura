@@ -1,0 +1,368 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/roguelike/sim"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn cell_at(Int32, Int32) -> Int32
+
+pub let columns : Int32
+
+pub let depth_count : Int32
+
+pub let effects : Array[Effect]
+
+pub let fire_radius : Int32
+
+pub fn gap(Int32, Int32) -> Int32
+
+pub fn level_cost(Int32) -> Int32
+
+pub let max_torch : Int32
+
+pub let might_bonus : Int32
+
+pub let monster_kinds : Array[MonsterKind]
+
+pub let rows : Int32
+
+pub let stair_oil : Int32
+
+pub let start_hp : Int32
+
+pub let start_torch : Int32
+
+pub let steps : Array[Int32]
+
+pub let vigor_gain : Int32
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) enum Advice {
+  Fight(Monster)
+  Dodge(Int32)
+  Hold
+  Lane(Int32, Int32)
+  Outwalk(Int32)
+  Flee(Int32, Int32)
+  UseStairs
+  Use(Int32, Effect)
+  Gamble(Int32)
+  Try(Int32)
+  Rest
+  Swap
+  Explore
+  Vault(Int32)
+  Onward(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Cause {
+  Nobody
+  Killed(MonsterKind)
+  Cold
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Cell {
+  Rock
+  Pillar
+  Ground
+  Door
+  VaultDoor
+  Up
+  Down
+  Light
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Danger {
+  Calm
+  Fair
+  Grave
+  Lethal
+}
+
+pub(all) struct Duel {
+  fewest : Int32
+  most : Int32
+  blows : Int32
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Effect {
+  Heal
+  Haste
+  Might
+  Sleep
+  Poison
+  Teleport
+  Fear
+  Fire
+  Map
+  Alarm
+}
+pub fn Effect::is_escape(Self) -> Bool
+pub fn Effect::is_potion(Self) -> Bool
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Struck(MonsterKind, Int32, Int32, Bool)
+  Wounded(MonsterKind, Int32)
+  Shot(Int32)
+  Aimed(Int32)
+  Raised(MonsterKind, Int32)
+  Slammed(Int32, Bool)
+  Noticed(MonsterKind, Int32)
+  Enraged(Int32)
+  Poisoned
+  Found(Item)
+  Armored
+  Drank(Effect)
+  Healed(Int32)
+  Burned(Int32)
+  Jumped(Int32, Int32)
+  Leveled(Int32)
+  LearnedTrait(MonsterKind)
+  LearnedEffect(Effect)
+  Arrived(Int32, Bool)
+  Followed(MonsterKind)
+  TorchOut
+  Chilled
+}
+
+pub struct Floor {
+  depth : Int32
+  cells : Array[Cell]
+  known : Array[Bool]
+  monsters : Array[Monster]
+  loot : Array[Loot]
+  rooms : Array[Room]
+  vault : Room?
+  start : Int32
+  up : Int32
+  down : Int32
+}
+pub fn Floor::distances(Self, Int32, (Int32) -> Bool) -> Array[Int32]
+pub fn Floor::explored(Self) -> Int32
+pub fn Floor::loot_at(Self, Int32) -> Loot?
+pub fn Floor::monster_at(Self, Int32) -> Monster?
+pub fn Floor::openness(Self, Int32) -> Int32
+pub fn Floor::sees(Self, Int32, Int32, reach? : Int32) -> Bool
+pub fn Floor::walkable(Self, Int32) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Item {
+  Dose(Effect)
+  Arm(Weapon)
+  Plate
+}
+
+pub struct Knowledge {
+  mut attempts : Int32
+  mut wins : Int32
+  mut deepest : Int32
+  records : Map[MonsterKind, Record]
+  outcomes : Map[Effect, Int32]
+}
+pub fn Knowledge::facts(Self) -> Int32
+pub fn Knowledge::from_text(String) -> Self
+pub fn Knowledge::new() -> Self
+pub fn Knowledge::record(Self, MonsterKind) -> Record
+pub fn Knowledge::seen(Self, Effect) -> Int32
+pub fn Knowledge::to_text(Self) -> String
+
+pub struct Loot {
+  at : Int32
+  item : Item
+  mut marked : Bool
+  mut passed : Bool
+}
+
+#derive(@debug.Debug)
+pub struct Monster {
+  id : Int32
+  kind : MonsterKind
+  pack : Int32
+  mut at : Int32
+  mut hp : Int32
+  mut energy : Int32
+  mut mood : Mood
+  mut ready : Bool
+  mut marked : Bool
+}
+pub fn Monster::pace(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum MonsterKind {
+  Rat
+  Bat
+  Goblin
+  Hound
+  Archer
+  Ogre
+  Spider
+  Skeleton
+  Guardian
+}
+pub fn MonsterKind::is_brute(Self) -> Bool
+pub fn MonsterKind::stats(Self) -> MonsterStats
+
+pub(all) struct MonsterStats {
+  hp : Int32
+  low : Int32
+  high : Int32
+  armor : Int32
+  pace : Int32
+  xp : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Mood {
+  Asleep
+  Roam(Int32)
+  Hunt(Int32)
+  Afraid(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Pause {
+  Over
+  Foe(MonsterKind)
+  Newcomer(MonsterKind)
+  Hurt
+  Weapon
+  Explored
+  Sleeper
+  Done
+  NoWay
+  NoTorch
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Perk {
+  Vigor
+  Strength
+  Breath
+}
+
+pub(all) struct Record {
+  mut met : Int32
+  mut killed : Int32
+  mut worst : Int32
+  mut deaths : Int32
+  mut trait_seen : Bool
+}
+
+type Rng
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Room {
+  x : Int32
+  y : Int32
+  w : Int32
+  h : Int32
+}
+pub fn Room::contains(Self, Int32) -> Bool
+
+pub struct Stack {
+  effect : Effect
+  mut count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Status {
+  Playing
+  Won
+  Lost
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Weapon {
+  kind : WeaponKind
+  plus : Int32
+}
+pub fn Weapon::damage(Self) -> (Int32, Int32)
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WeaponKind {
+  Dagger
+  Sword
+  Axe
+  Spear
+}
+
+pub struct World {
+  knowledge : Knowledge
+  floors : Array[Floor]
+  mut depth : Int32
+  mut at : Int32
+  mut hp : Int32
+  mut max_hp : Int32
+  mut level : Int32
+  mut xp : Int32
+  mut perks : Int32
+  mut strength : Int32
+  mut breath : Int32
+  mut armor : Int32
+  mut weapon : Weapon
+  pack : Array[Stack]
+  named : Array[Bool]
+  looks : Array[Int32]
+  mut torch : Int32
+  mut turn : Int32
+  mut acts : Int32
+  mut haste : Int32
+  mut might : Int32
+  mut poison : Int32
+  mut status : Status
+  mut cause : Cause
+  events : Array[Event]
+  mut lit : Array[Bool]
+  met : Array[MonsterKind]
+  mut alarm_since : Int32
+  // private fields
+}
+pub fn World::advice(Self) -> Advice
+pub fn World::attack(Self, Monster) -> Bool
+pub fn World::attack_range(Self) -> (Int32, Int32)
+pub fn World::choose(Self, Perk) -> Bool
+pub fn World::cure_amount(Self) -> Int32
+pub fn World::danger(Self) -> Danger
+pub fn World::duel(Self, Monster) -> Duel
+pub fn World::explore(Self, bold? : Bool) -> Pause?
+pub fn World::fire_damage(Self) -> Int32
+pub fn World::floor(Self) -> Floor
+pub fn World::foes(Self) -> Array[Monster]
+pub fn World::hunted(Self) -> Bool
+pub fn World::known_escape(Self) -> Bool
+pub fn World::knows(Self, Effect) -> Bool
+pub fn World::lane_near(Self, Array[Monster]) -> (Int32, Int32)?
+pub fn World::look_of(Self, Effect) -> Int32
+pub fn World::new(Int32, knowledge? : Knowledge) -> Self
+pub fn World::outlook(Self) -> Int32
+pub fn World::reaches(Self, Monster) -> Bool
+pub fn World::recovery(Self) -> Int32
+pub fn World::rest(Self) -> Pause?
+pub fn World::state(Self) -> Map[String, @json.Json]
+pub fn World::steps_to(Self, Int32) -> Int32?
+pub fn World::swap_weapon(Self) -> Bool
+pub fn World::take_stairs(Self) -> Bool
+pub fn World::threat(Self, Int32) -> Int32
+pub fn World::travel(Self, Int32) -> Pause?
+pub fn World::use_item(Self, Int32) -> Bool
+pub fn World::vault_door(Self) -> Int32?
+pub fn World::visible(Self) -> Array[Monster]
+pub fn World::wait(Self) -> Bool
+pub fn World::walk(Self, Int32) -> Bool
+pub fn World::weapon_here(Self) -> Weapon?
+pub fn World::worst_wound(Self, MonsterKind) -> Int32
+
+// Type aliases
+
+// Traits

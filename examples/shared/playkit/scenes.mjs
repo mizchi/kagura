@@ -125,4 +125,19 @@ export const PLAYKIT_SCENES = {
       "click fire", "wait 26",
     ],
   },
+  roguelike: {
+    // Three goblins on the second floor, one being inspected.
+    script: [
+      "click start", "wait 20", "key space", "wait 23", "key space", "wait 95", "key c", "key down",
+      "key space", "wait 211", "key space", "wait 47", "key c", "key right", "key f", "key z", "key z",
+      "key space", "wait 43", "key down", "key down", "key down", "key down", "key down", "key down",
+      "key space", "wait 47", "key z", "key z", "key z", "key z", "key space", "wait 159", "key f", "key f",
+      "key f", "key f", "key f", "key z", "key 1", "key space", "wait 31", "key t", "key v", "wait 143",
+      "key v", "key space", "wait 47", "key f", "key down", "key down", "key down", "key 3", "key enter",
+      "key space", "wait 59", "key f", "key f", "key f", "key f", "key c", "key c", "key f", "key f", "key f",
+      "key f", "key f", "key c", "key c", "key space", "wait 219", "key left", "key f", "key down", "key down",
+      "key left", "key z", "key z", "key space", "wait 35", "key space", "wait 243", "key down", "key space",
+      "key z", "wait 60", "hover foe204", "wait 10",
+    ],
+  },
 };

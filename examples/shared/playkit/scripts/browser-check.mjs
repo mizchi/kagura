@@ -63,7 +63,11 @@ try {
   if (values.out) {
     mkdirSync(dirname(values.out), { recursive: true });
     const type = /\.jpe?g$/.test(values.out) ? "image/jpeg" : "image/png";
-    writeFileSync(values.out, await readGameFrame(page, { type, quality: 0.85 }));
+    try {
+      writeFileSync(values.out, await readGameFrame(page, { type, quality: 0.85 }));
+    } catch (error) {
+      problems.push(`${values.out}: ${error.message}`);
+    }
   }
 } finally {
   await browser.close();

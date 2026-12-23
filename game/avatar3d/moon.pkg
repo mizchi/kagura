@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+  "mizchi/anim3d/animation3d",
+  "mizchi/anim3d/skeleton3d",
+  "mizchi/anim3d/transform3d",
+  "mizchi/geom/math3d",
+  "mizchi/kagura_engine/gltf",
+  "mizchi/kagura_engine/scene3d",
+}

@@ -133,6 +133,10 @@ struct GameState {
   mut player_body_index : Int32
   mut player_spawn : @math3d.Vec3
   mut looking : Bool
+  characters : Array[@avatar3d.AvatarSpec]
+  mut character : Int32
+  mut avatar : @avatar3d.Avatar?
+  mut avatar_id : String
   mut prev_cursor_x : Double
   mut prev_cursor_y : Double
   mut physics : @physics3d.PhysicsWorld
@@ -149,6 +153,7 @@ struct GameState {
   mut input : @inpututil.InputHelper
   meshes : Meshes
   shader3d : @gfx.ShaderHandle
+  shader3d_textured : @gfx.ShaderHandle
   audio_ctx : @audio.MixerAudioContext
   sfx_collect : @audio.PlayerId
   sfx_hit : @audio.PlayerId
@@ -228,6 +233,10 @@ fn GameState::new() -> GameState {
     player_body_index: -1,
     player_spawn: @math3d.Vec3::new(0.0, 0.5, 0.0),
     looking: false,
+    characters: [],
+    character: -1,
+    avatar: None,
+    avatar_id: "",
     prev_cursor_x: 0.0,
     prev_cursor_y: 0.0,
     physics: new_physics_world(),
@@ -263,6 +272,7 @@ fn GameState::new() -> GameState {
       100,
       @draw3d.shader3d_lit_untextured_wgsl(),
     ),
+    shader3d_textured: @gfx.new_shader_handle(101, @draw3d.shader3d_lit_wgsl()),
     audio_ctx,
     sfx_collect,
     sfx_hit,
@@ -387,6 +397,7 @@ fn GameState::reset(self : GameState) -> Unit {
 fn GameState::update_playing(self : GameState) -> Unit {
   self.update_physics()
   self.update_shots()
+  self.update_avatar()
   if self.authored is Some(session) {
     if session.portal_at(self.player.position.x, self.player.position.z)
       is Some(target) {
@@ -501,6 +512,7 @@ fn GameState::draw(
     self.shader3d,
     ctx.screen_w,
     ctx.screen_h,
+    shader3d_textured=Some(self.shader3d_textured),
   )
   self.append_hud(commands, ctx)
   commands

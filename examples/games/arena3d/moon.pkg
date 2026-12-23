@@ -1,12 +1,15 @@
 import {
   "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_game/character3d",
+  "mizchi/kagura_game/avatar3d",
+  "mizchi/kagura_engine/gltf",
   "mizchi/kagura_core/physics3d",
   "mizchi/kagura_core/collision3d",
   "mizchi/renderer2d",
   "mizchi/kagura_game/inpututil",
   "mizchi/arena3d/scenes",
   "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
   "mizchi/kagura_game/scene_data",
   "moonbitlang/core/bench",
   "moonbitlang/core/math",
@@ -33,5 +36,11 @@ supported_targets = "js+native"
 pkgtype(kind: "executable")
 
 options(
-  targets: { "scene_js.mbt": [ "js" ], "scene_native.mbt": [ "native" ] },
+  targets: {
+    "scene_js.mbt": [ "js" ],
+    "scene_native.mbt": [ "native" ],
+    "character_js.mbt": [ "js" ],
+    "character_js_wbtest.mbt": [ "js" ],
+    "character_native.mbt": [ "native" ],
+  },
 )

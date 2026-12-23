@@ -9,6 +9,8 @@ import {
 }
 
 // Values
+pub fn base_color_image(String, Array[Bytes]) -> (Bytes, String)? raise GltfError
+
 pub fn mesh_from_gltf(String, Array[Bytes]) -> @mesh3d.Mesh3D raise GltfError
 
 pub fn meshes_from_gltf(String, Array[Bytes]) -> Array[@mesh3d.Mesh3D] raise GltfError

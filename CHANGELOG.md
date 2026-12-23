@@ -22,6 +22,17 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `just character <name> "--image <picture>"`: turns a picture into a rigged,
+  playable character. It generates the model, turns it to the front, rigs it and
+  registers it in a game, and continues after an interruption without paying for a
+  finished job again.
+- `kagura_game/avatar3d`: plays such a character. It picks standing, walking,
+  running and jumping from the velocity, blends between them, and shows an action on
+  the upper body. Dragons get built-in motions because the rigging service has none.
+- Arena 3D: press C, or add `?character=human` to the URL, to play as a generated
+  character. Hold Shift to walk.
+- `kagura_engine/gltf.base_color_image` and `web_runtime_hooks.load_source_image`:
+  read and decode the base color texture inside a GLB. Only the JS target decodes.
 - `kagura_engine/devtools`: every game started with `@engine.run` can be paused
   and stepped from the browser through `globalThis.kaguraDevtools`. Drawing
   continues while paused.

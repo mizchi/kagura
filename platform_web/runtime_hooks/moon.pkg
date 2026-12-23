@@ -28,6 +28,8 @@ options(
     "geometry_js_wbtest.mbt": [ "js" ],
     "geometry_other.mbt": [ "native", "wasm", "wasm-gc", "llvm" ],
     "audio_js.mbt": [ "js" ],
+    "image_decode_js.mbt": [ "js" ],
+    "image_decode_other.mbt": [ "not", "js" ],
     "font_js.mbt": [ "js" ],
     "hooks_js.mbt": [ "js" ],
     "hooks_js_wbtest.mbt": [ "js" ],

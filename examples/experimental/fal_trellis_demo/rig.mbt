@@ -11,8 +11,8 @@ struct RiggedModel {
 
 ///|
 /// Pose the skinned mesh of `graph` and keep only that node in it. `None` when
-/// the GLB has no usable skin. A dragon without clips gets a wing beat. `clip` picks an animation; out of range means the
-/// rest pose.
+/// the GLB has no usable skin. A dragon without clips gets a wing beat. `clip`
+/// picks an animation; out of range means the rest pose.
 fn RiggedModel::load(
   graph : @scene3d.SceneGraph,
   skeleton : @skeleton3d.Skeleton?,
@@ -22,7 +22,10 @@ fn RiggedModel::load(
 ) -> RiggedModel? {
   guard (skeleton, skin) is (Some(skeleton), Some(skin)) else { return None }
   let clips = if clips.is_empty() {
-    dragon_clip(skeleton).map(clip => [clip]).unwrap_or([])
+    @avatar3d.winged_motions(skeleton)
+    .get(Jump)
+    .map(clip => [clip])
+    .unwrap_or([])
   } else {
     clips
   }

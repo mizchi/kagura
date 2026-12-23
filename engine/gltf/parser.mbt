@@ -73,6 +73,7 @@ fn parse_mesh(obj : Json) -> GltfMesh {
 
 ///|
 fn parse_node(obj : Json) -> GltfNode {
+  let name = json_get_string(obj, "name", "")
   let children : Array[Int32] = []
   for c in json_get_array(obj, "children") {
     children.push(json_int(c))
@@ -111,6 +112,7 @@ fn parse_node(obj : Json) -> GltfNode {
   match parse_node_matrix(obj) {
     Some(t) =>
       {
+        name,
         mesh,
         skin,
         children,
@@ -118,7 +120,7 @@ fn parse_node(obj : Json) -> GltfNode {
         rotation: t.rotation,
         scale: t.scale,
       }
-    None => { mesh, skin, children, translation, rotation, scale, }
+    None => { name, mesh, skin, children, translation, rotation, scale, }
   }
 }
 

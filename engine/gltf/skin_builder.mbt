@@ -1,5 +1,39 @@
 ///|
-/// Build a Skeleton from a glTF skin definition.
+fn parent_nodes(doc : GltfDocument) -> Map[Int32, Int32] {
+  let parents : Map[Int32, Int32] = Map([])
+  for i, node in doc.nodes {
+    for child in node.children {
+      parents[child] = i
+    }
+  }
+  parents
+}
+
+///|
+/// The nodes behind a skeleton's bones: the skin's joints in their own order,
+/// then the ancestors they hang from that are not joints. Exporters put axis
+/// and unit conversion on those ancestors, so the pose is wrong without them.
+fn skeleton_nodes(doc : GltfDocument, skin : GltfSkin) -> Array[Int32] {
+  let parents = parent_nodes(doc)
+  let nodes = skin.joints.copy()
+  let seen : Map[Int32, Bool] = Map([])
+  for joint in skin.joints {
+    seen[joint] = true
+  }
+  for joint in skin.joints {
+    let mut current = parents.get(joint)
+    while current is Some(node) && !seen.contains(node) {
+      seen[node] = true
+      nodes.push(node)
+      current = parents.get(node)
+    }
+  }
+  nodes
+}
+
+///|
+/// Build a Skeleton from a glTF skin definition. Bone `i` is joint `i` for
+/// every joint of the skin; bones past them are the joints' other ancestors.
 fn skeleton_from_gltf(
   doc : GltfDocument,
   skin_index : Int32,
@@ -47,50 +81,84 @@ fn skeleton_from_gltf(
         ibms.push(@math3d.Mat4::identity())
       }
   }
-  // Build bones from joint nodes
-  let bones : Array[@skeleton3d.Bone] = []
-  // Create a mapping from node index to joint index
-  let node_to_joint : Map[Int32, Int32] = Map([])
-  for i in 0..<joint_count {
-    node_to_joint[skin.joints[i]] = i
+  let nodes = skeleton_nodes(doc, skin)
+  let parents = parent_nodes(doc)
+  let node_to_bone : Map[Int32, Int32] = Map([])
+  for i, node in nodes {
+    node_to_bone[node] = i
   }
-  for i in 0..<joint_count {
-    let node_idx = skin.joints[i]
+  let bones : Array[@skeleton3d.Bone] = []
+  for i, node_idx in nodes {
     let node = doc.nodes[node_idx]
-    // Find parent: look for which joint has this node as a child
-    let mut parent_joint = -1
-    for p in 0..<joint_count {
-      if p == i {
-        continue
-      }
-      let parent_node_idx = skin.joints[p]
-      let parent_node = doc.nodes[parent_node_idx]
-      for child_idx in parent_node.children {
-        if child_idx == node_idx {
-          parent_joint = p
-          break
-        }
-      }
-      if parent_joint >= 0 {
-        break
-      }
+    if i >= joint_count {
+      ibms.push(@math3d.Mat4::identity())
     }
-    let local_transform = @transform3d.Transform3D::from_components(
-      node.translation,
-      node.rotation,
-      node.scale,
-    )
     bones.push({
-      name: "joint_" + i.to_string(),
-      parent: parent_joint,
-      local_transform,
+      name: if node.name == "" {
+        "joint_" + i.to_string()
+      } else {
+        node.name
+      },
+      parent: match parents.get(node_idx) {
+        Some(parent) => node_to_bone.get(parent).unwrap_or(-1)
+        None => -1
+      },
+      local_transform: @transform3d.Transform3D::from_components(
+        node.translation,
+        node.rotation,
+        node.scale,
+      ),
     })
   }
   @skeleton3d.Skeleton::new(bones, ibms)
 }
 
 ///|
-/// Build SkinData from the first primitive of the first mesh that has skin attributes.
+/// Four joints and weights per vertex. A primitive with more influence sets
+/// (`JOINTS_1` and up) keeps each vertex's four heaviest, scaled back to a sum
+/// of 1; reading only the first set would pull vertices toward the origin.
+fn read_skin_influences(
+  doc : GltfDocument,
+  prim : GltfPrimitive,
+  buffers : Array[Bytes],
+) -> (Array[Int32], Array[Double]) raise GltfError {
+  let joint_sets : Array[Array[Int32]] = []
+  let weight_sets : Array[Array[Double]] = []
+  while prim.attributes.contains("JOINTS_\{joint_sets.length()}") &&
+        prim.attributes.contains("WEIGHTS_\{joint_sets.length()}") {
+    let set = joint_sets.length()
+    joint_sets.push(read_skin_joints_from_primitive(doc, prim, buffers, set~))
+    weight_sets.push(read_skin_weights_from_primitive(doc, prim, buffers, set~))
+  }
+  if joint_sets.length() == 1 {
+    return (joint_sets[0], weight_sets[0])
+  }
+  let joints : Array[Int32] = []
+  let weights : Array[Double] = []
+  for vertex in 0..<(joint_sets[0].length() / 4) {
+    let influences : Array[(Double, Int32)] = []
+    for set in 0..<joint_sets.length() {
+      for i in (vertex * 4)..<(vertex * 4 + 4) {
+        influences.push((weight_sets[set][i], joint_sets[set][i]))
+      }
+    }
+    influences.sort_by((a, b) => b.0.compare(a.0))
+    let mut total = 0.0
+    for i in 0..<4 {
+      total += influences[i].0
+    }
+    for i in 0..<4 {
+      let (weight, joint) = influences[i]
+      joints.push(joint)
+      weights.push(if total > 0.0 { weight / total } else { weight })
+    }
+  }
+  (joints, weights)
+}
+
+///|
+/// Build SkinData for the first mesh that uses this skin. Its primitives are
+/// joined in order, matching the vertices of the merged mesh in the scene graph.
 fn skin_data_from_gltf(
   doc : GltfDocument,
   skin_index : Int32,
@@ -116,20 +184,22 @@ fn skin_data_from_gltf(
   if mesh.primitives.is_empty() {
     return None
   }
-  let prim = mesh.primitives[0]
-  if !prim.attributes.contains("JOINTS_0") ||
-    !prim.attributes.contains("WEIGHTS_0") {
-    return None
+  let joint_indices : Array[Int32] = []
+  let weights : Array[Double] = []
+  for prim in mesh.primitives {
+    if !prim.attributes.contains("JOINTS_0") ||
+      !prim.attributes.contains("WEIGHTS_0") {
+      return None
+    }
+    let (prim_joints, prim_weights) = read_skin_influences(doc, prim, buffers)
+    joint_indices.append(prim_joints)
+    weights.append(prim_weights)
   }
-  let raw_joints = read_skin_joints_from_primitive(doc, prim, buffers)
-  let weights = read_skin_weights_from_primitive(doc, prim, buffers)
-  let vertex_count = raw_joints.length() / 4
-  // Remap joint indices: glTF joint indices are node indices in the skin.joints array
-  // They're already indices into the joints array, so no remapping needed
+  // JOINTS_0 indexes skin.joints, which are the skeleton's first bones.
   Some(@skeleton3d.SkinData::{
-    joint_indices: raw_joints,
+    joint_indices,
     weights,
-    vertex_count,
+    vertex_count: joint_indices.length() / 4,
   })
 }
 
@@ -141,18 +211,17 @@ fn animations_from_gltf(
   buffers : Array[Bytes],
 ) -> Array[@animation3d.AnimationClip] raise GltfError {
   let skin = doc.skins[skin_index]
-  // Create node-to-joint mapping for this skin
-  let node_to_joint : Map[Int32, Int32] = Map([])
-  for i in 0..<skin.joints.length() {
-    node_to_joint[skin.joints[i]] = i
+  let node_to_bone : Map[Int32, Int32] = Map([])
+  for i, node in skeleton_nodes(doc, skin) {
+    node_to_bone[node] = i
   }
   let clips : Array[@animation3d.AnimationClip] = []
   for anim in doc.animations {
     let channels : Array[@animation3d.AnimChannel] = []
     let mut duration = 0.0
     for gltf_channel in anim.channels {
-      // Only include channels targeting joints in this skin
-      let joint_idx = match node_to_joint.get(gltf_channel.target_node) {
+      // Only include channels targeting bones of this skeleton
+      let joint_idx = match node_to_bone.get(gltf_channel.target_node) {
         Some(j) => j
         None => continue
       }

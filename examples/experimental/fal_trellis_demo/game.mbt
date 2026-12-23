@@ -14,6 +14,9 @@ struct ViewerState {
   node_count : Int32
   mesh_node_count : Int32
   show_hud : Bool
+  rig : RiggedModel?
+  /// Seconds into the clip to stay at; negative plays it.
+  held : Double
 }
 
 ///|
@@ -21,8 +24,13 @@ fn ViewerState::new(
   graph : @scene3d.SceneGraph,
   show_hud~ : Bool = true,
   yaw~ : Double = 0.5,
+  rig~ : RiggedModel? = None,
+  held~ : Double = -1.0,
 ) -> ViewerState {
   fit_to_ground(graph)
+  if held >= 0.0 && rig is Some(rig) {
+    rig.seek(graph, held)
+  }
   let node_count = graph.nodes.length()
   let mut mesh_count = 0
   graph.nodes.each(fn(_id, node) {
@@ -64,6 +72,8 @@ fn ViewerState::new(
     node_count,
     mesh_node_count: mesh_count,
     show_hud,
+    rig,
+    held,
   }
 }
 
@@ -74,6 +84,9 @@ fn ViewerState::update(
   prev_x : Ref[Double],
   prev_y : Ref[Double],
 ) -> Unit {
+  if self.held < 0.0 && self.rig is Some(rig) {
+    rig.advance(self.graph, 1.0 / 60.0)
+  }
   let cx = input.cursor_x
   let cy = input.cursor_y
   let dx = cx - prev_x.val

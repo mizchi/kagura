@@ -16,9 +16,26 @@ just dev fal_trellis_demo
 | `asset` | 表示する GLB（例: `./assets/generated/your-model-tripo.glb`） | `open-chest-tripo.glb` |
 | `yaw` | カメラの水平角（度）。撮影で別の面を見るときに使う | `30` |
 | `hud` | `0` で HUD を隠す | `1` |
+| `clip` | リグ付き GLB で再生する動きの番号 | `0` |
+| `time` | その秒数のポーズで止める。撮影用 | なし（再生） |
 
 モデルは最長辺をそろえて地面に置き直します。ベースカラーのテクスチャは、GLB 内の最初の 1 枚を全メッシュに貼ります。
 engine の glTF ローダーはテクスチャを読まないので、この処理は demo 側にあります。法線・粗さ・金属のテクスチャは使いません。
+
+## リグ付きモデル
+
+骨の入った GLB を渡すと、その動きを再生します。同梱の 3 体は Tripo H3.5 で生成し、Hyper3D Rigging で骨を付けたものです。
+
+![リグ付きの人間・ドラゴン・ロボット](./assets/previews/rigged.gif)
+
+| `asset` | 動き |
+|---|---|
+| `./assets/generated/human-tripo-rigged.glb` | `clip=0` 歩行、`clip=1` 待機 |
+| `./assets/generated/robot-tripo-rigged.glb` | `clip=0` 歩行、`clip=1` 待機 |
+| `./assets/generated/dragon-tripo-rigged.glb` | 羽ばたき（`dragon_motion.mbt` で作成） |
+
+- 頂点の変形は CPU で行います。スキン用シェーダーの骨の上限（64 本）を受けませんが、頂点数に比例して重くなります。
+- リグの付け方とモデル別の結果は [サービス別の整形パターン](../../../docs/research/fal-3d-shaping-patterns.md#リギング) にあります。
 
 ## 生成
 

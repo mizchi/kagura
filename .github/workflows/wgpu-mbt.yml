@@ -66,7 +66,8 @@ jobs:
         run: |
           curl -fsSL -o "$RUNNER_TEMP/$WGPU_ZIP" "https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/$WGPU_ZIP"
           echo "$WGPU_SHA256 *$(cygpath -u "$RUNNER_TEMP")/$WGPU_ZIP" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/$WGPU_ZIP" -d "$RUNNER_TEMP/wgpu"
+          powershell -NoProfile -Command "Expand-Archive '$RUNNER_TEMP\\$WGPU_ZIP' '$RUNNER_TEMP\\wgpu'"
+          test -f "$RUNNER_TEMP/wgpu/lib/wgpu_native.dll"
           echo "MBT_WGPU_NATIVE_LIB=$(cygpath -w "$RUNNER_TEMP/wgpu/lib/wgpu_native.dll")" >> "$GITHUB_ENV"
           echo "CPATH=${VCPKG_INSTALLED_DIR//\\//}/${VCPKG_DEFAULT_TRIPLET}/include" >> "$GITHUB_ENV"
       - name: Setup Windows native build

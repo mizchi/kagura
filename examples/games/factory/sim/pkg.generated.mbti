@@ -1,0 +1,295 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/factory/sim"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let assembled : Array[Item]
+
+pub let belt_cost : Int32
+
+pub let belt_pace : Int32
+
+pub let coal_pace : Int32
+
+pub let columns : Int32
+
+pub let electric_boost : Double
+
+pub let electric_cost : Int32
+
+pub let electric_draw : Int32
+
+pub let extension : Int32
+
+pub let generator_output : Int32
+
+pub let hand_speed : Double
+
+pub fn inside(Int32, Int32) -> Bool
+
+pub let items : Array[Item]
+
+pub let kinds : Array[Kind]
+
+pub fn opposite(Int32) -> Int32
+
+pub let orders : Array[Order]
+
+pub let rows : Int32
+
+pub let start_money : Int32
+
+pub let start_trust : Int32
+
+pub let steps : Array[(Int32, Int32)]
+
+pub let stock_limit : Int32
+
+// Errors
+
+// Types and methods
+pub struct Belt {
+  x : Int32
+  y : Int32
+  mut outs : Int32
+  mut cross : Bool
+  cargo : Array[Cargo]
+  mut turn : Int32
+  // private fields
+}
+pub fn Belt::direction(Self) -> Int32
+pub fn Belt::is_fork(Self) -> Bool
+pub fn Belt::leads(Self, Int32) -> Bool
+pub fn Belt::pace(Self) -> Double
+
+pub struct Cargo {
+  item : Item
+  from : Int32
+  mut out : Int32
+  mut at : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Cause {
+  Missing(Item)
+  Slow(Item)
+  Unlinked(Item)
+  Power
+  Fuel
+}
+
+pub(all) enum Cell {
+  Free
+  Line(Belt)
+  Works(Machine)
+  Depot
+}
+
+pub struct Clog {
+  machine : Machine
+  full : Item
+  missing : Item
+}
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Delivered(Item, Bool)
+  Unlocked(Kind)
+  Filled
+  Missed(Int32)
+}
+
+pub(all) struct Forecast {
+  pace : Double
+  needed : Double
+  late : Int32
+  known : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Ground {
+  Grass
+  Rock
+  Water
+  Ore(Item)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Item {
+  IronOre
+  CopperOre
+  Coal
+  IronPlate
+  CopperPlate
+  Gear
+  Motor
+  Clock
+}
+pub fn Item::index(Self) -> Int32
+pub fn Item::name(Self) -> String
+pub fn Item::price(Self) -> Int32
+pub fn Item::recipe(Self) -> Recipe
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Miner
+  Furnace
+  Assembler
+  Generator
+}
+pub fn Kind::cost(Self) -> Int32
+pub fn Kind::name(Self) -> String
+pub fn Kind::unlocked_at(Self) -> Int32
+
+pub struct Machine {
+  kind : Kind
+  x : Int32
+  y : Int32
+  mut direction : Int32
+  mut product : Item
+  mut electric : Bool
+  mut spent : Int32
+  stock : Array[Int32]
+  mut making : Item?
+  mut used : Bool
+  mut progress : Double
+  out : Array[Item]
+  mut hungry : Double
+  mut stuck : Double
+  // private fields
+}
+pub fn Machine::can_switch_drive(Self) -> Bool
+pub fn Machine::capacity(Self) -> Int32
+pub fn Machine::inputs(Self) -> Array[Item]
+pub fn Machine::pace(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Mark {
+  Working
+  Hungry
+  Stuck
+  Dim
+}
+
+type Meter
+
+pub(all) struct Order {
+  item : Item
+  count : Int32
+  seconds : Int32
+  reward : Int32
+}
+
+pub(all) struct Plan {
+  path : Array[(Int32, Int32)]
+  cost : Int32
+  problem : String
+}
+
+pub(all) struct Recipe {
+  kind : Kind
+  inputs : Array[Item]
+  pace : Int32
+  electric : Bool
+}
+
+pub struct Report {
+  mut time : Int32
+  mut missed : Int32
+  slowest : Array[(Cause, Int32)]
+}
+pub fn Report::worst(Self) -> Cause?
+
+pub struct Site {
+  ground : Array[Ground]
+  depot : (Int32, Int32)
+  first_miner : (Int32, Int32)
+  flip_x : Bool
+  flip_y : Bool
+}
+pub fn Site::ground_at(Self, Int32, Int32) -> Ground
+pub fn Site::new(Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Status {
+  Playing
+  Between
+  Won
+  Lost
+}
+
+pub struct Stray {
+  item : Item
+  machine : Machine
+  clock : Int32
+}
+
+pub(all) struct Workload {
+  item : Item
+  count : Int32
+  busy : Double
+}
+
+pub struct World {
+  site : Site
+  cells : Array[Cell]
+  machines : Array[Machine]
+  belts : Array[Belt]
+  mut money : Int32
+  mut trust : Int32
+  mut order : Int32
+  mut delivered : Int32
+  mut left : Int32
+  mut status : Status
+  mut miner_ready : Bool
+  mut retries : Int32
+  reports : Array[Report]
+  events : Array[Event]
+  mut clock : Int32
+  mut stray : Stray?
+  mut clog : Clog?
+  // private fields
+}
+pub fn World::bonus(Self) -> Int32
+pub fn World::cell(Self, Int32, Int32) -> Cell
+pub fn World::clear_line(Self, Belt) -> Int32
+pub fn World::current(Self) -> Order
+pub fn World::demand(Self) -> Int32
+pub fn World::diagnose(Self, Item) -> Cause
+pub fn World::electrify(Self, Machine) -> String
+pub fn World::feeds(Self, Int32, Int32, Int32) -> Bool
+pub fn World::forecast(Self) -> Forecast
+pub fn World::fresh_product(Self) -> Item
+pub fn World::home(Self) -> Int32
+pub fn World::is_connected(Self, Item) -> Bool
+pub fn World::is_unfinished(Self) -> Bool
+pub fn World::lay(Self, Array[(Int32, Int32)]) -> String
+pub fn World::links(Self, Int32, Int32, Int32) -> Bool
+pub fn World::mark(Self, Machine) -> Mark
+pub fn World::new(Int32) -> Self
+pub fn World::next_order(Self) -> Unit
+pub fn World::place(Self, Kind, Int32, Int32, Int32) -> String
+pub fn World::place_belt(Self, Int32, Int32, Int32) -> String
+pub fn World::place_cost(Self, Kind) -> Int32
+pub fn World::place_problem(Self, Kind, Int32, Int32) -> String
+pub fn World::plan(Self, Array[(Int32, Int32)]) -> Plan
+pub fn World::power(Self) -> Double
+pub fn World::power_with(Self, Int32, Int32) -> Double
+pub fn World::remove(Self, Int32, Int32) -> Int32
+pub fn World::retry_order(Self) -> Unit
+pub fn World::rotate(Self, Int32, Int32) -> Bool
+pub fn World::set_product(Self, Machine, Item) -> String
+pub fn World::snapshot(Self) -> String
+pub fn World::step(Self) -> Unit
+pub fn World::stretch(Self, Array[(Int32, Int32)], (Int32, Int32)) -> Unit
+pub fn World::supply(Self) -> Int32
+pub fn World::unlocked(Self, Kind) -> Bool
+pub fn World::unplug(Self, Machine) -> Unit
+pub fn World::workload(Self, Kind) -> Array[Workload]
+
+// Type aliases
+
+// Traits

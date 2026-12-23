@@ -1,0 +1,294 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/farm/sim"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn around(Int32, Int32) -> Array[(Int32, Int32)]
+
+pub let cave_exit : (Int32, Int32)
+
+pub let cave_floors : Int32
+
+pub fn cave_ores(Int32) -> (Int32, Int32, Int32)
+
+pub let chores : Array[Chore]
+
+pub let columns : Int32
+
+pub let crops : Array[Crop]
+
+pub let day_end : Int32
+
+pub let day_start : Int32
+
+pub let goal : Int32
+
+pub let goods : Array[Good]
+
+pub fn ground(Int32, Int32) -> Ground
+
+pub fn inside(Int32, Int32) -> Bool
+
+pub let last_day : Int32
+
+pub let max_hens : Int32
+
+pub let max_stamina : Int32
+
+pub let mine_opens : Int32
+
+pub fn rock_cost(Int32) -> Int32
+
+pub let rows : Int32
+
+pub let shop_opens : Int32
+
+pub let tired_stamina : Int32
+
+pub let trades : Array[Trade]
+
+pub let walk_minutes : Int32
+
+pub let wares : Array[Ware]
+
+// Errors
+
+// Types and methods
+pub struct Cave {
+  floor : Int32
+  cells : Array[CaveCell]
+}
+pub fn Cave::at(Self, Int32, Int32) -> CaveCell
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CaveCell {
+  Wall
+  Open
+  Rock
+  Ore(Good)
+  Stairs
+  Exit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Chore {
+  Dig
+  Watering
+  Harvesting
+  Mining
+  Care
+  Mowing
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Crop {
+  Radish
+  Turnip
+  Potato
+  Strawberry
+  Pumpkin
+}
+pub fn Crop::finishes(Self, Int32) -> Bool
+pub fn Crop::info(Self) -> CropInfo
+pub fn Crop::pickings(Self, Int32) -> Int32
+pub fn Crop::profit(Self, Int32) -> Int32
+
+pub(all) struct CropInfo {
+  seed : Int32
+  nights : Int32
+  again : Int32
+  price : Int32
+  opens : Int32
+}
+
+pub struct DayBook {
+  earned : Array[Int32]
+  mut spent : Int32
+  effort : Array[Int32]
+  picked : Array[Int32]
+  mut dry : Int32
+  mut idle : Int32
+}
+pub fn DayBook::income(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Good {
+  Produce(Crop)
+  Egg
+  Grass
+  Crystal
+  Gold
+  Copper
+}
+pub fn Good::price(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Ground {
+  Meadow
+  Path
+  Soil
+  Tree
+  Cliff
+  Pond
+  House
+  Shop
+  Coop
+  Pen
+  MineMouth
+}
+pub fn Ground::door(Self) -> (Int32, Int32)?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Hand {
+  Seed(Crop)
+  SprinklerInHand
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Job {
+  Till
+  Sow(Crop)
+  Water
+  Pick(Crop)
+  Mow
+  Place
+  TakeBack
+  Tend(Int32, Int32)
+  Break(CaveCell)
+}
+
+pub struct Plot {
+  mut tilled : Bool
+  mut crop : Crop?
+  mut grown : Int32
+  mut wet : Bool
+  mut sprinkler : Bool
+}
+pub fn Plot::nights_left(Self) -> Int32
+pub fn Plot::ripe(Self) -> Bool
+pub fn Plot::thirsty(Self) -> Bool
+
+pub(all) struct Report {
+  day : Int32
+  earned : Int32
+  spent : Int32
+  shipped : Int32
+  late : Bool
+  dry : Int32
+  ripe : Array[(Crop, Int32)]
+  eggs : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Status {
+  Playing
+  Won
+  Lost
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Step {
+  Walked
+  Worked(Job)
+  Arrived
+  AtDoor(Ground)
+  Climbed(Int32)
+  Refused(String)
+}
+
+pub(all) struct Task {
+  job : Job
+  stamina : Int32
+  minutes : Int32
+  problem : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Trade {
+  Fields
+  Mine
+  Hens
+  Wild
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Ware {
+  Sprinkler
+  WateringCan
+  Pickaxe
+  Coop
+  Hen
+}
+pub fn Ware::info(Self) -> WareInfo
+
+pub(all) struct WareInfo {
+  cost : Int32
+  copper : Int32
+  opens : Int32
+}
+
+pub struct World {
+  mut status : Status
+  mut day : Int32
+  mut minute : Int32
+  mut stamina : Int32
+  mut money : Int32
+  mut x : Int32
+  mut y : Int32
+  mut facing : (Int32, Int32)
+  mut floor : Int32
+  mut deepest : Int32
+  mut sprinklers : Int32
+  mut light_can : Bool
+  mut good_pick : Bool
+  mut coop : Bool
+  mut hens : Int32
+  mut fed : Int32
+  mut eggs : Int32
+  rain : Array[Bool]
+  books : Array[DayBook]
+  // private fields
+}
+pub fn World::advance(Self, Int32, Int32, Hand) -> Step
+pub fn World::basket_value(Self) -> Int32
+pub fn World::book(Self) -> DayBook
+pub fn World::break_cost(Self, Int32) -> Int32
+pub fn World::buy_seeds(Self, Crop, Int32) -> Bool
+pub fn World::buy_ware(Self, Ware) -> Bool
+pub fn World::cave(Self) -> Cave?
+pub fn World::count_plots(Self, (Plot) -> Bool) -> Int32
+pub fn World::covered(Self, Int32, Int32) -> Bool
+pub fn World::dig_plan(Self, Int32, Int32) -> (Array[(Int32, Int32)], Int32)?
+pub fn World::enter(Self, Int32) -> Unit
+pub fn World::field_value(Self) -> Int32
+pub fn World::good_count(Self, Good) -> Int32
+pub fn World::hand_watered(Self) -> Int32
+pub fn World::has_grass(Self, Int32, Int32) -> Bool
+pub fn World::hen_outlook(Self) -> Int32
+pub fn World::leave(Self) -> Unit
+pub fn World::minutes_home(Self) -> Int32
+pub fn World::new(Int32) -> Self
+pub fn World::night(Self) -> Bool
+pub fn World::plantable(Self) -> Int32
+pub fn World::plot(Self, Int32, Int32) -> Plot
+pub fn World::raining(Self) -> Bool
+pub fn World::relieved(Self, Int32, Int32) -> Int32
+pub fn World::seed_count(Self, Crop) -> Int32
+pub fn World::seed_problem(Self, Crop, Int32) -> String
+pub fn World::sell_basket(Self) -> Int32
+pub fn World::sell_copper(Self) -> Int32
+pub fn World::sellable(Self, Good) -> Int32
+pub fn World::shop_open(Self) -> Bool
+pub fn World::sleep(Self) -> Report
+pub fn World::snapshot(Self) -> String
+pub fn World::task_at(Self, Int32, Int32, Hand) -> Task?
+pub fn World::walk(Self, Int32, Int32) -> Bool
+pub fn World::ware_problem(Self, Ware) -> String
+pub fn World::water_cost(Self) -> Int32
+
+// Type aliases
+
+// Traits

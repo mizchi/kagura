@@ -1,14 +1,81 @@
 /**
- * One lively moment of each playkit game, as the lines its script reads.
+ * One lively moment of each playkit game: the lines its script reads, and
+ * optionally the saves to start from.
  *
  * The frame VRT and the Pages thumbnails both show it, so a change that stops a
  * game from being played this far fails there. `script.mbt` lists the verbs; the
- * seed is 1.
+ * seed is 1. Keep a scene under half a minute of `wait` (1800 steps): the
+ * thumbnails play it in real time. `play.mjs --store file.json` writes a save.
  */
 export const PLAYKIT_SCENES = {
-  tower_defense: [
-    "click start", "at 512 168", "at 224 168", "click call", "wait 1400",
-    "at 224 216", "click call", "wait 1500", "click build_cannon", "at 512 216",
-    "click call", "wait 1100", "click build_frost", "at 272 216", "click call", "wait 330",
-  ],
+  tower_defense: {
+    script: [
+      "click start", "click speed", "at 512 168", "at 224 168", "click call", "wait 700",
+      "at 224 216", "click call", "wait 740", "click build_cannon", "at 512 216",
+      "click call", "wait 540", "click build_frost", "at 272 216", "click call", "wait 165",
+    ],
+  },
+  incremental: {
+    // Four floors up, before the first dawn.
+    store: {
+      "kagura.incremental.night": "{\"version\":1,\"dust\":59723.012394179765,\"gathered\":445700.0123941741,\"netted\":1156.0933498879992,\"best\":0,\"share\":0,\"owned\":[23,15,7,0,6,5,4],\"voyage\":[1,503,1500],\"pace\":[0,3,5,10,13,19,28,36,49,64,91,110,162,231,290,353,414,480,545,612,744,896,1010,1247,1432,1669,2079,2458,2841,3611,4339,5167,5902,6669,7473,8731,10027,11995,13860,15960,17893,20609,23915,28299,31477,35989,39794,44516,48212,52053,56026,65148,70188,76853,87310,94470,114426,136151,149978,179210,229235,255416,284410,316831,359004,385240,421731],\"last_pace\":[],\"counts\":[4,2,0,1,2,1,40200,40200,1269,288,1058,6100,20049]}",
+    },
+    script: [
+      "click start", "wait 200", "at 232 350", "wait 30", "at 255 295", "wait 30", "at 80 130", "wait 9",
+    ],
+  },
+  farm: {
+    // The fifth day's harvest.
+    script: [
+      "click start", "at 108 224", "at 148 224", "at 188 224", "at 188 264", "at 188 304", "at 148 304",
+      "at 108 304", "at 108 264", "wait 88", "at 108 224", "at 148 224", "at 188 224", "at 188 264",
+      "at 188 304", "at 148 304", "at 108 304", "at 108 264", "wait 90", "click home", "wait 45", "click next",
+      "click ok", "at 108 224", "at 148 224", "at 188 224", "at 188 264", "at 188 304", "at 148 304",
+      "at 108 304", "at 108 264", "wait 88", "at 508 304", "wait 70", "click sell", "click buy_turnip_5",
+      "click buy_potato_1", "click buy_potato_1", "click buy_potato_1", "click close", "click hand_turnip",
+      "at 108 224", "at 148 224", "at 188 224", "at 188 264", "at 188 304", "wait 115", "click hand_potato",
+      "at 148 304", "at 108 304", "at 108 264", "wait 40", "at 108 224", "at 148 224", "at 188 224",
+      "at 188 264", "at 188 304", "at 148 304", "at 108 304", "at 108 264", "wait 90", "click home", "wait 45",
+      "click next", "click ok", "at 628 104", "wait 80", "click floor_1", "at 188 424", "wait 60", "at 268 424",
+      "wait 60", "click home", "wait 180", "click next", "click ok", "at 108 224", "at 148 224", "at 188 224",
+      "at 188 264", "at 188 304", "wait 55", "at 508 304", "wait 70", "click sell", "click tab_tools",
+      "click buy_sprinkler", "click tab_seeds", "click buy_radish_5", "click buy_radish_5",
+      "click buy_turnip_5", "click close", "click hand_sprinkler", "at 148 264", "wait 62", "click hand_turnip",
+      "at 108 224", "at 148 224", "at 188 224", "at 188 264", "at 188 304", "wait 62", "at 228 224",
+      "at 268 224", "at 308 224", "at 308 264", "at 308 304", "at 268 304", "at 228 304", "at 228 264",
+      "wait 88", "click hand_radish", "at 228 224", "at 268 224", "at 308 224", "at 308 264", "at 308 304",
+      "at 268 304", "at 228 304", "at 228 264", "wait 88", "at 228 224", "at 268 224", "at 308 224",
+      "at 308 264", "at 308 304", "at 268 304", "at 228 304", "at 228 264", "wait 88", "click home", "wait 62",
+      "click next", "click ok", "at 108 304", "at 148 304", "at 228 224", "at 268 224", "wait 34",
+      "hover hand_strawberry", "wait 4",
+    ],
+  },
+  pack_duel: {
+    // A brace stops the fourth rival's big swing.
+    script: [
+      "click start", "click offer_0", "click cell_0_0", "click offer_1", "click cell_0_1", "click reroll",
+      "click fight", "click speed", "wait 149", "click brace", "wait 147", "click next", "click offer_0",
+      "click cell_2_0", "click offer_1", "click cell_2_1", "click reroll", "click fight", "wait 147",
+      "click brace", "wait 195", "click next", "click offer_1", "click cell_0_2", "click offer_2",
+      "click cell_1_2", "click reroll", "click fight", "wait 157", "click brace", "wait 210", "click brace",
+      "wait 217", "click next", "click widen", "click offer_0", "click cell_3_1", "click reroll", "click fight",
+      "wait 147", "click brace", "wait 27",
+    ],
+  },
+  factory: {
+    // The third order, with two assemblers and four furnaces running. It builds
+    // while paused, so the time between two clicks does not matter.
+    script: [
+      "click start", "drag c_16_3 c_2_5", "click fast", "wait 185", "key space",
+      "click build_miner", "click c_16_2", "drag c_16_2 c_15_2", "drag c_15_2 c_15_3", "key space", "wait 500",
+      "click accept", "key space", "click c_11_3", "drag c_13_3 c_13_4", "drag c_13_4 c_9_4", "drag c_9_4 c_9_3",
+      "click build_furnace", "click c_11_4", "drag c_13_3 c_13_2", "drag c_13_2 c_9_2", "drag c_9_2 c_9_3",
+      "click build_furnace", "click c_11_2", "key space", "wait 400", "key space",
+      "click build_miner", "click c_16_8", "drag c_16_8 c_5_8", "drag c_5_8 c_5_3", "key space", "wait 200", "key space",
+      "click build_furnace", "click c_11_8", "key space", "wait 480", "click accept", "key space",
+      "click c_5_3", "click build_assembler", "click c_7_5", "drag c_7_3 c_7_5", "drag c_7_8 c_7_5", "drag c_7_5 c_2_5",
+      "click build_miner", "click c_16_9", "drag c_16_9 c_15_9", "drag c_15_9 c_15_8",
+      "click c_7_5", "key space", "wait 180",
+    ],
+  },
 };

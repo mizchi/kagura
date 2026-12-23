@@ -11,25 +11,26 @@
  * that could not be played. The image is the canvas read back from WebGPU.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 
 import { chromium } from "@playwright/test";
 
-import { playInPage, readGameFrame } from "./browser.mjs";
+import { installStore, playInPage, readGameFrame } from "./browser.mjs";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     out: { type: "string" },
+    store: { type: "string" },
     width: { type: "string", default: "1280" },
     height: { type: "string", default: "800" },
   },
 });
 const [url, ...script] = positionals;
 if (url == null) {
-  console.error("usage: browser-check.mjs <url> [line ...] [--out page.png] [--width n] [--height n]");
+  console.error("usage: browser-check.mjs <url> [line ...] [--out page.png] [--store file.json] [--width n] [--height n]");
   process.exit(2);
 }
 
@@ -51,6 +52,7 @@ try {
     if (message.type() !== "error" || /favicon/.test(message.location().url)) return;
     problems.push(`console: ${message.text()} ${message.location().url}`);
   });
+  if (values.store) await installStore(page, JSON.parse(readFileSync(values.store, "utf8")));
   await page.goto(url);
   try {
     await playInPage(page, script);

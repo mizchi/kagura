@@ -1,0 +1,227 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/incremental/sim"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let best_chance : Int32
+
+pub fn bunch_bonus(Int32) -> Double
+
+pub fn chain_bonus(Int32) -> Double
+
+pub let chain_catch : Int32
+
+pub let chain_limit : Int32
+
+pub let chart_bonus : Int32
+
+pub let cloth_bonus : Double
+
+pub let floors : Array[Double]
+
+pub let gears_bonus : Double
+
+pub let goods : Array[Good]
+
+pub let hands_bonus : Double
+
+pub let harbor_bonus : Int32
+
+pub let lamp_bonus : Double
+
+pub let lens_floor : Int32
+
+pub let meteor_gap : Int32
+
+pub let meteor_haul : Double
+
+pub let milestone : Int32
+
+pub let ports : Array[Port]
+
+pub let rush_ticks : Int32
+
+pub let salvage : Int32
+
+pub let seed_bonus : Double
+
+pub fn seeds_for(Double) -> Int32
+
+pub fn seeds_need(Int32) -> Double
+
+pub let sky_height : Double
+
+pub let sky_width : Double
+
+pub let stone_bonus : Double
+
+// Errors
+
+// Types and methods
+pub struct Catch {
+  count : Int32
+  gain : Double
+  meteors : Int32
+}
+
+pub(all) struct Course {
+  seconds : Int32
+  chance : Int32
+  stones : Int32
+  haul : Int32
+}
+
+pub(all) enum Event {
+  Caught(Double, Double, Catch)
+  Missed(Double, Double, Int32)
+  Delivered(Good, Int32, Double)
+  MeteorCame
+  Bought(Good)
+  Built(Int32)
+  Returned(Voyage, Haul)
+  Dawned(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Good {
+  Helper
+  Balloon
+  Skiff
+  Mill
+  Cloth
+  Net
+  Flute
+}
+pub fn Good::crew(Self) -> Int32
+pub fn Good::index(Self) -> Int32
+pub fn Good::is_machine(Self) -> Bool
+pub fn Good::limit(Self) -> Int32
+pub fn Good::period(Self) -> Double
+
+pub(all) struct Haul {
+  success : Bool
+  stones : Int32
+  dust : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Lens {
+  Meteors
+  Harbor
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Port {
+  Cloud
+  Moon
+  Comet
+}
+pub fn Port::course(Self) -> Course
+pub fn Port::index(Self) -> Int32
+
+pub struct Star {
+  kind : StarKind
+  mut x : Double
+  mut y : Double
+  vx : Double
+  vy : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StarKind {
+  White
+  Blue
+  Meteor
+}
+pub fn StarKind::worth(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Style {
+  Hands
+  Gears
+}
+
+pub(all) struct Voyage {
+  port : Port
+  mut left : Int32
+  total : Int32
+}
+
+pub struct World {
+  mut dust : Double
+  mut gathered : Double
+  mut best : Double
+  mut floor : Int32
+  mut style : Style?
+  mut lens : Lens?
+  mut seeds : Int32
+  mut stones : Int32
+  mut charts : Int32
+  mut night : Int32
+  mut voyage : Voyage?
+  mut ticks : Int32
+  mut night_ticks : Int32
+  mut chain : Int32
+  mut winding : Int32
+  mut rush : Int32
+  mut hand_rate : Double
+  stars : Array[Star]
+  trips : Array[Array[Double]]
+  events : Array[Event]
+  pace : Array[Double]
+  last_pace : Array[Double]
+  mut netted : Double
+  mut last_net_share : Double
+  mut throws : Int32
+  mut caught : Int32
+  mut misses : Int32
+  mut ship_idle : Int32
+  mut unspent : Int32
+  // private fields
+}
+pub fn World::blessing(Self, more_seeds? : Int32) -> Double
+pub fn World::build_floor(Self) -> Bool
+pub fn World::buy(Self, Good) -> Bool
+pub fn World::buy_problem(Self, Good) -> String
+pub fn World::can_dawn(Self) -> Bool
+pub fn World::chance(Self, Port) -> Int32
+pub fn World::choose_lens(Self, Lens) -> Unit
+pub fn World::choose_style(Self, Style) -> Unit
+pub fn World::cost(Self, Good) -> Double
+pub fn World::count(Self, Good) -> Int32
+pub fn World::dawn(Self) -> Bool
+pub fn World::done(Self) -> Bool
+pub fn World::floor_problem(Self) -> String
+pub fn World::gain(Self, Good) -> Double
+pub fn World::has_ship(Self) -> Bool
+pub fn World::income(Self) -> Double
+pub fn World::load(String, Int32) -> Self?
+pub fn World::machine_rate(Self) -> Double
+pub fn World::meteor_value(Self) -> Double
+pub fn World::must_choose_lens(Self) -> Bool
+pub fn World::must_choose_style(Self) -> Bool
+pub fn World::needs_dawn(Self) -> Bool
+pub fn World::net_radius(Self) -> Double
+pub fn World::net_ticks(Self) -> Int32
+pub fn World::new(Int32) -> Self
+pub fn World::new_seeds(Self) -> Int32
+pub fn World::pace_ratio(Self) -> Double?
+pub fn World::preview(Self, Double, Double) -> Catch
+pub fn World::sail(Self, Port) -> Bool
+pub fn World::salvage_dust(Self) -> Double
+pub fn World::save(Self) -> String
+pub fn World::snapshot(Self) -> String
+pub fn World::star_value(Self) -> Double
+pub fn World::step(Self) -> Unit
+pub fn World::throw_net(Self, Double, Double) -> Bool
+pub fn World::unlocked(Self, Good) -> Bool
+pub fn World::voyage_dust(Self, Port) -> Double
+pub fn World::voyage_ticks(Self, Port) -> Int32
+pub fn World::wait_for(Self, Double) -> Double?
+
+// Type aliases
+
+// Traits

@@ -14,7 +14,11 @@ fn report_script_error(_message : String) -> Unit {
 }
 
 ///|
-fn publish_probe(_snapshot : () -> String, _spots : () -> String) -> Unit {
+fn publish_probe(
+  _snapshot : () -> String,
+  _spots : () -> String,
+  _tick : () -> Int32,
+) -> Unit {
   ()
 }
 

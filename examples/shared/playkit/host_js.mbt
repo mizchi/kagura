@@ -14,9 +14,12 @@ extern "js" fn report_script_error(message : String) -> Unit =
 extern "js" fn publish_probe(
   snapshot : () -> String,
   spots : () -> String,
+  tick : () -> Int32,
 ) -> Unit =
-  #| (snapshot, spots) => {
-  #|   globalThis.playkit = { state: () => JSON.parse(snapshot()), spots: () => JSON.parse(spots()) };
+  #| (snapshot, spots, tick) => {
+  #|   globalThis.playkit = {
+  #|     state: () => JSON.parse(snapshot()), spots: () => JSON.parse(spots()), tick,
+  #|   };
   #| }
 
 ///|
@@ -44,17 +47,18 @@ pub extern "js" fn host_seed() -> Int32 =
   #| }
 
 ///|
-/// Text saved under this key in the browser, or "".
+/// Text saved under this key in the browser, or "". Headless runs start with
+/// whatever the tool put in `globalThis.__playkitStore`, normally nothing.
 pub extern "js" fn load(key : String) -> String =
   #| key => {
-  #|   if (globalThis.__kaguraHeadless) return "";
+  #|   if (globalThis.__kaguraHeadless) return globalThis.__playkitStore?.[key] ?? "";
   #|   try { return globalThis.localStorage?.getItem(key) ?? ""; } catch { return ""; }
   #| }
 
 ///|
 pub extern "js" fn save(key : String, value : String) -> Unit =
   #| (key, value) => {
-  #|   if (globalThis.__kaguraHeadless) return;
+  #|   if (globalThis.__kaguraHeadless) return void ((globalThis.__playkitStore ??= {})[key] = value);
   #|   try { globalThis.localStorage?.setItem(key, value); } catch { /* storage is optional */ }
   #| }
 

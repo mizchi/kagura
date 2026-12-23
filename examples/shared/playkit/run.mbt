@@ -228,9 +228,11 @@ pub fn[G : Game] run(
   let runner = Runner::new(game, width, height)
   let script = headless_script()
   let mut line = 0
-  publish_probe(() => runner.game.snapshot(), () => {
-    spots_json(runner.current().spots())
-  })
+  publish_probe(
+    () => runner.game.snapshot(),
+    () => spots_json(runner.current().spots()),
+    () => runner.tick,
+  )
   @engine.run(
     update=input => {
       if is_headless() {

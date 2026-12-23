@@ -1,9 +1,9 @@
-/** Drive a playkit game in a Playwright page with the lines `script.mbt` reads. */
+/**
+ * Drive a playkit game in a Playwright page with the lines `script.mbt` reads.
+ * Every pause counts the game's own steps, so a slow machine plays the same game.
+ */
 
 const LOGICAL = { width: 960, height: 540 };
-const STEP_MS = 1000 / 60;
-// Long enough for the game to sample a pointer or key edge.
-const EDGE_MS = 60;
 const KEYS = {
   up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight",
   enter: "Enter", escape: "Escape", space: "Space", tab: "Tab", backspace: "Backspace",
@@ -14,17 +14,30 @@ export async function waitForGame(page) {
   await page.waitForFunction(() => globalThis.playkit?.spots().length > 0, null, { timeout: 30_000 });
 }
 
+/** Put saves in the browser before the page loads. */
+export async function installStore(page, store = {}) {
+  await page.addInitScript((entries) => {
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  }, Object.entries(store));
+}
+
 /** Play `script`; throws at the first line that names nothing the player could use. */
 export async function playInPage(page, script) {
   await waitForGame(page);
   const canvas = page.locator("#app");
+  async function steps(count) {
+    await page.evaluate(async (count) => {
+      const end = globalThis.playkit.tick() + count;
+      while (globalThis.playkit.tick() < end) await new Promise(requestAnimationFrame);
+    }, count);
+  }
   async function move(x, y) {
     const box = await canvas.boundingBox();
     await page.mouse.move(
       box.x + (x / LOGICAL.width) * box.width,
       box.y + (y / LOGICAL.height) * box.height,
     );
-    await page.waitForTimeout(EDGE_MS);
+    await steps(1);
   }
   async function spot(id, line) {
     const found = await page.evaluate(
@@ -38,9 +51,9 @@ export async function playInPage(page, script) {
   async function press(x, y) {
     await move(x, y);
     await page.mouse.down();
-    await page.waitForTimeout(EDGE_MS);
+    await steps(1);
     await page.mouse.up();
-    await page.waitForTimeout(EDGE_MS);
+    await steps(1);
   }
   for (const line of script) {
     const [verb, ...rest] = line.split(/\s+/);
@@ -51,19 +64,19 @@ export async function playInPage(page, script) {
       case "drag":
         await move(...(await spot(rest[0], line)));
         await page.mouse.down();
-        await page.waitForTimeout(EDGE_MS);
+        await steps(1);
         await move(...(await spot(rest[1], line)));
         await page.mouse.up();
-        await page.waitForTimeout(EDGE_MS);
+        await steps(1);
         break;
       case "key":
       case "hold":
-        await page.keyboard.press(KEYS[rest[0]] ?? rest[0], {
-          delay: Math.max(EDGE_MS, Number(rest[1] ?? 1) * STEP_MS),
-        });
-        await page.waitForTimeout(EDGE_MS);
+        await page.keyboard.down(KEYS[rest[0]] ?? rest[0]);
+        await steps(Number(rest[1] ?? 1));
+        await page.keyboard.up(KEYS[rest[0]] ?? rest[0]);
+        await steps(1);
         break;
-      case "wait": await page.waitForTimeout(Number(rest[0]) * STEP_MS); break;
+      case "wait": await steps(Number(rest[0])); break;
       default: throw new Error(`cannot read: ${line}`);
     }
   }

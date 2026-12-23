@@ -1,0 +1,195 @@
+///|
+/// Center of the lighthouse, in the scene.
+let tower_x : Double = 540.0
+
+///|
+let floor_height : Double = 38.0
+
+///|
+/// Where the ship ties up, beside the third part of the lighthouse.
+let pier_x : Double = 470.0
+
+///|
+let pier_y : Double = 262.0
+
+///|
+/// Top edge of a part of the lighthouse.
+fn tower_top(floor : Int32) -> Double {
+  horizon + 14.0 - floor.to_double() * floor_height
+}
+
+///|
+fn Workshop::draw_beam(self : Workshop, canvas : @kit.Canvas) -> Unit {
+  let y = tower_top(6) + 18.0
+  let glow = (self.ended.to_double() / 60.0).min(1.0)
+  for side in 0..<2 {
+    let angle = canvas.tick.to_double() * 0.012 + side.to_double() * @math.PI
+    for part in 0..<3 {
+      let spread = 0.1 + part.to_double() * 0.06
+      canvas.polygon(
+        [(tower_x, y), clip_ray(y, angle - spread), clip_ray(y, angle + spread)],
+        0xfff0b8,
+        alpha=0.16 * glow,
+      )
+    }
+  }
+}
+
+///|
+/// The point where a ray from the lamp leaves the sky.
+fn clip_ray(y : Double, angle : Double) -> (Double, Double) {
+  let (dx, dy) = (@math.cos(angle), @math.sin(angle))
+  let across = if dx > 0.001 {
+    (616.0 - tower_x) / dx
+  } else if dx < -0.001 {
+    tower_x / (0.0 - dx)
+  } else {
+    1.0e6
+  }
+  let down = if dy > 0.001 {
+    (horizon - y) / dy
+  } else if dy < -0.001 {
+    y / (0.0 - dy)
+  } else {
+    1.0e6
+  }
+  let far = across.min(down)
+  (tower_x + dx * far, y + dy * far)
+}
+
+///|
+fn Workshop::draw_lighthouse(self : Workshop, canvas : @kit.Canvas) -> Unit {
+  let world = self.world
+  for floor in 1..<(world.floor + 1) {
+    self.draw_part(canvas, floor)
+  }
+  if world.done() {
+    return
+  }
+  // The next part, filling up with the stardust in hand.
+  let next = world.floor + 1
+  let w = part_width(next)
+  let y = tower_top(next)
+  let full = (world.dust / @sim.floors[world.floor]).min(1.0)
+  let color = if world.floor_problem() == "" { @kit.gold } else { 0xb8c4e8 }
+  canvas.rect(
+    tower_x - w / 2.0,
+    y + floor_height * (1.0 - full),
+    w,
+    floor_height * full,
+    color,
+    alpha=0.3,
+  )
+  canvas.frame(
+    tower_x - w / 2.0,
+    y,
+    w,
+    floor_height,
+    color,
+    line=1.0,
+    alpha=0.8,
+  )
+}
+
+///|
+fn part_width(floor : Int32) -> Double {
+  match floor {
+    4 => 92.0
+    5 => 48.0
+    6 => 54.0
+    7 => 60.0
+    _ => 100.0 - floor.to_double() * 8.0
+  }
+}
+
+///|
+fn Workshop::draw_part(
+  self : Workshop,
+  canvas : @kit.Canvas,
+  floor : Int32,
+) -> Unit {
+  let y = tower_top(floor)
+  let h = floor_height
+  let below = part_width(floor) / 2.0
+  let above = below - 4.0
+  let x = tower_x
+  let stone = if floor % 2 == 1 { 0xd8d3c4 } else { 0xb7584c }
+  match floor {
+    1 | 2 | 3 => {
+      canvas.polygon(
+        [(x - above, y), (x + above, y), (x + below, y + h), (x - below, y + h)],
+        stone,
+      )
+      canvas.polygon(
+        [
+          (x + above * 0.5, y),
+          (x + above, y),
+          (x + below, y + h),
+          (x + below * 0.5, y + h),
+        ],
+        @kit.darken(stone, 0.2),
+      )
+      if floor == 1 {
+        canvas.rect(x - 9.0, y + 10.0, 18.0, h - 10.0, 0x4d3425)
+      } else {
+        canvas.rect(x - 5.0, y + 10.0, 10.0, 16.0, 0xffd98a)
+      }
+      if floor == 3 {
+        canvas.rect(
+          pier_x - 24.0,
+          y + 20.0,
+          x - below - pier_x + 28.0,
+          5.0,
+          0x8a6240,
+        )
+        canvas.line(pier_x - 10.0, y + 25.0, x - below, y + h, 0x8a6240)
+      }
+    }
+    4 => {
+      canvas.rect(x - 32.0, y + 12.0, 64.0, h - 12.0, stone)
+      canvas.rect(x - below, y + 6.0, below * 2.0, 8.0, 0xd8d3c4)
+      for i in 0..<9 {
+        canvas.rect(
+          x - below + 2.0 + i.to_double() * 11.0,
+          y - 4.0,
+          3.0,
+          10.0,
+          0xd8d3c4,
+        )
+      }
+    }
+    5 => {
+      canvas.rect(x - 24.0, y, 48.0, h, 0x35506e)
+      canvas.circle(x, y + h / 2.0, 16.0, 0x9fe3ff)
+      canvas.ring(x, y + h / 2.0, 10.0, 0xffffff, alpha=0.7)
+      canvas.ring(x, y + h / 2.0, 16.0, 0xffffff)
+    }
+    6 => {
+      canvas.rect(x - 27.0, y, 54.0, h, 0x35506e)
+      let lit = self.world.done()
+      for i in 0..<3 {
+        canvas.rect(
+          x - 22.0 + i.to_double() * 16.0,
+          y + 6.0,
+          12.0,
+          h - 10.0,
+          if lit {
+            0xfff0b8
+          } else {
+            0x7f97b8
+          },
+        )
+      }
+    }
+    _ => {
+      canvas.polygon(
+        [(x - 34.0, y + h), (x, y + 6.0), (x + 34.0, y + h)],
+        stone,
+      )
+      canvas.rect(x - 1.5, y - 8.0, 3.0, 16.0, 0xd8d3c4)
+      let glow = 26.0 + @math.sin(canvas.tick.to_double() * 0.08) * 4.0
+      canvas.circle(x, tower_top(6) + 18.0, glow, 0xfff0b8, alpha=0.5)
+      canvas.circle(x, tower_top(6) + 18.0, 13.0, 0xffffff)
+    }
+  }
+}

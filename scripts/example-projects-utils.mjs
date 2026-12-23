@@ -25,15 +25,20 @@ export const EXAMPLE_PROJECT_ROOTS = [
 const CRATER_DEPENDENTS = EXTERNAL_EXAMPLES;
 
 // Checked but not tested on native. The effect studio's test binary is not
-// expected to link there. The other two have no tests, and `moon test` would
-// rebuild the tests of everything they depend on.
+// expected to link there, and hacknslash_3d opens its window in a package of
+// its own, which the rule below does not see. native_triangle has no tests, and
+// `moon test` would rebuild the tests of everything it depends on.
 const NATIVE_CHECK_ONLY = new Set([
-  "examples/experimental/wgpu_mbt_2d",
+  "examples/games/hacknslash_3d",
   "examples/smoke/native_triangle",
   "editor/effect-studio/examples/effect_studio",
 ]);
 
-const WGPU_NATIVE_MARKER = "wgpu_native";
+// An executable that opens a window builds the renderer, GLFW and audio for its
+// tests, although its rules are tested on js as well. macOS runners are
+// expensive, so on native one of them stands for all.
+const HOST_MARKER = /runtime_hooks|kagura_modeling3d\/native/;
+const NATIVE_TESTED_HOSTS = new Set(["examples/smoke/runtime_smoke"]);
 
 /**
  * Decide whether one project runs, and say why when it does not.
@@ -58,8 +63,8 @@ export function classifyExampleProject(project, { target, mode }) {
     return skip(`supports ${supported.join("+")} only`);
   }
   if (mode === "test" && target === "native") {
-    if (srcPkg?.includes(WGPU_NATIVE_MARKER)) {
-      return skip("requires wgpu-native at link time");
+    if (HOST_MARKER.test(srcPkg ?? "") && !NATIVE_TESTED_HOSTS.has(dir)) {
+      return skip("opens a window; its tests run on js");
     }
     if (NATIVE_CHECK_ONLY.has(dir)) {
       return skip("native test limited to check-only");

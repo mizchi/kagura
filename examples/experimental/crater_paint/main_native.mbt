@@ -233,26 +233,12 @@ fn main {
           let page_idx = info.page_id - tr.inner.base_page_id
           if page_idx >= 0 && page_idx < tr.inner.pages.length() {
             let page = tr.inner.pages[page_idx]
-            @wgpu_native.begin_planned_source_image_upload(
+            @native_hooks.register_source_image_rgba8(
               info.page_id,
               info.width,
               info.height,
+              page.pixels,
             )
-            for y = 0; y < info.height; y = y + 1 {
-              for x = 0; x < info.width; x = x + 1 {
-                let idx = (y * info.width + x) * 4
-                @wgpu_native.set_planned_source_image_pixel(
-                  info.page_id,
-                  x,
-                  y,
-                  page.pixels[idx],
-                  page.pixels[idx + 1],
-                  page.pixels[idx + 2],
-                  page.pixels[idx + 3],
-                )
-              }
-            }
-            @wgpu_native.end_planned_source_image_upload(info.page_id)
           }
         }
       }

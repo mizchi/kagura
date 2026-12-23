@@ -49,11 +49,13 @@ runtime_smoke(js): ok (hooked)
 
 ```bash
 bash scripts/setup-wgpu-native.sh
-(cd examples/smoke/runtime_smoke_native && moon run src --target native)
+(cd examples/smoke/runtime_smoke_native && moon run . --target native)
 
 # Visual sanity check
 just run-native native_triangle
 ```
+
+The setup script installs GLFW. wgpu-native is downloaded on the first native build. On Windows the script also downloads its DLL and prints the two environment variables that builds and games need.
 
 `runtime_smoke_native` is for internal verification. A black window is expected; success is `runtime_smoke_native: ok (real)`.
 
@@ -84,8 +86,7 @@ examples/<category>/my_game/      # category: games, demos-2d, demos-3d, smoke, 
     "mizchi/signals": "0.6.3",
     "mizchi/web_runtime_hooks": { "path": "../../../platform_web/runtime_hooks" },
     "mizchi/native_runtime_hooks": { "path": "../../../platform_native" }
-  },
-  "--moonbit-unstable-prebuild": "../../../scripts/moon-prebuild-native-link-flags.cjs"
+  }
 }
 ```
 
@@ -105,11 +106,6 @@ import {
 
 options(
   "is-main": true,
-  link: {
-    "native": {
-      "cc-link-flags": "-L../../deps/wgpu-native/lib -lwgpu_native -lglfw -Wl,-rpath,../../deps/wgpu-native/lib ${build.KAGURA_NATIVE_PLATFORM_LIBS}",
-    },
-  },
   targets: {
     "main_js.mbt": ["js"],
     "main_native.mbt": ["native"],
@@ -118,7 +114,7 @@ options(
 )
 ```
 
-> **Note**: `cc-link-flags` are NOT propagated from dependency packages. For native builds, you must specify them directly in the `is-main: true` package. For web-only projects, the `link` section is not needed.
+> **Note**: `mizchi/native_runtime_hooks` passes the link flags for wgpu-native, GLFW and audio to the executable, so no `link` section is needed.
 
 ### main_js.mbt (minimal)
 

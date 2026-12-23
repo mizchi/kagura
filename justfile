@@ -562,8 +562,8 @@ test-workspace: moon-deps
 
 # Every example/editor-example project whose tests can link on {{target}}.
 #
-# Far fewer projects than `check-examples` on native: anything that links
-# wgpu-native is check-only there. See `shard` on `check-examples`.
+# Far fewer projects than `check-examples` on native: anything that opens a
+# window is check-only there. See `shard` on `check-examples`.
 test-examples shard="1/1":
     dirs=$(node scripts/example-projects.mjs --target {{target}} --mode test --shard {{shard}}) || { echo "::error title=example listing failed::scripts/example-projects.mjs"; exit 1; }; for dir in $dirs; do echo "test $dir"; node scripts/prepare-moon-deps.mjs "$dir" && (cd "$dir" && if [ "{{target}}" = "native" ]; then CPATH="$(brew --prefix glfw)/include:${CPATH:-}" LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}" moon test --target native; else moon test --target {{target}}; fi) || { echo "::error file=$dir/moon.mod,title=example test failed::$dir"; exit 1; }; done
 
@@ -784,9 +784,9 @@ vlm-ui-daemon-start example extra="":
 native-vrt:
     cd examples/smoke/native_vrt && moon run . --target native
 
-# Frame times: the C renderer against the wgpu_mbt prototype ("--no-vsync" to ignore the display).
+# Frame times of the native renderer ("--no-vsync" to not wait for the display).
 native-bench extra="":
-    bash scripts/native-bench.sh {{extra}}
+    cd examples/smoke/native_vrt && moon run . --target native --release -- --bench {{extra}}
 
 native-vrt-update:
     #!/usr/bin/env bash

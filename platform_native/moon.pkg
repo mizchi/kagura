@@ -6,7 +6,6 @@ import {
   "mizchi/kagura_engine" @engine,
   "mizchi/gfx",
   "mizchi/native_runtime_hooks/gfx_wgpu_native" @wgpu_native,
-  "mizchi/renderer2d",
   "mizchi/kagura_platform" @platform,
   "mizchi/text",
 }
@@ -18,12 +17,7 @@ supported_targets = "native"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "native": {
-      "cc": "${build.KAGURA_NATIVE_CC}",
-      "cc-link-flags": "-L${build.KAGURA_NATIVE_WGPU_LIB_DIR} -lwgpu_native ${build.KAGURA_NATIVE_GLFW_LIBS} ${build.KAGURA_NATIVE_WGPU_RPATH} ${build.KAGURA_NATIVE_AUDIO_LIBS}",
-    },
-  },
+  link: { "native": { "cc": "${build.KAGURA_NATIVE_CC}" } },
   targets: {
     "hooks_native.mbt": [ "native" ],
     "hooks_native_wbtest.mbt": [ "js" ],

@@ -11,6 +11,7 @@ license = "Apache-2.0"
 warnings = "-6-29-53-68"
 
 import {
+  "Milky2018/wgpu_mbt@0.16.2",
   "mizchi/glfw@0.2.4",
   "mizchi/kagura_core@0.8.0",
   "mizchi/kagura_engine@0.8.0",

@@ -7,4 +7,5 @@ warnings = "-6-29-53-68"
 import {
   "mizchi/native_runtime_hooks@0.8.0",
   "mizchi/kagura_engine@0.8.0",
+  "mizchi/gfx@0.1.1",
 }

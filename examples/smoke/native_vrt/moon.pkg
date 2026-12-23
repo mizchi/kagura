@@ -7,6 +7,7 @@ import {
   "mizchi/pixelmatch",
   "mizchi/image",
   "moonbitlang/core/bench",
+  "moonbitlang/core/cmp",
   "moonbitlang/core/env",
 }
 

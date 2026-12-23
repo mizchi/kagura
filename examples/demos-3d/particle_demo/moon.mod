@@ -11,7 +11,3 @@ import {
   "mizchi/gfx@0.1.1",
   "mizchi/geom@0.8.0",
 }
-
-options(
-  "--moonbit-unstable-prebuild": "../../../scripts/moon-prebuild-native-link-flags.cjs",
-)

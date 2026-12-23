@@ -18,7 +18,7 @@ For user-facing documentation, see `docs/user/`.
 - Node.js 24+
 - pnpm
 - [just](https://github.com/casey/just)
-- For macOS native: `bash scripts/setup-wgpu-native.sh`
+- For native (installs GLFW): `bash scripts/setup-wgpu-native.sh`
 
 The verified toolchain is `moonc v0.10.20` (`moon 0.1.20261104`).
 After `moon upgrade` and `moon update`, run `just moon-deps` to migrate legacy
@@ -66,7 +66,7 @@ Run smoke tests as needed:
 
 ```bash
 (cd examples/smoke/runtime_smoke && moon run src --target js)
-(cd examples/smoke/runtime_smoke_native && moon run src --target native)
+(cd examples/smoke/runtime_smoke_native && moon run . --target native)
 (cd examples/smoke/native_triangle && moon build src --target native)
 ```
 

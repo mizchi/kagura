@@ -10,7 +10,7 @@ priv struct Batch {
 
 ///|
 /// One frame of recorded geometry: x, y, u, v, r, g, b, a per vertex.
-struct DrawPlan {
+priv struct DrawPlan {
   vertices : @buffer.Buffer
   indices : @buffer.Buffer
   mut vertex_count : Int32

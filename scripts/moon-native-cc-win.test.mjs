@@ -70,3 +70,10 @@ test("isMoonRuntimeSource only matches the toolchain runtime path", () => {
   assert.ok(!isMoonRuntimeSource("vendor/.moonlib/runtime/env.c"));
   assert.ok(!isMoonRuntimeSource("src/runtime/env.c"));
 });
+
+test("buildCompilerArgs translates the cl.exe flags of wgpu_mbt", () => {
+  assert.deepEqual(
+    buildCompilerArgs(["/std:c11", "/experimental:c11atomics", "-c", "wgpu_stub_core.c"]),
+    ["-std=c11", "-c", "wgpu_stub_core.c"],
+  );
+});

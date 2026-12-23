@@ -24,8 +24,12 @@ export const EXAMPLE_PROJECT_ROOTS = [
 // so they cannot be built in CI at all.
 const CRATER_DEPENDENTS = EXTERNAL_EXAMPLES;
 
-// Checks fine on native, but its test binary is not expected to link there.
+// Checked but not tested on native. The effect studio's test binary is not
+// expected to link there. The other two have no tests, and `moon test` would
+// rebuild the tests of everything they depend on.
 const NATIVE_CHECK_ONLY = new Set([
+  "examples/experimental/wgpu_mbt_2d",
+  "examples/smoke/native_triangle",
   "editor/effect-studio/examples/effect_studio",
 ]);
 

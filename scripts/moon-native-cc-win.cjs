@@ -27,7 +27,11 @@ function buildCompilerArgs(args, env = process.env) {
   const normalized = args
     .map((arg) => normalizeWindowsArg(arg, env))
     .filter((arg) => arg !== "-lm")
-    .filter((arg) => !arg.startsWith("-Wl,-rpath,"));
+    .filter((arg) => !arg.startsWith("-Wl,-rpath,"))
+    // Milky2018/wgpu_mbt passes cl.exe flags on Windows. clang reads them as
+    // file names, and needs no switch for C11 atomics.
+    .filter((arg) => arg !== "/experimental:c11atomics")
+    .map((arg) => (arg === "/std:c11" ? "-std=c11" : arg));
 
   // moon's own runtime calls `putchar` without including <stdio.h>. clang 16+
   // made an implicit function declaration an error rather than a warning, so

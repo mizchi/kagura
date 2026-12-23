@@ -190,6 +190,18 @@ test("select shards the runnable projects, not the skipped ones", () => {
   assert.equal(shards[0].skipped.length, 2);
 });
 
+test("native tests leave out executables that have none", () => {
+  for (const dir of [
+    "examples/smoke/native_triangle",
+    "examples/experimental/wgpu_mbt_2d",
+  ]) {
+    const run = (mode) =>
+      classifyExampleProject(project(dir), { target: "native", mode }).run;
+    assert.equal(run("check"), true);
+    assert.equal(run("test"), false);
+  }
+});
+
 test("select covers every runnable project across the shards", () => {
   const projects = Array.from({ length: 47 }, (_, i) =>
     project(`examples/c/p${i}`),

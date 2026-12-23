@@ -28,7 +28,8 @@ All notable changes to this project will be documented in this file.
 
 - Native executables that import `mizchi/native_runtime_hooks` get the wgpu-native,
   GLFW and audio link flags from it. They no longer need their own `cc-link-flags`
-  or prebuild script; existing ones keep working.
+  or prebuild script; existing ones keep working. The wgpu-native library itself is
+  not part of the package: install it with `scripts/setup-wgpu-native.sh`.
 
 ### Fixed
 

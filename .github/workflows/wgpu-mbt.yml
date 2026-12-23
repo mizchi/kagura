@@ -1,0 +1,110 @@
+name: wgpu_mbt prototype
+
+# Shows the wgpu_mbt renderer in a real window on each OS. It runs only when the
+# prototype or what it needs to build changes.
+on:
+  pull_request:
+    paths:
+      - "examples/experimental/wgpu_mbt_2d/**"
+      - "scripts/moon-native-cc-win.cjs"
+      - ".github/workflows/wgpu-mbt.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MOON_CC: clang
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglfw3-dev clang libasound2-dev mesa-vulkan-drivers xvfb imagemagick
+          sudo ln -sf "$(which clang)" /usr/bin/cc
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          moon update
+          cd examples/experimental/wgpu_mbt_2d && moon build . --target native
+      - name: Run and capture the display
+        run: xvfb-run -a -s "-screen 0 640x480x24" bash examples/experimental/wgpu_mbt_2d/verify-display.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wgpu-mbt-linux
+          path: examples/experimental/wgpu_mbt_2d/output/
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VCPKG_INSTALLED_DIR: C:\vcpkg\installed
+      VCPKG_DEFAULT_TRIPLET: x64-windows-static
+      # The static library needs the Vulkan SDK to link. The DLL does not.
+      MBT_WGPU_LINK_MODE: dynamic
+      WGPU_ZIP: wgpu-windows-x86_64-msvc-release.zip
+      WGPU_SHA256: 7e67d7445c42aeb85e30f88930fd8d7d83ee769e3390aeb1ada75ebf3cf78132
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit CLI
+        run: |
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          echo "$env:USERPROFILE\.moon\bin" >> $env:GITHUB_PATH
+      - name: Install GLFW
+        run: vcpkg install glfw3:x64-windows-static
+      - name: Install wgpu-native v29
+        shell: bash
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/$WGPU_ZIP" "https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/$WGPU_ZIP"
+          echo "$WGPU_SHA256 *$(cygpath -u "$RUNNER_TEMP")/$WGPU_ZIP" | sha256sum -c -
+          powershell -NoProfile -Command "Expand-Archive '$RUNNER_TEMP\\$WGPU_ZIP' '$RUNNER_TEMP\\wgpu'"
+          test -f "$RUNNER_TEMP/wgpu/lib/wgpu_native.dll"
+          echo "MBT_WGPU_NATIVE_LIB=$(cygpath -w "$RUNNER_TEMP/wgpu/lib/wgpu_native.dll")" >> "$GITHUB_ENV"
+          echo "CPATH=${VCPKG_INSTALLED_DIR//\\//}/${VCPKG_DEFAULT_TRIPLET}/include" >> "$GITHUB_ENV"
+      - name: Setup Windows native build
+        shell: bash
+        run: bash scripts/setup-windows-native.sh
+      - name: Build
+        run: |
+          moon update
+          cd examples/experimental/wgpu_mbt_2d
+          moon build . --target native
+      - name: Run and capture the display
+        run: ./examples/experimental/wgpu_mbt_2d/verify-display.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wgpu-mbt-windows
+          path: examples/experimental/wgpu_mbt_2d/output/
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      MOON_CC: clang
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install GLFW
+        run: |
+          brew list glfw >/dev/null 2>&1 || brew install glfw
+          echo "CPATH=$(brew --prefix glfw)/include" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
+      - name: Build and run
+        run: |
+          moon update
+          cd examples/experimental/wgpu_mbt_2d
+          moon build . --target native
+          ./_build/native/debug/build/mizchi/wgpu_mbt_2d/wgpu_mbt_2d.exe

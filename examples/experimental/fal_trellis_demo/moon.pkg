@@ -10,6 +10,8 @@ import {
   "mizchi/kagura_engine/light3d",
   "mizchi/geom/math3d",
   "mizchi/anim3d/transform3d",
+  "mizchi/anim3d/animation3d",
+  "mizchi/anim3d/skeleton3d",
   "mizchi/mesh3d",
   "mizchi/renderer2d",
   "mizchi/kagura_engine/renderer3d",

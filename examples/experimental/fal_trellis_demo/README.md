@@ -66,3 +66,4 @@ just fal-trellis-demo-generate path/to/image.png '--model meshy --faces 50000'
 - 向きはモデルごとに違います。Trellis は同じ画像でも、生成のたびに前後が入れ替わりました。ゲームに置く前に向きを確認してください。
 - どのモデルも蓋を独立したノードにはしません。開閉させる場合は [AIで開閉できる宝箱を作る](../../../docs/research/ai-3d-asset-pipeline.md) の方法を使います。
 - 各モデル 1 回ずつの結果なので、品質の順位ではなく、組み込み時の注意点として読んでください。
+- サービスごとのパラメータと生成後の加工は [サービス別の整形パターン](../../../docs/research/fal-3d-shaping-patterns.md) にまとめています。

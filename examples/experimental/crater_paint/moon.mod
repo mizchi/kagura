@@ -25,7 +25,3 @@ import {
   "mizchi/crater-core@0.19.2",
   "mizchi/css@0.8.0",
 }
-
-options(
-  "--moonbit-unstable-prebuild": "../../../scripts/moon-prebuild-native-link-flags.cjs",
-)

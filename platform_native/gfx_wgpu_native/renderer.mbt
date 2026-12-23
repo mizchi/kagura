@@ -10,6 +10,10 @@ extern "C" fn window_pointer(window : @glfw.GLFWwindow) -> @wgpu_c.OpaquePtr = "
 extern "C" fn window_id(window : @glfw.GLFWwindow) -> UInt64 = "kagura_window_id"
 
 ///|
+#borrow(window)
+extern "C" fn window_is_missing(window : @glfw.GLFWwindow) -> Bool = "kagura_window_is_missing"
+
+///|
 let shader : String =
   #|struct VsOut {
   #|  @builtin(position) position: vec4f,
@@ -70,7 +74,7 @@ priv struct Readback {
 }
 
 ///|
-struct Renderer {
+priv struct Renderer {
   instance : @wgpu.Instance
   surface : @wgpu.Surface
   adapter : @wgpu.Adapter
@@ -517,22 +521,20 @@ fn srgb_to_linear(value : Double) -> Double {
 }
 
 ///|
-/// Draw one frame and show it. When it raises, nothing is shown and there are
-/// no pixels to read.
-fn Renderer::render(
-  self : Renderer,
-  commands : Array[@gfx.DrawTrianglesCommand],
-  clear : @gfx.Color,
-) -> Unit raise {
+/// Start a frame. Drop what was recorded and the pixels of the last frame.
+fn Renderer::begin(self : Renderer) -> Unit {
+  self.plan.clear()
   if self.readback is Some(readback) {
     readback.pending = false
     readback.pixels = None
   }
+}
+
+///|
+/// Draw what was recorded since `begin` and show it. When it raises, nothing
+/// is shown and there are no pixels to read.
+fn Renderer::present(self : Renderer, clear : @gfx.Color) -> Unit raise {
   let plan = self.plan
-  plan.clear()
-  for command in commands {
-    plan.record(command)
-  }
   // Everything that can fail comes before the frame is acquired.
   self.release_unused_textures()
   if plan.index_count > 0 {

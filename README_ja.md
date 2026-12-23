@@ -69,8 +69,8 @@ moon.work
 |-----------|-------------|---------|
 | Web (全 OS) | WebGPU | 対応済み |
 | Native macOS | wgpu-native + Metal + GLFW | 対応済み |
-| Native Linux | wgpu-native + Vulkan + GLFW | 対応済み（CI: check + test + build） |
-| Native Windows | wgpu-native + D3D12/Vulkan + GLFW | 部分対応（CI: check + build、runtime 実機確認は限定的） |
+| Native Linux | wgpu-native + Vulkan + GLFW | 対応済み（CI: check + test + 描画確認） |
+| Native Windows | wgpu-native + D3D12/Vulkan + GLFW | 部分対応（CI: check + test + 描画確認、実機確認は限定的） |
 
 > JS ビルド（ブラウザ）は OS を問わず動作します。Native ビルドは macOS / Linux をサポートし、Windows は `-lm` 問題への repo 側 workaround を入れた段階です。
 
@@ -91,7 +91,7 @@ pnpm install
 # JS smoke テスト
 (cd examples/smoke/runtime_smoke && moon run src --target js)
 
-# Native smoke テスト（wgpu-native のセットアップが必要）
+# Native smoke テスト（GLFW が必要。wgpu-native は最初のビルドで取得する）
 bash scripts/setup-wgpu-native.sh
 just run-native runtime_smoke_native
 

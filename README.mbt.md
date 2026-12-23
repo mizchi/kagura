@@ -36,8 +36,8 @@ moon.work
 |--------|---------|--------|
 | Web (all OS) | WebGPU | Supported |
 | Native macOS | wgpu-native + Metal + GLFW | Supported |
-| Native Linux | wgpu-native + Vulkan + GLFW | Supported (CI: check + test + build) |
-| Native Windows | wgpu-native + D3D12/Vulkan + GLFW | Partial (CI: check + build workaround; runtime validation pending) |
+| Native Linux | wgpu-native + Vulkan + GLFW | Supported (CI: check + test + rendering checks) |
+| Native Windows | wgpu-native + D3D12/Vulkan + GLFW | Partial (CI: check + test + rendering checks; validation on real hardware pending) |
 | WASM Guest | Shared-memory binary protocol | Supported (MoonBit / Rust / Zig) |
 
 > JS builds (browser) work on any OS. Native builds support macOS and Linux. Windows native build uses a repo-side workaround for the upstream `-lm` issue, but runtime validation is still limited.
@@ -143,7 +143,7 @@ bash scripts/setup-wgpu-native.sh
 just run-native flappy_bird
 
 # Non-visual smoke test (window can appear black)
-(cd examples/smoke/runtime_smoke_native && moon run src --target native)
+(cd examples/smoke/runtime_smoke_native && moon run . --target native)
 
 # Visual sanity check
 just run-native native_triangle

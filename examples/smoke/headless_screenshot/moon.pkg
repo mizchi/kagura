@@ -1,4 +1,6 @@
 import {
+  "mizchi/gfx",
+  "mizchi/native_runtime_hooks" @native_hooks,
   "mizchi/native_runtime_hooks/gfx_wgpu_native" @wgpu_native,
 }
 

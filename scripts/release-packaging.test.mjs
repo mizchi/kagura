@@ -61,7 +61,7 @@ test("every published module stages independently with metadata, source and loca
   }
   for (const file of [
     "mizchi__kagura_engine/run_js.mbt",
-    "mizchi__native_runtime_hooks/gfx_wgpu_native/wgpu_native_stub.c",
+    "mizchi__native_runtime_hooks/gfx_wgpu_native/host_stub.c",
     "mizchi__web_runtime_hooks/hooks_js.mbt",
     "mizchi__kagura/cmd/kagura/moon.pkg",
     "mizchi__kagura/cmd/kagura/main_native.mbt",

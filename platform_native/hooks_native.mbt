@@ -331,51 +331,22 @@ fn bridge_gfx_try_initialize(width : Int32, height : Int32) -> Bool {
 ///|
 fn bridge_gfx_on_begin(active : Bool, pass : @gfx.RenderPassDesc) -> Unit {
   if active {
-    @wgpu_native.runtime_begin_frame(
-      pass.clear_color.r,
-      pass.clear_color.g,
-      pass.clear_color.b,
-      pass.clear_color.a,
-    )
+    @wgpu_native.runtime_begin_frame(pass.clear_color)
   }
 }
 
 ///|
 fn bridge_gfx_on_end(active : Bool, present : Bool) -> Unit {
   if active && present {
-    let _ = @wgpu_native.runtime_present_planned_frame()
+    @wgpu_native.runtime_present_frame() |> ignore
   }
 }
 
 ///|
-/// The native pipeline only understands the 2D layout (`x, y, u, v`).
-/// Reading a 3D vertex as 2D paints arbitrary triangles over the frame, so
-/// such commands are left out and counted instead.
-fn is_native_2d_command(command : @gfx.DrawTrianglesCommand) -> Bool {
-  command.vertex_stride_hint <= 0 || command.vertex_stride_hint == 4
-}
-
-///|
-let skipped_draw_commands : Ref[Int32] = Ref(0)
-
-///|
-/// Commands the native backend could not draw since the process started.
+/// Commands the native backend could not draw since the context was created.
 /// 3D meshes are the known case; see `platform_native/README.md`.
 pub fn skipped_draw_command_count() -> Int32 {
-  skipped_draw_commands.val
-}
-
-///|
-fn blend_key_of(blend : @gfx.BlendMode) -> Int32 {
-  let equation = blend.to_equation()
-  @wgpu_native.build_blend_key(
-    equation.src_factor_rgb.to_int(),
-    equation.dst_factor_rgb.to_int(),
-    equation.op_rgb.to_int(),
-    equation.src_factor_alpha.to_int(),
-    equation.dst_factor_alpha.to_int(),
-    equation.op_alpha.to_int(),
-  )
+  @wgpu_native.runtime_skipped_command_count()
 }
 
 ///|
@@ -383,80 +354,17 @@ fn bridge_gfx_on_draw(
   active : Bool,
   command : @gfx.DrawTrianglesCommand,
 ) -> Unit {
-  if !active {
-    return
+  if active {
+    @wgpu_native.runtime_record_draw(command)
   }
-  if !is_native_2d_command(command) {
-    if skipped_draw_commands.val == 0 {
-      println(
-        "native_runtime_hooks: 3D draw commands are not supported by the native renderer and are skipped",
-      )
-    }
-    skipped_draw_commands.val = skipped_draw_commands.val + 1
-    return
-  }
-  let indices = command.indices
-  let triangle_count = indices.length() / 3
-  if triangle_count == 0 || command.vertex_data.length() < 6 {
-    return
-  }
-  let dispatch = @gfx.DrawTrianglesCommand::build_dispatch(command)
-  let last = (triangle_count - 1) * 3
-  let payload = @renderer2d.decode_triangle_payload(
-    command.vertex_data,
-    [indices[last], indices[last + 1], indices[last + 2]],
-    command.uniform_dwords,
-    command.src_image_ids,
-  )
-  // Record the command first: the geometry attaches to the last command.
-  @wgpu_native.runtime_record_draw_command(
-    triangle_count,
-    dispatch.pipeline_id,
-    dispatch.uniform_hash,
-    dispatch.blend_mode,
-    dispatch.dst_image_id,
-    dispatch.shader_id,
-    dispatch.index_offset,
-    dispatch.region_count,
-    dispatch.total_index_count,
-    dispatch.vertex_float_count,
-    dispatch.index_count,
-    dispatch.src_image_count,
-    dispatch.uniform_dword_count,
-  )
-  let (vertices, vertex_indices) = if command.vertex_data.length() >= 12 {
-    (command.vertex_data, indices)
-  } else {
-    @wgpu_native.expand_positions(command.vertex_data, indices)
-  }
-  let _ = @wgpu_native.runtime_record_draw_geometry(
-    vertices,
-    vertex_indices,
-    payload.uniform_r,
-    payload.uniform_g,
-    payload.uniform_b,
-    payload.uniform_a,
-    payload.texture_seed,
-    blend_key_of(command.blend),
-  )
 }
 
 ///|
 fn bridge_gfx_on_resize(active : Bool, width : Int32, height : Int32) -> Unit {
   if active {
-    let _ = @wgpu_native.runtime_resize_surface(width, height)
+    @wgpu_native.runtime_resize_surface(width, height) |> ignore
   }
 }
-
-///|
-priv struct OffscreenImage {
-  id : Int32
-  width : Int32
-  height : Int32
-}
-
-///|
-let last_offscreen_image : Ref[OffscreenImage?] = Ref(None)
 
 ///|
 fn bridge_gfx_on_read_pixels(
@@ -466,52 +374,10 @@ fn bridge_gfx_on_read_pixels(
   width : Int32,
   height : Int32,
 ) -> Array[Int32]? {
-  if !active {
-    return None
-  }
-  match @wgpu_native.runtime_read_pixels(x, y, width, height) {
-    Some(pixels) => Some(pixels)
-    // Do not pass another image off as a frame that lost geometry.
-    None if @wgpu_native.last_frame_incomplete() => None
-    None =>
-      match last_offscreen_image.val {
-        None => None
-        Some(image) =>
-          @wgpu_native.runtime_read_offscreen_pixels(
-            image.id,
-            x,
-            y,
-            width,
-            height,
-          )
-      }
-  }
-}
-
-///|
-fn bridge_gfx_on_new_image(
-  active : Bool,
-  image_id : Int32,
-  width : Int32,
-  height : Int32,
-) -> Unit {
   if active {
-    @wgpu_native.register_offscreen_target(image_id, width, height)
-    last_offscreen_image.val = Some({ id: image_id, width, height, })
-  }
-}
-
-///|
-fn palette_channel_or_zero(
-  palette : @atlas.ImagePalette2x2,
-  pixel_index : Int32,
-  channel_index : Int32,
-) -> Int32 {
-  let value = @atlas.palette_channel(palette, pixel_index, channel_index)
-  if value < 0 {
-    0
+    @wgpu_native.runtime_read_pixels(x, y, width, height)
   } else {
-    value
+    None
   }
 }
 
@@ -522,22 +388,7 @@ pub fn register_source_image_palette(
 ) -> Unit {
   @wgpu_native.runtime_register_source_image_palette(
     source_image_id,
-    palette_channel_or_zero(palette, 0, 0),
-    palette_channel_or_zero(palette, 0, 1),
-    palette_channel_or_zero(palette, 0, 2),
-    palette_channel_or_zero(palette, 0, 3),
-    palette_channel_or_zero(palette, 1, 0),
-    palette_channel_or_zero(palette, 1, 1),
-    palette_channel_or_zero(palette, 1, 2),
-    palette_channel_or_zero(palette, 1, 3),
-    palette_channel_or_zero(palette, 2, 0),
-    palette_channel_or_zero(palette, 2, 1),
-    palette_channel_or_zero(palette, 2, 2),
-    palette_channel_or_zero(palette, 2, 3),
-    palette_channel_or_zero(palette, 3, 0),
-    palette_channel_or_zero(palette, 3, 1),
-    palette_channel_or_zero(palette, 3, 2),
-    palette_channel_or_zero(palette, 3, 3),
+    Array::makei(16, i => @atlas.palette_channel(palette, i / 4, i % 4)),
   )
   if source_image_id >= 0 {
     drop_synced_source_generation(source_image_id)
@@ -712,8 +563,13 @@ pub fn install(title : String) -> Unit {
   )
   @gfx.set_native_graphics_hooks(
     @gfx.new_native_graphics_hooks_full(
-      bridge_gfx_try_initialize, bridge_gfx_on_begin, bridge_gfx_on_end, bridge_gfx_on_draw,
-      bridge_gfx_on_resize, bridge_gfx_on_read_pixels, bridge_gfx_on_new_image,
+      bridge_gfx_try_initialize,
+      bridge_gfx_on_begin,
+      bridge_gfx_on_end,
+      bridge_gfx_on_draw,
+      bridge_gfx_on_resize,
+      bridge_gfx_on_read_pixels,
+      (_, _, _, _) => (),
     ),
   )
   @text.set_font_load_hooks(@text.new_font_load_hooks(bridge_load_font_data))
@@ -727,7 +583,6 @@ fn bridge_load_font_data(name : String) -> Array[Int32]? {
 
 ///|
 pub fn uninstall() -> Unit {
-  last_offscreen_image.val = None
   clear_synced_source_generations()
   reset_touch_capture_state()
   @gfx.reset_native_graphics_hooks()
@@ -774,8 +629,25 @@ pub fn poll_events() -> Unit {
 }
 
 ///|
+/// Draw a red triangle on a dark blue background, to see that drawing works.
 pub fn render_frame() -> Bool {
-  @wgpu_native.runtime_render_frame()
+  let triangle = @gfx.new_draw_triangles_command(
+    @gfx.new_image_handle(0, 1, 1),
+    @gfx.new_shader_handle(1, @gfx.default_builtin_shader_source()),
+    [],
+    0,
+    0,
+    0,
+    Alpha,
+    [0.0, 0.5, -0.5, -0.5, 0.5, -0.5],
+    [0, 1, 2],
+    [],
+    [255, 0, 0, 255],
+    vertex_stride_hint=4,
+  )
+  @wgpu_native.runtime_begin_frame(@gfx.new_color(0.1, 0.2, 0.3, 1.0))
+  @wgpu_native.runtime_record_draw(triangle)
+  @wgpu_native.runtime_present_frame()
 }
 
 ///|
@@ -798,10 +670,8 @@ pub fn get_engine_context(
 }
 
 ///|
-/// Render a single frame from draw commands and present.
-/// Records commands into the planned pipeline and renders using the
-/// TriangleContext directly (bypasses runtime_present_planned_frame which
-/// can fail with headless surface size queries).
+/// Render a single frame from draw commands and present. The surface keeps its
+/// size, so it also works with a hidden window.
 pub fn render_frame_from_commands(
   cmds : Array[@gfx.DrawTrianglesCommand],
   clear_r : Double,
@@ -809,21 +679,13 @@ pub fn render_frame_from_commands(
   clear_b : Double,
   clear_a : Double,
 ) -> Bool {
-  // Record commands via bridge pipeline
-  bridge_gfx_on_begin(
-    true,
-    @gfx.new_render_pass_desc(
-      @gfx.new_color(clear_r, clear_g, clear_b, clear_a),
-      true,
-    ),
+  @wgpu_native.runtime_begin_frame(
+    @gfx.new_color(clear_r, clear_g, clear_b, clear_a),
   )
-  for cmd in cmds {
-    bridge_gfx_on_draw(true, cmd)
+  for command in cmds {
+    @wgpu_native.runtime_record_draw(command)
   }
-  // Use render_triangle_frame_with_staged_plan directly on the context
-  // instead of runtime_present_planned_frame (which calls
-  // ensure_runtime_surface_size and can fail in headless mode)
-  @wgpu_native.present_planned_frame_direct(clear_r, clear_g, clear_b, clear_a)
+  @wgpu_native.runtime_present_frame(follow_window=false)
 }
 
 ///|

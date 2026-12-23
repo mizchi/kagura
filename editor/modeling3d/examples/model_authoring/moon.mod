@@ -18,7 +18,3 @@ import {
   "mizchi/atlas@0.8.0",
   "mizchi/kagura_platform@0.8.0",
 }
-
-options(
-  "--moonbit-unstable-prebuild": "../../../../scripts/moon-prebuild-native-link-flags.cjs",
-)

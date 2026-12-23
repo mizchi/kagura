@@ -1,10 +1,10 @@
-# Run the prototype and check what the display shows, not only what was rendered.
+# Run the checks and check what the display shows, not only what was rendered.
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force output | Out-Null
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 
-$run = Start-Process ./_build/native/debug/build/mizchi/wgpu_mbt_2d/wgpu_mbt_2d.exe -PassThru -NoNewWindow `
+$run = Start-Process ./_build/native/debug/build/mizchi/native_vrt/native_vrt.exe -ArgumentList --window -PassThru -NoNewWindow `
   -RedirectStandardOutput output/run.log -RedirectStandardError output/run.err.log
 $null = $run.Handle # keeps ExitCode readable after the process ends
 
@@ -33,7 +33,7 @@ while (-not $run.HasExited) {
   $bitmap.Save("$PWD/output/display.png")
   if ($background -gt 3000 -and $blended -gt 120) { break }
 }
-if (-not $run.WaitForExit(120000)) { $run.Kill(); throw "the prototype did not finish" }
+if (-not $run.WaitForExit(120000)) { $run.Kill(); throw "native_vrt did not finish" }
 Get-Content output/run.log, output/run.err.log
 Write-Host "on the display: $background background and $blended blended samples"
 if ($run.ExitCode -ne 0) { throw "exit code $($run.ExitCode)" }

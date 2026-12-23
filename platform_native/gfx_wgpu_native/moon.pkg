@@ -1,7 +1,12 @@
 import {
+  "Milky2018/wgpu_mbt" @wgpu,
+  "Milky2018/wgpu_mbt/c" @wgpu_c,
   "mizchi/kagura_audio" @audio,
   "mizchi/glfw",
-  "moonbitlang/core/debug",
+  "mizchi/gfx",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/cmp",
+  "moonbitlang/core/math",
 }
 
 supported_targets = "native"
@@ -12,21 +17,8 @@ options(
   link: {
     "native": {
       "cc": "${build.KAGURA_NATIVE_CC}",
-      "cc-flags": "-I${build.KAGURA_NATIVE_WGPU_INCLUDE} -I${build.KAGURA_NATIVE_MINIAUDIO_INCLUDE} ${build.KAGURA_NATIVE_GLFW_CFLAGS}",
-      "cc-link-flags": "-L${build.KAGURA_NATIVE_WGPU_LIB_DIR} -lwgpu_native ${build.KAGURA_NATIVE_GLFW_LIBS} ${build.KAGURA_NATIVE_WGPU_RPATH} ${build.KAGURA_NATIVE_AUDIO_LIBS}",
+      "cc-flags": "-I${build.KAGURA_NATIVE_MINIAUDIO_INCLUDE} ${build.KAGURA_NATIVE_GLFW_CFLAGS}",
     },
   },
-  "native-stub": [ "wgpu_native_stub.c", "wgpu_native_stub_macos.m" ],
-  targets: {
-    "audio_backend.mbt": [ "native" ],
-    "audio_backend_wbtest.mbt": [ "native" ],
-    "backend.mbt": [ "native" ],
-    "draw_plan.mbt": [ "native" ],
-    "native_io_bindings.mbt": [ "native" ],
-    "runtime_bridge.mbt": [ "native" ],
-    "draw_plan_wbtest.mbt": [ "native" ],
-    "runtime_bridge_wbtest.mbt": [ "native" ],
-    "wgpu_bindings.mbt": [ "native" ],
-    "wgpu_bindings_wbtest.mbt": [ "native" ],
-  },
+  "native-stub": [ "host_stub.c" ],
 )

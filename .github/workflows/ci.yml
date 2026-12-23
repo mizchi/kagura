@@ -18,7 +18,7 @@ jobs:
   # The two targets get different shard counts because the work is shaped
   # differently. js tests 33 projects at a flat ~19s each (measured; max 39s, so
   # round-robin splits it to within ~20% without a per-project cost table).
-  # native tests only 11 -- anything linking wgpu-native is check-only there --
+  # native tests only 11 -- anything opening a window is check-only there --
   # but at ~1.6m each. Past 4 shards native stops improving, since ceil(11/4)
   # and ceil(11/5) are both 3, and macOS minutes bill at 10x.
   examples:
@@ -56,7 +56,7 @@ jobs:
         run: |
           moon update
           node scripts/prepare-moon-deps.mjs
-      - name: Setup wgpu-native and glfw
+      - name: Setup glfw
         if: matrix.target == 'native'
         run: |
           bash scripts/setup-wgpu-native.sh
@@ -296,7 +296,8 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libglfw3-dev clang libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libxxf86vm-dev libasound2-dev
+          sudo apt-get install -y libglfw3-dev clang libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libxxf86vm-dev libasound2-dev \
+            mesa-vulkan-drivers xvfb imagemagick
       - name: Ensure /usr/bin/cc is clang
         run: sudo ln -sf "$(which clang)" /usr/bin/cc
       - name: Install MoonBit CLI
@@ -307,7 +308,7 @@ jobs:
         run: |
           moon update
           node scripts/prepare-moon-deps.mjs
-      - name: Setup wgpu-native
+      - name: Setup glfw
         run: |
           bash scripts/setup-wgpu-native.sh
           echo "CPATH=/usr/include:${CPATH:-}" >> "$GITHUB_ENV"
@@ -320,11 +321,24 @@ jobs:
         run: |
           node scripts/prepare-moon-deps.mjs examples/smoke/native_triangle
           cd examples/smoke/native_triangle && moon build . --target native
+      # The checks against the CPU rasterizer, on this system's GPU API, and a
+      # look at what the display shows.
+      - name: Build Native VRT
+        run: |
+          node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
+          cd examples/smoke/native_vrt && moon build . --target native
+      - name: Native VRT
+        run: xvfb-run -a -s "-screen 0 640x480x24" bash examples/smoke/native_vrt/verify-display.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vrt-linux
+          path: examples/smoke/native_vrt/output/
+          if-no-files-found: ignore
 
   native-windows:
     runs-on: windows-latest
     env:
-      KAGURA_WGPU_WINDOWS_TOOLCHAIN: msvc
       VCPKG_INSTALLED_DIR: C:\vcpkg\installed
       VCPKG_DEFAULT_TRIPLET: x64-windows-static
     steps:
@@ -342,7 +356,6 @@ jobs:
         shell: bash
         run: |
           bash scripts/setup-wgpu-native.sh
-          echo "LIBRARY_PATH=$(pwd)/deps/wgpu-native/lib:${LIBRARY_PATH:-}" >> "$GITHUB_ENV"
           # moon test compiles the glfw stub (.c); cc-flags from deps do not
           # propagate, so expose the vcpkg GLFW headers via CPATH (clang reads
           # it). Single entry to avoid the drive-letter/separator ambiguity.
@@ -362,6 +375,20 @@ jobs:
         run: |
           node scripts/prepare-moon-deps.mjs examples/smoke/native_triangle
           cd examples/smoke/native_triangle && moon build . --target native
+      # The checks against the CPU rasterizer, on this system's GPU API, and a
+      # look at what the display shows.
+      - name: Build Native VRT
+        run: |
+          node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
+          cd examples/smoke/native_vrt && moon build . --target native
+      - name: Native VRT
+        run: ./examples/smoke/native_vrt/verify-display.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-vrt-windows
+          path: examples/smoke/native_vrt/output/
+          if-no-files-found: ignore
 
   native-macos:
     runs-on: macos-latest
@@ -388,7 +415,7 @@ jobs:
         run: |
           moon update
           node scripts/prepare-moon-deps.mjs
-      - name: Setup wgpu-native and glfw
+      - name: Setup glfw
         run: bash scripts/setup-wgpu-native.sh
       # --deny-warn used to come from the check-test-matrix native leg, which no
       # longer runs the workspace check. Keep it here so native warnings still
@@ -413,3 +440,14 @@ jobs:
         run: |
           node scripts/prepare-moon-deps.mjs examples/smoke/native_triangle
           cd examples/smoke/native_triangle && moon build . --target native
+      # The checks against the CPU rasterizer, on this system's GPU API.
+      - name: Build Native VRT
+        run: |
+          node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
+          cd examples/smoke/native_vrt && moon build . --target native
+      - name: Native VRT
+        shell: bash
+        run: |
+          cd examples/smoke/native_vrt
+          ./_build/native/debug/build/mizchi/native_vrt/native_vrt.exe --window 2>&1 | tee run.log
+          if grep -a uncaptured-error run.log; then exit 1; fi

@@ -1,126 +1,21 @@
 ///|
-/// Shared runtime context between platform and gfx native hooks.
-///
-/// Ebiten refs:
-/// - internal/ui/ui_glfw.go (window/event lifecycle)
-/// - internal/graphicsdriver/* (backend initialization and frame present)
+/// The window and its renderer, shared by the platform and the graphics hooks.
+priv struct RuntimeContext {
+  window : @glfw.GLFWwindow
+  renderer : Renderer
+}
 
 ///|
-let runtime_context : Ref[TriangleContext?] = Ref(None)
+let runtime_context : Ref[RuntimeContext?] = Ref(None)
 
 ///|
-let planned_clear_r : Ref[Double] = Ref(0.1)
+/// Kept apart from the context: games register images before there is a window.
+let runtime_images : Images = Images::new()
 
 ///|
-let planned_clear_g : Ref[Double] = Ref(0.2)
-
-///|
-let planned_clear_b : Ref[Double] = Ref(0.3)
-
-///|
-let planned_clear_a : Ref[Double] = Ref(1.0)
-
-///|
-let planned_draw_calls : Ref[Int32] = Ref(0)
-
-///|
-let planned_command_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_pipeline_id : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_uniform_hash : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_blend_mode : Ref[Int32] = Ref(1)
-
-///|
-let planned_last_dst_image_id : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_shader_id : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_index_offset : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_region_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_total_index_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_vertex_float_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_index_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_src_image_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_last_uniform_dword_count : Ref[Int32] = Ref(0)
-
-///|
-let planned_has_triangle_payload : Ref[Bool] = Ref(false)
-
-///|
-let planned_triangle_ax : Ref[Double] = Ref(0.0)
-
-///|
-let planned_triangle_ay : Ref[Double] = Ref(0.5)
-
-///|
-let planned_triangle_bx : Ref[Double] = Ref(-0.5)
-
-///|
-let planned_triangle_by : Ref[Double] = Ref(-0.5)
-
-///|
-let planned_triangle_cx : Ref[Double] = Ref(0.5)
-
-///|
-let planned_triangle_cy : Ref[Double] = Ref(-0.5)
-
-///|
-let planned_uv_au : Ref[Double] = Ref(0.0)
-
-///|
-let planned_uv_av : Ref[Double] = Ref(0.0)
-
-///|
-let planned_uv_bu : Ref[Double] = Ref(1.0)
-
-///|
-let planned_uv_bv : Ref[Double] = Ref(0.0)
-
-///|
-let planned_uv_cu : Ref[Double] = Ref(1.0)
-
-///|
-let planned_uv_cv : Ref[Double] = Ref(1.0)
-
-///|
-let planned_uniform_r : Ref[Double] = Ref(1.0)
-
-///|
-let planned_uniform_g : Ref[Double] = Ref(1.0)
-
-///|
-let planned_uniform_b : Ref[Double] = Ref(1.0)
-
-///|
-let planned_uniform_a : Ref[Double] = Ref(1.0)
-
-///|
-let planned_texture_seed : Ref[Int32] = Ref(0)
-
-///|
-let configured_surface_width : Ref[Int32] = Ref(0)
-
-///|
-let configured_surface_height : Ref[Int32] = Ref(0)
+let runtime_clear_color : Ref[@gfx.Color] = Ref(
+  @gfx.new_color(0.0, 0.0, 0.0, 1.0),
+)
 
 ///|
 let runtime_vsync_enabled : Ref[Bool] = Ref(true)
@@ -129,84 +24,104 @@ let runtime_vsync_enabled : Ref[Bool] = Ref(true)
 let runtime_device_scale_override : Ref[Double] = Ref(0.0)
 
 ///|
+let last_reported_failure : Ref[String] = Ref("")
+
+///|
+/// Frames repeat, so the same failure is only printed once in a row.
+fn report_failure(what : String, error : Error) -> Unit {
+  let message = "native_runtime_hooks: \{what}: \{error}"
+  if last_reported_failure.val != message {
+    last_reported_failure.val = message
+    println(message)
+  }
+}
+
+///|
 pub fn clamp_runtime_render_size(
   width : Int32,
   height : Int32,
 ) -> (Int32, Int32) {
-  let w = if width <= 0 { 1 } else { width }
-  let h = if height <= 0 { 1 } else { height }
-  (w, h)
+  (@cmp.maximum(width, 1), @cmp.maximum(height, 1))
 }
 
 ///|
-fn ensure_runtime_surface_size(
-  ctx : TriangleContext,
-  requested_width : Int32,
-  requested_height : Int32,
-) -> (Int32, Int32) {
-  let (w, h) = clamp_runtime_render_size(requested_width, requested_height)
-  if configured_surface_width.val != w || configured_surface_height.val != h {
-    reconfigure_triangle_surface(ctx, w, h)
-    configured_surface_width.val = w
-    configured_surface_height.val = h
+fn resize_surface(ctx : RuntimeContext, size : (Int32, Int32)) -> Unit raise {
+  if (ctx.renderer.width, ctx.renderer.height) != size {
+    ctx.renderer.resize(size.0, size.1)
   }
-  (w, h)
 }
 
 ///|
 pub fn has_runtime_context() -> Bool {
-  match runtime_context.val {
-    Some(_) => true
-    None => false
-  }
+  runtime_context.val is Some(_)
 }
 
 ///|
+fn start_runtime(
+  width : Int32,
+  height : Int32,
+  srgb : Bool,
+  create_window : (Int32, Int32) -> @glfw.GLFWwindow,
+) -> Bool {
+  if has_runtime_context() {
+    return true
+  }
+  if !@glfw.glfw_init() {
+    println("native_runtime_hooks: GLFW found no display")
+    return false
+  }
+  let (width, height) = clamp_runtime_render_size(width, height)
+  let window = create_window(width, height)
+  if window_is_missing(window) {
+    println("native_runtime_hooks: GLFW could not create a window")
+    @glfw.terminate()
+    return false
+  }
+  let renderer = Renderer::new(
+    window,
+    width,
+    height,
+    runtime_images,
+    srgb~,
+    vsync=runtime_vsync_enabled.val,
+  ) catch {
+    error => {
+      report_failure("the renderer could not start", error)
+      @glfw.destroy_window(window)
+      @glfw.terminate()
+      return false
+    }
+  }
+  runtime_context.val = Some({ window, renderer, })
+  true
+}
+
+///|
+/// Open the window unless there already is one. False when there is no display
+/// or no usable GPU driver.
 pub fn ensure_runtime_context(
   width : Int32,
   height : Int32,
   title : String,
 ) -> Bool {
-  if has_runtime_context() {
-    true
-  } else {
-    match try_init_triangle_context(width, height, title) {
-      Some(ctx) => {
-        let (w, h) = clamp_runtime_render_size(width, height)
-        configured_surface_width.val = w
-        configured_surface_height.val = h
-        @glfw.set_swap_interval(runtime_vsync_enabled.val)
-        runtime_context.val = Some(ctx)
-        true
-      }
-      None => false
-    }
-  }
+  start_runtime(width, height, false, (w, h) => @glfw.create_window(w, h, title))
 }
 
 ///|
-/// Initialize a headless runtime context (hidden window, no display).
-pub fn ensure_headless_runtime_context(width : Int32, height : Int32) -> Bool {
-  if has_runtime_context() {
-    true
-  } else {
-    match try_init_headless_context(width, height) {
-      Some(ctx) => {
-        let (w, h) = clamp_runtime_render_size(width, height)
-        configured_surface_width.val = w
-        configured_surface_height.val = h
-        runtime_context.val = Some(ctx)
-        true
-      }
-      None => false
-    }
-  }
+/// The same with a hidden window. It still needs a display. `srgb` prefers the
+/// surface format used where no other is available, to test that path.
+pub fn ensure_headless_runtime_context(
+  width : Int32,
+  height : Int32,
+  srgb~ : Bool = false,
+) -> Bool {
+  start_runtime(width, height, srgb, @glfw.create_hidden_window)
 }
 
 ///|
 pub fn runtime_poll_events() -> Unit {
   match runtime_context.val {
-    Some(ctx) => poll(ctx)
+    Some(_) => @glfw.poll_events()
     None => ()
   }
 }
@@ -214,7 +129,7 @@ pub fn runtime_poll_events() -> Unit {
 ///|
 pub fn runtime_should_close() -> Bool {
   match runtime_context.val {
-    Some(ctx) => !should_continue(ctx)
+    Some(ctx) => @glfw.window_should_close(ctx.window)
     None => false
   }
 }
@@ -234,11 +149,32 @@ pub fn runtime_window_size(
 }
 
 ///|
-pub fn runtime_resize_surface(width : Int32, height : Int32) -> (Int32, Int32) {
-  match runtime_context.val {
-    Some(ctx) => ensure_runtime_surface_size(ctx, width, height)
-    None => clamp_runtime_render_size(width, height)
+#borrow(window)
+extern "C" fn set_window_size(
+  window : @glfw.GLFWwindow,
+  width : Int32,
+  height : Int32,
+) = "glfwSetWindowSize"
+
+///|
+/// Ask for another window size. The window system may apply it later.
+pub fn runtime_set_window_size(width : Int32, height : Int32) -> Unit {
+  if runtime_context.val is Some(ctx) {
+    set_window_size(ctx.window, width, height)
   }
+}
+
+///|
+/// Match the surface to a size. Frames that follow the window do it by
+/// themselves.
+pub fn runtime_resize_surface(width : Int32, height : Int32) -> (Int32, Int32) {
+  let size = clamp_runtime_render_size(width, height)
+  if runtime_context.val is Some(ctx) {
+    resize_surface(ctx, size) catch {
+      error => report_failure("the surface could not be resized", error)
+    }
+  }
+  size
 }
 
 ///|
@@ -517,11 +453,12 @@ pub fn runtime_device_scale_factor(fallback : Double) -> Double {
 ///|
 pub fn runtime_set_vsync_enabled(enabled : Bool) -> Bool {
   runtime_vsync_enabled.val = enabled
-  match runtime_context.val {
-    Some(_) => @glfw.set_swap_interval(enabled)
-    None => ()
+  if runtime_context.val is Some(ctx) {
+    ctx.renderer.set_vsync(enabled) catch {
+      error => report_failure("vsync could not be changed", error)
+    }
   }
-  runtime_vsync_enabled.val
+  enabled
 }
 
 ///|
@@ -546,315 +483,12 @@ pub fn runtime_request_attention() -> Unit {
 }
 
 ///|
-pub fn runtime_begin_frame(
-  clear_r : Double,
-  clear_g : Double,
-  clear_b : Double,
-  clear_a : Double,
-) -> Unit {
-  planned_clear_r.val = clear_r
-  planned_clear_g.val = clear_g
-  planned_clear_b.val = clear_b
-  planned_clear_a.val = clear_a
-  planned_draw_calls.val = 0
-  planned_command_count.val = 0
-  planned_last_pipeline_id.val = 0
-  planned_last_uniform_hash.val = 0
-  planned_last_blend_mode.val = 1
-  planned_last_dst_image_id.val = 0
-  planned_last_shader_id.val = 0
-  planned_last_index_offset.val = 0
-  planned_last_region_count.val = 0
-  planned_last_total_index_count.val = 0
-  planned_last_vertex_float_count.val = 0
-  planned_last_index_count.val = 0
-  planned_last_src_image_count.val = 0
-  planned_last_uniform_dword_count.val = 0
-  planned_has_triangle_payload.val = false
-  planned_triangle_ax.val = 0.0
-  planned_triangle_ay.val = 0.5
-  planned_triangle_bx.val = -0.5
-  planned_triangle_by.val = -0.5
-  planned_triangle_cx.val = 0.5
-  planned_triangle_cy.val = -0.5
-  planned_uv_au.val = 0.0
-  planned_uv_av.val = 0.0
-  planned_uv_bu.val = 1.0
-  planned_uv_bv.val = 0.0
-  planned_uv_cu.val = 1.0
-  planned_uv_cv.val = 1.0
-  planned_uniform_r.val = 1.0
-  planned_uniform_g.val = 1.0
-  planned_uniform_b.val = 1.0
-  planned_uniform_a.val = 1.0
-  planned_texture_seed.val = 0
-  planned_draw_plan.clear()
-}
-
-///|
-pub fn runtime_record_draw_command(
-  draw_calls : Int32,
-  pipeline_id : Int32,
-  uniform_hash : Int32,
-  blend_mode : Int32,
-  dst_image_id : Int32,
-  shader_id : Int32,
-  index_offset : Int32,
-  region_count : Int32,
-  total_index_count : Int32,
-  vertex_float_count : Int32,
-  index_count : Int32,
-  src_image_count : Int32,
-  uniform_dword_count : Int32,
-) -> Unit {
-  let count = if draw_calls <= 0 { 1 } else { draw_calls }
-  let safe_blend_mode = if blend_mode < 0 || blend_mode > 3 {
-    1
-  } else {
-    blend_mode
-  }
-  let safe_region_count = if region_count < 0 { 0 } else { region_count }
-  let safe_total_index_count = if total_index_count < 0 {
-    0
-  } else {
-    total_index_count
-  }
-  let safe_vertex_float_count = if vertex_float_count < 0 {
-    0
-  } else {
-    vertex_float_count
-  }
-  let safe_index_count = if index_count <= 0 {
-    safe_total_index_count
-  } else {
-    index_count
-  }
-  let safe_src_image_count = if src_image_count < 0 {
-    0
-  } else {
-    src_image_count
-  }
-  let safe_uniform_dword_count = if uniform_dword_count < 0 {
-    0
-  } else {
-    uniform_dword_count
-  }
-  planned_draw_calls.val = planned_draw_calls.val + count
-  planned_command_count.val = planned_command_count.val + 1
-  planned_last_pipeline_id.val = pipeline_id
-  planned_last_uniform_hash.val = uniform_hash
-  planned_last_blend_mode.val = safe_blend_mode
-  planned_last_dst_image_id.val = dst_image_id
-  planned_last_shader_id.val = shader_id
-  planned_last_index_offset.val = index_offset
-  planned_last_region_count.val = safe_region_count
-  planned_last_total_index_count.val = safe_total_index_count
-  planned_last_vertex_float_count.val = safe_vertex_float_count
-  planned_last_index_count.val = safe_index_count
-  planned_last_src_image_count.val = safe_src_image_count
-  planned_last_uniform_dword_count.val = safe_uniform_dword_count
-  planned_draw_plan.push_builtin_batch(count)
-}
-
-///|
-pub fn runtime_record_draw_region_count(region_count : Int32) -> Unit {
-  let safe_region_count = if region_count <= 0 { 1 } else { region_count }
-  runtime_record_draw_command(
-    region_count,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    safe_region_count,
-    safe_region_count * 3,
-    0,
-    safe_region_count * 3,
-    0,
-    0,
-  )
-}
-
-///|
-pub fn runtime_record_draw_triangle_payload(
-  ax : Double,
-  ay : Double,
-  bx : Double,
-  by : Double,
-  cx : Double,
-  cy : Double,
-  au : Double,
-  av : Double,
-  bu : Double,
-  bv : Double,
-  cu : Double,
-  cv : Double,
-  uniform_r : Double,
-  uniform_g : Double,
-  uniform_b : Double,
-  uniform_a : Double,
-  texture_seed : Int32,
-) -> Unit {
-  let safe_texture_seed = if texture_seed < 0 { 0 } else { texture_seed }
-  set_last_triangle_payload(
-    ax, ay, bx, by, cx, cy, au, av, bu, bv, cu, cv, uniform_r, uniform_g, uniform_b,
-    uniform_a, safe_texture_seed,
-  )
-  let plan = planned_draw_plan
-  if plan.batch_count > 0 {
-    // The command may ask for the triangle more than once.
-    let repeat = plan.last_batch_repeat()
-    plan.reserve_geometry(3, 3 * repeat)
-    let first_index = plan.index_count
-    let r = Float::from_double(uniform_r)
-    let g = Float::from_double(uniform_g)
-    let b = Float::from_double(uniform_b)
-    let a = Float::from_double(uniform_a)
-    for i in 0..<(3 * repeat) {
-      plan.push_index(plan.vertex_count + i % 3)
-    }
-    plan.push_vertex(ax, ay, au, av, r, g, b, a)
-    plan.push_vertex(bx, by, bu, bv, r, g, b, a)
-    plan.push_vertex(cx, cy, cu, cv, r, g, b, a)
-    plan.set_last_batch_geometry(
-      first_index, safe_texture_seed, plan_blend_key_alpha,
-    )
-  }
-}
-
-///|
-/// Keep the last recorded triangle readable through `runtime_payload_*`.
-fn set_last_triangle_payload(
-  ax : Double,
-  ay : Double,
-  bx : Double,
-  by : Double,
-  cx : Double,
-  cy : Double,
-  au : Double,
-  av : Double,
-  bu : Double,
-  bv : Double,
-  cu : Double,
-  cv : Double,
-  uniform_r : Double,
-  uniform_g : Double,
-  uniform_b : Double,
-  uniform_a : Double,
-  texture_seed : Int32,
-) -> Unit {
-  planned_has_triangle_payload.val = true
-  planned_triangle_ax.val = ax
-  planned_triangle_ay.val = ay
-  planned_triangle_bx.val = bx
-  planned_triangle_by.val = by
-  planned_triangle_cx.val = cx
-  planned_triangle_cy.val = cy
-  planned_uv_au.val = au
-  planned_uv_av.val = av
-  planned_uv_bu.val = bu
-  planned_uv_bv.val = bv
-  planned_uv_cu.val = cu
-  planned_uv_cv.val = cv
-  planned_uniform_r.val = uniform_r
-  planned_uniform_g.val = uniform_g
-  planned_uniform_b.val = uniform_b
-  planned_uniform_a.val = uniform_a
-  planned_texture_seed.val = texture_seed
-}
-
-///|
-fn clamp_palette_channel(channel : Int32) -> Int32 {
-  if channel < 0 {
-    0
-  } else if channel > 255 {
-    255
-  } else {
-    channel
-  }
-}
-
-///|
+/// `texels` holds the 16 channels of a 2x2 image, row by row.
 pub fn runtime_register_source_image_palette(
   source_image_id : Int32,
-  p00_r : Int32,
-  p00_g : Int32,
-  p00_b : Int32,
-  p00_a : Int32,
-  p10_r : Int32,
-  p10_g : Int32,
-  p10_b : Int32,
-  p10_a : Int32,
-  p01_r : Int32,
-  p01_g : Int32,
-  p01_b : Int32,
-  p01_a : Int32,
-  p11_r : Int32,
-  p11_g : Int32,
-  p11_b : Int32,
-  p11_a : Int32,
+  texels : Array[Int32],
 ) -> Unit {
-  if source_image_id >= 0 {
-    register_planned_image_palette(
-      source_image_id,
-      clamp_palette_channel(p00_r),
-      clamp_palette_channel(p00_g),
-      clamp_palette_channel(p00_b),
-      clamp_palette_channel(p00_a),
-      clamp_palette_channel(p10_r),
-      clamp_palette_channel(p10_g),
-      clamp_palette_channel(p10_b),
-      clamp_palette_channel(p10_a),
-      clamp_palette_channel(p01_r),
-      clamp_palette_channel(p01_g),
-      clamp_palette_channel(p01_b),
-      clamp_palette_channel(p01_a),
-      clamp_palette_channel(p11_r),
-      clamp_palette_channel(p11_g),
-      clamp_palette_channel(p11_b),
-      clamp_palette_channel(p11_a),
-    )
-  }
-}
-
-///|
-pub fn runtime_register_source_image_solid_color(
-  source_image_id : Int32,
-  r : Int32,
-  g : Int32,
-  b : Int32,
-  a : Int32,
-) -> Unit {
-  runtime_register_source_image_palette(
-    source_image_id, r, g, b, a, r, g, b, a, r, g, b, a, r, g, b, a,
-  )
-}
-
-///|
-/// Pack one rectangle of a full-image channel array and hand it over in a
-/// single call. The caller has already clipped the rectangle to the image.
-fn upload_source_image_region(
-  source_image_id : Int32,
-  image_width : Int32,
-  x : Int32,
-  y : Int32,
-  width : Int32,
-  height : Int32,
-  rgba8_channels : Array[Int32],
-) -> Unit {
-  let packed : FixedArray[Byte] = FixedArray::make(width * height * 4, b'\x00')
-  let mut cursor = 0
-  for row in y..<(y + height) {
-    let start = (row * image_width + x) * 4
-    for offset in start..<(start + width * 4) {
-      packed[cursor] = clamp_palette_channel(rgba8_channels[offset]).to_byte()
-      cursor = cursor + 1
-    }
-  }
-  let _ = moonbit_set_planned_source_image_region(
-    source_image_id, x, y, width, height, packed,
-  )
+  runtime_images.register_palette(source_image_id, texels)
 }
 
 ///|
@@ -864,25 +498,11 @@ pub fn runtime_register_source_image_rgba8(
   height : Int32,
   rgba8_channels : Array[Int32],
 ) -> Unit {
-  if source_image_id < 0 {
-    return
-  }
-  let safe_width = if width <= 0 { 1 } else { width }
-  let safe_height = if height <= 0 { 1 } else { height }
-  let pixel_count = safe_width * safe_height
-  let required_channels = pixel_count * 4
-  if required_channels <= 0 || rgba8_channels.length() < required_channels {
-    return
-  }
-
-  begin_planned_source_image_upload(source_image_id, safe_width, safe_height)
-  upload_source_image_region(
-    source_image_id, safe_width, 0, 0, safe_width, safe_height, rgba8_channels,
-  )
-  end_planned_source_image_upload(source_image_id)
+  runtime_images.register(source_image_id, width, height, rgba8_channels)
 }
 
 ///|
+/// Update part of an image. `rgba8_channels` holds the whole image.
 pub fn runtime_patch_source_image_rgba8(
   source_image_id : Int32,
   width : Int32,
@@ -893,425 +513,143 @@ pub fn runtime_patch_source_image_rgba8(
   dirty_height : Int32,
   rgba8_channels : Array[Int32],
 ) -> Bool {
-  if source_image_id < 0 {
-    return false
-  }
-  let safe_width = if width <= 0 { 1 } else { width }
-  let safe_height = if height <= 0 { 1 } else { height }
-  let pixel_count = safe_width * safe_height
-  let required_channels = pixel_count * 4
-  if required_channels <= 0 || rgba8_channels.length() < required_channels {
-    return false
-  }
-  let current_width = planned_source_image_width(source_image_id)
-  let current_height = planned_source_image_height(source_image_id)
-  if current_width != safe_width || current_height != safe_height {
-    return false
-  }
-  let rect_x = if dirty_x < 0 { 0 } else { dirty_x }
-  let rect_y = if dirty_y < 0 { 0 } else { dirty_y }
-  let clipped_width = if rect_x >= safe_width || dirty_width <= 0 {
-    0
-  } else if rect_x + dirty_width > safe_width {
-    safe_width - rect_x
-  } else {
-    dirty_width
-  }
-  let clipped_height = if rect_y >= safe_height || dirty_height <= 0 {
-    0
-  } else if rect_y + dirty_height > safe_height {
-    safe_height - rect_y
-  } else {
-    dirty_height
-  }
-  if clipped_width <= 0 || clipped_height <= 0 {
-    return false
-  }
-  if !begin_planned_source_image_patch(source_image_id) {
-    return false
-  }
-  upload_source_image_region(
-    source_image_id, safe_width, rect_x, rect_y, clipped_width, clipped_height, rgba8_channels,
+  runtime_images.patch(
+    source_image_id,
+    width,
+    height,
+    { x: dirty_x, y: dirty_y, width: dirty_width, height: dirty_height, },
+    rgba8_channels,
   )
-  end_planned_source_image_patch(source_image_id)
-}
-
-///|
-pub fn runtime_clear_source_image_palette_registry() -> Unit {
-  clear_planned_image_palette_registry()
 }
 
 ///|
 pub fn runtime_clear_source_image_registry() -> Unit {
-  clear_planned_source_image_registry()
-  clear_planned_image_palette_registry()
+  runtime_images.clear()
 }
 
 ///|
-pub fn runtime_source_image_palette_count() -> Int32 {
-  planned_image_palette_registry_count()
+/// Width and height of a registered image.
+pub fn runtime_source_image_size(image_id : Int32) -> (Int32, Int32)? {
+  runtime_images.find(image_id).map(image => (image.width, image.height))
 }
 
 ///|
-pub fn runtime_source_image_palette_generation(image_id : Int32) -> Int32 {
-  planned_image_palette_generation(image_id)
-}
-
-///|
-pub fn runtime_source_image_upload_count() -> Int32 {
-  planned_source_image_registry_count()
-}
-
-///|
-pub fn runtime_source_image_width(image_id : Int32) -> Int32 {
-  planned_source_image_width(image_id)
-}
-
-///|
-pub fn runtime_source_image_height(image_id : Int32) -> Int32 {
-  planned_source_image_height(image_id)
-}
-
-///|
+/// How often the image was registered or patched; 0 when it is unknown.
 pub fn runtime_source_image_generation(image_id : Int32) -> Int32 {
-  planned_source_image_generation(image_id)
+  runtime_images.find(image_id).map_or(0, image => image.generation)
 }
 
 ///|
-pub fn runtime_source_image_pixel_channel(
+/// The RGBA channels of one pixel of a registered image.
+pub fn runtime_source_image_pixel(
   image_id : Int32,
   x : Int32,
   y : Int32,
-  channel_index : Int32,
-) -> Int32 {
-  planned_source_image_pixel_channel(image_id, x, y, channel_index)
-}
-
-///|
-pub fn runtime_has_triangle_payload() -> Bool {
-  planned_has_triangle_payload.val
-}
-
-///|
-pub fn runtime_payload_triangle_ax() -> Double {
-  planned_triangle_ax.val
-}
-
-///|
-pub fn runtime_payload_triangle_ay() -> Double {
-  planned_triangle_ay.val
-}
-
-///|
-pub fn runtime_payload_triangle_bx() -> Double {
-  planned_triangle_bx.val
-}
-
-///|
-pub fn runtime_payload_triangle_by() -> Double {
-  planned_triangle_by.val
-}
-
-///|
-pub fn runtime_payload_triangle_cx() -> Double {
-  planned_triangle_cx.val
-}
-
-///|
-pub fn runtime_payload_triangle_cy() -> Double {
-  planned_triangle_cy.val
-}
-
-///|
-pub fn runtime_payload_uv_au() -> Double {
-  planned_uv_au.val
-}
-
-///|
-pub fn runtime_payload_uv_av() -> Double {
-  planned_uv_av.val
-}
-
-///|
-pub fn runtime_payload_uv_bu() -> Double {
-  planned_uv_bu.val
-}
-
-///|
-pub fn runtime_payload_uv_bv() -> Double {
-  planned_uv_bv.val
-}
-
-///|
-pub fn runtime_payload_uv_cu() -> Double {
-  planned_uv_cu.val
-}
-
-///|
-pub fn runtime_payload_uv_cv() -> Double {
-  planned_uv_cv.val
-}
-
-///|
-pub fn runtime_payload_uniform_r() -> Double {
-  planned_uniform_r.val
-}
-
-///|
-pub fn runtime_payload_uniform_g() -> Double {
-  planned_uniform_g.val
-}
-
-///|
-pub fn runtime_payload_uniform_b() -> Double {
-  planned_uniform_b.val
-}
-
-///|
-pub fn runtime_payload_uniform_a() -> Double {
-  planned_uniform_a.val
-}
-
-///|
-pub fn runtime_payload_texture_seed() -> Int32 {
-  planned_texture_seed.val
-}
-
-///|
-pub fn runtime_pending_draw_calls() -> Int32 {
-  planned_draw_calls.val
-}
-
-///|
-pub fn runtime_pending_command_count() -> Int32 {
-  planned_command_count.val
-}
-
-///|
-pub fn runtime_command_has_triangle_payload_at(index : Int32) -> Bool {
-  planned_draw_plan.batch_field(index, 0) == Some(plan_batch_geometry)
-}
-
-///|
-pub fn runtime_command_payload_texture_seed_at(index : Int32) -> Int32 {
-  planned_draw_plan.batch_field(index, 3).unwrap_or(0)
-}
-
-///|
-pub fn runtime_last_pipeline_id() -> Int32 {
-  planned_last_pipeline_id.val
-}
-
-///|
-pub fn runtime_last_uniform_hash() -> Int32 {
-  planned_last_uniform_hash.val
-}
-
-///|
-pub fn runtime_last_blend_mode() -> Int32 {
-  planned_last_blend_mode.val
-}
-
-///|
-pub fn runtime_last_dst_image_id() -> Int32 {
-  planned_last_dst_image_id.val
-}
-
-///|
-pub fn runtime_last_shader_id() -> Int32 {
-  planned_last_shader_id.val
-}
-
-///|
-pub fn runtime_last_index_offset() -> Int32 {
-  planned_last_index_offset.val
-}
-
-///|
-pub fn runtime_last_region_count() -> Int32 {
-  planned_last_region_count.val
-}
-
-///|
-pub fn runtime_last_total_index_count() -> Int32 {
-  planned_last_total_index_count.val
-}
-
-///|
-pub fn runtime_last_vertex_float_count() -> Int32 {
-  planned_last_vertex_float_count.val
-}
-
-///|
-pub fn runtime_last_index_count() -> Int32 {
-  planned_last_index_count.val
-}
-
-///|
-pub fn runtime_last_src_image_count() -> Int32 {
-  planned_last_src_image_count.val
-}
-
-///|
-pub fn runtime_last_uniform_dword_count() -> Int32 {
-  planned_last_uniform_dword_count.val
-}
-
-///|
-pub fn runtime_render_frame() -> Bool {
-  match runtime_context.val {
-    Some(ctx) => {
-      let size = @glfw.get_window_size(ctx.window)
-      let _ = ensure_runtime_surface_size(ctx, size.width, size.height)
-      render_triangle_frame(ctx)
-      true
-    }
-    None => false
-  }
-}
-
-///|
-/// Render a frame with explicit clear color and draw calls.
-/// Used for VRT/snapshot testing.
-pub fn runtime_render_frame_with_plan(
-  clear_r : Double,
-  clear_g : Double,
-  clear_b : Double,
-  clear_a : Double,
-  draw_calls : Int32,
-) -> Bool {
-  match runtime_context.val {
-    Some(ctx) => {
-      render_triangle_frame_with_plan(
-        ctx, clear_r, clear_g, clear_b, clear_a, draw_calls,
-      )
-      true
-    }
-    None => false
-  }
-}
-
-///|
-fn stage_recorded_draw_plan() -> Unit {
-  reset_triangle_draw_plan_queue()
-  let plan = planned_draw_plan
-  moonbit_stage_draw_plan(
-    plan.vertices,
-    plan.vertex_count,
-    plan.indices,
-    plan.index_count,
-    plan.batches,
-    plan.batch_count,
-  )
-}
-
-///|
-/// Present planned frame without surface size check (for headless).
-pub fn present_planned_frame_direct(
-  clear_r : Double,
-  clear_g : Double,
-  clear_b : Double,
-  clear_a : Double,
-) -> Bool {
-  match runtime_context.val {
-    Some(ctx) => {
-      stage_recorded_draw_plan()
-      render_triangle_frame_with_staged_plan(
-        ctx, clear_r, clear_g, clear_b, clear_a,
-      )
-      planned_draw_calls.val = 0
-      planned_draw_plan.clear()
-      true
-    }
-    None => false
-  }
-}
-
-///|
-pub fn runtime_present_planned_frame() -> Bool {
-  match runtime_context.val {
-    Some(ctx) => {
-      let size = @glfw.get_window_size(ctx.window)
-      let _ = ensure_runtime_surface_size(ctx, size.width, size.height)
-      stage_recorded_draw_plan()
-      render_triangle_frame_with_staged_plan(
-        ctx,
-        planned_clear_r.val,
-        planned_clear_g.val,
-        planned_clear_b.val,
-        planned_clear_a.val,
-      )
-      planned_draw_calls.val = 0
-      planned_draw_plan.clear()
-      true
-    }
-    None => false
-  }
-}
-
-///|
-fn slice_readback_pixels(
-  x : Int32,
-  y : Int32,
-  w : Int32,
-  h : Int32,
 ) -> Array[Int32]? {
-  if !read_pixels_available() {
+  guard runtime_images.find(image_id) is Some(image) &&
+    x >= 0 &&
+    y >= 0 &&
+    x < image.width &&
+    y < image.height else {
     return None
   }
-  let fb_w = read_pixels_width()
-  let fb_h = read_pixels_height()
-  if fb_w <= 0 || fb_h <= 0 || w <= 0 || h <= 0 {
-    return None
-  }
-  let safe_x = if x < 0 { 0 } else { x }
-  let safe_y = if y < 0 { 0 } else { y }
-  if safe_x >= fb_w || safe_y >= fb_h {
-    return None
-  }
-  let clamped_w = if safe_x + w > fb_w { fb_w - safe_x } else { w }
-  let clamped_h = if safe_y + h > fb_h { fb_h - safe_y } else { h }
-  if clamped_w <= 0 || clamped_h <= 0 {
-    return None
-  }
-  let result : Array[Int32] = []
-  for row in safe_y..<(safe_y + clamped_h) {
-    for col in safe_x..<(safe_x + clamped_w) {
-      let offset = (row * fb_w + col) * 4
-      result.push(read_pixels_channel(offset))
-      result.push(read_pixels_channel(offset + 1))
-      result.push(read_pixels_channel(offset + 2))
-      result.push(read_pixels_channel(offset + 3))
-    }
-  }
-  Some(result)
+  let base = (y * image.width + x) * 4
+  Some(Array::makei(4, channel => image.pixels[base + channel].to_int()))
 }
 
 ///|
+pub fn runtime_begin_frame(clear_color : @gfx.Color) -> Unit {
+  runtime_clear_color.val = clear_color
+  if runtime_context.val is Some(ctx) {
+    ctx.renderer.begin()
+  }
+}
+
+///|
+pub fn runtime_record_draw(command : @gfx.DrawTrianglesCommand) -> Unit {
+  guard runtime_context.val is Some(ctx) else { return }
+  let plan = ctx.renderer.plan
+  let before = plan.skipped
+  plan.record(command)
+  if before == 0 && plan.skipped > 0 {
+    println(
+      "native_runtime_hooks: 3D draw commands are not supported by the native renderer and are skipped",
+    )
+  }
+}
+
+///|
+/// Draw and show what was recorded since `runtime_begin_frame`. The surface
+/// follows the window unless `follow_window` is false. False when nothing was
+/// shown; there are no pixels to read then.
+pub fn runtime_present_frame(follow_window~ : Bool = true) -> Bool {
+  guard runtime_context.val is Some(ctx) else { return false }
+  try {
+    if follow_window {
+      let size = @glfw.get_window_size(ctx.window)
+      resize_surface(ctx, clamp_runtime_render_size(size.width, size.height))
+    }
+    ctx.renderer.present(runtime_clear_color.val)
+    last_reported_failure.val = ""
+    true
+  } catch {
+    error => {
+      report_failure("a frame could not be drawn", error)
+      false
+    }
+  }
+}
+
+///|
+/// RGBA channels of a part of the last frame, clipped to it. The first read of
+/// a frame waits for the GPU.
 pub fn runtime_read_pixels(
   x : Int32,
   y : Int32,
   w : Int32,
   h : Int32,
 ) -> Array[Int32]? {
-  slice_readback_pixels(x, y, w, h)
+  guard runtime_context.val is Some(ctx) else { return None }
+  ctx.renderer.read_pixels(x, y, w, h)
 }
 
 ///|
-pub fn runtime_read_offscreen_pixels(
-  image_id : Int32,
-  x : Int32,
-  y : Int32,
-  w : Int32,
-  h : Int32,
-) -> Array[Int32]? {
-  if image_id <= 0 {
-    return None
+/// Wait until the GPU has finished every frame so far, to measure it.
+pub fn runtime_wait_for_gpu() -> Unit {
+  if runtime_context.val is Some(ctx) {
+    ctx.renderer.device.poll(wait=true) |> ignore
   }
-  if !capture_offscreen_target_readback(image_id) {
-    return None
-  }
-  slice_readback_pixels(x, y, w, h)
+}
+
+///|
+/// Commands that could not be drawn since the context was created.
+pub fn runtime_skipped_command_count() -> Int32 {
+  runtime_context.val.map_or(0, ctx => ctx.renderer.plan.skipped)
+}
+
+///|
+/// Render pipelines created since the context was created.
+pub fn runtime_pipeline_count() -> Int32 {
+  runtime_context.val.map_or(0, ctx => ctx.renderer.pipelines.length())
+}
+
+///|
+/// How often a read had to wait for the GPU since the context was created.
+pub fn runtime_readback_wait_count() -> Int32 {
+  runtime_context.val.map_or(0, ctx => ctx.renderer.readback_waits)
+}
+
+///|
+/// Name of the GPU in use.
+pub fn runtime_adapter_name() -> String? {
+  runtime_context.val.map(ctx => ctx.renderer.adapter.info_device())
+}
+
+///|
+/// Whether the surface stores sRGB-encoded colors, which blends translucent
+/// colors in linear light.
+pub fn runtime_surface_is_srgb() -> Bool {
+  runtime_context.val is Some(ctx) && is_srgb(ctx.renderer.format)
 }
 
 ///|
@@ -1330,15 +668,13 @@ pub fn runtime_load_font_data(path : String) -> Array[Int32]? {
 }
 
 ///|
+/// Close the window and forget the registered images.
 pub fn shutdown_runtime_context() -> Unit {
-  match runtime_context.val {
-    Some(ctx) => {
-      shutdown_triangle_context(ctx)
-      runtime_context.val = None
-      configured_surface_width.val = 0
-      configured_surface_height.val = 0
-      runtime_device_scale_override.val = 0.0
-    }
-    None => ()
-  }
+  guard runtime_context.val is Some(ctx) else { return }
+  runtime_context.val = None
+  runtime_device_scale_override.val = 0.0
+  runtime_images.clear()
+  ctx.renderer.release()
+  @glfw.destroy_window(ctx.window)
+  @glfw.terminate()
 }

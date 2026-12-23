@@ -23,5 +23,9 @@ while kill -0 "$pid" 2>/dev/null; do
   sleep 0.2
 done
 wait "$pid"
+if grep -a uncaptured-error output/run.log; then
+  echo "wgpu reported an error"
+  exit 1
+fi
 echo "on the display: $pixels background and ${blended:-0} blended pixels"
 [ "$pixels" -gt 50000 ] && [ "${blended:-0}" -gt 2000 ]

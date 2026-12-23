@@ -123,11 +123,13 @@ jobs:
           echo "CPATH=$(brew --prefix glfw)/include" >> "$GITHUB_ENV"
           echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
       - name: Build and run
+        shell: bash
         run: |
           moon update
           cd examples/experimental/wgpu_mbt_2d
           moon build . --target native
-          ./_build/native/debug/build/mizchi/wgpu_mbt_2d/wgpu_mbt_2d.exe
+          ./_build/native/debug/build/mizchi/wgpu_mbt_2d/wgpu_mbt_2d.exe 2>&1 | tee run.log
+          if grep -a uncaptured-error run.log; then exit 1; fi
       - name: Compare frame times with the C renderer
         shell: bash
         run: |

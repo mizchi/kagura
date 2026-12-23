@@ -5,7 +5,10 @@ import {
   "mizchi/gfx",
   "mizchi/kagura_engine/raster",
   "moonbitlang/core/bench",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/cmp",
   "moonbitlang/core/env",
+  "moonbitlang/core/math",
 }
 
 supported_targets = "native"

@@ -28,6 +28,46 @@ let shader : String =
   #|@fragment fn fs_main(in: VsOut) -> @location(0) vec4f {
   #|  return textureSample(tex, tex_sampler, in.uv) * in.color;
   #|}
+  #|// An sRGB surface encodes what it is given; decoding first cancels that.
+  #|@fragment fn fs_main_srgb(in: VsOut) -> @location(0) vec4f {
+  #|  let c = textureSample(tex, tex_sampler, in.uv) * in.color;
+  #|  let low = c.rgb / 12.92;
+  #|  let high = pow((max(c.rgb, vec3f(0.0)) + 0.055) / 1.055, vec3f(2.4));
+  #|  return vec4f(select(high, low, c.rgb <= vec3f(0.04045)), c.a);
+  #|}
+
+///|
+/// The GPU copy of `image`.
+priv struct Texture {
+  image : Image
+  texture : @wgpu.Texture
+  bind_group : @wgpu.BindGroup
+}
+
+///|
+fn Texture::release(self : Texture) -> Unit {
+  self.bind_group.release()
+  self.texture.release()
+}
+
+///|
+priv struct GrowingBuffer {
+  mut buffer : @wgpu.Buffer
+  mut capacity : UInt64
+  usage : UInt64
+}
+
+///|
+/// The last frame, copied on the GPU. Nothing waits for it until it is read.
+priv struct Readback {
+  buffer : @wgpu.Buffer
+  width : Int32
+  height : Int32
+  /// The copy is newer than `pixels`.
+  mut pending : Bool
+  /// Rows as the surface stores them, each padded to 256 bytes.
+  mut pixels : Bytes?
+}
 
 ///|
 struct Renderer {
@@ -39,16 +79,22 @@ struct Renderer {
   format : @wgpu.TextureFormat
   mut width : Int32
   mut height : Int32
+  mut vsync : Bool
   shader : @wgpu.ShaderModule
   texture_layout : @wgpu.BindGroupLayout
   layout : @wgpu.PipelineLayout
   sampler : @wgpu.Sampler
+  images : Images
+  plan : DrawPlan
   pipelines : Map[Int32, @wgpu.RenderPipeline]
-  textures : Map[Int32, @wgpu.BindGroup]
-  mut vertices : @wgpu.Buffer
-  mut vertex_capacity : Int32
-  mut indices : @wgpu.Buffer
-  mut index_capacity : Int32
+  textures : Map[Int32, Texture]
+  /// Drawn for commands without an image and for images nobody registered.
+  white : Texture
+  vertices : GrowingBuffer
+  indices : GrowingBuffer
+  mut readback : Readback?
+  /// How often a read had to wait for the GPU.
+  mut readback_waits : Int32
 }
 
 ///|
@@ -77,67 +123,155 @@ fn create_surface(
 }
 
 ///|
+fn is_format(format : @wgpu.TextureFormat, values : Array[UInt32]) -> Bool {
+  values.any(value => format == @wgpu.TextureFormat::from_u32(value))
+}
+
+///|
+fn is_srgb(format : @wgpu.TextureFormat) -> Bool {
+  is_format(format, [
+    @wgpu.TEXTURE_FORMAT_BGRA8_UNORM_SRGB,
+    @wgpu.TEXTURE_FORMAT_RGBA8_UNORM_SRGB,
+  ])
+}
+
+///|
 /// The first format that stores colors as they are, so blending matches the
-/// CPU rasterizer and the browser.
-fn choose_format(formats : Array[@wgpu.TextureFormat]) -> @wgpu.TextureFormat {
-  let bgra = @wgpu.TextureFormat::from_u32(@wgpu.TEXTURE_FORMAT_BGRA8_UNORM)
-  let rgba = @wgpu.TextureFormat::from_u32(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM)
-  for format in formats {
-    if format == bgra || format == rgba {
-      return format
-    }
+/// CPU rasterizer and the browser. `srgb` asks for the fallback instead, to
+/// test it where both exist.
+fn choose_format(
+  formats : Array[@wgpu.TextureFormat],
+  srgb : Bool,
+) -> @wgpu.TextureFormat raise {
+  let stored_as_is = formats
+    .iter()
+    .find_first(format => {
+      is_format(format, [
+        @wgpu.TEXTURE_FORMAT_BGRA8_UNORM,
+        @wgpu.TEXTURE_FORMAT_RGBA8_UNORM,
+      ])
+    })
+  match (stored_as_is, formats.iter().find_first(is_srgb)) {
+    (_, Some(format)) if srgb => format
+    (Some(format), _) | (None, Some(format)) => format
+    _ => fail("the surface has no 8-bit RGBA format")
   }
-  formats[0]
 }
 
 ///|
-fn create_buffer(
-  device : @wgpu.Device,
-  size : Int32,
-  usage : UInt64,
-) -> @wgpu.Buffer {
-  device.create_buffer(
-    size=size.to_uint64(),
-    usage=@wgpu.BufferUsage::from_u64(usage | @wgpu.BUFFER_USAGE_COPY_DST),
+fn GrowingBuffer::new(device : @wgpu.Device, usage : UInt64) -> GrowingBuffer {
+  let usage = usage | @wgpu.BUFFER_USAGE_COPY_DST
+  let capacity = 65536UL
+  let buffer = device.create_buffer(
+    size=capacity,
+    usage=@wgpu.BufferUsage::from_u64(usage),
   )
+  { buffer, capacity, usage, }
 }
 
 ///|
+fn GrowingBuffer::write(
+  self : GrowingBuffer,
+  device : @wgpu.Device,
+  queue : @wgpu.Queue,
+  data : Bytes,
+) -> Unit raise {
+  let size = data.length().to_uint64()
+  if size > self.capacity {
+    let limit = device.limits_max_buffer_size_u64()
+    guard size <= limit else {
+      fail("the frame needs a buffer of \{size} bytes, the limit is \{limit}")
+    }
+    self.buffer.release()
+    self.capacity = @cmp.minimum(size * 2UL, limit)
+    self.buffer = device.create_buffer(
+      size=self.capacity,
+      usage=@wgpu.BufferUsage::from_u64(self.usage),
+    )
+  }
+  queue.write_buffer(self.buffer, 0UL, data)
+}
+
+///|
+/// `images` may already hold images; the caller keeps it to register more.
 fn Renderer::new(
   window : @glfw.GLFWwindow,
   width : Int32,
   height : Int32,
+  images : Images,
+  srgb~ : Bool = false,
+  vsync~ : Bool = true,
 ) -> Renderer raise {
+  // wgpu_mbt drops validation errors unless this is on.
+  @wgpu.set_uncaptured_error_stderr_enabled(true)
   let instance = @wgpu.Instance::create()
   let surface = create_surface(instance, window)
   let adapter = instance.request_adapter_sync_options_surface_u32(surface)
   let device = adapter.request_device_sync(instance)
-  let format = choose_format(surface.capabilities_formats(adapter))
+  let queue = device.queue()
   let texture_layout = device.create_bind_group_layout_sampler_texture_2d()
+  let sampler = device.create_sampler_nearest_clamp()
+  let texel : Image = {
+    width: 1,
+    height: 1,
+    pixels: FixedArray::make(4, b'\xff'),
+    generation: 1,
+    dirty: Some({ x: 0, y: 0, width: 1, height: 1, }),
+  }
+  let white = create_texture(device, texture_layout, sampler, texel)
+  white.upload(queue)
   let renderer = {
     instance,
     surface,
     adapter,
     device,
-    queue: device.queue(),
-    format,
+    queue,
+    format: choose_format(surface.capabilities_formats(adapter), srgb),
     width,
     height,
+    vsync,
     shader: device.create_shader_module_wgsl(shader),
     texture_layout,
     layout: device.create_pipeline_layout_1(texture_layout),
-    sampler: device.create_sampler_nearest_clamp(),
+    sampler,
+    images,
+    plan: DrawPlan::new(),
     pipelines: Map([]),
     textures: Map([]),
-    vertices: create_buffer(device, 4096, @wgpu.BUFFER_USAGE_VERTEX),
-    vertex_capacity: 4096,
-    indices: create_buffer(device, 4096, @wgpu.BUFFER_USAGE_INDEX),
-    index_capacity: 4096,
+    white,
+    vertices: GrowingBuffer::new(device, @wgpu.BUFFER_USAGE_VERTEX),
+    indices: GrowingBuffer::new(device, @wgpu.BUFFER_USAGE_INDEX),
+    readback: None,
+    readback_waits: 0,
   }
   renderer.resize(width, height)
-  // Id 0 is the white texel that untextured commands sample.
-  renderer.register_texture(0, 1, 1, [255, 255, 255, 255])
   renderer
+}
+
+///|
+/// Call it before the window is destroyed.
+fn Renderer::release(self : Renderer) -> Unit {
+  for _, texture in self.textures {
+    texture.release()
+  }
+  for _, pipeline in self.pipelines {
+    pipeline.release()
+  }
+  if self.readback is Some(readback) {
+    readback.buffer.release()
+  }
+  self.white.release()
+  self.vertices.buffer.release()
+  self.indices.buffer.release()
+  self.sampler.release()
+  self.layout.release()
+  self.texture_layout.release()
+  self.shader.release()
+  self.queue.release()
+  self.surface.release()
+  self.device.release()
+  self.adapter.release()
+  self.instance.release()
 }
 
 ///|
@@ -147,21 +281,40 @@ fn Renderer::resize(
   width : Int32,
   height : Int32,
 ) -> Unit raise {
-  self.width = width
-  self.height = height
+  self.width = @cmp.maximum(width, 1)
+  self.height = @cmp.maximum(height, 1)
+  let modes = self.surface.capabilities_present_modes(self.adapter)
+  // Every surface has FIFO, which waits for the display.
+  let mode = if self.vsync {
+    @wgpu.PRESENT_MODE_FIFO
+  } else if modes.contains(@wgpu.PRESENT_MODE_IMMEDIATE) {
+    @wgpu.PRESENT_MODE_IMMEDIATE
+  } else if modes.contains(@wgpu.PRESENT_MODE_MAILBOX) {
+    @wgpu.PRESENT_MODE_MAILBOX
+  } else {
+    @wgpu.PRESENT_MODE_FIFO
+  }
   self.surface.configure_u32_or_raise(
     self.adapter,
     self.device,
-    width.reinterpret_as_uint(),
-    height.reinterpret_as_uint(),
+    self.width.reinterpret_as_uint(),
+    self.height.reinterpret_as_uint(),
     @wgpu.TextureUsage::from_u64(
       @wgpu.TEXTURE_USAGE_RENDER_ATTACHMENT | @wgpu.TEXTURE_USAGE_COPY_SRC,
     ),
     self.format,
-    @wgpu.PRESENT_MODE_FIFO,
+    mode,
     // wgpu_mbt only accepts modes the surface lists, so `Auto` is rejected.
     self.surface.capabilities_alpha_modes(self.adapter)[0],
   )
+}
+
+///|
+fn Renderer::set_vsync(self : Renderer, enabled : Bool) -> Unit raise {
+  if self.vsync != enabled {
+    self.vsync = enabled
+    self.resize(self.width, self.height)
+  }
 }
 
 ///|
@@ -180,39 +333,111 @@ fn Renderer::acquire(self : Renderer) -> @wgpu.Texture raise {
 }
 
 ///|
-fn Renderer::register_texture(
-  self : Renderer,
-  id : Int32,
-  width : Int32,
-  height : Int32,
-  pixels : Array[Int32],
-) -> Unit {
-  let w = width.reinterpret_as_uint()
-  let h = height.reinterpret_as_uint()
-  let texture = self.device.create_texture_rgba8_2d_with_usage(
-    w,
-    h,
+fn create_texture(
+  device : @wgpu.Device,
+  layout : @wgpu.BindGroupLayout,
+  sampler : @wgpu.Sampler,
+  image : Image,
+) -> Texture {
+  let texture = device.create_texture_rgba8_2d_with_usage(
+    image.width.reinterpret_as_uint(),
+    image.height.reinterpret_as_uint(),
     @wgpu.TextureUsage::from_u64(
       @wgpu.TEXTURE_USAGE_TEXTURE_BINDING | @wgpu.TEXTURE_USAGE_COPY_DST,
     ),
   )
-  self.queue.write_texture_rgba8_2d(
-    texture,
-    w,
-    h,
-    Bytes::makei(pixels.length(), i => pixels[i].to_byte()),
-  )
   let view = texture.create_view()
-  if self.textures.get(id) is Some(previous) {
-    previous.release()
-  }
-  self.textures[id] = self.device.create_bind_group_sampler_texture_2d(
-    self.texture_layout,
-    self.sampler,
-    view,
+  let bind_group = device.create_bind_group_sampler_texture_2d(
+    layout, sampler, view,
   )
   view.release()
-  texture.release()
+  { image, texture, bind_group, }
+}
+
+///|
+/// Send what changed in the image since the last upload.
+fn Texture::upload(self : Texture, queue : @wgpu.Queue) -> Unit {
+  guard self.image.dirty is Some(rect) else { return }
+  self.image.dirty = None
+  let row_bytes = rect.width * 4
+  let data = Bytes::makei(row_bytes * rect.height, i => {
+    let y = rect.y + i / row_bytes
+    self.image.pixels[(y * self.image.width + rect.x) * 4 + i % row_bytes]
+  })
+  let width = rect.width.reinterpret_as_uint()
+  let height = rect.height.reinterpret_as_uint()
+  let destination = @wgpu_c.texel_copy_texture_info_new(
+    self.texture.raw_handle(),
+    0U,
+    rect.x.reinterpret_as_uint(),
+    rect.y.reinterpret_as_uint(),
+    0U,
+  )
+  let layout = @wgpu_c.texel_copy_buffer_layout_new(
+    0UL,
+    row_bytes.reinterpret_as_uint(),
+    height,
+  )
+  let extent = @wgpu_c.extent3d_new(width, height, 1U)
+  queue.write_texture_ptr(destination, data, layout, extent)
+  @wgpu_c.extent3d_free(extent)
+  @wgpu_c.texel_copy_buffer_layout_free(layout)
+  @wgpu_c.texel_copy_texture_info_free(destination)
+}
+
+///|
+fn Renderer::bind_group(self : Renderer, id : Int32) -> @wgpu.BindGroup raise {
+  guard self.images.find(id) is Some(image) else {
+    return self.white.bind_group
+  }
+  let texture = match self.textures.get(id) {
+    Some(texture) if physical_equal(texture.image, image) => texture
+    previous => {
+      let limit = self.device.limits_max_texture_dimension_2d_u32()
+      guard @cmp.maximum(image.width, image.height).reinterpret_as_uint() <=
+        limit else {
+        fail(
+          "image \{id} is \{image.width}x\{image.height}, the limit is \{limit}",
+        )
+      }
+      if previous is Some(texture) {
+        texture.release()
+      }
+      // The image may have been uploaded before to a texture that is gone.
+      image.dirty = Some({
+        x: 0,
+        y: 0,
+        width: image.width,
+        height: image.height,
+      })
+      let texture = create_texture(
+        self.device,
+        self.texture_layout,
+        self.sampler,
+        image,
+      )
+      self.textures[id] = texture
+      texture
+    }
+  }
+  texture.upload(self.queue)
+  texture.bind_group
+}
+
+///|
+/// Free the textures of images that were cleared or replaced.
+fn Renderer::release_unused_textures(self : Renderer) -> Unit {
+  let unused = []
+  for id, texture in self.textures {
+    if !(self.images.find(id) is Some(image) &&
+      physical_equal(image, texture.image)) {
+      texture.release()
+      unused.push(id)
+    }
+  }
+  for id in unused {
+    self.textures.remove(id)
+  }
 }
 
 ///|
@@ -243,17 +468,6 @@ fn blend_operation(operation : @gfx.BlendOperation) -> UInt32 {
 }
 
 ///|
-/// `BlendEquation` is not hashable, so pipelines are cached by this number.
-fn blend_key(blend : @gfx.BlendEquation) -> Int32 {
-  blend.src_factor_rgb.to_int() |
-  (blend.dst_factor_rgb.to_int() << 4) |
-  (blend.op_rgb.to_int() << 8) |
-  (blend.src_factor_alpha.to_int() << 12) |
-  (blend.dst_factor_alpha.to_int() << 16) |
-  (blend.op_alpha.to_int() << 20)
-}
-
-///|
 fn Renderer::pipeline(
   self : Renderer,
   blend : @gfx.BlendEquation,
@@ -266,7 +480,14 @@ fn Renderer::pipeline(
     self.shader,
     layout=self.layout,
   )
-  builder.set_entry_points("vs_main", "fs_main")
+  builder.set_entry_points(
+    "vs_main",
+    if is_srgb(self.format) {
+      "fs_main_srgb"
+    } else {
+      "fs_main"
+    },
+  )
   builder.set_color_target_format(self.format)
   builder.set_vertex_buffer_layout(32UL, @wgpu.VERTEX_STEP_MODE_VERTEX)
   builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 0UL, 0U)
@@ -287,158 +508,179 @@ fn Renderer::pipeline(
 }
 
 ///|
-priv struct Batch {
-  blend : @gfx.BlendEquation
-  texture : Int32
-  first_index : Int32
-  mut count : Int32
+fn srgb_to_linear(value : Double) -> Double {
+  if value <= 0.04045 {
+    value / 12.92
+  } else {
+    @math.pow((value + 0.055) / 1.055, 2.4)
+  }
 }
 
 ///|
-/// Draw one frame and show it. With `read`, also return its RGBA bytes; the
-/// width must then be a multiple of 64, as copies need 256-byte rows.
+/// Draw one frame and show it. When it raises, nothing is shown and there are
+/// no pixels to read.
 fn Renderer::render(
   self : Renderer,
   commands : Array[@gfx.DrawTrianglesCommand],
-  clear : Array[Float],
-  read~ : Bool = false,
-) -> Array[Int32] raise {
-  let vertices = Buffer(capacity=self.vertex_capacity)
-  let indices = Buffer(capacity=self.index_capacity)
-  let batches : Array[Batch] = []
-  let mut vertex_count = 0
-  let mut index_count = 0
+  clear : @gfx.Color,
+) -> Unit raise {
+  if self.readback is Some(readback) {
+    readback.pending = false
+    readback.pixels = None
+  }
+  let plan = self.plan
+  plan.clear()
   for command in commands {
-    let color = command.uniform_dwords.map(channel => {
-      Float::from_double(channel.to_double() / 255.0)
-    })
-    let data = command.vertex_data
-    let count = data.length() / 4
-    for i in 0..<count {
-      for j in 0..<4 {
-        vertices.write_float_le(Float::from_double(data[i * 4 + j]))
-      }
-      for channel in color {
-        vertices.write_float_le(channel)
-      }
-    }
-    for index in command.indices {
-      indices.write_int_le(vertex_count + index)
-    }
-    let blend = command.blend.to_equation()
-    let texture = match command.src_image_ids {
-      [id, ..] if self.textures.contains(id) => id
-      _ => 0
-    }
-    match batches.last() {
-      Some(last) if blend_key(last.blend) == blend_key(blend) &&
-        last.texture == texture => last.count += command.indices.length()
-      _ =>
-        batches.push({
-          blend,
-          texture,
-          first_index: index_count,
-          count: command.indices.length(),
-        })
-    }
-    vertex_count += count
-    index_count += command.indices.length()
+    plan.record(command)
   }
-  if vertices.length() > self.vertex_capacity {
-    self.vertices.release()
-    self.vertex_capacity = vertices.length() * 2
-    self.vertices = create_buffer(
-      self.device,
-      self.vertex_capacity,
-      @wgpu.BUFFER_USAGE_VERTEX,
+  // Everything that can fail comes before the frame is acquired.
+  self.release_unused_textures()
+  if plan.index_count > 0 {
+    self.vertices.write(self.device, self.queue, plan.vertices.to_bytes())
+    self.indices.write(self.device, self.queue, plan.indices.to_bytes())
+  }
+  let draws = []
+  for batch in plan.batches {
+    draws.push(
+      (batch, self.pipeline(batch.blend), self.bind_group(batch.image)),
     )
   }
-  if indices.length() > self.index_capacity {
-    self.indices.release()
-    self.index_capacity = indices.length() * 2
-    self.indices = create_buffer(
-      self.device,
-      self.index_capacity,
-      @wgpu.BUFFER_USAGE_INDEX,
-    )
-  }
-  self.queue.write_buffer(self.vertices, 0UL, vertices.to_bytes())
-  self.queue.write_buffer(self.indices, 0UL, indices.to_bytes())
   let texture = self.acquire()
   let view = texture.create_view()
   let encoder = self.device.create_command_encoder()
+  let encode = if is_srgb(self.format) { srgb_to_linear } else { x => x }
   let pass = encoder.begin_render_pass_color_clear(
     view,
-    clear[0],
-    clear[1],
-    clear[2],
-    clear[3],
+    Float::from_double(encode(clear.r)),
+    Float::from_double(encode(clear.g)),
+    Float::from_double(encode(clear.b)),
+    Float::from_double(clear.a),
   )
-  if index_count > 0 {
+  if draws.length() > 0 {
     pass.set_vertex_buffer(
       0U,
-      self.vertices,
+      self.vertices.buffer,
       0UL,
-      vertices.length().to_uint64(),
+      plan.vertices.length().to_uint64(),
     )
-    pass.set_index_buffer_u32(self.indices, 0UL, indices.length().to_uint64())
-    for batch in batches {
-      pass.set_pipeline(self.pipeline(batch.blend))
-      pass.set_bind_group0(self.textures[batch.texture])
-      pass.draw_indexed(
-        batch.count.reinterpret_as_uint(),
-        1U,
-        batch.first_index.reinterpret_as_uint(),
-        0,
-        0U,
-      )
-    }
+    pass.set_index_buffer_u32(
+      self.indices.buffer,
+      0UL,
+      plan.indices.length().to_uint64(),
+    )
+  }
+  for draw in draws {
+    let (batch, pipeline, bind_group) = draw
+    pass.set_pipeline(pipeline)
+    pass.set_bind_group0(bind_group)
+    pass.draw_indexed(
+      batch.count.reinterpret_as_uint(),
+      1U,
+      batch.first_index.reinterpret_as_uint(),
+      0,
+      0U,
+    )
   }
   pass.end()
   pass.release()
-  let size = (self.width * self.height * 4).to_uint64()
-  let readback = if read {
-    let buffer = self.device.create_buffer(
-      size~,
-      usage=@wgpu.BufferUsage::from_u64(
-        @wgpu.BUFFER_USAGE_MAP_READ | @wgpu.BUFFER_USAGE_COPY_DST,
-      ),
-    )
-    encoder.copy_texture_to_buffer_rgba8(
-      texture,
-      buffer,
-      self.width.reinterpret_as_uint(),
-      self.height.reinterpret_as_uint(),
-    )
-    Some(buffer)
-  } else {
-    None
-  }
+  // A shown frame cannot be read any more, so copy it now.
+  let readback = self.readback_target()
+  encoder.copy_texture_to_buffer_rgba8(
+    texture,
+    readback.buffer,
+    self.width.reinterpret_as_uint(),
+    self.height.reinterpret_as_uint(),
+  )
   let commands = encoder.finish()
   self.queue.submit_one(commands)
   commands.release()
   encoder.release()
-  let pixels = match readback {
-    None => []
-    Some(buffer) => {
-      let bytes = buffer.readback_or_raise(self.instance, 0UL, size)
-      buffer.release()
-      let swap = self.format ==
-        @wgpu.TextureFormat::from_u32(@wgpu.TEXTURE_FORMAT_BGRA8_UNORM)
-      Array::makei(bytes.length(), i => {
-        let source = if swap && i % 4 == 0 {
-          i + 2
-        } else if swap && i % 4 == 2 {
-          i - 2
-        } else {
-          i
-        }
-        bytes[source].to_int()
-      })
+  view.release()
+  self.surface.present_or_raise()
+  readback.pending = true
+  texture.release()
+}
+
+///|
+fn row_bytes(width : Int32) -> Int32 {
+  (width * 4 + 255) / 256 * 256
+}
+
+///|
+fn Renderer::readback_target(self : Renderer) -> Readback {
+  match self.readback {
+    Some(readback) if readback.width == self.width &&
+      readback.height == self.height => readback
+    previous => {
+      if previous is Some(readback) {
+        readback.buffer.release()
+      }
+      let readback : Readback = {
+        buffer: self.device.create_buffer(
+          size=(row_bytes(self.width) * self.height).to_uint64(),
+          usage=@wgpu.BufferUsage::from_u64(
+            @wgpu.BUFFER_USAGE_MAP_READ | @wgpu.BUFFER_USAGE_COPY_DST,
+          ),
+        ),
+        width: self.width,
+        height: self.height,
+        pending: false,
+        pixels: None,
+      }
+      self.readback = Some(readback)
+      readback
     }
   }
-  self.surface.present_or_raise()
-  view.release()
-  texture.release()
-  pixels
+}
+
+///|
+/// RGBA channels of a part of the last frame, clipped to it. `None` when no
+/// frame was drawn or the part lies outside. The first read of a frame waits
+/// for the GPU.
+fn Renderer::read_pixels(
+  self : Renderer,
+  x : Int32,
+  y : Int32,
+  width : Int32,
+  height : Int32,
+) -> Array[Int32]? {
+  guard self.readback is Some(readback) else { return None }
+  if readback.pending {
+    readback.pending = false
+    self.readback_waits += 1
+    readback.pixels = Some(
+      readback.buffer.readback_or_raise(
+        self.instance,
+        0UL,
+        readback.buffer.size(),
+      ),
+    ) catch {
+      _ => None
+    }
+  }
+  guard readback.pixels is Some(pixels) else { return None }
+  let left = @cmp.maximum(x, 0)
+  let top = @cmp.maximum(y, 0)
+  let right = @cmp.minimum(left + width, readback.width)
+  let bottom = @cmp.minimum(top + height, readback.height)
+  guard left < right && top < bottom else { return None }
+  let (red, blue) = if is_format(self.format, [
+      @wgpu.TEXTURE_FORMAT_BGRA8_UNORM,
+      @wgpu.TEXTURE_FORMAT_BGRA8_UNORM_SRGB,
+    ]) {
+    (2, 0)
+  } else {
+    (0, 2)
+  }
+  let result = Array(capacity=(right - left) * (bottom - top) * 4)
+  for row in top..<bottom {
+    for column in left..<right {
+      let base = row * row_bytes(readback.width) + column * 4
+      result.push(pixels[base + red].to_int())
+      result.push(pixels[base + 1].to_int())
+      result.push(pixels[base + blue].to_int())
+      result.push(pixels[base + 3].to_int())
+    }
+  }
+  Some(result)
 }

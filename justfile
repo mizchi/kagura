@@ -507,9 +507,15 @@ studio-ci: studio-check studio-build
     cd editor/studio && STUDIO_PREVIEW=1 pnpm exec playwright test
     cd editor/studio && WRANGLER_SEND_METRICS=false pnpm exec wrangler deploy --dry-run --config worker/wrangler.jsonc --outdir .wrangler/dry-run
 
+# The root workspace, then every example and standalone module.
 fmt:
     moon fmt
-    for dir in examples/*/*/ editor/modeling3d/examples/*/ editor/effect-studio/examples/*/; do { [ -f "$dir/moon.mod.json" ] || [ -f "$dir/moon.mod" ]; } && (cd "$dir" && moon fmt); done
+    node scripts/format-projects.mjs
+
+# CI runs this for the modules outside the root workspace (the `format` job).
+fmt-check:
+    moon fmt --check
+    node scripts/format-projects.mjs --check
 
 check: check-workspace check-examples check-extra-modules
 

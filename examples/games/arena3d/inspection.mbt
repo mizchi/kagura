@@ -155,11 +155,15 @@ fn GameState::runtime_fields(self : GameState) -> String {
 
 ///|
 /// Resolve only declared, dynamic subjects; body IDs alone do not grant writes.
-fn GameState::editable_body_index(self : GameState, subject : String) -> Int32 raise {
+fn GameState::editable_body_index(
+  self : GameState,
+  subject : String,
+) -> Int32 raise {
   let id = if subject == "player" {
     player_body_id
   } else {
-    guard self.props.iter().find_first(prop => subject == "prop:\{prop.id}") is Some(prop) else {
+    guard self.props.iter().find_first(prop => subject == "prop:\{prop.id}")
+      is Some(prop) else {
       fail("Inspection subject is not writable")
     }
     prop.id
@@ -206,13 +210,7 @@ fn edited_body_motion(
     "velocity.z" => @math3d.Vec3::new(body.velocity.x, body.velocity.y, value)
     _ => body.velocity
   }
-  {
-    ..body,
-    position,
-    velocity,
-    is_sleeping: false,
-    sleep_timer: 0.0,
-  }
+  { ..body, position, velocity, is_sleeping: false, sleep_timer: 0.0, }
 }
 
 ///|
@@ -249,8 +247,10 @@ fn GameState::edit_runtime_field(
       }
     }
   }
-  let grounded = match bodies.iter().find_first(body => body.id == player_body_id) {
-    Some(player) => @character3d.sphere_ground_contact(player, bodies, self.motor) is Some(_)
+  let grounded = match
+    bodies.iter().find_first(body => body.id == player_body_id) {
+    Some(player) =>
+      @character3d.sphere_ground_contact(player, bodies, self.motor) is Some(_)
     None => false
   }
   let camera = if body.id == player_body_id {

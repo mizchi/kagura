@@ -1,7 +1,14 @@
 ///|
 test "undeclared scene transitions preserve the actual game state" {
   let g = Game::new_app()
-  assert_true(try { g.transition_scene(Playing); false } catch { _ => true })
+  assert_true(
+    try {
+      g.transition_scene(Playing)
+      false
+    } catch {
+      _ => true
+    },
+  )
   assert_true(g.scene == Title)
 }
 

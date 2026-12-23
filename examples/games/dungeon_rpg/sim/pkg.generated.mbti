@@ -214,7 +214,7 @@ pub struct MasterData {
   game : String
   tables : MasterTables
 }
-pub fn MasterData::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MasterData::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub struct MasterEncounter {
@@ -224,7 +224,7 @@ pub struct MasterEncounter {
   enemy2 : String
   enemy3 : @json.Json
 }
-pub fn MasterEncounter::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MasterEncounter::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub struct MasterEnemy {
@@ -237,7 +237,7 @@ pub struct MasterEnemy {
   speed : Int32
   sweeps : Bool
 }
-pub fn MasterEnemy::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MasterEnemy::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub struct MasterRules {
@@ -247,7 +247,7 @@ pub struct MasterRules {
   encounter_steps : Int32
   sweep_damage : Int32
 }
-pub fn MasterRules::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MasterRules::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub struct MasterTables {
@@ -255,7 +255,7 @@ pub struct MasterTables {
   encounters : Array[MasterEncounter]
   rules : Array[MasterRules]
 }
-pub fn MasterTables::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn MasterTables::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Mode {

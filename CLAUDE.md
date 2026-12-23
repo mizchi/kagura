@@ -127,6 +127,10 @@ Pages のビルドとギャラリーの導線は CI の `pages` job が PR ご�
 手元では `just pages` のあと `just pages-gallery-e2e`（サーバーは自動で起動する）。
 ゲームを操作する他の `e2e/pages*.spec.ts` は WebGPU が必要なので CI では回さない。
 
+整形は `just fmt`、確認は `just fmt-check`。ルートの `moon fmt` は example や editor に
+届かないので、`scripts/format-projects.mjs` が個別の module を回す（CI の `format` job）。
+生成される `.mbt` は、生成スクリプトの出力も整形済みの形にそろえる。
+
 `check` / `test` は 2 段に分かれている。workspace だけ回したいときはこちら:
 
 ```bash

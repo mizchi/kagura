@@ -106,7 +106,11 @@ test "rejected player edits and stale scene tokens leave state unchanged" {
   // This test intentionally revisits the same scene. Declare that return edge.
   let project = @scenes.project()
   let portal = project.scenes[0].data.entities.filter(e => e.kind == "portal")[0]
-  project.scenes[1].data.entities.push({ ..portal, id: "return", target: "training" })
+  project.scenes[1].data.entities.push({
+    ..portal,
+    id: "return",
+    target: "training",
+  })
   game.apply_scene_project(project.to_json().stringify())
   game.set_inspection_paused(true)
   for

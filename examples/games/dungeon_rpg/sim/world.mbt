@@ -255,12 +255,14 @@ fn Game::return_town(self : Game, emergency : Bool) -> Unit {
   self.carried_gold = 0
   self.battle = None
   self.selected = -1
-  self.set_mode(if self.relic {
-    self.clears += 1
-    Cleared
-  } else {
-    Town
-  })
+  self.set_mode(
+    if self.relic {
+      self.clears += 1
+      Cleared
+    } else {
+      Town
+    },
+  )
   self.note(
     if self.relic {
       "灯火の印章を持ち帰った。遠征達成！"

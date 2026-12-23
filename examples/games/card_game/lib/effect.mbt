@@ -81,7 +81,7 @@ pub(all) enum Effect {
   DealDamageWithKillBonus(
     amount~ : Amount,
     max_hp~ : Int32,
-    target~ : EffectTarget
+    target~ : EffectTarget,
   ) // Feed
   WhirlwindDamage(per~ : Int32) // Whirlwind: spend all energy, X hits to all
   FiendFire(per~ : Int32) // Fiend Fire: exhaust hand, `per` damage each

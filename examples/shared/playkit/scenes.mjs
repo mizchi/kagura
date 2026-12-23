@@ -90,4 +90,27 @@ export const PLAYKIT_SCENES = {
       "wait 112",
     ],
   },
+  tactics: {
+    // The third map's fourth turn, choosing an attack across the river.
+    script: [
+      "click map3", "click first", "wait 60", "click speed", "click cell_18", "click cell_37", "click wait",
+      "click cell_46", "click cell_49", "click wait", "click cell_17", "click cell_62", "click wait",
+      "click cell_48", "click cell_79", "click wait", "click cell_34", "click cell_50", "click wait",
+      "click cell_31", "click cell_34", "click wait", "click cell_33", "click build_rocketeer", "click end",
+      "wait 204", "click cell_37", "click cell_39", "click attack", "wait 30", "click cell_62",
+      "click cell_107", "click capture", "wait 30", "click cell_79", "click cell_80", "click capture",
+      "wait 30", "click cell_50", "click cell_67", "click capture", "wait 30", "click cell_33", "click cell_64",
+      "click wait", "click cell_34", "click cell_65", "click wait", "click cell_49", "click cell_21",
+      "click wait", "click cell_33", "click build_rocketeer", "click end", "wait 247", "click cell_64",
+      "click cell_66", "click attack", "wait 30", "click cell_107", "click cell_107", "click capture",
+      "wait 30", "click cell_67", "click cell_67", "click capture", "wait 30", "click cell_21", "click cell_21",
+      "click attack", "wait 30", "click cell_80", "click cell_80", "click capture", "wait 30", "click cell_33",
+      "click cell_50", "click wait", "click cell_39", "click cell_25", "click attack", "wait 30",
+      "click cell_65", "click cell_96", "click attack", "wait 30", "click cell_33", "click build_infantry",
+      "click end", "wait 256", "click cell_33", "click cell_35", "click attack", "wait 30", "click cell_96",
+      "click cell_96", "click attack", "wait 30", "click cell_80", "click cell_80", "click capture", "wait 30",
+      "click cell_21", "click cell_21", "click attack", "wait 30", "click cell_50", "click cell_81",
+      "click wait", "click cell_66", "click cell_38", "wait 45",
+    ],
+  },
 };

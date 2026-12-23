@@ -1,0 +1,38 @@
+{
+  "format": "kagura.project",
+  "version": 1,
+  "name": "二つの本陣",
+  "editor": {
+    "id": "kagura.example2d",
+    "apiVersion": 1
+  },
+  "scene": "editor/studio.json",
+  "resources": {},
+  "id": "mizchi.kagura.examples.tactics",
+  "game": "tactics",
+  "save": {
+    "namespace": "mizchi.kagura.examples.tactics",
+    "version": 1
+  },
+  "runtime": {
+    "kind": "script",
+    "apiVersion": 1,
+    "targets": [
+      "js",
+      "native"
+    ],
+    "entry": "editor/dist/runtime.js"
+  },
+  "build": {
+    "package": ".",
+    "artifact": "tactics.js"
+  },
+  "display": {
+    "width": 960,
+    "height": 540
+  },
+  "sceneSchema": {
+    "id": "kagura.example",
+    "version": 1
+  }
+}

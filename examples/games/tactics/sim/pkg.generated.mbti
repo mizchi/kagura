@@ -1,0 +1,186 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/tactics/sim"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub let full_claim : Int32
+
+pub let full_hp : Int32
+
+pub let income : Int32
+
+pub let repair : Int32
+
+pub let stages : Array[Stage]
+
+pub fn strike(UnitKind, Int32, UnitKind, Int32) -> Int32
+
+pub let unit_kinds : Array[UnitKind]
+
+// Errors
+
+// Types and methods
+pub(all) struct Brain {
+  caution : Double
+  wobble : Double
+}
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Moved(Int32, Array[Int32])
+  Struck(Int32, Int32, Int32, Bool)
+  Fell(Int32)
+  Claimed(Int32, Int32, Int32)
+  Taken(Int32, Int32, Side)
+  Built(Int32, UnitKind, Int32, Side)
+  Began(Side, Int32)
+  Repaired(Int32, Int32)
+}
+
+pub(all) struct Forecast {
+  dealt : Int32
+  taken : Int32
+  kills : Bool
+}
+
+pub(all) enum Order {
+  Wait
+  Attack(Troop)
+  Capture
+}
+
+pub struct Reach {
+  cost : Array[Int32]
+  cells : Array[Int32]
+  // private fields
+}
+pub fn Reach::can_stop(Self, Int32) -> Bool
+pub fn Reach::path(Self, Int32) -> Array[Int32]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Reason {
+  BaseTaken
+  Wiped
+  Houses
+  Strength
+}
+
+type Rng
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Side {
+  Blue
+  Red
+}
+pub fn Side::other(Self) -> Self
+
+pub(all) struct Stage {
+  rows : Array[String]
+  blue : Array[(UnitKind, Int32, Int32)]
+  red : Array[(UnitKind, Int32, Int32)]
+  extra : ((Int32, Int32), (Int32, Int32))?
+  market : Array[UnitKind]
+  funds : Int32
+  limit : Int32
+  foe : Brain
+}
+
+pub struct Tally {
+  mut built : Int32
+  mut lost : Int32
+  mut taken : Int32
+  mut dealt : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Terrain {
+  Plain
+  Forest
+  Mountain
+  River
+  Bridge
+  House
+  Factory
+  Base
+}
+pub fn Terrain::building(Self) -> Bool
+pub fn Terrain::cover(Self) -> Int32
+pub fn Terrain::steps(Self, Bool) -> Int32?
+
+pub struct Troop {
+  id : Int32
+  side : Side
+  kind : UnitKind
+  mut cell : Int32
+  mut hp : Int32
+  mut done : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnitKind {
+  Infantry
+  Rocketeer
+  Tank
+  Cannon
+}
+pub fn UnitKind::power(Self, Self) -> Int32
+pub fn UnitKind::stats(Self) -> UnitStats
+
+pub(all) struct UnitStats {
+  cost : Int32
+  pace : Int32
+  near : Int32
+  far : Int32
+  foot : Bool
+}
+
+pub struct World {
+  stage : Stage
+  width : Int32
+  height : Int32
+  terrain : Array[Terrain]
+  owners : Array[Side?]
+  claims : Array[Int32]
+  units : Array[Troop]
+  funds : Array[Int32]
+  first : Side
+  mut turn : Side
+  mut round : Int32
+  mut winner : (Side, Reason)?
+  tallies : Array[Tally]
+  events : Array[Event]
+  // private fields
+}
+pub fn World::act(Self, Troop, Int32, Order) -> Bool
+pub fn World::army(Self, Side) -> Array[Troop]
+pub fn World::base(Self, Side) -> Int32
+pub fn World::build(Self, UnitKind, Int32) -> Bool
+pub fn World::build_problem(Self, UnitKind, Int32) -> String
+pub fn World::can_capture(Self, Troop, Int32) -> Bool
+pub fn World::cell_at(Self, Int32, Int32) -> Int32
+pub fn World::cover(Self, Int32) -> Int32
+pub fn World::distance(Self, Int32, Int32) -> Int32
+pub fn World::end_turn(Self) -> Unit
+pub fn World::forecast(Self, Troop, Int32, Troop) -> Forecast
+pub fn World::gold(Self, Side) -> Int32
+pub fn World::houses(Self, Side) -> Int32
+pub fn World::new(Stage, first? : Side, bonus? : Bool, aid? : Int32, seed? : Int32) -> Self
+pub fn World::reach(Self, Troop) -> Reach
+pub fn World::snapshot(Self) -> @json.Json
+pub fn World::spot(Self, Int32) -> (Int32, Int32)
+pub fn World::strength(Self, Side) -> Int32
+pub fn World::tally(Self, Side) -> Tally
+pub fn World::targets(Self, Troop, Int32) -> Array[Troop]
+pub fn World::think(Self, Brain) -> Bool
+pub fn World::threat(Self, Troop) -> Array[Bool]
+pub fn World::turns_left(Self) -> Int32
+pub fn World::unit(Self, Int32) -> Troop?
+pub fn World::unit_at(Self, Int32) -> Troop?
+
+// Type aliases
+
+// Traits

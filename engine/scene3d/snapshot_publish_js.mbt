@@ -62,9 +62,22 @@ fn outline_json(snapshot : Scene3DSnapshot, path : String) -> String {
 
 ///|
 pub fn publish_scene3d_snapshot_lazy(build : () -> Scene3DSnapshot) -> Unit {
+  // Tools ask about one frame several times: the tree, a pick, an outline.
+  let mut built : Scene3DSnapshot? = None
+  fn snapshot() {
+    match built {
+      Some(value) => value
+      None => {
+        let value = build()
+        built = Some(value)
+        value
+      }
+    }
+  }
+
   js_publish_scene3d_snapshot_lazy(
-    () => build().to_json().stringify(),
-    (x, y) => pick_json(build(), x, y),
-    path => outline_json(build(), path),
+    () => snapshot().to_json().stringify(),
+    (x, y) => pick_json(snapshot(), x, y),
+    path => outline_json(snapshot(), path),
   )
 }

@@ -27,6 +27,7 @@ pub fn project_slug(name : String) -> String {
 
 ///|
 /// Derive a module-safe name from a lexically resolved destination on either host.
+#export_name("projectName")
 pub fn project_name(directory : String, current_dir : String) -> String {
   let directory = directory.replace_all(old="\\", new="/")
   let path = if directory.has_prefix("/") || directory.contains(":") {
@@ -47,17 +48,19 @@ pub fn project_name(directory : String, current_dir : String) -> String {
 
 ///|
 /// Template selection and substitutions stay in the portable command layer.
+#export_name("scaffoldFiles")
 pub fn scaffold_files(name : String) -> String {
   project_files(name, None)
 }
 
 ///|
+#export_name("factoryFiles")
 pub fn factory_files(name : String, kit : String) -> String {
   project_files(name, Some(kit))
 }
 
 ///|
-fn project_files(name : String, factory : String?) -> String {
+pub fn project_files(name : String, factory : String?) -> String {
   let name = project_slug(name)
   let files : Map[String, Json] = Map([])
   let entries = web_template_files.copy()

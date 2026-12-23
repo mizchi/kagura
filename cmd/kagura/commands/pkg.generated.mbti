@@ -1,0 +1,69 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/kagura/cmd/kagura/commands"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn factory_files(String, String) -> String
+
+pub fn help_text() -> String
+
+pub fn parse_args(Array[String]) -> Result[Command, String]
+
+pub fn parse_cli(FixedArray[String]) -> String
+
+pub fn project_files(String, String?) -> String
+
+pub fn project_name(String, String) -> String
+
+pub fn project_slug(String) -> String
+
+pub fn scaffold_files(String) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserOptions {
+  url : String
+  output : String?
+  width : Int32
+  height : Int32
+  headed : Bool
+  timeout : Int32
+  samples : Int32
+  target_fps : Int32
+  profile_ms : Int32
+  warmup_ms : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Command {
+  Help(String?)
+  Dev(String?, Int32?, String)
+  Build(String?, String?)
+  Studio(Int32?, String)
+  NewWeb(String)
+  NewFactory(String, String)
+  Capture(BrowserOptions)
+  Profile(BrowserOptions)
+  Scene3D(Scene3DOptions)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Scene3DOptions {
+  operation : String
+  snapshot : String
+  paths : Array[String]
+  from : Array[Double]?
+  direction : Array[Double]?
+  allow : Array[String]
+  tolerance : Double?
+  json : Bool
+}
+
+// Type aliases
+
+// Traits

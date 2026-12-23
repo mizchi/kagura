@@ -1,5 +1,6 @@
 ///|
 /// Renderer adapter: rebuilding this view never changes authoring state or history.
+#export_name("build_scene")
 pub fn build_scene() -> @three.Group {
   let root = @three.Group()
   let objects : Map[String, @three.Object3D] = Map([])

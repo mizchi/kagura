@@ -6,9 +6,9 @@ extern "C" fn launch_node(script : Bytes, payload : Bytes) -> Unit = "kagura_lau
 fn main {
   let raw = @env.args()
   let args = [ for i in 1..<raw.length() => raw[i] ]
-  let command = parse_args(args)
+  let command = @commands.parse_args(args)
   if command is Ok(Help(_)) {
-    println(help_text())
+    println(@commands.help_text())
     return
   }
   let template = match command {
@@ -18,14 +18,19 @@ fn main {
   }
   let files = match template {
     Some((directory, factory)) => {
-      let name = project_name(directory, @env.current_dir().unwrap_or("game"))
-      @json.parse(project_files(name, factory)) catch {
+      let name = @commands.project_name(
+        directory,
+        @env.current_dir().unwrap_or("game"),
+      )
+      @json.parse(@commands.project_files(name, factory)) catch {
         _ => Json::null()
       }
     }
     _ => Json::null()
   }
-  let request = @json.parse(parse_cli(FixedArray::from_array(args[:]))) catch {
+  let request = @json.parse(
+    @commands.parse_cli(FixedArray::from_array(args[:])),
+  ) catch {
     _ => Json::null()
   }
   let payload : Json = {

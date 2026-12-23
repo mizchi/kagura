@@ -21,6 +21,7 @@ fn inspect(definition : @scene_flow.Definition) -> Json raise {
 }
 
 ///|
+#export_name("inspectJSON")
 pub fn inspect_json(source : String) -> String {
   let result : Json = try {
     if source.length() > 4 * 1024 * 1024 {
@@ -56,6 +57,7 @@ pub extend Documents with @moonbitlang/core/json.FromJson::{from_json}
 
 ///|
 /// Use the game's compiler and portal projection; the browser has no graph rules.
+#export_name("inspectDocumentsJSON")
 pub fn inspect_documents_json(source : String) -> String {
   let result : Json = try {
     if source.length() > 4 * 1024 * 1024 {

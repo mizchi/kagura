@@ -1,4 +1,5 @@
 ///|
+#export_name("register_inspection")
 pub fn register_inspection() -> Unit {
   guard app.val is Some(a) else { return }
   a.inspection.register_fields(

@@ -5,6 +5,7 @@ extern "js" fn invalid_document(message : String) -> @editor.Editor =
 
 ///|
 /// Export an opaque instance, rather than a process-global editor singleton.
+#export_name("create")
 pub fn create(source : String) -> @editor.Editor {
   try {
     if source == "" {
@@ -19,11 +20,13 @@ pub fn create(source : String) -> @editor.Editor {
 }
 
 ///|
+#export_name("snapshot")
 pub fn snapshot(editor : @editor.Editor) -> String {
   editor.snapshot().stringify()
 }
 
 ///|
+#export_name("request")
 pub fn request(editor : @editor.Editor, source : String) -> String {
   editor.request(source).stringify()
 }

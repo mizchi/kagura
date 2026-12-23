@@ -3,7 +3,7 @@
 export const PUBLISH_MODULE_DIRS = Object.freeze([
   'core/mesh3d', 'core/geom', 'core/anim3d', 'core', 'core/pathfind',
   'platform', 'engine/ui', 'engine/audio', 'engine/text', 'engine/atlas',
-  'engine/asset_loader', 'engine/renderer2d', 'engine', 'engine/widget2d',
+  'engine/renderer2d', 'engine', 'engine/widget2d',
   '.', 'platform_web', 'platform_native', 'platform_web/runtime_hooks',
   'game/machinations', 'game',
 ]);
@@ -20,7 +20,6 @@ export const RELEASE_DEP_POLICY = Object.freeze({
   'mizchi/kagura_audio': [],
   'mizchi/text': [],
   'mizchi/atlas': ['mizchi/kagura_platform'],
-  'mizchi/kagura_asset_loader': ['mizchi/kagura_platform', 'mizchi/atlas'],
   'mizchi/renderer2d': ['mizchi/atlas', 'mizchi/kagura_core', 'mizchi/geom'],
   'mizchi/kagura_engine': ['mizchi/kagura_core', 'mizchi/kagura_platform', 'mizchi/kagura_audio',
     'mizchi/kagura_ui', 'mizchi/text', 'mizchi/mesh3d', 'mizchi/renderer2d', 'mizchi/geom', 'mizchi/atlas', 'mizchi/anim3d'],

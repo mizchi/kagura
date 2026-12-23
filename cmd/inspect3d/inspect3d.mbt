@@ -119,6 +119,7 @@ fn report(operation : String, value : Json) -> String {
 /// `{"ok": true, "value": ..., "text": ..., "exitCode": 0 | 1}` or
 /// `{"ok": false, "error": ...}`. The analysis itself is
 /// `@scene3d.query_scene3d_snapshot`, shared with game tests.
+#export_name("analyzeScene3d")
 pub fn analyze_scene3d(request : String, snapshot : String) -> String {
   let reply : Json = try {
     let req = @json.parse(request)

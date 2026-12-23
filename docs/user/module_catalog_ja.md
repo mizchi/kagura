@@ -113,7 +113,6 @@ import {
 | [`mizchi/renderer2d`](../../engine/renderer2d/) | 線、矩形、画像をまとめて描く。頂点やバッチを直接制御したいときの入口。 | [draw2d_ui_demo](../../examples/demos-2d/draw2d_ui_demo/) |
 | [`mizchi/geom/camera2d`](../../core/geom/camera2d/) | キャラクターを追従し、ワールド上の位置を画面座標に変換する。 | [survivor](../../examples/games/survivor/) |
 | [`mizchi/atlas`](../../engine/atlas/) | 画像を登録し、アトラス上の領域や元画像との対応を管理する。 | [fetch_image](../../examples/demos-2d/fetch_image/) |
-| [`mizchi/kagura_asset_loader`](../../engine/asset_loader/) | 大量の画像を優先度付きで非同期に読み込み、進み具合を追う。 | [テスト](../../engine/asset_loader/contracts_wbtest.mbt) |
 | [`mizchi/kagura_core/packing2d`](../../core/packing2d/) | 画像を持たずに、複数の矩形が収まる配置だけを MaxRects で計算する。 | [テスト](../../core/packing2d/maxrects_wbtest.mbt) |
 | [`mizchi/kagura_engine/sprite_packer`](../../engine/sprite_packer/) | 実験API。複数の画像をスプライトシートに詰め、参照用の領域表も作る。 | [sprite_anim](../../examples/demos-2d/sprite_anim/) |
 | [`mizchi/kagura_engine/sprite2d`](../../engine/sprite2d/) | アトラスの一部を指定し、スプライトの描画コマンドを作る。 | [fetch_image](../../examples/demos-2d/fetch_image/) |
@@ -189,6 +188,7 @@ import {
 | [`mizchi/kagura/cmd/diagnostics`](../../cmd/diagnostics/) | CLI のプロファイルからフレーム統計と Chrome の計測結果を集計する。 | [テスト](../../cmd/diagnostics/performance_wbtest.mbt) |
 | [`mizchi/kagura/cmd/inspect3d`](../../cmd/inspect3d/) | CLI で 3D シーンのスナップショットを解析し、検査結果をまとめる。 | [テスト](../../cmd/inspect3d/inspect3d_wbtest.mbt) |
 | [`mizchi/kagura/cmd/kagura`](../../cmd/kagura/) | CLI 実行用。ゲームの雛形生成、開発サーバー、撮影、性能計測を起動する。 | [解説](../../cmd/kagura/README.md) |
+| [`mizchi/kagura/cmd/kagura/commands`](../../cmd/kagura/commands/) | CLI の引数を解釈し、ゲームの雛形に含めるファイルを作る。 | [テスト](../../cmd/kagura/commands/arguments_wbtest.mbt) |
 
 ## Studio と素材制作
 
@@ -238,7 +238,6 @@ import {
 | [`mizchi/kagura_platform_web/services`](../../platform_web/services/) | ブラウザの時計やフレーム予約を共通のサービスに登録する。 | [API](../../platform_web/services/pkg.generated.mbti) |
 | [`mizchi/kagura_platform_web/fetch`](../../platform_web/fetch/) | ブラウザの通信でアセットのバイト列を取得する。 | [テスト](../../platform_web/fetch/bytes_wbtest.mbt) |
 | [`mizchi/native_runtime_hooks/services`](../../platform_native/services/) | GPU 初期化前からネイティブの時計とファイル入出力を使う。 | [実装](../../platform_native/services/clock.mbt) |
-| [`mizchi/native_runtime_hooks/fetch`](../../platform_native/fetch/) | ローカルファイルを読み、取得結果をキュー経由で通知する。 | [実装](../../platform_native/fetch/stream.mbt) |
 | [`mizchi/native_runtime_hooks/capture`](../../platform_native/capture/) | キャプチャ済みのフレームをネイティブ環境のファイルに保存する。 | [実装](../../platform_native/capture/io.mbt) |
 | [`mizchi/native_runtime_hooks/gfx_wgpu_native`](../../platform_native/gfx_wgpu_native/) | 内部実装。wgpu-native の描画、GPU 資源、読み戻しを調べる。 | [headless_screenshot](../../examples/smoke/headless_screenshot/) |
 

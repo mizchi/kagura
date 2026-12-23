@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 0.8.0
+
+### Migration
+
+- `mizchi/kagura_asset_loader` is no longer developed or published. Versions up
+  to `0.7.2` stay on mooncakes. To load an image, call
+  `@atlas.fetch_image`. There is no replacement for its priority
+  queue, concurrency limit or LRU eviction.
+- `fetch_bytes` now reports HTTP errors such as 404 as failures (`None`) in the
+  browser. It used to return the error page as the file contents.
+- The `BytesFetcher` trait, `FetchProgress`, `FetchHandle`, `JsFetcher` and
+  `NativeFetcher` are gone. Use `fetch_bytes`; it has no progress or cancellation.
+
+### Added
+
+- `kagura_game/loadout` and `kagura_game/tutorial`: slot assignment and ordered
+  lessons with saveable checkpoints.
+- `kagura_game/action_timing` and `kagura_game/hitstop`: attack timing, input
+  buffering and impact holds.
+- `anim3d/spring`: fixed-step springs. `kagura_engine/fx3d`: batched glows,
+  ribbons and sparks.
+- `kagura_engine/fx2d`: shared timed effect recipes.
+- `kagura_engine/particle3d.fill_billboard_vertices` reuses mesh buffers.
+- `kagura profile` reports measured frame budgets.
+- Add the VESPER example, a searchable package catalog and one gallery page
+  listing every demo.
+
+### Changed
+
+- `FrameProfile` moved from `kagura_engine` to `renderer2d`. The engine package
+  re-exports the type.
+- Pack WebGPU draw geometry directly into typed arrays.
+- Support MoonBit `v1.0.0-rc3`. Exported JavaScript and Wasm functions are declared
+  with `#export_name`.
+
+### Fixed
+
+- Keep the release tick of a queued browser command when input is cleared, so the
+  same menu key works again after a panel change.
+
+### Removed
+
+- Remove `mizchi/kagura_asset_loader`. Nothing in this repository used it.
+- Remove `BytesFetcher` and its browser and native implementations, including the
+  `native_runtime_hooks/fetch` package. Only the asset loader needed them.
+
 ## [0.7.1] - 2026-11-09
 
 ### Fixed

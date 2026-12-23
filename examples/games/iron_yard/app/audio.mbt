@@ -20,6 +20,7 @@ let music_volume : Ref[Double] = Ref(0.23)
 let effects_volume : Ref[Double] = Ref(0.7)
 
 ///|
+#export_name("set_volumes")
 pub fn set_volumes(music : Double, effects : Double) -> Unit {
   music_volume.val = @sim.clamp(music, 0.0, 1.0)
   effects_volume.val = @sim.clamp(effects, 0.0, 1.0)
@@ -27,6 +28,7 @@ pub fn set_volumes(music : Double, effects : Double) -> Unit {
 }
 
 ///|
+#export_name("register_audio")
 pub fn register_audio(name : String, bytes : Bytes) -> Bool {
   let clip = @audio.decode_wav_clip(bytes, name == "battle") catch {
     _ => return false
@@ -49,6 +51,7 @@ pub fn register_audio(name : String, bytes : Bytes) -> Bool {
 }
 
 ///|
+#export_name("set_muted")
 pub fn set_muted(value : Bool) -> Unit {
   muted.val = value
   sounds.each(fn(name, s) {

@@ -242,9 +242,7 @@ pub struct SimpleAudioPlayer {
   mut position_samples : Int32
 }
 
-pub struct SoundBank[Key] {
-  // private fields
-}
+type SoundBank[Key]
 pub fn[Key] SoundBank::clear(Self[Key]) -> Unit
 pub fn[Key] SoundBank::is_muted(Self[Key]) -> Bool
 pub fn[Key] SoundBank::is_paused(Self[Key]) -> Bool

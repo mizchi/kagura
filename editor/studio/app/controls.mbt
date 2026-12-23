@@ -1,5 +1,6 @@
 ///|
 /// Controlled component: its source of truth remains in the editor document.
+#export_name("mount_switch")
 pub fn mount_switch(
   target : @browser.Element,
   label : String,
@@ -27,11 +28,13 @@ pub struct SwitchControl {
 }
 
 ///|
+#export_name("update_switch")
 pub fn update_switch(control : SwitchControl, value : Bool) -> Unit {
   control.state.set(value)
 }
 
 ///|
+#export_name("dispose_switch")
 pub fn dispose_switch(control : SwitchControl) -> Unit {
   (control.dispose)()
 }

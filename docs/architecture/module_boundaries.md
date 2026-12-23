@@ -61,7 +61,7 @@ module 内に置く。共通 prebuild 変数を同じ module で解決できる�
 | `core` | `mizchi/kagura_core` |
 | `core/geom`, `core/mesh3d`, `core/anim3d`, `core/pathfind` | `mizchi/geom`, `mizchi/mesh3d`, `mizchi/anim3d`, `mizchi/pathfind` |
 | `engine` | `mizchi/kagura_engine` |
-| `engine/ui`, `engine/audio`, `engine/asset_loader` | `mizchi/kagura_ui`, `mizchi/kagura_audio`, `mizchi/kagura_asset_loader` |
+| `engine/ui`, `engine/audio` | `mizchi/kagura_ui`, `mizchi/kagura_audio` |
 | `engine/renderer2d`, `text`, `atlas`, `widget2d` | 同名の `mizchi/*` module |
 | `game`, `game/machinations` | `mizchi/kagura_game`, `mizchi/machinations` |
 | `platform` | `mizchi/kagura_platform` |
@@ -110,10 +110,10 @@ module 内に置く。共通 prebuild 変数を同じ module で解決できる�
 | 型・処理 | 所有者 |
 | --- | --- |
 | 時計・ファイル I/O・フレーム予約の契約 | `platform/services` |
-| BytesFetcher / FetchProgress / FetchHandle | `platform/fetch`（旧 atlas） |
+| バイト取得の契約（`fetch_bytes`） | `platform/fetch` |
 | 実時計・ファイルアクセス | `platform_native/services`、`platform_web/services` |
-| ブラウザ通信・キャンセル | `platform_web/fetch` |
-| ロード待ち行列・画像デコード・アトラス | `engine/asset_loader`、`engine/atlas` |
+| ブラウザ通信 | `platform_web/fetch` |
+| 画像デコード・アトラス | `engine/atlas` |
 | GridFootprint / ItemGrid・配置プレビュー・比較 | `game/inventory`（旧 gameplay2d / inventory_web） |
 | JS オブジェクトとの変換 | `game/inventory_web` |
 | Timeline・再生時間の進行 | `core/anim3d/playback` |

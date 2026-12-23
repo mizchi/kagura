@@ -344,6 +344,7 @@ fn summarize_trace(input : Json) -> Json {
 
 ///|
 /// Versioned JSON boundary shared by Node scripts and the installed CLI host.
+#export_name("analyzePerformance")
 pub fn analyze_performance(operation : String, source : String) -> String {
   let input = @json.parse(source) catch {
     _ => return "{\"ok\":false,\"error\":\"Invalid JSON\"}"

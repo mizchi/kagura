@@ -1,5 +1,5 @@
 // Generated from platform_web/web_core/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: 28e998f10e53147c8094601359f3493cd4964b8fb2231a1f26843c7b44658253
+// Source SHA-256: 396949032e8fdfcdf7347fdf7b38dcb07556cd2791c7f9399b195a9eae0c40eb
 function _M0TPC16string10StringView(param0, param1, param2) {
   this.str = param0;
   this.start = param1;
@@ -191,24 +191,24 @@ var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2
 var _M0FP36mizchi21kagura__platform__web6render17position__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("position\\s*:\\s*vec3<f32>", undefined);
 var _M0FP36mizchi21kagura__platform__web6render16weights__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("weights\\s*:\\s*vec4<f32>", undefined);
 var _M0FP36mizchi21kagura__platform__web6render15joints__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("joints\\s*:\\s*vec4<f32>", undefined);
-var _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS964 = { _0: 0, _1: 0 };
-var _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS917 = "i";
-var _M0FP36mizchi21kagura__platform__web5input11victrix__id = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b", _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS917);
-var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS925 = { _0: 3, _1: 6 };
-var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS926 = { _0: 4, _1: 7 };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS871 = { _0: "renderCpuMs", _1: "_lastRenderCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS872 = { _0: "renderUploadCpuMs", _1: "_lastRenderUploadCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS873 = { _0: "renderBindGroupCpuMs", _1: "_lastRenderBindGroupCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS874 = { _0: "renderEncodeCpuMs", _1: "_lastRenderEncodeCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS875 = { _0: "renderSubmitCpuMs", _1: "_lastRenderSubmitCpuMs" };
-var _M0MPC16string10StringView4findN6constrS343 = 0;
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1171 = { _0: "@group(0) @binding(0) var<uniform> uniforms: Uniforms;", _1: "struct InstanceUniforms { values: array<Uniforms, 32>, };\n@group(0) @binding(0) var<uniform> instance_uniforms: InstanceUniforms;\nvar<private> uniforms: Uniforms;" };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1172 = { _0: "struct VertexOutput {", _1: "struct VertexOutput {\n  @location(7) @interpolate(flat) instance_id: u32," };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1173 = { _0: "@vertex fn vs_main(input: VertexInput) -> VertexOutput {", _1: "@vertex fn vs_main(input: VertexInput, @builtin(instance_index) instance_id: u32) -> VertexOutput {\n  uniforms = instance_uniforms.values[instance_id];" };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1174 = { _0: "var out: VertexOutput;", _1: "var out: VertexOutput;\n  out.instance_id = instance_id;" };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1175 = { _0: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {", _1: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {\n  uniforms = instance_uniforms.values[in.instance_id];" };
-var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1139 = "g";
-var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1140 = new _M0TPC16string10StringView("texture", 0, 7);
+var _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS972 = { _0: 0, _1: 0 };
+var _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS925 = "i";
+var _M0FP36mizchi21kagura__platform__web5input11victrix__id = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b", _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS925);
+var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS933 = { _0: 3, _1: 6 };
+var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS934 = { _0: 4, _1: 7 };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS879 = { _0: "renderCpuMs", _1: "_lastRenderCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS880 = { _0: "renderUploadCpuMs", _1: "_lastRenderUploadCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS881 = { _0: "renderBindGroupCpuMs", _1: "_lastRenderBindGroupCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS882 = { _0: "renderEncodeCpuMs", _1: "_lastRenderEncodeCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS883 = { _0: "renderSubmitCpuMs", _1: "_lastRenderSubmitCpuMs" };
+var _M0MPC16string10StringView4findN6constrS353 = 0;
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1179 = { _0: "@group(0) @binding(0) var<uniform> uniforms: Uniforms;", _1: "struct InstanceUniforms { values: array<Uniforms, 32>, };\n@group(0) @binding(0) var<uniform> instance_uniforms: InstanceUniforms;\nvar<private> uniforms: Uniforms;" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1180 = { _0: "struct VertexOutput {", _1: "struct VertexOutput {\n  @location(7) @interpolate(flat) instance_id: u32," };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1181 = { _0: "@vertex fn vs_main(input: VertexInput) -> VertexOutput {", _1: "@vertex fn vs_main(input: VertexInput, @builtin(instance_index) instance_id: u32) -> VertexOutput {\n  uniforms = instance_uniforms.values[instance_id];" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1182 = { _0: "var out: VertexOutput;", _1: "var out: VertexOutput;\n  out.instance_id = instance_id;" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1183 = { _0: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {", _1: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {\n  uniforms = instance_uniforms.values[in.instance_id];" };
+var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1147 = "g";
+var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1148 = new _M0TPC16string10StringView("texture", 0, 7);
 function _M0MPC15array10FixedArray12unsafe__blitGRPB17UnsafeMaybeUninitGUdRP26mizchi8js__core3AnyEEE(dst, dst_offset, src, src_offset, len) {
   if (dst === src && dst_offset < src_offset) {
     let _tmp = 0;
@@ -619,6 +619,57 @@ function _M0IPB13StringBuilderPB6Logger11write__char(self, ch) {
 function _M0IPB13StringBuilderPB6Logger13write__string(self, str) {
   self.val = `${self.val}${str}`;
 }
+function _M0MPC16string6String26unsafe__clamp__end__offset(self, base, lo, end_bound, end) {
+  const rel_lo = lo - base | 0;
+  const len = end_bound - base | 0;
+  if (end <= rel_lo) {
+    return lo;
+  } else {
+    if (end >= len) {
+      return end_bound;
+    } else {
+      const pos = base + end | 0;
+      let _tmp;
+      const _p = self.charCodeAt(pos);
+      if (_p >= 56320 && _p <= 57343) {
+        const _p$2 = self.charCodeAt(pos - 1 | 0);
+        _tmp = _p$2 >= 55296 && _p$2 <= 56319;
+      } else {
+        _tmp = false;
+      }
+      if (_tmp) {
+        return pos - 1 | 0;
+      } else {
+        return pos;
+      }
+    }
+  }
+}
+function _M0MPC16string6String28unsafe__clamp__start__offset(self, base, end_bound, start) {
+  const len = end_bound - base | 0;
+  if (start <= 0) {
+    return base;
+  } else {
+    if (start >= len) {
+      return end_bound;
+    } else {
+      const pos = base + start | 0;
+      let _tmp;
+      const _p = self.charCodeAt(pos);
+      if (_p >= 56320 && _p <= 57343) {
+        const _p$2 = self.charCodeAt(pos - 1 | 0);
+        _tmp = _p$2 >= 55296 && _p$2 <= 56319;
+      } else {
+        _tmp = false;
+      }
+      if (_tmp) {
+        return pos + 1 | 0;
+      } else {
+        return pos;
+      }
+    }
+  }
+}
 function _M0IP016_24default__implPB2Eq10not__equalGOsE(x, y) {
   return !_M0IPC16option6OptionPB2Eq5equalGsE(x, y);
 }
@@ -628,62 +679,12 @@ function _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13St
 function _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE(self, show) {
   show.method_table.method_0(show.self, { self: self, method_table: _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger });
 }
-function _M0MPC16string6String21clamped__view_2einner(self, start, end) {
-  const len = self.length;
-  let lo;
-  if (start <= 0) {
-    lo = 0;
-  } else {
-    if (start >= len) {
-      lo = len;
-    } else {
-      let _tmp;
-      const _p = self.charCodeAt(start);
-      if (_p >= 56320 && _p <= 57343) {
-        const _p$2 = self.charCodeAt(start - 1 | 0);
-        _tmp = _p$2 >= 55296 && _p$2 <= 56319;
-      } else {
-        _tmp = false;
-      }
-      if (_tmp) {
-        lo = start + 1 | 0;
-      } else {
-        lo = start;
-      }
-    }
-  }
-  let hi;
-  if (end === undefined) {
-    hi = len;
-  } else {
-    const _Some = end;
-    const _e = _Some;
-    if (_e <= 0) {
-      hi = 0;
-    } else {
-      if (_e >= len) {
-        hi = len;
-      } else {
-        let _tmp;
-        const _p = self.charCodeAt(_e);
-        if (_p >= 56320 && _p <= 57343) {
-          const _p$2 = self.charCodeAt(_e - 1 | 0);
-          _tmp = _p$2 >= 55296 && _p$2 <= 56319;
-        } else {
-          _tmp = false;
-        }
-        if (_tmp) {
-          hi = _e - 1 | 0;
-        } else {
-          hi = _e;
-        }
-      }
-    }
-  }
-  return lo >= hi ? new _M0TPC16string10StringView(self, lo, lo) : new _M0TPC16string10StringView(self, lo, hi);
-}
 function _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE(self, value, start, len) {
-  _M0IPB13StringBuilderPB6Logger11write__view(self, _M0MPC16string6String21clamped__view_2einner(value, start, start + len | 0));
+  const _bind = start + len | 0;
+  const _bind$2 = value.length;
+  const _bind$3 = _M0MPC16string6String28unsafe__clamp__start__offset(value, 0, _bind$2, start);
+  const _bind$4 = _M0MPC16string6String26unsafe__clamp__end__offset(value, 0, _bind$3, _bind$2, _bind);
+  _M0IPB13StringBuilderPB6Logger11write__view(self, new _M0TPC16string10StringView(value, _bind$3, _bind$4));
 }
 function _M0IP016_24default__implPB4Show6outputGsE(self, logger) {
   logger.method_table.method_0(logger.self, self);
@@ -895,7 +896,7 @@ function _M0MPC16string10StringView4find(self, str) {
   const pattern_len = str.end - str.start | 0;
   switch (pattern_len) {
     case 0: {
-      return _M0MPC16string10StringView4findN6constrS343;
+      return _M0MPC16string10StringView4findN6constrS353;
     }
     case 1: {
       return _M0MPC16string10StringView16find__code__unit(self, str.str.charCodeAt(str.start));
@@ -1216,11 +1217,11 @@ function _M0MPC16double6Double7to__int(self) {
 function _M0IPC16double6DoublePB3Mod3mod(self, other) {
   return _M0MPC16double6Double8mod__ffi(self, other);
 }
-function _M0MPC16double6Double3min(self, other) {
-  return self !== self ? other : other !== other ? self : self < other ? self : other;
+function _M0MPC16double6Double3min(_tmp, _tmp$2) {
+  return Math.min(_tmp, _tmp$2);
 }
-function _M0MPC16double6Double3max(self, other) {
-  return self !== self ? other : other !== other ? self : self > other ? self : other;
+function _M0MPC16double6Double3max(_tmp, _tmp$2) {
+  return Math.max(_tmp, _tmp$2);
 }
 function _M0MPC15array5Array44unsafe__make__and__blit__from__fixed_2einnerGRP26mizchi8js__core3AnyE(src, allocate_len, len, src_offset, dst_offset) {
   return new _M0TPB5ArrayGRP26mizchi8js__core3AnyE(_M0MPB18UninitializedArray36unsafe__make__and__blit__from__fixedGRP26mizchi8js__core3AnyE(src, allocate_len, src_offset, dst_offset, len), allocate_len);
@@ -1368,9 +1369,7 @@ function _M0FPB19fixed__bubble__sortGdE(arr) {
     }
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b) {
-  const arr = _env._1;
-  const swaps = _env._0;
+function _M0FPB20fixed__choose__pivotN7sort__2S551GdE(arr, swaps, a, b) {
   if (arr.buf[arr.start + a | 0] > arr.buf[arr.start + b | 0]) {
     _M0MPC15array12MutArrayView4swapGdE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -1379,10 +1378,10 @@ function _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b) {
     return;
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, a, b, c) {
-  _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b);
-  _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, b, c);
-  _M0FPB20fixed__choose__pivotN7sort__2S546GdE(_env, a, b);
+function _M0FPB20fixed__choose__pivotN7sort__3S552GdE(arr, swaps, a, b, c) {
+  _M0FPB20fixed__choose__pivotN7sort__2S551GdE(arr, swaps, a, b);
+  _M0FPB20fixed__choose__pivotN7sort__2S551GdE(arr, swaps, b, c);
+  _M0FPB20fixed__choose__pivotN7sort__2S551GdE(arr, swaps, a, b);
 }
 function _M0FPB20fixed__choose__pivotGdE(arr) {
   const len = arr.end - arr.start | 0;
@@ -1391,13 +1390,12 @@ function _M0FPB20fixed__choose__pivotGdE(arr) {
   if (len >= 8) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
-    const _env = { _0: swaps, _1: arr };
     if (len > 50) {
-      _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S552GdE(arr, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S552GdE(arr, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S552GdE(arr, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB20fixed__choose__pivotN7sort__3S547GdE(_env, a, b, c);
+    _M0FPB20fixed__choose__pivotN7sort__3S552GdE(arr, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGdE(arr);
@@ -1408,19 +1406,19 @@ function _M0FPB20fixed__choose__pivotGdE(arr) {
 }
 function _M0FPB17fixed__sift__downGdE(arr, index) {
   const len = arr.end - arr.start | 0;
+  const half = len / 2 | 0;
   let _tmp = index;
-  let _tmp$2 = (Math.imul(index, 2) | 0) + 1 | 0;
   while (true) {
     const index$2 = _tmp;
-    const child = _tmp$2;
-    if (child < len) {
-      const child$2 = (child + 1 | 0) < len && arr.buf[arr.start + child | 0] < arr.buf[arr.start + (child + 1 | 0) | 0] ? child + 1 | 0 : child;
-      if (arr.buf[arr.start + index$2 | 0] >= arr.buf[arr.start + child$2 | 0]) {
+    if (index$2 < half) {
+      const left = (Math.imul(index$2, 2) | 0) + 1 | 0;
+      const right = left + 1 | 0;
+      const child = right < len && arr.buf[arr.start + left | 0] < arr.buf[arr.start + right | 0] ? right : left;
+      if (arr.buf[arr.start + index$2 | 0] >= arr.buf[arr.start + child | 0]) {
         return undefined;
       }
-      _M0MPC15array12MutArrayView4swapGdE(arr, index$2, child$2);
-      _tmp = child$2;
-      _tmp$2 = (Math.imul(child$2, 2) | 0) + 1 | 0;
+      _M0MPC15array12MutArrayView4swapGdE(arr, index$2, child);
+      _tmp = child;
       continue;
     } else {
       return;
@@ -1642,10 +1640,7 @@ function _M0FPB23fixed__bubble__sort__byGUisEE(arr, cmp) {
     }
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b) {
-  const swaps = _env._2;
-  const cmp = _env._1;
-  const arr = _env._0;
+function _M0FPB24fixed__choose__pivot__byN7sort__2S637GUisEE(arr, cmp, swaps, a, b) {
   if (cmp(arr.buf[arr.start + a | 0], arr.buf[arr.start + b | 0]) > 0) {
     _M0MPC15array12MutArrayView4swapGUisEE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -1654,10 +1649,10 @@ function _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b) {
     return;
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, a, b, c) {
-  _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, b, c);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S631GUisEE(_env, a, b);
+function _M0FPB24fixed__choose__pivot__byN7sort__3S638GUisEE(arr, cmp, swaps, a, b, c) {
+  _M0FPB24fixed__choose__pivot__byN7sort__2S637GUisEE(arr, cmp, swaps, a, b);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S637GUisEE(arr, cmp, swaps, b, c);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S637GUisEE(arr, cmp, swaps, a, b);
 }
 function _M0FPB24fixed__choose__pivot__byGUisEE(arr, cmp) {
   const len = arr.end - arr.start | 0;
@@ -1666,13 +1661,12 @@ function _M0FPB24fixed__choose__pivot__byGUisEE(arr, cmp) {
   if (len >= 8) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
-    const _env = { _0: arr, _1: cmp, _2: swaps };
     if (len > 50) {
-      _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S638GUisEE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S638GUisEE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S638GUisEE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB24fixed__choose__pivot__byN7sort__3S632GUisEE(_env, a, b, c);
+    _M0FPB24fixed__choose__pivot__byN7sort__3S638GUisEE(arr, cmp, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGUisEE(arr);
@@ -1683,19 +1677,19 @@ function _M0FPB24fixed__choose__pivot__byGUisEE(arr, cmp) {
 }
 function _M0FPB21fixed__sift__down__byGUisEE(arr, index, cmp) {
   const len = arr.end - arr.start | 0;
+  const half = len / 2 | 0;
   let _tmp = index;
-  let _tmp$2 = (Math.imul(index, 2) | 0) + 1 | 0;
   while (true) {
     const index$2 = _tmp;
-    const child = _tmp$2;
-    if (child < len) {
-      const child$2 = (child + 1 | 0) < len && cmp(arr.buf[arr.start + child | 0], arr.buf[arr.start + (child + 1 | 0) | 0]) < 0 ? child + 1 | 0 : child;
-      if (cmp(arr.buf[arr.start + index$2 | 0], arr.buf[arr.start + child$2 | 0]) >= 0) {
+    if (index$2 < half) {
+      const left = (Math.imul(index$2, 2) | 0) + 1 | 0;
+      const right = left + 1 | 0;
+      const child = right < len && cmp(arr.buf[arr.start + left | 0], arr.buf[arr.start + right | 0]) < 0 ? right : left;
+      if (cmp(arr.buf[arr.start + index$2 | 0], arr.buf[arr.start + child | 0]) >= 0) {
         return undefined;
       }
-      _M0MPC15array12MutArrayView4swapGUisEE(arr, index$2, child$2);
-      _tmp = child$2;
-      _tmp$2 = (Math.imul(child$2, 2) | 0) + 1 | 0;
+      _M0MPC15array12MutArrayView4swapGUisEE(arr, index$2, child);
+      _tmp = child;
       continue;
     } else {
       return;
@@ -2187,7 +2181,7 @@ function _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profile
       break;
     }
   }
-  let _bind_buf$2 = [_M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS871, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS872, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS873, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS874, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS875];
+  let _bind_buf$2 = [_M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS879, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS880, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS881, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS882, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS883];
   let _bind_len$2 = 5;
   const _bind$5 = _bind_len$2;
   const _bind$6 = _bind_buf$2;
@@ -2275,7 +2269,7 @@ function _M0FP36mizchi21kagura__platform__web5input18normalize__gamepad(pad) {
     }
   }
   const buttons = _p$2;
-  let _bind_buf = [_M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS925, _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS926];
+  let _bind_buf = [_M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS933, _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS934];
   let _bind_len = 2;
   const _bind = _bind_len;
   const _bind$2 = _bind_buf;
@@ -2380,12 +2374,12 @@ function _M0FP36mizchi21kagura__platform__web5input11device__key(pad) {
 function _M0FP36mizchi21kagura__platform__web5input13radial__stick(dx, dy, radius, dead_zone) {
   const length = _M0MP36mizchi11js__builtin4math4Math5hypot([dx, dy]);
   if (length === 0 || length < radius * dead_zone) {
-    return _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS964;
+    return _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS972;
   }
   const magnitude = _M0MPC16double6Double3min((length / radius - dead_zone) / (1 - dead_zone), 1);
   return { _0: dx / length * magnitude, _1: dy / length * magnitude };
 }
-function _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, i) {
+function _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, i) {
   return _M0FP36mizchi21kagura__platform__web5input9pad__axis(_M0FP26mizchi8js__core11is__nullish(axes) ? _M0FP26mizchi8js__core9undefined() : _M0MP26mizchi8js__core3Any16__get__by__index(axes, i));
 }
 function _M0MP36mizchi21kagura__platform__web5input12GamepadState4step(self, pads, options) {
@@ -2503,10 +2497,10 @@ function _M0MP36mizchi21kagura__platform__web5input12GamepadState4step(self, pad
     self.direction = undefined;
   }
   const axes = _M0FP36mizchi21kagura__platform__web7interop5field(pad, "axes");
-  const _bind$5 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 0), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 1), 1, self.dead_zone);
+  const _bind$5 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 0), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 1), 1, self.dead_zone);
   const _mx = _bind$5._0;
   const _my = _bind$5._1;
-  const _bind$6 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 2), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS971(axes, 3), 1, self.dead_zone);
+  const _bind$6 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 2), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 3), 1, self.dead_zone);
   const _lx = _bind$6._0;
   const _ly = _bind$6._1;
   const _p$13 = _M0FP36mizchi21kagura__platform__web7interop13array__values(_M0FP36mizchi21kagura__platform__web7interop5field(pad, "buttons"));
@@ -2981,7 +2975,7 @@ function _M0FP36mizchi21kagura__platform__web6render21command__needs__depth(comm
   return _M0FP36mizchi21kagura__platform__web7interop6truthy(_M0MP26mizchi8js__core3Any5__get(command, "isCustom")) && (hint > 0 ? hint >= 8 : _M0FP36mizchi21kagura__platform__web6render14is__3d__shader(_M0MP26mizchi8js__core3Any5__get(command, "shaderSource")));
 }
 function _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindings(source) {
-  const pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)", _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1139);
+  const pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)", _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1147);
   const bindings = new _M0TPB5ArrayGUisEE([], 0);
   while (true) {
     const matched = _M0MP26mizchi8js__core3Any6__call(pattern, "exec", [source]);
@@ -3030,7 +3024,7 @@ function _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindings(s
       }
     }
     const raw = _M0MP26mizchi8js__core3Any16__get__by__index(matched, 2);
-    _M0MPC15array5Array4pushGUisEE(bindings, { _0: index, _1: _M0MPC16string6String11has__prefix(raw, _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1140) ? "texture" : "sampler" });
+    _M0MPC15array5Array4pushGUisEE(bindings, { _0: index, _1: _M0MPC16string6String11has__prefix(raw, _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1148) ? "texture" : "sampler" });
     continue;
   }
   _M0MPC15array5Array8sort__byGUisEE(bindings, (a, b) => $compare_int(a._0, b._0));
@@ -3103,7 +3097,7 @@ function _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shader(
   if (!_M0FP36mizchi21kagura__platform__web7interop13safe__integer(dwords) || (dwords < 4 || (dwords > 128 || _M0IPC16double6DoublePB3Mod3mod(dwords, 4) !== 0))) {
     _M0FP36mizchi21kagura__platform__web7interop12range__error("Invalid instance uniform layout");
   }
-  let replacements_buf = [_M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1171, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1172, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1173, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1174, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1175];
+  let replacements_buf = [_M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1179, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1180, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1181, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1182, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1183];
   let replacements_len = 5;
   let result = source;
   const _bind = replacements_len;

@@ -28,6 +28,7 @@ pub fn check(from : String, to : String) -> Unit raise {
 }
 
 ///|
+#export_name("definition_json")
 pub fn definition_json() -> String {
   definition().to_json().stringify()
 }

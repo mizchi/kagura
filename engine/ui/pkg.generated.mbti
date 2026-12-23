@@ -280,9 +280,7 @@ pub struct UIModalClosed {
   restore_focus : UINodeId?
 }
 
-pub struct UIModalController {
-  // private fields
-}
+type UIModalController
 pub fn UIModalController::accepts(Self, UINodeId) -> Bool
 pub fn UIModalController::close(Self, UIModalCloseReason) -> UIModalClosed?
 pub fn UIModalController::current(Self) -> UIModalSnapshot?
@@ -291,9 +289,7 @@ pub fn UIModalController::focus(Self, UINodeId) -> Bool
 pub fn UIModalController::new() -> Self
 pub fn UIModalController::open(Self, UINodeId, opener? : UINodeId?, focusable? : Array[UINodeId]) -> Bool
 
-pub struct UIModalLayer {
-  // private fields
-}
+type UIModalLayer
 pub fn UIModalLayer::accepts(Self, UINodeId) -> Bool
 pub fn UIModalLayer::close(Self, UIModalCloseReason) -> UIModalClosed?
 pub fn UIModalLayer::current(Self) -> UIModalSnapshot?
@@ -335,9 +331,7 @@ pub fn UINavigationEvent::equal(Self, Self) -> Bool
 pub fn UINavigationEvent::not_equal(Self, Self) -> Bool
 pub fn UINavigationEvent::to_repr(Self) -> @debug.Repr
 
-pub struct UINavigationInputAdapter {
-  // private fields
-}
+type UINavigationInputAdapter
 pub fn UINavigationInputAdapter::new() -> Self
 pub fn UINavigationInputAdapter::update(Self, @kagura_core.InputSnapshot, elapsed_ms? : Double) -> Array[UINavigationEvent]
 

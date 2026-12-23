@@ -24,11 +24,13 @@ let status : @luna.Signal[String] = @luna.signal("Ready")
 let layout : @luna.Signal[String] = @luna.signal("scene")
 
 ///|
+#export_name("snapshot")
 pub fn snapshot() -> String {
   controller.snapshot().stringify()
 }
 
 ///|
+#export_name("set_status")
 pub fn set_status(message : String) -> Unit {
   status.set(message)
 }
@@ -59,6 +61,7 @@ fn request(value : Json) -> String {
 }
 
 ///|
+#export_name("dispatch")
 pub fn dispatch(source : String) -> String {
   let transaction = @json.parse(source) catch {
     _ => {
@@ -70,6 +73,7 @@ pub fn dispatch(source : String) -> String {
 }
 
 ///|
+#export_name("history")
 pub fn history(direction : String, expected : Int32) -> String {
   request({ "method": Json(direction), "expectedRevision": Json(expected) })
 }
@@ -84,11 +88,13 @@ fn command(value : Json) -> Unit {
 }
 
 ///|
+#export_name("select_node")
 pub fn select_node(id : String) -> Unit {
   ignore(request({ "method": "select", "id": Json(id) }))
 }
 
 ///|
+#export_name("seek")
 pub fn seek(time : Double) -> Unit {
   ignore(request({ "method": "seek", "time": Json(time) }))
 }

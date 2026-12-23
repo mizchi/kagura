@@ -18,6 +18,7 @@ fn heading(title : String, detail : String) -> @dom.DomNode {
 }
 
 ///|
+#export_name("set_layout")
 pub fn set_layout(value : String) -> Unit {
   if value == "scene" || value == "action" {
     ignore(request({ "method": "layout", "value": Json(value) }))
@@ -547,6 +548,7 @@ fn splitter(id : String, label : String, orientation : String) -> @dom.DomNode {
 }
 
 ///|
+#export_name("mount")
 pub fn mount(target : @browser.Element) -> Unit {
   @dom.mount_to(
     target,

@@ -136,7 +136,7 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 独立した `cmd/moon.mod` は持たず、ルートの manifest とリリースバージョンを共有します。
 パッケージ名は `mizchi/kagura/cmd/kagura`、実行ファイル名は `kagura` です。
 
-- `arguments.mbt` / `browser_arguments.mbt` / `scaffold.mbt`: 型付きコマンド、引数検証、雛形の展開、JSON 境界
+- `commands/`（`arguments.mbt` / `browser_arguments.mbt` / `scaffold.mbt`）: 型付きコマンド、引数検証、雛形の展開、JSON 境界
 - `../diagnostics/*.mbt`: フレーム統計、CDP 指標・トレース・CPU プロファイルの集計。JS backend で配布コードを生成
 - `browser.mjs` / `performance.mjs`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
 - `templates/web/`: リリースパッケージを使う Web 雛形。`.template` を外して生成

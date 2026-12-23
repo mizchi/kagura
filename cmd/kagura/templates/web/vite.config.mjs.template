@@ -11,7 +11,7 @@ export default defineConfig(async ({command}) => {
   function buildMoon() {
     // Serialize rebuilds. A change during compilation must not be lost.
     pending = pending.catch(() => {}).then(async () => {
-      const {stdout, stderr} = await run('moon', ['build', '.', '--target', 'js', ...(release ? ['--release'] : [])], {
+      const {stdout, stderr} = await run('moon', ['build', '--target', 'js', ...(release ? ['--release'] : [])], {
         cwd: import.meta.dirname, maxBuffer: 16 * 1024 * 1024,
       });
       if (stdout) process.stdout.write(stdout);

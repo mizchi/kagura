@@ -1,10 +1,10 @@
 ///|
 /// Instances sharing one mesh and shader. Clear and refill between frames.
 /// Submitted commands own their uniforms; geometry is shared with the mesh.
-pub struct InstancedMeshBatch {
-  priv mesh : @mesh3d.Mesh3D
-  priv matrices : Array[@math3d.Mat4]
-  priv colors : Array[@math3d.Vec4]
+struct InstancedMeshBatch {
+  mesh : @mesh3d.Mesh3D
+  matrices : Array[@math3d.Mat4]
+  colors : Array[@math3d.Vec4]
 }
 
 ///|

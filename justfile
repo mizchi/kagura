@@ -25,12 +25,12 @@ cli-build:
     node cmd/kagura/build.mjs
 
 cli-check:
-    moon check cmd/kagura cmd/diagnostics cmd/inspect3d --target js --deny-warn
-    moon check cmd/kagura cmd/diagnostics cmd/inspect3d --target native --deny-warn
+    moon check cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target js --deny-warn
+    moon check cmd/kagura cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target native --deny-warn
     node cmd/kagura/build.mjs --check
 
 cli-test: cli-build
-    moon test cmd/kagura cmd/diagnostics cmd/inspect3d --target js
+    moon test cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target js
     node --test scripts/kagura-cli.test.mjs scripts/kagura-scaffold.test.mjs scripts/kagura-scene3d.test.mjs scripts/kagura-diagnostics.test.mjs scripts/profile-web.test.mjs scripts/web-demo-package.test.mjs
 
 cli-install: cli-build

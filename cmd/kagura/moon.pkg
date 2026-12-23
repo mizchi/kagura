@@ -1,32 +1,14 @@
 import {
+  "mizchi/kagura/cmd/kagura/commands",
   "moonbitlang/core/json",
-  "moonbitlang/core/debug",
   "moonbitlang/core/env",
   "moonbitlang/core/encoding/utf8",
-  "moonbitlang/core/string",
 }
 
-warnings = "-29"
+supported_targets = "native"
 
 pkgtype(kind: "executable")
 
 options(
-  link: {
-    "js": {
-      "format": "esm",
-      "exports": [
-        "parse_cli:parseCli",
-        "help_text:helpText",
-        "scaffold_files:scaffoldFiles",
-        "factory_files:factoryFiles",
-        "project_name:projectName",
-      ],
-    },
-  },
   "native-stub": [ "launcher_native.c" ],
-  targets: {
-    "main_native.mbt": [ "native" ],
-    "embedded_host_native.mbt": [ "native" ],
-    "main_js.mbt": [ "js" ],
-  },
 )

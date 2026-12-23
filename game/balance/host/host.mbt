@@ -1,4 +1,5 @@
 ///|
+#export_name("create")
 pub fn create(
   initial : String,
   sigma : Double,
@@ -10,6 +11,7 @@ pub fn create(
 }
 
 ///|
+#export_name("ask")
 pub fn ask(search : @balance.Search) -> String {
   let population = search.ask() catch {
     _ => return "{\"error\":\"awaiting_fitness\"}"
@@ -19,6 +21,7 @@ pub fn ask(search : @balance.Search) -> String {
 }
 
 ///|
+#export_name("tell")
 pub fn tell(search : @balance.Search, fitness : String) -> String {
   try {
     search.tell(@balance.decode_vector(fitness))

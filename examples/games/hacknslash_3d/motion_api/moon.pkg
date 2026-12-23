@@ -7,15 +7,5 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "export_asset",
-        "export_hunter_asset",
-        "export_wolf_asset",
-        "export_zombie_asset",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

@@ -10,13 +10,5 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "js": {
-      "format": "esm",
-      "exports": [
-        "inspect_json:inspectJSON",
-        "inspect_documents_json:inspectDocumentsJSON",
-      ],
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

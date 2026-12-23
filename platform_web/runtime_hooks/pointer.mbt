@@ -1,8 +1,8 @@
 ///|
 /// Pointer input contract shared across backends. Browser installations on the
 /// same canvas share one buffer; unsupported hosts return None when polled.
-pub struct WebPointerInput {
-  priv handle : Int32
+struct WebPointerInput {
+  handle : Int32
 }
 
 ///|

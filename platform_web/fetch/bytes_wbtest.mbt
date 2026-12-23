@@ -77,13 +77,10 @@ extern "js" fn js_test_stub_fetch(status : Int32) -> Unit =
   #|   globalThis.__kagura_test_real_fetch ??= globalThis.fetch;
   #|   globalThis.fetch = () => {
   #|     const body = new Uint8Array([1, 2, 3, 4]);
-  #|     const chunks = [{ done: false, value: body }, { done: true }];
   #|     return resolved({
   #|       ok: status >= 200 && status < 300,
   #|       status,
-  #|       headers: new Headers({ 'content-length': '4' }),
   #|       arrayBuffer: () => resolved(body.buffer),
-  #|       body: { getReader: () => ({ read: () => resolved(chunks.shift()) }) },
   #|     });
   #|   };
   #| }
@@ -100,12 +97,7 @@ test "HTTP error pages are failures, not file contents" {
     let results : Array[Bytes?] = []
     js_test_stub_fetch(status)
     fetch_bytes("/asset.bin", fn(result) { results.push(result) })
-    ignore(
-      new_js_fetcher().fetch("/asset.bin", fn(_) {  }, fn(result) {
-        results.push(result)
-      }),
-    )
     js_test_restore_fetch()
-    assert_eq(results, [want, want])
+    assert_eq(results, [want])
   }
 }

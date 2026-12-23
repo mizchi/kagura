@@ -17,6 +17,7 @@ pub fn definition() -> @scene_flow.Definition {
 }
 
 ///|
+#export_name("definition_json")
 pub fn definition_json() -> String {
   definition().to_json().stringify()
 }

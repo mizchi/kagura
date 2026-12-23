@@ -1,6 +1,0 @@
-import {
-  "mizchi/kagura_platform/fetch",
-  "mizchi/atlas",
-  "mizchi/gfx",
-  "moonbitlang/core/debug",
-}

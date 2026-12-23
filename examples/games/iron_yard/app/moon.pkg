@@ -24,28 +24,5 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "start",
-        "set_input",
-        "command",
-        "configure",
-        "load_scene",
-        "editor_scene",
-        "editor_camera",
-        "editor_selection",
-        "editor_active",
-        "editor_attack",
-        "snapshot",
-        "register_inspection",
-        "register_image",
-        "renderer_info",
-        "register_audio",
-        "set_muted",
-        "set_volumes",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

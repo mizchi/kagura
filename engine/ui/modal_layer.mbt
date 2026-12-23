@@ -1,12 +1,12 @@
 ///|
 /// Modal input and focus integration, independent of any renderer or game clock.
-pub struct UIModalLayer {
-  priv controller : UIModalController
-  priv drag : UIDragController
-  priv focus_manager : UIFocusManager
-  priv saved_focusable : Array[Array[UINodeId]]
-  priv backdrops : Array[UINodeId?]
-  priv pending_events : Array[UIEvent]
+struct UIModalLayer {
+  controller : UIModalController
+  drag : UIDragController
+  focus_manager : UIFocusManager
+  saved_focusable : Array[Array[UINodeId]]
+  backdrops : Array[UINodeId?]
+  pending_events : Array[UIEvent]
 }
 
 ///|

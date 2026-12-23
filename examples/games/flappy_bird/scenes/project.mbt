@@ -13,6 +13,7 @@ pub fn layout() -> @scene2d.Document raise {
 }
 
 ///|
+#export_name("document_json")
 pub fn document_json(_id : String) -> String {
   training().to_json().stringify()
 }

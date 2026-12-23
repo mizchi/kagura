@@ -78,7 +78,8 @@ try {
   if (!gpu) throw new Error('WebGPU is required');
   setupGlobalState(gpu.canvas, gpu.device, gpu.format, gpu.context);
   installAudioHelpers(); installGfxHelpers();
-  ({playTurn: turn, strikeDamage} = await import('mbt:username/__PROJECT_NAME__'));
+  ({turn, strikeDamage} = await import('mbt:username/__PROJECT_NAME__/sim'));
+  await import('mbt:username/__PROJECT_NAME__');
   situation.onchange = variant.onchange = el('reset').onclick = reset;
   el('guard').onclick = () => play(true);
   el('strike').onclick = () => play(false);

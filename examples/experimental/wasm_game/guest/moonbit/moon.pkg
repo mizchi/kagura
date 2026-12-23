@@ -1,21 +1,7 @@
 warnings = "-7-29"
 
-pkgtype(kind: "executable")
+pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "wasm": {
-      "exports": [
-        "kagura_guest_init_export:kagura_guest_init",
-        "kagura_guest_update_export:kagura_guest_update",
-        "kagura_guest_render",
-        "kagura_alloc",
-        "kagura_guest_abi_version",
-        "kagura_guest_snapshot_state",
-        "kagura_guest_restore_state",
-        "kagura_guest_shutdown",
-      ],
-      "export-memory-name": "memory",
-    },
-  },
+  link: { "wasm": { "export-memory-name": "memory" } },
 )

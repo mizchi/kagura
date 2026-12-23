@@ -51,6 +51,7 @@ extern "js" fn publish(
   #| (source, projection, inspecting) => globalThis.ironYardFrame?.({...JSON.parse(source), inspectionPaused: inspecting}, JSON.parse(projection))
 
 ///|
+#export_name("register_image")
 pub fn register_image(
   id : Int32,
   width : Int32,
@@ -67,6 +68,7 @@ pub fn register_image(
 }
 
 ///|
+#export_name("start")
 pub fn start(strix : String, bastion : String) -> Unit {
   @hooks.install("#app")
   let strix = @rig.read_asset(strix) catch { _ => panic() }
@@ -149,6 +151,7 @@ pub fn start(strix : String, bastion : String) -> Unit {
 }
 
 ///|
+#export_name("set_input")
 pub fn set_input(
   forward : Double,
   strafe : Double,
@@ -174,6 +177,7 @@ pub fn set_input(
 }
 
 ///|
+#export_name("configure")
 pub fn configure(ai : Bool, x : Double, z : Double, yaw : Double) -> Unit {
   if app.val is Some(a) {
     a.inspection.restart()
@@ -188,6 +192,7 @@ pub fn configure(ai : Bool, x : Double, z : Double, yaw : Double) -> Unit {
 }
 
 ///|
+#export_name("load_scene")
 pub fn load_scene(source : String, ai : Bool) -> Bool {
   let game = @sim.game_from_scene(source, ai) catch { _ => return false }
   guard app.val is Some(a) else { return false }
@@ -213,6 +218,7 @@ pub fn load_scene(source : String, ai : Bool) -> Bool {
 }
 
 ///|
+#export_name("command")
 pub fn command(operation : String) -> Unit {
   if app.val is Some(a) {
     a.inspection.revision += 1
@@ -247,6 +253,7 @@ pub fn command(operation : String) -> Unit {
 }
 
 ///|
+#export_name("snapshot")
 pub fn snapshot() -> String {
   if app.val is Some(a) {
     @sim.snapshot(a.game)
@@ -369,6 +376,7 @@ fn publish_state(a : App) -> Unit {
 }
 
 ///|
+#export_name("renderer_info")
 pub fn renderer_info() -> String {
   let j : Json = {
     "backend": "kagura-webgpu",

@@ -6,7 +6,7 @@
 /// record of the wire format, so dropping them would leave the next reader to
 /// re-derive the byte offsets in `read_input` from scratch. That is why
 /// `unused_field` (-7) is suppressed in `moon.pkg`.
-struct InputState {
+priv struct InputState {
   cursor_x : Double
   cursor_y : Double
   wheel_x : Double
@@ -55,7 +55,7 @@ fn is_mouse_pressed(input : InputState) -> Bool {
 
 ///|
 /// A single draw command to be sent to the host.
-struct DrawCmd {
+priv struct DrawCmd {
   vertex_count : Int32
   index_count : Int32
   src_image_id : Int32
@@ -68,7 +68,7 @@ struct DrawCmd {
 }
 
 ///|
-struct Utf8Slice {
+priv struct Utf8Slice {
   ptr : Int32
   len : Int32
 }

@@ -6,10 +6,5 @@ import {
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "js": {
-      "format": "esm",
-      "exports": [ "analyze_performance:analyzePerformance" ],
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

@@ -1,5 +1,6 @@
 ///|
 /// Only JSON strings cross the plugin boundary; no compiler-specific object layout leaks.
+#export_name("manifest")
 pub fn manifest() -> String {
   let value : Json = {
     "apiVersion": 1,
@@ -37,6 +38,7 @@ pub fn manifest() -> String {
 }
 
 ///|
+#export_name("invoke")
 pub fn invoke(source : String) -> String {
   try {
     let request = @json.parse(source)

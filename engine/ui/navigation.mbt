@@ -19,11 +19,11 @@ pub(all) enum UINavigationEvent {
 }
 
 ///|
-pub struct UINavigationInputAdapter {
-  priv mut direction : UINavigationDirection?
-  priv mut held_ms : Double
-  priv mut next_repeat_ms : Double
-  priv mut held_actions : Array[Int32]
+struct UINavigationInputAdapter {
+  mut direction : UINavigationDirection?
+  mut held_ms : Double
+  mut next_repeat_ms : Double
+  mut held_actions : Array[Int32]
 }
 
 ///|

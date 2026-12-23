@@ -108,7 +108,60 @@ fn parse_node(obj : Json) -> GltfNode {
     Some(v) => json_int_opt(v)
     None => None
   }
-  { mesh, skin, children, translation, rotation, scale, }
+  match parse_node_matrix(obj) {
+    Some(t) =>
+      {
+        mesh,
+        skin,
+        children,
+        translation: t.position,
+        rotation: t.rotation,
+        scale: t.scale,
+      }
+    None => { mesh, skin, children, translation, rotation, scale, }
+  }
+}
+
+///|
+/// glTF lets a node store its transform as a column-major `matrix` instead of
+/// TRS. The spec requires it to be decomposable, but it may mirror.
+fn parse_node_matrix(obj : Json) -> @transform3d.Transform3D? {
+  let m = json_get_array(obj, "matrix")
+  guard m.length() >= 16 else { return None }
+  fn col(i : Int32, sign : Double) -> @math3d.Vec4 {
+    @math3d.Vec4::new(
+      json_double(m[i]) * sign,
+      json_double(m[i + 1]) * sign,
+      json_double(m[i + 2]) * sign,
+      json_double(m[i + 3]) * sign,
+    )
+  }
+
+  let matrix = @math3d.Mat4::from_cols(
+    col(0, 1.0),
+    col(4, 1.0),
+    col(8, 1.0),
+    col(12, 1.0),
+  )
+  guard matrix.determinant() < 0.0 else {
+    return Some(@transform3d.Transform3D::from_mat4(matrix))
+  }
+  // A quaternion cannot mirror, so move the reflection into the X scale.
+  let t = @transform3d.Transform3D::from_mat4(
+    @math3d.Mat4::from_cols(
+      col(0, -1.0),
+      col(4, 1.0),
+      col(8, 1.0),
+      col(12, 1.0),
+    ),
+  )
+  Some(
+    @transform3d.Transform3D::from_components(
+      t.position,
+      t.rotation,
+      @math3d.Vec3::new(-t.scale.x, t.scale.y, t.scale.z),
+    ),
+  )
 }
 
 ///|

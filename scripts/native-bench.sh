@@ -12,17 +12,25 @@ cd "$(dirname "$0")/.."
 c_renderer=platform_native/gfx_wgpu_native/wgpu_native_stub.c
 mbt_renderer=examples/experimental/wgpu_mbt_2d/renderer.mbt
 label=vsync
+
+# replace FILE FROM TO: edit in place without the sed -i differences of macOS.
+replace() {
+  local edited
+  edited=$(sed "s/$2/$3/" "$1")
+  printf '%s\n' "$edited" >"$1"
+}
+
+if ! grep -q WGPUPresentMode_Fifo "$c_renderer" || ! grep -q PRESENT_MODE_FIFO "$mbt_renderer"; then
+  echo "a renderer does not use vsync: an earlier --no-vsync run was interrupted or is still going"
+  exit 1
+fi
 if [ "${1:-}" = "--no-vsync" ]; then
   label=no-vsync
-  backup=$(mktemp -d)
-  cp "$c_renderer" "$backup/c"
-  cp "$mbt_renderer" "$backup/mbt"
-  trap 'cp "$backup/c" "$c_renderer"; cp "$backup/mbt" "$mbt_renderer"; rm -r "$backup"' EXIT
-  sed -i.bak 's/WGPUPresentMode_Fifo/WGPUPresentMode_Immediate/' "$c_renderer"
-  sed -i.bak 's/PRESENT_MODE_FIFO/PRESENT_MODE_IMMEDIATE/' "$mbt_renderer"
-  rm "$c_renderer.bak" "$mbt_renderer.bak"
-  grep -q WGPUPresentMode_Immediate "$c_renderer"
-  grep -q PRESENT_MODE_IMMEDIATE "$mbt_renderer"
+  # Undoing only the replacement keeps edits made to the files meanwhile.
+  trap 'replace "$c_renderer" WGPUPresentMode_Immediate WGPUPresentMode_Fifo
+    replace "$mbt_renderer" PRESENT_MODE_IMMEDIATE PRESENT_MODE_FIFO' EXIT
+  replace "$c_renderer" WGPUPresentMode_Fifo WGPUPresentMode_Immediate
+  replace "$mbt_renderer" PRESENT_MODE_FIFO PRESENT_MODE_IMMEDIATE
 fi
 
 for example in smoke/native_vrt experimental/wgpu_mbt_2d; do
@@ -36,7 +44,8 @@ for round in 1 2; do
     status=0
     "examples/$example/_build/native/release/build/mizchi/$name/$name.exe" --bench >"$log" 2>&1 || status=$?
     grep -a "^bench\|adapter:" "$log" | sed "s/^/$label round $round: /" || true
-    if [ "$status" -ne 0 ] || [ "$(grep -ac '^bench' "$log")" -ne 6 ]; then
+    # The C renderer only logs a frame it could not draw.
+    if grep -aq "^\[ERROR\]" "$log" || [ "$status" -ne 0 ] || [ "$(grep -ac '^bench' "$log")" -ne 6 ]; then
       tail -40 "$log"
       echo "$name --bench failed with status $status"
       exit 1

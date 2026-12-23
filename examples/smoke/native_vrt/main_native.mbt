@@ -201,24 +201,14 @@ fn open_hidden(srgb~ : Bool = false) -> Unit raise {
 }
 
 ///|
-/// The format used where the surface offers no other. Blending happens in linear
-/// light there, so only opaque colors match.
+/// The format used where the surface offers no other. Frames look the same.
 fn check_srgb_surface() -> Int32 raise {
   open_hidden(srgb=true)
-  let failed = if !@wgpu_native.runtime_surface_is_srgb() {
-    println("SKIP hidden srgb_surface: the surface has no sRGB format")
-    0
+  let failed = if @wgpu_native.runtime_surface_is_srgb() {
+    run_checks("srgb")
   } else {
-    try {
-      check_scene(many_triangles(), tolerance=2)
-      println("PASS hidden srgb_surface")
-      0
-    } catch {
-      error => {
-        println("FAIL hidden srgb_surface: \{error}")
-        1
-      }
-    }
+    println("SKIP srgb: the surface has no sRGB format")
+    0
   }
   @native_hooks.shutdown_context()
   failed

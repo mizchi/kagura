@@ -44,7 +44,7 @@ SceneGame のラベルと hacknslash_3d の HUD/メニューは snapshot に乗�
 | scene walker はラベルだけ | **対応済み。** keyed `rect` / `rect_outline` が描画矩形=hit で出る。未キーのワールド rect は省略のまま。card_game の HP / End Turn / カード枠に key を付けた | 残りは描画側に `key=` |
 | コントラスト | flappy HUD / card_game battle は直してマトリクスに入れた。白を緑の HP バーに重ねると Otsu がバー色を背景にする | テキストをバーの外に置くか、バー色を落とす |
 | matrix の allow | `checkImageIntegrity` は抑制リストを読まない。欠陥があると `--update` も baseline を貼らない | verification.json に `allow` を足す |
-| 3D | **title + playing GPU。** `just ui-matrix hacknslash_3d --backend gpu`。JS CI には入れない。playing は HUD を `ctx.dst` に載せる。3D ジオメトリはまだ黒 | 3D コマンドをキャプチャデバイスの shader/target で描く |
+| 3D | **title + playing GPU。** `just ui-matrix hacknslash_3d --backend gpu`。JS CI には入れない。3D ジオメトリと HUD の両方を描く | baseline の整備 |
 | theme / i18n / assets | **theme は対応済み。** 各ゲームの `editor/theme.json` を CI が standard セルに当てる。i18n は ui_demo gating、scene ゲームは advisory | HUD に layout slot を足して i18n を gating にする |
 | native マトリクス | `just ui-matrix --all --backend native` が js-only を除外。macOS CI も `--all` | 3D GPU マトリクス |
 

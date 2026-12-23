@@ -1,34 +1,91 @@
 ///|
 /// Consecutive indices that share all state.
 priv struct Batch {
+  target : @gfx.ImageHandle
   blend : @gfx.BlendEquation
-  /// The source image, or -1 for none.
-  image : Int32
   first_index : Int32
   mut count : Int32
+  source : BatchSource
 }
 
 ///|
-/// One frame of recorded geometry: x, y, u, v, r, g, b, a per vertex.
+priv enum BatchSource {
+  /// 2D commands with the same source image, or -1 for none.
+  Flat(Int32)
+  /// One command with its own shader.
+  Shaded(ShadedDraw)
+}
+
+///|
+/// Offsets and sizes are bytes. Uniforms are in `DrawPlan.uniforms`.
+priv struct ShadedDraw {
+  program : Program
+  /// Floats per vertex.
+  stride : Int32
+  geometry : Geometry
+  uniform_offset : Int32
+  uniform_size : Int32
+  images : Array[Int32]
+  instances : Int32
+}
+
+///|
+priv enum Geometry {
+  /// Vertices at this offset in `DrawPlan.mesh_vertices`, of this size. The
+  /// indices are in `DrawPlan.indices`.
+  Recorded(Int32, Int32)
+  Static(StaticArray[Double], StaticArray[Int32])
+}
+
+///|
+/// Vertices that are already in `mesh_vertices`. Holding the array keeps its
+/// address from being used again.
+priv struct RecordedVertices {
+  data : Array[Double]
+  offset : Int32
+}
+
+///|
+#borrow(data)
+extern "C" fn array_address(data : Array[Double]) -> UInt64 = "kagura_address"
+
+///|
+/// One frame of recorded geometry.
 priv struct DrawPlan {
+  /// 2D: x, y, u, v, r, g, b, a per vertex.
   vertices : @buffer.Buffer
+  /// Vertices of commands with their own shader, as they came.
+  mesh_vertices : @buffer.Buffer
+  /// Shadow and color passes draw the same vertices.
+  recorded : Map[UInt64, RecordedVertices]
+  uniforms : @buffer.Buffer
+  /// Of both kinds of vertices, each counted from its own start.
   indices : @buffer.Buffer
   mut vertex_count : Int32
   mut index_count : Int32
   batches : Array[Batch]
-  /// Commands that could not be drawn since the renderer was created. 3D
-  /// meshes are the known case.
+  programs : Programs
+  static_geometry : StaticGeometry
+  /// Commands that could not be drawn since the renderer was created: broken
+  /// geometry or a shader that does not compile.
   mut skipped : Int32
 }
 
 ///|
-fn DrawPlan::new() -> DrawPlan {
+fn DrawPlan::new(
+  static_geometry~ : StaticGeometry = StaticGeometry::new(),
+) -> DrawPlan {
   {
     vertices: Buffer(),
+    mesh_vertices: Buffer(),
+    recorded: Map([]),
+    uniforms: Buffer(),
     indices: Buffer(),
     vertex_count: 0,
     index_count: 0,
     batches: [],
+    programs: Programs::new(),
+    static_geometry,
     skipped: 0,
   }
 }
@@ -36,6 +93,9 @@ fn DrawPlan::new() -> DrawPlan {
 ///|
 fn DrawPlan::clear(self : DrawPlan) -> Unit {
   self.vertices.reset()
+  self.mesh_vertices.reset()
+  self.recorded.clear()
+  self.uniforms.reset()
   self.indices.reset()
   self.vertex_count = 0
   self.index_count = 0
@@ -74,17 +134,131 @@ fn expand_positions(
 }
 
 ///|
-/// Triangles that reference a missing vertex are dropped.
 fn DrawPlan::record(
   self : DrawPlan,
   command : @gfx.DrawTrianglesCommand,
 ) -> Unit {
-  // The pipeline only reads x, y, u, v. Any other layout would paint arbitrary
-  // triangles over the frame.
-  if command.vertex_stride_hint > 0 && command.vertex_stride_hint != 4 {
+  let program = self.programs.find(command.shader)
+  let hint = command.vertex_stride_hint
+  if program.is_wgsl {
+    let stride = if hint == 0 { program.stride } else { hint }
+    if !self.record_shaded(command, program, stride) {
+      self.skipped += 1
+    }
+  } else if hint == 0 || hint == 4 {
+    self.record_flat(command)
+  } else {
+    // The 2D shader only reads x, y, u, v. Any other layout would paint
+    // arbitrary triangles over the frame.
     self.skipped += 1
-    return
   }
+}
+
+///|
+/// Uniform buffers can only be bound at multiples of this many bytes.
+const UNIFORM_ALIGNMENT = 256
+
+///|
+/// False when the geometry is not consistent. Reading past it is not checked
+/// on every GPU.
+fn DrawPlan::record_shaded(
+  self : DrawPlan,
+  command : @gfx.DrawTrianglesCommand,
+  program : Program,
+  stride : Int32,
+) -> Bool {
+  let data = command.vertex_data
+  if data.is_empty() || command.indices.is_empty() {
+    return true
+  }
+  let first = command.index_offset
+  let count = if command.dst_regions.is_empty() {
+    command.indices.length() - first
+  } else {
+    command.estimated_total_index_count()
+  }
+  guard (stride == 4 || stride == 8 || stride == 16) &&
+    first >= 0 &&
+    count >= 0 &&
+    count <= command.indices.length() - first else {
+    return false
+  }
+  if count == 0 {
+    return true
+  }
+  let vertex_count = data.length() / stride
+  let (geometry, first_index) = match
+    self.static_geometry.find(data, command.indices) {
+    Some((vertices, indices)) => {
+      guard indices.max_index >= 0 && indices.max_index < vertex_count else {
+        return false
+      }
+      (Static(vertices, indices), first)
+    }
+    None => {
+      for i in first..<(first + count) {
+        let index = command.indices[i]
+        guard index >= 0 && index < vertex_count else { return false }
+      }
+      for i in first..<(first + count) {
+        self.indices.write_int_le(command.indices[i])
+      }
+      let first_index = self.index_count
+      self.index_count += count
+      (Recorded(self.record_vertices(data), data.length() * 4), first_index)
+    }
+  }
+  while self.uniforms.length() % UNIFORM_ALIGNMENT != 0 {
+    self.uniforms.write_int_le(0)
+  }
+  let uniform_offset = self.uniforms.length()
+  for value in command.uniform_dwords {
+    self.uniforms.write_int_le(value)
+  }
+  while self.uniforms.length() == uniform_offset ||
+        self.uniforms.length() % 16 != 0 {
+    self.uniforms.write_int_le(0)
+  }
+  self.batches.push({
+    target: command.dst,
+    blend: command.blend.to_equation(),
+    first_index,
+    count,
+    source: Shaded({
+      program,
+      stride,
+      geometry,
+      uniform_offset,
+      uniform_size: self.uniforms.length() - uniform_offset,
+      images: command.src_image_ids,
+      instances: @cmp.maximum(command.instance_count, 1),
+    }),
+  })
+  true
+}
+
+///|
+/// Where the vertices are in `mesh_vertices`.
+fn DrawPlan::record_vertices(self : DrawPlan, data : Array[Double]) -> Int32 {
+  let address = array_address(data)
+  if self.recorded.get(address) is Some(recorded) &&
+    physical_equal(recorded.data, data) {
+    return recorded.offset
+  }
+  let offset = self.mesh_vertices.length()
+  for value in data {
+    self.mesh_vertices.write_float_le(Float::from_double(value))
+  }
+  self.recorded[address] = { data, offset, }
+  offset
+}
+
+///|
+/// Triangles that reference a missing vertex are dropped.
+fn DrawPlan::record_flat(
+  self : DrawPlan,
+  command : @gfx.DrawTrianglesCommand,
+) -> Unit {
   let (data, indices) = if command.vertex_data.length() >= 12 {
     (command.vertex_data, command.indices)
   } else {
@@ -129,9 +303,17 @@ fn DrawPlan::record(
     _ => -1
   }
   match self.batches.last() {
-    Some(last) if last.image == image &&
+    Some({ source: Flat(last_image), .. } as last) if last_image == image &&
+      last.target.id == command.dst.id &&
       blend_key(last.blend) == blend_key(blend) => last.count += count
-    _ => self.batches.push({ blend, image, first_index, count, })
+    _ =>
+      self.batches.push({
+        target: command.dst,
+        blend,
+        first_index,
+        count,
+        source: Flat(image),
+      })
   }
 }
 

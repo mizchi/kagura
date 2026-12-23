@@ -83,6 +83,8 @@ pub fn runtime_register_source_image_palette(Int32, Array[Int32]) -> Unit
 
 pub fn runtime_register_source_image_rgba8(Int32, Int32, Int32, Array[Int32]) -> Unit
 
+pub fn runtime_register_static_geometry(Array[Double], Array[Int32]) -> Unit
+
 pub fn runtime_request_attention() -> Unit
 
 pub fn runtime_request_close() -> Unit

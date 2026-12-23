@@ -343,8 +343,8 @@ fn bridge_gfx_on_end(active : Bool, present : Bool) -> Unit {
 }
 
 ///|
-/// Commands the native backend could not draw since the context was created.
-/// 3D meshes are the known case; see `platform_native/README.md`.
+/// Commands the native backend could not draw since the context was created:
+/// inconsistent geometry or a shader that does not compile.
 pub fn skipped_draw_command_count() -> Int32 {
   @wgpu_native.runtime_skipped_command_count()
 }
@@ -691,6 +691,10 @@ pub fn render_frame_from_commands(
 ///|
 fn init {
   @host_services.install()
+  @services.set_skipped_draw_counter(skipped_draw_command_count)
+  @host_services.set_static_geometry_sink(
+    @wgpu_native.runtime_register_static_geometry,
+  )
   @host_services.set_image_sink({
     register: register_source_image_rgba8,
     patch: fn(id, width, height, x, y, dirty_width, dirty_height, channels) {

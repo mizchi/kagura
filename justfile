@@ -800,8 +800,8 @@ native-vrt-update:
 # Capture a frame + its context natively, the portable path: the web canvas
 # capture is transparent headless and the Linux Dawn readback never completes.
 # Stages the capture config the example reads, then runs it on the native
-# backend. cpu is the 2D rasterizer; gpu is the real wgpu pipeline. Both draw
-# 2D only: cpu fails on 3D commands, gpu reports them as skipped_commands.
+# backend. cpu is the 2D rasterizer and fails on 3D commands; gpu is the real
+# wgpu pipeline and draws both.
 #   just capture ui_demo
 #   just capture <example> output/capture "--backend gpu"
 # Feed the artifacts to `just ui-check` / `vlmkit diff png`.

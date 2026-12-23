@@ -202,9 +202,8 @@ fn write_native_capture_png(
 }
 
 ///|
-/// Drive the real wgpu pipeline. It draws 2D commands only; 3D ones are
-/// reported as `skipped_commands`, where the CPU capture aborts. Offscreen, no
-/// window. Readback goes through
+/// Drive the real wgpu pipeline, which also draws 3D. Offscreen, no window.
+/// Readback goes through
 /// `GraphicsDriver.read_pixels`, which native hooks resolve onto the last
 /// offscreen target when there is no swapchain.
 fn run_native_gpu_capture(
@@ -252,34 +251,14 @@ fn run_native_gpu_capture(
     }
   }
   let cmds = draw(ctx)
-  let scene_cmds : Array[@gfx.DrawTrianglesCommand] = []
-  let overlay_cmds : Array[@gfx.DrawTrianglesCommand] = []
-  for cmd in cmds {
-    if cmd.vertex_stride_hint >= 8 {
-      scene_cmds.push(cmd)
-    } else {
-      overlay_cmds.push(cmd)
-    }
-  }
   let mut rgba : Array[Int32]? = None
+  let mut skipped_commands = 0
   for _ in 0..<2 {
-    if scene_cmds.length() > 0 {
-      render_commands(graphics, scene_cmds) catch {
-        err => abort("Native GPU capture failed to render: " + err.to_string())
-      }
-      if overlay_cmds.length() > 0 {
-        render_commands(graphics, overlay_cmds, clear_enabled=false) catch {
-          err =>
-            abort(
-              "Native GPU capture failed to render overlay: " + err.to_string(),
-            )
-        }
-      }
-    } else {
-      render_commands(graphics, overlay_cmds) catch {
-        err => abort("Native GPU capture failed to render: " + err.to_string())
-      }
+    let skipped_before = @services.skipped_draw_count()
+    render_commands(graphics, cmds) catch {
+      err => abort("Native GPU capture failed to render: " + err.to_string())
     }
+    skipped_commands = @services.skipped_draw_count() - skipped_before
     rgba = graphics.read_pixels(0, 0, request.width, request.height) catch {
       err => abort("Native GPU capture readback failed: " + err.to_string())
     }
@@ -303,9 +282,8 @@ fn run_native_gpu_capture(
     request.width,
     request.height,
     request.frames,
-    // The native renderer is 2D only and leaves these out of the frame.
-    scene_cmds.length(),
-    draw_command_triangles(overlay_cmds),
+    skipped_commands,
+    draw_command_triangles(cmds),
     cmds.length(),
     "native-gpu",
   )

@@ -13,6 +13,9 @@ let runtime_context : Ref[RuntimeContext?] = Ref(None)
 let runtime_images : Images = Images::new()
 
 ///|
+let runtime_static_geometry : StaticGeometry = StaticGeometry::new()
+
+///|
 let runtime_clear_color : Ref[@gfx.Color] = Ref(
   @gfx.new_color(0.0, 0.0, 0.0, 1.0),
 )
@@ -82,6 +85,7 @@ fn start_runtime(
     width,
     height,
     runtime_images,
+    runtime_static_geometry,
     srgb~,
     vsync=runtime_vsync_enabled.val,
   ) catch {
@@ -528,6 +532,16 @@ pub fn runtime_clear_source_image_registry() -> Unit {
 }
 
 ///|
+/// Promise that the arrays of a mesh do not change, so that frames can draw it
+/// without sending it to the GPU again. Calling it before every draw is fine.
+pub fn runtime_register_static_geometry(
+  vertices : Array[Double],
+  indices : Array[Int32],
+) -> Unit {
+  runtime_static_geometry.register(vertices, indices)
+}
+
+///|
 /// Width and height of a registered image.
 pub fn runtime_source_image_size(image_id : Int32) -> (Int32, Int32)? {
   runtime_images.find(image_id).map(image => (image.width, image.height))
@@ -573,7 +587,7 @@ pub fn runtime_record_draw(command : @gfx.DrawTrianglesCommand) -> Unit {
   plan.record(command)
   if before == 0 && plan.skipped > 0 {
     println(
-      "native_runtime_hooks: 3D draw commands are not supported by the native renderer and are skipped",
+      "native_runtime_hooks: a draw command with inconsistent geometry is skipped (shader \{command.shader.id}, \{command.vertex_stride_hint} floats per vertex)",
     )
   }
 }
@@ -630,7 +644,14 @@ pub fn runtime_skipped_command_count() -> Int32 {
 ///|
 /// Render pipelines created since the context was created.
 pub fn runtime_pipeline_count() -> Int32 {
-  runtime_context.val.map_or(0, ctx => ctx.renderer.pipelines.length())
+  guard runtime_context.val is Some({ renderer, .. }) else { return 0 }
+  let mut count = renderer.pipelines.length()
+  for _, programs in renderer.plan.programs.by_id {
+    for program in programs {
+      count += program.pipelines.length()
+    }
+  }
+  count
 }
 
 ///|
@@ -646,8 +667,8 @@ pub fn runtime_adapter_name() -> String? {
 }
 
 ///|
-/// Whether the surface stores sRGB-encoded colors, which blends translucent
-/// colors in linear light.
+/// Whether the surface stores sRGB-encoded colors. Frames are then drawn into a
+/// texture first, so that they look the same.
 pub fn runtime_surface_is_srgb() -> Bool {
   runtime_context.val is Some(ctx) && is_srgb(ctx.renderer.format)
 }

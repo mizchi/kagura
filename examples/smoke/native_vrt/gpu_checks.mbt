@@ -1,7 +1,8 @@
 ///|
 /// Checks of the native 2D path against the CPU rasterizer. Both get the same
 /// commands, so a wrong color, blend, texture or a dropped triangle shows up as
-/// a pixel difference without a stored image.
+/// a pixel difference without a stored image. Commands with their own shader,
+/// which the CPU cannot draw, are in mesh_checks.mbt.
 
 ///|
 /// An image as the CPU rasterizer takes it: id, width, height, pixels.
@@ -15,6 +16,12 @@ let grid_width = 320
 let grid_height = 240
 
 ///|
+let builtin_shader : @gfx.ShaderHandle = @gfx.new_shader_handle(
+  1,
+  @gfx.default_builtin_shader_source(),
+)
+
+///|
 fn command(
   vertex_data : Array[Double],
   indices : Array[Int32],
@@ -25,7 +32,7 @@ fn command(
 ) -> @gfx.DrawTrianglesCommand {
   @gfx.new_draw_triangles_command(
     @gfx.new_image_handle(0, grid_width, grid_height),
-    @gfx.new_shader_handle(1, @gfx.default_builtin_shader_source()),
+    builtin_shader,
     [],
     0,
     0,
@@ -333,8 +340,8 @@ fn check_readback_on_demand() -> Unit raise {
 }
 
 ///|
-/// 3D vertices are not readable as 2D: leave the frame alone and count them.
-fn check_3d_commands_skipped() -> Unit raise {
+/// The 2D shader cannot read 3D vertices: leave the frame alone and count them.
+fn check_unreadable_vertices() -> Unit raise {
   let before = @native_hooks.skipped_draw_command_count()
   let mesh = quad(0.0, 0.0, 320.0, 240.0, [255, 0, 0, 255], stride=8)
   check_scene([quad(10.0, 10.0, 50.0, 50.0, [255, 255, 0, 255]), mesh])
@@ -402,10 +409,16 @@ fn run_checks(title : String) -> Int32 {
     ("images_replaced", check_images_replaced),
     ("pipeline_count", check_pipeline_count),
     ("readback_on_demand", check_readback_on_demand),
-    ("3d_commands_skipped", check_3d_commands_skipped),
+    ("unreadable_vertices", check_unreadable_vertices),
     ("incomplete_geometry", check_incomplete_geometry),
     ("failed_frame", check_failed_frame),
     ("vsync_toggle", check_vsync_toggle),
+    ("depth_and_culling", check_depth_and_culling),
+    ("mesh_textures", check_mesh_textures),
+    ("render_target", check_render_target),
+    ("instances", check_instances),
+    ("static_mesh", check_static_mesh),
+    ("broken_shader", check_broken_shader),
   ]
   let mut failed = 0
   for check in checks {

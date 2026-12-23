@@ -43,6 +43,11 @@ All notable changes to this project will be documented in this file.
 - `Scene3DSnapshot::pick` and `outline`: the nodes under a point of the image, and
   a node's box as drawn. Games that publish the snapshot answer both through
   `globalThis.kaguraDevtoolsScene`.
+- The native renderer draws 3D: commands with their own WGSL shader, depth,
+  instances, textures, and passes over other images such as shadow maps and post
+  effects. GPU captures include them.
+- `register_static_geometry` of `web_runtime_hooks` also works on native: the
+  renderer keeps registered meshes on the GPU instead of sending them every frame.
 - `DrawnScene`: games that build their own draw commands can record what they drew
   and publish the same snapshot. The 3D examples that run in Kagura Studio use it,
   except `particle_demo`, which draws only particles.
@@ -59,10 +64,11 @@ All notable changes to this project will be documented in this file.
 - Native 2D colors now match the browser and the CPU rasterizer. The surface uses a
   non-sRGB format when it can, so clear colors and translucent draws look different
   from `0.8.0`.
-- The native renderer skips 3D commands and prints one warning. It used to read 3D
-  vertices as 2D and fill the frame with stray triangles. GPU captures report them
-  as `skipped_commands`.
-
+- The native renderer leaves out commands with inconsistent geometry or a shader
+  that does not compile, and says so once. GPU captures count them as
+  `skipped_commands`.
+- Native draws go to the image their command names, as in the browser. Only the
+  target of the last command is the frame.
 - The native 2D renderer is written in MoonBit on top of `Milky2018/wgpu_mbt`, with
   wgpu-native v29 instead of v27. The first native build downloads the library.
   See Migration for what this asks of existing projects.

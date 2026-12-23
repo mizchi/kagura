@@ -52,6 +52,16 @@ just fal-trellis-demo-generate path/to/image.png '--model meshy --faces 50000'
 | `lowpoly` | `hyper3d/lowpoly/image-to-3d` | $0.20 | 8:48 | 2,684 | 1.3 MB | 良好。輪郭は粗いが軽い |
 | `trellis` | `fal-ai/trellis-2` | $0.30 | 1:15 | 47,190 | 3.0 MB | 蓋などに穴が開く |
 
+すべて Kagura のビューアで、同じ向きから撮影しています（`yaw` は Tripo が 120、Trellis が 210、他は 30）。
+
+| Tripo H3.5 | Meshy 7.5 | Rodin 2.5 | Hunyuan 3.6 |
+|---|---|---|---|
+| ![Tripo H3.5](./assets/previews/open-chest-tripo.jpg) | ![Meshy 7.5](./assets/previews/open-chest-meshy.jpg) | ![Rodin 2.5](./assets/previews/open-chest-rodin.jpg) | ![Hunyuan 3.6](./assets/previews/open-chest-hunyuan.jpg) |
+
+| Seed3D 3.0 | Hyper3D Low Poly | Trellis 2 |
+|---|---|---|
+| ![Seed3D 3.0](./assets/previews/open-chest-seed3d.jpg) | ![Hyper3D Low Poly](./assets/previews/open-chest-lowpoly.jpg) | ![Trellis 2](./assets/previews/open-chest-trellis.jpg) |
+
 - Trellis の出力は一部の面が裏返り、`doubleSided` を前提にしています。Kagura の 3D 描画は裏面を描かないため穴に見えます。カリングを切ると穴は塞がりますが、法線も逆なので明るさが合いません。
 - 向きはモデルごとに違います。Trellis は同じ画像でも、生成のたびに前後が入れ替わりました。ゲームに置く前に向きを確認してください。
 - どのモデルも蓋を独立したノードにはしません。開閉させる場合は [AIで開閉できる宝箱を作る](../../../docs/research/ai-3d-asset-pipeline.md) の方法を使います。

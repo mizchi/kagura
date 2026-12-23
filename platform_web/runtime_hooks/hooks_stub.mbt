@@ -191,7 +191,7 @@ pub fn shutdown() -> Unit {
 ///|
 pub fn register_source_image_palette(
   source_image_id : Int32,
-  _palette : @atlas.ImagePalette2x2,
+  palette : @atlas.ImagePalette2x2,
 ) -> Unit {
   if source_image_id < 0 {
     return
@@ -214,6 +214,12 @@ pub fn register_source_image_palette(
     pixels_rgba8,
   })
   drop_synced_source_generation(source_image_id)
+  if @native_services.image_sink() is Some(sink) {
+    (sink.register_palette)(
+      source_image_id,
+      Array::makei(16, i => @atlas.palette_channel(palette, i / 4, i % 4)),
+    )
+  }
 }
 
 ///|
@@ -252,6 +258,9 @@ pub fn register_source_image_rgba8(
     pixels_rgba8,
   })
   drop_synced_source_generation(source_image_id)
+  if @native_services.image_sink() is Some(sink) {
+    (sink.register)(source_image_id, safe_width, safe_height, pixels_rgba8)
+  }
 }
 
 ///|
@@ -330,6 +339,18 @@ pub fn patch_source_image_rgba8(
             pixels_rgba8: next_pixels,
           })
           drop_synced_source_generation(source_image_id)
+          if @native_services.image_sink() is Some(sink) {
+            (sink.patch)(
+              source_image_id,
+              safe_width,
+              safe_height,
+              x0,
+              y0,
+              x1 - x0,
+              y1 - y0,
+              next_pixels,
+            )
+          }
           true
         }
       }
@@ -341,6 +362,9 @@ pub fn patch_source_image_rgba8(
 pub fn clear_source_image_palettes() -> Unit {
   clear_source_image_cache()
   clear_synced_source_generations()
+  if @native_services.image_sink() is Some(sink) {
+    (sink.clear)()
+  }
 }
 
 ///|

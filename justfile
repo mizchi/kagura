@@ -816,7 +816,11 @@ capture example out_dir="output/capture" extra="":
     mkdir -p "{{out_dir}}"
     out="$(cd "{{out_dir}}" && pwd)"
     node scripts/stage-capture-config.mjs --example-dir "$dir" --out-dir "$out" {{extra}}
-    (cd "$dir" && moon run . --target native)
+    # Real GPU pixels need the native hooks, which the game itself cannot import.
+    case " {{extra}} " in
+      *" gpu "*) node scripts/run-native.mjs "$(basename "$dir")" ;;
+      *) (cd "$dir" && moon run . --target native) ;;
+    esac
     rm -f "$dir/kagura_native_capture_config.txt"
 
 hacknslash3d-gpu-perf port="8282" samples="120" warmup="30" extra="--headed":
@@ -910,7 +914,7 @@ vlm-apply target="" patch="" extra="":
     node editor/modeling3d/scripts/model-authoring-vlm-apply-patch.mjs --target {{target}} --patch {{patch}} {{extra}}
 
 run-native name:
-    dir=""; for candidate in examples/*/{{name}} editor/modeling3d/examples/{{name}} editor/effect-studio/examples/{{name}}; do if [ -f "$candidate/moon.mod.json" ] || [ -f "$candidate/moon.mod" ]; then dir="$candidate"; break; fi; done; if [ -z "$dir" ]; then echo "example not found: {{name}}"; exit 1; fi; entry="."; if [ -f "$dir/src/moon.pkg" ]; then entry="src"; fi; cd "$dir" && CPATH="$(brew --prefix glfw)/include:${CPATH:-}" LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}" moon run "$entry" --target native
+    node scripts/run-native.mjs {{name}}
 
 pages:
     bash scripts/build-pages.sh

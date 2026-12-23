@@ -6,5 +6,9 @@ import {
 
 options(
   "native-stub": [ "files_native.c", "clock_native.c" ],
-  targets: { "clock.mbt": [ "native" ], "files.mbt": [ "native" ] },
+  targets: {
+    "clock.mbt": [ "native" ],
+    "files.mbt": [ "native" ],
+    "images.mbt": [ "native" ],
+  },
 )

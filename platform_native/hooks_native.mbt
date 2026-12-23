@@ -691,6 +691,18 @@ pub fn render_frame_from_commands(
 ///|
 fn init {
   @host_services.install()
+  @host_services.set_image_sink({
+    register: register_source_image_rgba8,
+    patch: fn(id, width, height, x, y, dirty_width, dirty_height, channels) {
+      if !patch_source_image_rgba8(
+          id, width, height, x, y, dirty_width, dirty_height, channels,
+        ) {
+        register_source_image_rgba8(id, width, height, channels)
+      }
+    },
+    register_palette: @wgpu_native.runtime_register_source_image_palette,
+    clear: clear_source_image_palettes,
+  })
   @engine.set_lifecycle_hooks(
     {
       on_start: fn(_canvas, title) { install(title) },

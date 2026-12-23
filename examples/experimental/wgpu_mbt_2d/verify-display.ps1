@@ -37,4 +37,5 @@ if (-not $run.WaitForExit(120000)) { $run.Kill(); throw "the prototype did not f
 Get-Content output/run.log, output/run.err.log
 Write-Host "on the display: $background background and $blended blended samples"
 if ($run.ExitCode -ne 0) { throw "exit code $($run.ExitCode)" }
+if (Select-String -Quiet uncaptured-error output/run.err.log) { throw "wgpu reported an error" }
 if ($background -le 3000 -or $blended -le 120) { throw "the scene was not on the display" }

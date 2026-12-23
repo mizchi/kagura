@@ -150,6 +150,7 @@ const RAW_DEMO_PAGES = [
       "WASD / arrows: move; Space: jump",
       "Click / F: shoot; right drag: look",
       "V: first / third person; Q / E: turn; I / K: tilt; R: reset",
+      "C: change character; Shift: walk",
     ],
     tags: ["3D", "FPS / TPS", "Physics"],
     sourcePath: "examples/games/arena3d/game.mbt",

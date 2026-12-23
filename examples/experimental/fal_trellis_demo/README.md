@@ -32,9 +32,10 @@ engine の glTF ローダーはテクスチャを読まないので、この処�
 |---|---|
 | `./assets/generated/human-tripo-rigged.glb` | `clip=0` 歩行、`clip=1` 待機 |
 | `./assets/generated/robot-tripo-rigged.glb` | `clip=0` 歩行、`clip=1` 待機 |
-| `./assets/generated/dragon-tripo-rigged.glb` | 羽ばたき（`dragon_motion.mbt` で作成） |
+| `./assets/generated/dragon-tripo-rigged.glb` | 羽ばたき（`game/avatar3d` で作成） |
 
 - 頂点の変形は CPU で行います。スキン用シェーダーの骨の上限（64 本）を受けませんが、頂点数に比例して重くなります。
+- ゲームで操作するところまで一度に行うには [画像から操作できるキャラクターを作る](../../../docs/tools/character-pipeline.md) を使います。
 - リグの付け方とモデル別の結果は [サービス別の整形パターン](../../../docs/research/fal-3d-shaping-patterns.md#リギング) にあります。
 
 ## 生成

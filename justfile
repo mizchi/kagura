@@ -828,6 +828,14 @@ info:
 dev name:
     node scripts/dev-server.mjs {{name}}
 
+# Picture (or GLB) -> rigged model -> playable character in arena3d. Calls paid
+# fal APIs; a re-run continues where the last one stopped.
+#   just character knight "--image knight.png"
+#   just character wyvern "--image wyvern.png --kind dragon"
+# Guide: docs/tools/character-pipeline.md
+character name="" options="":
+    node scripts/character-pipeline.mjs {{name}} {{options}}
+
 fal-trellis-demo-generate image="" extra="":
     test -n "{{image}}"
     node examples/experimental/fal_trellis_demo/scripts/fal_trellis_asset.mjs --image {{image}} {{extra}}

@@ -1,0 +1,223 @@
+// Picture -> textured mesh -> rig -> playable character in a game.
+//
+//   just character knight "--image knight.png"
+//
+// Every step leaves its result in output/characters/<name>/, and a re-run
+// continues from there. Submitted jobs are recorded before polling, so a lost
+// connection does not pay for the same job twice.
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, relative, resolve } from "node:path";
+
+import {
+  extractModelUrl,
+  resolveImageTo3dModel,
+} from "../examples/experimental/fal_trellis_demo/scripts/fal_image_to_3d_models.mjs";
+import {
+  bytesToDataUri,
+  mimeTypeFromImagePath,
+} from "../examples/experimental/fal_trellis_demo/scripts/fal_trellis_asset_utils.mjs";
+import { finishRigged, prepareForRigging } from "./character-mesh.mjs";
+import {
+  CHARACTER_KINDS,
+  RIGGING_ENDPOINT,
+  USAGE,
+  characterPaths,
+  parseCharacterArgs,
+  riggedProblems,
+  riggingInput,
+  upsertCharacter,
+} from "./character-pipeline-utils.mjs";
+
+const QUEUE = "https://queue.fal.run";
+const UPLOAD = "https://rest.alpha.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3";
+const POLL_MS = 4000;
+
+const log = (step, message) => console.log(`[${step}] ${message}`);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const digest = (value) => createHash("sha256").update(value).digest("hex").slice(0, 16);
+const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
+const writeJson = (path, value) => writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
+
+function authorization() {
+  const key = process.env.FAL_KEY || process.env.FAL_API_KEY || process.env.FAL_AI;
+  if (!key) throw new Error("FAL_KEY or FAL_API_KEY or FAL_AI is required");
+  return { Authorization: `Key ${key}` };
+}
+
+async function request(url, options = {}) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const error = new Error(`${new URL(url).host} answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    error.retryable = response.status >= 500 || response.status === 429;
+    throw error;
+  }
+  return response;
+}
+
+/** Only for reads: repeating a submit would pay twice. */
+async function read(url, options) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await request(url, options);
+    } catch (error) {
+      if (error.retryable === false || attempt >= 5) throw error;
+      await sleep(1500 * attempt);
+    }
+  }
+}
+
+async function runJob(step, endpoint, recordPath, buildInput) {
+  let job = existsSync(recordPath) ? await readJson(recordPath) : null;
+  if (!job) {
+    const submitted = await request(`${QUEUE}/${endpoint}`, {
+      method: "POST",
+      headers: { ...authorization(), "Content-Type": "application/json" },
+      body: JSON.stringify(await buildInput()),
+    });
+    const { request_id, status_url, response_url } = await submitted.json();
+    job = { endpoint, request_id, status_url, response_url };
+    await writeJson(recordPath, job);
+    log(step, `submitted to ${endpoint} (${request_id})`);
+  } else {
+    log(step, `continuing ${job.request_id}`);
+  }
+  let last = "";
+  for (;;) {
+    const { status } = await (await read(job.status_url, { headers: authorization() })).json();
+    if (status !== last) log(step, status);
+    last = status;
+    if (status === "COMPLETED") break;
+    if (["FAILED", "ERROR", "CANCELLED"].includes(status)) break;
+    await sleep(POLL_MS);
+  }
+  try {
+    return await (await read(job.response_url, { headers: authorization() })).json();
+  } catch (error) {
+    // The stored answer of a failed job never changes, so let a re-run submit.
+    if (error.retryable === false) await rm(recordPath);
+    throw error;
+  }
+}
+
+async function upload(path) {
+  const started = await request(UPLOAD, {
+    method: "POST",
+    headers: { ...authorization(), "Content-Type": "application/json" },
+    body: JSON.stringify({ content_type: "model/gltf-binary", file_name: basename(path) }),
+  });
+  const { upload_url, file_url } = await started.json();
+  await request(upload_url, {
+    method: "PUT",
+    headers: { "Content-Type": "model/gltf-binary" },
+    body: await readFile(path),
+  });
+  return file_url;
+}
+
+async function download(result, path) {
+  const url = extractModelUrl(result);
+  if (!url) throw new Error(`the result has no model: ${JSON.stringify(result).slice(0, 500)}`);
+  await writeFile(path, Buffer.from(await (await read(url)).arrayBuffer()));
+}
+
+async function main() {
+  const options = parseCharacterArgs(process.argv.slice(2));
+  const paths = characterPaths(options);
+  const source = await readFile(options.image || options.glb);
+  await mkdir(paths.work, { recursive: true });
+
+  // A step is reused only while everything it was made from is the same.
+  const generateKey = digest(
+    options.image ? `${digest(source)} ${options.model} ${options.faces}` : digest(source),
+  );
+  const prepareKey = digest(
+    `${generateKey} ${options.kind} ${options.faces} ${options.textureSize} ${options.yaw}`,
+  );
+  const rigKey = digest(`${prepareKey} ${JSON.stringify(riggingInput(options.kind, ""))}`);
+  const statePath = resolve(paths.work, "state.json");
+  const state = !options.fresh && existsSync(statePath) ? await readJson(statePath) : {};
+  const done = (step, key, path) => state[step] === key && existsSync(path);
+  const finish = async (step, key) => {
+    state[step] = key;
+    await writeJson(statePath, state);
+  };
+  const record = (step, key) => resolve(paths.work, `job-${step}-${key}.json`);
+  if (options.fresh) {
+    await rm(record("generate", generateKey), { force: true });
+    await rm(record("rig", rigKey), { force: true });
+  }
+
+  if (done("generate", generateKey, paths.generated)) {
+    log("generate", "already done");
+  } else if (options.glb) {
+    await writeFile(paths.generated, source);
+    log("generate", `using ${options.glb}`);
+  } else {
+    const model = resolveImageTo3dModel(options.model);
+    const result = await runJob("generate", model.endpoint, record("generate", generateKey), () =>
+      model.buildInput({
+        imageUrl: bytesToDataUri(source, mimeTypeFromImagePath(options.image)),
+        faces: options.faces,
+      }),
+    );
+    await download(result, paths.generated);
+  }
+  await finish("generate", generateKey);
+
+  if (done("prepare", prepareKey, paths.prepared)) {
+    log("prepare", "already done");
+  } else {
+    const prepared = await prepareForRigging(await readFile(paths.generated), {
+      kind: options.kind,
+      maxFaces: options.faces,
+      textureSize: options.textureSize,
+      yaw: options.yaw,
+    });
+    await writeFile(paths.prepared, prepared.bytes);
+    log("prepare", `turned ${prepared.turn} degrees, ${prepared.before} -> ${prepared.after} triangles`);
+    if (!prepared.certain) {
+      log("prepare", "could not tell the front from the back; if it walks backwards, pass --yaw");
+    }
+    await finish("prepare", prepareKey);
+  }
+
+  if (done("rig", rigKey, paths.rigged)) {
+    log("rig", "already done");
+  } else {
+    const result = await runJob("rig", RIGGING_ENDPOINT, record("rig", rigKey), async () =>
+      riggingInput(options.kind, await upload(paths.prepared)),
+    );
+    await download(result, paths.rigged);
+    await finish("rig", rigKey);
+  }
+
+  const finished = await finishRigged(await readFile(paths.rigged));
+  const problems = riggedProblems(options.kind, finished);
+  if (problems.length > 0) throw new Error(`the rig is not usable: ${problems.join("; ")}`);
+  await mkdir(dirname(paths.model), { recursive: true });
+  await writeFile(paths.model, finished.bytes);
+  const index = existsSync(paths.index) ? await readJson(paths.index) : null;
+  await writeJson(
+    paths.index,
+    upsertCharacter(index, {
+      id: options.name,
+      model: `./assets/characters/${options.name}.glb`,
+      height: options.height,
+      motions: CHARACTER_KINDS[options.kind].motions,
+    }),
+  );
+  log(
+    "register",
+    `${relative(process.cwd(), paths.model)}: ${finished.triangles} triangles, ${finished.joints.length} bones, ${finished.clips.length} motions, ${(finished.bytes.length / 1e6).toFixed(1)} MB`,
+  );
+  const game = basename(resolve(options.game));
+  log("play", `just dev ${game}, then open http://127.0.0.1:8080/?character=${options.name}`);
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  if (process.argv.length <= 3) console.error(`\n${USAGE}`);
+  process.exitCode = 1;
+});

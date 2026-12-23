@@ -63,7 +63,7 @@ fn GameState::append_hud(
   arena_label(
     commands,
     frame,
-    "RIGHT DRAG LOOK / Q E TURN / I K TILT",
+    "RIGHT DRAG LOOK / Q E TURN / I K TILT / C CHARACTER",
     sw / 2.0,
     sh - 13.0,
     scale * 0.8,

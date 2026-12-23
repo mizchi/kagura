@@ -82,6 +82,9 @@ fn GameState::fire_aimed_shot(self : GameState) -> Unit {
     eye.add(offset)
   }
   self.fire_shot(muzzle, target.sub(muzzle))
+  if self.avatar is Some(avatar) {
+    avatar.act(direction)
+  }
 }
 
 ///|

@@ -27,7 +27,9 @@ fn wing_skeleton() -> @skeleton3d.Skeleton {
 ///|
 test "both wings rise and fall together, whatever the bone axes are" {
   let skeleton = wing_skeleton()
-  guard dragon_clip(skeleton) is Some(clip) else { fail("no clip") }
+  guard winged_motions(skeleton).get(Jump) is Some(clip) else {
+    fail("no clip")
+  }
   let player = @animation3d.AnimationPlayer::new(clip)
   fn tips(seconds : Double) {
     player.set_time(seconds)
@@ -47,7 +49,29 @@ test "both wings rise and fall together, whatever the bone axes are" {
 }
 
 ///|
-test "a skeleton without wings gets no wing beat" {
+test "a skeleton without wings gets no motions" {
   let skeleton = @skeleton3d.Skeleton::new([], [])
-  assert_true(dragon_clip(skeleton) is None)
+  assert_true(winged_motions(skeleton).is_empty())
+}
+
+///|
+test "a walking dragon swings diagonal legs together" {
+  let legs = ["LeftArm", "RightUpLeg", "RightArm", "LeftUpLeg"]
+  let bones : Array[@skeleton3d.Bone] = ["LeftWing", "RightWing", ..legs].map(name => {
+    bone(name, -1, 1.0)
+  })
+  let skeleton = @skeleton3d.Skeleton::new(
+    bones,
+    Array::make(bones.length(), @math3d.Mat4::identity()),
+  )
+  let clip = winged_motions(skeleton)[Walk]
+  let player = @animation3d.AnimationPlayer::new(clip)
+  player.set_time(clip.duration * 0.25)
+  let poses = skeleton.bones.map(bone => bone.local_transform)
+  @animation3d.apply_node_poses(poses, player.sample())
+  let foot = (index : Int32) => {
+    poses[index].rotation.rotate_vec3(@math3d.Vec3::new(0.0, -1.0, 0.0)).z
+  }
+  assert_true(foot(2) > 0.3 && (foot(2) - foot(3)).abs() < 1.0e-9)
+  assert_true(foot(4) < -0.3 && (foot(4) - foot(5)).abs() < 1.0e-9)
 }

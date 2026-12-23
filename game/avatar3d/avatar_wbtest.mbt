@@ -1,0 +1,181 @@
+///|
+fn bone(name : String, parent : Int32, y : Double) -> @skeleton3d.Bone {
+  {
+    name,
+    parent,
+    local_transform: @transform3d.Transform3D::from_position(
+      @math3d.Vec3::new(0.0, y, 0.0),
+    ),
+  }
+}
+
+///|
+/// Two units tall: the lower half follows the hips, the upper half the spine.
+fn box_avatar(
+  clips : Map[Motion, @animation3d.AnimationClip],
+) -> Avatar raise AvatarError {
+  // Two upright triangles, one per half.
+  let bytes : Array[Byte] = []
+  for
+    value in [
+      -1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, -0.5, 0.0, -1.0, 0.5, 0.0, 1.0, 0.5,
+      0.0, 1.0, 1.0, 0.0,
+    ] {
+    let bits = Float::from_double(value).reinterpret_as_int()
+    for shift in [0, 8, 16, 24] {
+      bytes.push(((bits >> shift) & 255).to_byte())
+    }
+  }
+  let mesh = @gltf.mesh_from_gltf(
+    (
+      #|{"asset":{"version":"2.0"},"buffers":[{"byteLength":72}],
+      #| "bufferViews":[{"buffer":0,"byteLength":72}],
+      #| "accessors":[{"bufferView":0,"componentType":5126,"count":6,"type":"VEC3"}],
+      #| "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}]}
+    ),
+    [Bytes::from_array(bytes)],
+  ) catch {
+    _ => raise AvatarError("test mesh")
+  }
+  let count = mesh.vertex_count()
+  let skeleton = @skeleton3d.Skeleton::new(
+    [bone("Hips", -1, 0.0), bone("Spine", 0, 0.0)],
+    [@math3d.Mat4::identity(), @math3d.Mat4::identity()],
+  )
+  Avatar::new(
+    skeleton,
+    @scene3d.SkinnedMeshAsset::new(mesh, {
+      vertex_count: count,
+      joint_indices: Array::makei(count * 4, i => {
+        if i % 4 == 0 && mesh.vertex_data[i / 4 * 8 + 1] > 0.0 {
+          1
+        } else {
+          0
+        }
+      }),
+      weights: Array::makei(count * 4, i => if i % 4 == 0 { 1.0 } else { 0.0 }),
+    }),
+    clips,
+    height=4.0,
+  )
+}
+
+///|
+/// Moves one bone to `values` at `times`.
+fn clip(
+  name : String,
+  node_index : Int32,
+  times : Array[Double],
+  values : Array[Double],
+) -> @animation3d.AnimationClip {
+  {
+    name,
+    duration: times[times.length() - 1],
+    channels: [
+      { node_index, target: Translation, interpolation: Linear, times, values, },
+    ],
+  }
+}
+
+///|
+fn run_for(
+  avatar : Avatar,
+  frames : Int32,
+  velocity : @math3d.Vec3,
+  grounded : Bool,
+) -> Unit {
+  for _ in 0..<frames {
+    avatar.update(1.0 / 60.0, velocity~, grounded~)
+  }
+}
+
+///|
+test "the motion follows speed and support" {
+  let avatar = box_avatar(Map([]))
+  let still = @math3d.Vec3::zero()
+  run_for(avatar, 10, still, true)
+  assert_eq(avatar.motion(), Idle)
+  run_for(avatar, 10, @math3d.Vec3::new(0.0, 0.0, 2.0), true)
+  assert_eq(avatar.motion(), Walk)
+  run_for(avatar, 10, @math3d.Vec3::new(0.0, 0.0, 9.0), true)
+  assert_eq(avatar.motion(), Run)
+  // A bump leaves the ground for a few frames only.
+  run_for(avatar, 3, @math3d.Vec3::new(0.0, 0.0, 9.0), false)
+  assert_eq(avatar.motion(), Run)
+  run_for(avatar, 10, @math3d.Vec3::new(0.0, 0.0, 9.0), false)
+  assert_eq(avatar.motion(), Jump)
+  run_for(avatar, 1, still, true)
+  assert_eq(avatar.motion(), Idle)
+}
+
+///|
+test "the model stands on the given position at the requested height" {
+  let avatar = box_avatar(Map([]))
+  let feet = @math3d.Vec3::new(3.0, 1.0, -2.0)
+  guard avatar.view(key="body", position=feet) is Element(_, _, node, _) else {
+    fail("no mesh")
+  }
+  guard node.mesh is Some(mesh) else { fail("no mesh") }
+  let bounds = mesh.bounds()
+  let to_world = node.transform.to_mat4()
+  let bottom = to_world.mul_vec4(@math3d.Vec4::new(0.0, bounds.min_y, 0.0, 1.0))
+  let top = to_world.mul_vec4(@math3d.Vec4::new(0.0, bounds.max_y, 0.0, 1.0))
+  assert_true(
+    (bottom.x - 3.0).abs() < 1.0e-9 && (bottom.z + 2.0).abs() < 1.0e-9,
+  )
+  assert_true((bottom.y - 1.0).abs() < 1.0e-9)
+  assert_true((top.y - 5.0).abs() < 1.0e-9)
+}
+
+///|
+test "the character turns to where it moves, the short way round" {
+  let avatar = box_avatar(Map([]))
+  avatar.face(@math3d.Vec3::new(-0.1, 0.0, -1.0))
+  run_for(avatar, 60, @math3d.Vec3::new(0.1, 0.0, -1.0).scale(5.0), true)
+  // Both directions are close to -Z, on either side of ±π.
+  assert_true(@math.cos(avatar.heading()) < -0.99)
+  assert_true(@math.sin(avatar.heading()) > 0.05)
+  // Standing still keeps the direction.
+  let before = avatar.heading()
+  run_for(avatar, 30, @math3d.Vec3::zero(), true)
+  assert_eq(avatar.heading(), before)
+}
+
+///|
+test "an action moves the upper body only, then ends" {
+  let up = [0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 5.0, 0.0, 0.0]
+  let both : @animation3d.AnimationClip = {
+    name: "shoot",
+    duration: 1.0,
+    channels: [
+      ..clip("", 0, [0.0, 0.1, 1.0], up).channels,
+      ..clip("", 1, [0.0, 0.1, 1.0], up).channels,
+    ],
+  }
+  let avatar = box_avatar(Map([(Action, both)]))
+  let max_x = () => avatar.asset.skinned_mesh(avatar.revision, []).bounds()
+  avatar.act(@math3d.Vec3::new(0.0, 0.0, 1.0))
+  run_for(avatar, 30, @math3d.Vec3::zero(), true)
+  assert_true(avatar.is_acting())
+  // The lower half stays at -1..1 while the upper half moved by 5.
+  assert_true((max_x().min_x + 1.0).abs() < 1.0e-6)
+  assert_true((max_x().max_x - 6.0).abs() < 1.0e-6)
+  run_for(avatar, 40, @math3d.Vec3::zero(), true)
+  assert_false(avatar.is_acting())
+  assert_true((max_x().max_x - 1.0).abs() < 1.0e-6)
+}
+
+///|
+test "a recorded jump does not lift the body on top of the physics" {
+  let jump = clip("jump", 0, [0.0, 0.5, 1.0], [
+    0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0,
+  ])
+  let avatar = box_avatar(Map([(Jump, jump)]))
+  assert_true((avatar.apex.unwrap() - 0.5).abs() < 0.03)
+  run_for(avatar, 60, @math3d.Vec3::zero(), false)
+  assert_eq(avatar.motion(), Jump)
+  let bounds = avatar.asset.skinned_mesh(avatar.revision, []).bounds()
+  assert_true((bounds.max_y - 1.0).abs() < 1.0e-6)
+  // It holds the top of the jump instead of landing in the air.
+  assert_true(avatar.player.unwrap().current_time() <= avatar.apex.unwrap())
+}

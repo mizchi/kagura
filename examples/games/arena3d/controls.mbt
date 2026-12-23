@@ -54,6 +54,9 @@ fn GameState::update_controls(
     self.reset()
     self.mode = mode_playing
   }
+  if @inputstate.is_key_just_pressed(keys, 67) {
+    self.next_character()
+  }
   let mut yaw = 0.0
   let mut pitch = 0.0
   // Dragging works in embedded Studio without requiring pointer lock.
@@ -96,5 +99,14 @@ fn GameState::movement_direction(self : GameState) -> @math3d.Vec3 {
     (if @inpututil.is_move_left(keys) { 1.0 } else { 0.0 })
   let sy = @math.sin(self.camera.yaw)
   let cy = @math.cos(self.camera.yaw)
-  @math3d.Vec3::new(right * cy - forward * sy, 0.0, -forward * cy - right * sy)
+  let direction = @math3d.Vec3::new(
+    right * cy - forward * sy,
+    0.0,
+    -forward * cy - right * sy,
+  )
+  if @inputstate.is_key_pressed(keys, 16) {
+    direction.normalize().scale(walk_input)
+  } else {
+    direction
+  }
 }

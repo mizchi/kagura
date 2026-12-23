@@ -6,6 +6,7 @@ import {
   "mizchi/kagura_engine/draw3d",
   "mizchi/kagura_engine" @engine,
   "mizchi/gfx",
+  "mizchi/kagura_game/avatar3d",
   "mizchi/kagura_engine/gltf",
   "mizchi/kagura_engine/light3d",
   "mizchi/geom/math3d",

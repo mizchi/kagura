@@ -1,0 +1,71 @@
+///|
+/// What a character does in the game. The names are the keys of `motions` in
+/// `assets/characters/index.json`, which `just character` writes.
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Motion {
+  Idle
+  Walk
+  Run
+  Jump
+  Action
+}
+
+///|
+pub fn Motion::name(self : Motion) -> String {
+  match self {
+    Idle => "idle"
+    Walk => "walk"
+    Run => "run"
+    Jump => "jump"
+    Action => "action"
+  }
+}
+
+///|
+/// One entry of the character list: where the model is, how tall it stands in
+/// the game, and which clip of the model plays each motion.
+pub(all) struct AvatarSpec {
+  id : String
+  model : String
+  height : Double
+  motions : Map[Motion, String]
+}
+
+///|
+#derive(@debug.Debug)
+pub(all) suberror AvatarError {
+  AvatarError(String)
+}
+
+///|
+pub fn parse_character_list(
+  source : String,
+) -> Array[AvatarSpec] raise AvatarError {
+  let root = @json.parse(source) catch {
+    _ => raise AvatarError("the character list is not JSON")
+  }
+  guard root is { "version": Number(1.0, ..), "characters": Array(entries), .. } else {
+    raise AvatarError("the character list needs version 1 and characters")
+  }
+  entries.map(fn(entry) raise AvatarError {
+    guard entry
+      is {
+        "id": String(id),
+        "model": String(model),
+        "height": Number(height, ..),
+        ..
+      } &&
+      height > 0.0 else {
+      raise AvatarError("a character needs id, model and a positive height")
+    }
+    let motions : Map[Motion, String] = Map([])
+    if entry is { "motions": Object(clips), .. } {
+      for motion in ([Idle, Walk, Run, Jump, Action] : Array[Motion]) {
+        if clips.get(motion.name()) is Some(String(clip)) {
+          motions[motion] = clip
+        }
+      }
+    }
+    { id, model, height, motions, }
+  })
+}

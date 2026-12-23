@@ -54,9 +54,7 @@ pub fn uninstall() -> Unit
 // Errors
 
 // Types and methods
-pub struct WebPointerInput {
-  // private fields
-}
+type WebPointerInput
 pub fn WebPointerInput::dispose(Self) -> Unit
 pub fn WebPointerInput::new(selector? : String) -> Self
 pub fn WebPointerInput::poll(Self, width~ : Double, height~ : Double) -> @kagura_ui.UIPointerFrame?

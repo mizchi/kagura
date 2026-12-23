@@ -31,8 +31,8 @@ priv struct UIModalFrame {
 }
 
 ///|
-pub struct UIModalController {
-  priv stack : Array[UIModalFrame]
+struct UIModalController {
+  stack : Array[UIModalFrame]
 }
 
 ///|

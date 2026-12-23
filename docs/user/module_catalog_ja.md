@@ -188,6 +188,7 @@ import {
 | [`mizchi/kagura/cmd/diagnostics`](../../cmd/diagnostics/) | CLI のプロファイルからフレーム統計と Chrome の計測結果を集計する。 | [テスト](../../cmd/diagnostics/performance_wbtest.mbt) |
 | [`mizchi/kagura/cmd/inspect3d`](../../cmd/inspect3d/) | CLI で 3D シーンのスナップショットを解析し、検査結果をまとめる。 | [テスト](../../cmd/inspect3d/inspect3d_wbtest.mbt) |
 | [`mizchi/kagura/cmd/kagura`](../../cmd/kagura/) | CLI 実行用。ゲームの雛形生成、開発サーバー、撮影、性能計測を起動する。 | [解説](../../cmd/kagura/README.md) |
+| [`mizchi/kagura/cmd/kagura/commands`](../../cmd/kagura/commands/) | CLI の引数を解釈し、ゲームの雛形に含めるファイルを作る。 | [テスト](../../cmd/kagura/commands/arguments_wbtest.mbt) |
 
 ## Studio と素材制作
 

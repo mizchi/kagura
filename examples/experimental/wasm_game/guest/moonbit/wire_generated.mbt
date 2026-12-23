@@ -1,5 +1,6 @@
 ///|
 /// Generated from platform_web/host/guest-wire-v0.json. DO NOT EDIT.
+#export_name("kagura_guest_abi_version")
 pub fn kagura_guest_abi_version() -> Int32 {
   0
 }

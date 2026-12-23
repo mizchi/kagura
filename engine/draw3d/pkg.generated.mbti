@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "mizchi/kagura_engine/draw3d"
 
 import {
@@ -114,9 +114,7 @@ pub(all) struct CameraOcclusion {
 }
 pub fn CameraOcclusion::append_uniform_dwords(Self, Array[Int32]) -> Unit
 
-pub struct InstancedMeshBatch {
-  // private fields
-}
+type InstancedMeshBatch
 pub fn InstancedMeshBatch::append_draw_commands(Self, @gfx.ImageHandle, @gfx.ShaderHandle, Int32, Int32, @math3d.Mat4, @light3d.LightingEnvironment, Array[@gfx.DrawTrianglesCommand], blend? : @gfx.BlendMode) -> Unit
 pub fn InstancedMeshBatch::clear(Self) -> Unit
 pub fn InstancedMeshBatch::length(Self) -> Int32

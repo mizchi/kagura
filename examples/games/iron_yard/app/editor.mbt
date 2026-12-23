@@ -1,5 +1,6 @@
 ///|
 /// Editor calls change the frozen presentation; they never advance the mission.
+#export_name("editor_scene")
 pub fn editor_scene(source : String, wave : Int32) -> Bool {
   if !load_scene(source, false) {
     return false
@@ -26,6 +27,7 @@ pub fn editor_scene(source : String, wave : Int32) -> Bool {
 }
 
 ///|
+#export_name("editor_camera")
 pub fn editor_camera(
   ex : Double,
   ey : Double,
@@ -41,6 +43,7 @@ pub fn editor_camera(
 }
 
 ///|
+#export_name("editor_selection")
 pub fn editor_selection(
   x : Double,
   y : Double,
@@ -61,6 +64,7 @@ pub fn editor_selection(
 }
 
 ///|
+#export_name("editor_active")
 pub fn editor_active(active : Bool) -> Unit {
   if app.val is Some(a) {
     a.edit_active = active
@@ -68,6 +72,7 @@ pub fn editor_active(active : Bool) -> Unit {
 }
 
 ///|
+#export_name("editor_attack")
 pub fn editor_attack(source : String, time : Double) -> Bool {
   let g = @sim.attack_preview(source, time) catch { _ => return false }
   guard app.val is Some(a) else { return false }

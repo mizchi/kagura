@@ -1,5 +1,5 @@
 ///|
-struct Pipe {
+priv struct Pipe {
   mut x : Double
   gap_y : Double
 }
@@ -49,7 +49,7 @@ let key_up : Int32 = 38
 let target_tps : Int32 = 60
 
 ///|
-struct Game {
+priv struct Game {
   mut game_mode : Int32 // 0=start, 1=playing, 2=game_over
   mut score : Int32
   mut bird_y : Double
@@ -226,6 +226,7 @@ fn Game::draw(self : Game) -> Array[DrawCmd] {
 let game : Game = Game::new()
 
 ///|
+#export_name("kagura_guest_init")
 pub fn kagura_guest_init_export(env_ptr : Int32, len : Int32) -> Int32 {
   bump_init()
   ignore(env_ptr)
@@ -244,6 +245,7 @@ pub fn kagura_guest_init_export(env_ptr : Int32, len : Int32) -> Int32 {
 }
 
 ///|
+#export_name("kagura_guest_update")
 pub fn kagura_guest_update_export(ptr : Int32, len : Int32) -> Int32 {
   let input = read_input(ptr)
   game.update(input)
@@ -252,6 +254,7 @@ pub fn kagura_guest_update_export(ptr : Int32, len : Int32) -> Int32 {
 }
 
 ///|
+#export_name("kagura_guest_render")
 pub fn kagura_guest_render() -> Int32 {
   bump_reset()
   let cmds = game.draw()
@@ -259,16 +262,19 @@ pub fn kagura_guest_render() -> Int32 {
 }
 
 ///|
+#export_name("kagura_alloc")
 pub fn kagura_alloc(size : Int32) -> Int32 {
   bump_alloc(size)
 }
 
 ///|
+#export_name("kagura_guest_snapshot_state")
 pub fn kagura_guest_snapshot_state() -> Int32 {
   0
 }
 
 ///|
+#export_name("kagura_guest_restore_state")
 pub fn kagura_guest_restore_state(ptr : Int32, len : Int32) -> Int32 {
   ignore(ptr)
   ignore(len)
@@ -276,12 +282,7 @@ pub fn kagura_guest_restore_state(ptr : Int32, len : Int32) -> Int32 {
 }
 
 ///|
+#export_name("kagura_guest_shutdown")
 pub fn kagura_guest_shutdown() -> Unit {
-  ()
-}
-
-///|
-fn main {
-  // WASM entry point - no-op, game is driven by exports
   ()
 }

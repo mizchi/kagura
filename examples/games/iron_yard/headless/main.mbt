@@ -1,9 +1,11 @@
 ///|
+#export_name("create")
 pub fn create(ai : Bool) -> @sim.Game {
   @sim.new_game(ai~)
 }
 
 ///|
+#export_name("create_scene")
 pub fn create_scene(source : String, ai : Bool) -> @sim.Game {
   @sim.game_from_scene(source, ai) catch {
     _ => panic()
@@ -11,6 +13,7 @@ pub fn create_scene(source : String, ai : Bool) -> @sim.Game {
 }
 
 ///|
+#export_name("replay_attack")
 pub fn replay_attack(source : String, time : Double) -> String {
   let g = @sim.attack_preview(source, time) catch { _ => panic() }
   let snapshot = @json.parse(@sim.snapshot(g)) catch { _ => panic() }
@@ -28,6 +31,7 @@ pub fn replay_attack(source : String, time : Double) -> String {
 }
 
 ///|
+#export_name("create_configured")
 pub fn create_configured(
   ai : Bool,
   x : Double,
@@ -38,21 +42,25 @@ pub fn create_configured(
 }
 
 ///|
+#export_name("start_playing")
 pub fn start_playing(g : @sim.Game) -> Unit {
   @sim.start_playing(g)
 }
 
 ///|
+#export_name("pause")
 pub fn pause(g : @sim.Game) -> Unit {
   @sim.pause(g)
 }
 
 ///|
+#export_name("snapshot")
 pub fn snapshot(g : @sim.Game) -> String {
   @sim.snapshot(g)
 }
 
 ///|
+#export_name("step")
 pub fn step(
   g : @sim.Game,
   forward : Double,
@@ -92,6 +100,7 @@ pub fn step(
 }
 
 ///|
+#export_name("rig_check")
 pub fn rig_check(source : String) -> String {
   let asset = @rig.read_asset(source) catch { _ => return "{\"ok\":false}" }
   let a = @rig.new_animator(asset)

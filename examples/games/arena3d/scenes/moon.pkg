@@ -7,5 +7,5 @@ import {
 pkgtype(kind: "foreign_library")
 
 options(
-  link: { "js": { "exports": [ "document_json" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )

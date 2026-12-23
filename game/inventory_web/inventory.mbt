@@ -34,11 +34,13 @@ fn preview_item(item : @core.Any) -> @inventory.PreviewItem {
 }
 
 ///|
+#export_name("rotatedCells")
 pub fn rotated_cells(item : @core.Any, rotated : @core.Any) -> @core.Any {
   cells_to_js(footprint(item, truthy(argument(rotated, item._get("rotated")))))
 }
 
 ///|
+#export_name("dimensions")
 pub fn dimensions(item : @core.Any, rotated : @core.Any) -> @core.Any {
   let (width, height) = shape(item).size(
     rotated=truthy(argument(rotated, item._get("rotated"))),
@@ -47,6 +49,7 @@ pub fn dimensions(item : @core.Any, rotated : @core.Any) -> @core.Any {
 }
 
 ///|
+#export_name("previewPlacement")
 pub fn preview_placement(
   view : @core.Any,
   item : @core.Any,
@@ -84,6 +87,7 @@ fn rect(value : @core.Any) -> @inventory.DropRect? {
 }
 
 ///|
+#export_name("isInventoryGroundDrop")
 pub fn is_inventory_ground_drop(
   x : Double,
   y : Double,
@@ -101,6 +105,7 @@ fn stats(item : @core.Any) -> Array[(String, Double)] {
 }
 
 ///|
+#export_name("comparisonRows")
 pub fn comparison_rows(view : @core.Any, item : @core.Any) -> @core.Any {
   let mut previous : Array[(String, Double)] = []
   for slot in array_values(view._get("equipment")) {

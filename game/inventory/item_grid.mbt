@@ -1,9 +1,9 @@
 ///|
 /// Immutable footprint; arbitrary occupied cells support rectangular and shaped items.
-pub struct GridFootprint {
-  priv width : Int32
-  priv height : Int32
-  priv cells : Array[(Int32, Int32)]
+struct GridFootprint {
+  width : Int32
+  height : Int32
+  cells : Array[(Int32, Int32)]
 }
 
 ///|

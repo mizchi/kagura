@@ -8,5 +8,5 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: { "js": { "format": "esm", "exports": [ "create", "ask", "tell" ] } },
+  link: { "js": { "format": "esm" } },
 )

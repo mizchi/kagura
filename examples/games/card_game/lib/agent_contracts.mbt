@@ -32,11 +32,11 @@ pub(all) enum AgentStepResult {
 
 ///|
 /// Only this owner can mutate a run. Observations and choices are detached values.
-pub struct AgentSession {
-  priv mut scene : AppScene
-  priv seed : Int32
-  priv mut run : RunState?
-  priv mut revision : Int32
+struct AgentSession {
+  mut scene : AppScene
+  seed : Int32
+  mut run : RunState?
+  mut revision : Int32
 }
 
 ///|

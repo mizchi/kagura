@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "kagura/wasm_game_guest"
 
 // Values
@@ -21,15 +21,6 @@ pub fn kagura_guest_update_export(Int32, Int32) -> Int32
 // Errors
 
 // Types and methods
-type DrawCmd
-
-type Game
-
-type InputState
-
-type Pipe
-
-type Utf8Slice
 
 // Type aliases
 

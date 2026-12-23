@@ -12,6 +12,7 @@ pub fn project() -> @scene_data.Project raise {
 
 ///|
 /// Data interchange export for tools.
+#export_name("document_json")
 pub fn document_json(id : String) -> String {
   let document = match id {
     "training" => training()

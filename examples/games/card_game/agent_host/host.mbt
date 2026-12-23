@@ -1,9 +1,11 @@
 ///|
+#export_name("create")
 pub fn create(seed : Int32) -> @lib.AgentSession {
   @lib.AgentSession::new(seed~)
 }
 
 ///|
+#export_name("balance_trial")
 pub fn balance_trial(
   seed : Int32,
   policy : String,
@@ -43,6 +45,7 @@ pub fn balance_trial(
 }
 
 ///|
+#export_name("create_run")
 pub fn create_run(
   seed : Int32,
   character : String,
@@ -63,11 +66,13 @@ pub fn create_run(
 }
 
 ///|
+#export_name("observe")
 pub fn observe(session : @lib.AgentSession) -> String {
   session.observe().stringify()
 }
 
 ///|
+#export_name("step")
 pub fn step(
   session : @lib.AgentSession,
   revision : Int32,

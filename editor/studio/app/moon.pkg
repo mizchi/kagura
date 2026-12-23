@@ -16,23 +16,5 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "mount",
-        "mount_switch",
-        "update_switch",
-        "dispose_switch",
-        "snapshot",
-        "dispatch",
-        "history",
-        "select_node",
-        "seek",
-        "build_scene",
-        "set_status",
-        "set_layout",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

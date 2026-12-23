@@ -10,20 +10,5 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "create",
-        "create_configured",
-        "create_scene",
-        "replay_attack",
-        "step",
-        "snapshot",
-        "start_playing",
-        "pause",
-        "rig_check",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

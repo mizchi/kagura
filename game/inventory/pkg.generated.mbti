@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "mizchi/kagura_game/inventory"
 
 // Values
@@ -18,9 +18,7 @@ pub(all) struct DropRect {
   bottom : Double
 }
 
-pub struct GridFootprint {
-  // private fields
-}
+type GridFootprint
 pub fn GridFootprint::cells(Self, rotated? : Bool) -> Array[(Int32, Int32)]
 pub fn GridFootprint::new(Array[(Int32, Int32)]) -> Self?
 pub fn GridFootprint::rectangle(Int32, Int32) -> Self?

@@ -5,7 +5,8 @@ fn agent_ids(session : AgentSession) -> Array[String] {
 
 ///|
 fn agent_field(value : Json, key : String) -> Json? {
-  value.as_object().unwrap().get(key)
+  guard value is Object(fields) else { return None }
+  fields.get(key)
 }
 
 ///|

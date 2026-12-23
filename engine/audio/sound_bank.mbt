@@ -25,12 +25,12 @@ pub extend CuePlayback with Show::{to_string, output}
 ///|
 /// Owns one non-overlapping voice per game-defined key in an existing mixer.
 /// The game retains responsibility for event mapping, asset loading and gains.
-pub struct SoundBank[Key] {
-  priv context : MixerAudioContext
-  priv entries : Array[(Key, PlayerId)]
-  priv mut paused : Bool
-  priv mut paused_players : Array[PlayerId]
-  priv mut muted : Bool
+struct SoundBank[Key] {
+  context : MixerAudioContext
+  entries : Array[(Key, PlayerId)]
+  mut paused : Bool
+  mut paused_players : Array[PlayerId]
+  mut muted : Bool
 }
 
 ///|

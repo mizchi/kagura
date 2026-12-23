@@ -182,6 +182,7 @@ fn[T : ToJson] optional_json(value : T?) -> Json {
 }
 
 ///|
+#export_name("parseCli")
 pub fn parse_cli(args : FixedArray[String]) -> String {
   let reply : Json = match parse_args(Array::from_fixed_array(args)) {
     Err(message) => { "ok": false, "error": Json(message) }
@@ -226,6 +227,7 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
 }
 
 ///|
+#export_name("helpText")
 pub fn help_text() -> String {
   let text =
     #|Kagura development tools (Node.js 24+, pnpm, MoonBit)

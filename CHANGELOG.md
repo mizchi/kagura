@@ -34,7 +34,8 @@ All notable changes to this project will be documented in this file.
 - `FrameProfile` moved from `kagura_engine` to `renderer2d`. The engine package
   re-exports the type.
 - Pack WebGPU draw geometry directly into typed arrays.
-- Support the December 2026 MoonBit toolchain.
+- Support MoonBit `v1.0.0-rc3`. Exported JavaScript and Wasm functions are declared
+  with `#export_name`.
 
 ### Fixed
 

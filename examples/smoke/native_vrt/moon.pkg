@@ -6,6 +6,8 @@ import {
   "mizchi/gfx",
   "mizchi/pixelmatch",
   "mizchi/image",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
 }
 
 warnings = "-29"
@@ -16,6 +18,7 @@ pkgtype(kind: "executable")
 
 options(
   targets: {
+    "bench.mbt": [ "native" ],
     "gpu_checks.mbt": [ "native" ],
     "main_native.mbt": [ "native" ],
     "main_stub.mbt": [ "js", "wasm", "wasm-gc", "llvm" ],

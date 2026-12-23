@@ -394,6 +394,13 @@ WGPUAdapter moonbit_request_adapter_sync(WGPUInstance instance, WGPUSurface surf
   }
 
   printf("[C] ✓ Adapter acquired successfully: %p\n", (void*)g_adapter);
+  WGPUAdapterInfo info = {0};
+  if (wgpuAdapterGetInfo(g_adapter, &info) == WGPUStatus_Success) {
+    printf("[C] adapter: %.*s backend=%d\n",
+           (int)info.device.length, info.device.data ? info.device.data : "",
+           (int)info.backendType);
+    wgpuAdapterInfoFreeMembers(info);
+  }
   return g_adapter;
 }
 

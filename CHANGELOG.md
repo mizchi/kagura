@@ -32,6 +32,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `kagura_engine/gltf`: a node transform stored as `matrix` is applied. It used to
+  be ignored, so the node and its children lost their position, rotation and scale.
 - Native rendering no longer drops triangles after the first 4,096 in a frame.
 - Native sprites keep their texture colors, and `blend` is applied.
 - Two or more texture patches between frames all reach the GPU.

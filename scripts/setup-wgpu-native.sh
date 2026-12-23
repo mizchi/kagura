@@ -1,109 +1,23 @@
 #!/usr/bin/env bash
+# Install what native builds need beyond the MoonBit packages.
+#
+# Linux and macOS: GLFW. wgpu-native comes from Milky2018/wgpu_mbt, which
+# downloads and links the static library on the first native build.
+# Windows: also the wgpu-native DLL, as the static library needs the Vulkan SDK
+# to link.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-DEPS_DIR="$ROOT_DIR/deps"
-WGPU_DIR="$DEPS_DIR/wgpu-native"
-WGPU_VERSION="${KAGURA_WGPU_VERSION:-v27.0.2.0}"
 
-mkdir -p "$DEPS_DIR"
+# The version that wgpu_mbt binds to. Change both together.
+WGPU_VERSION=v29.0.1.1
+WGPU_ZIP=wgpu-windows-x86_64-msvc-release.zip
+WGPU_SHA256=7e67d7445c42aeb85e30f88930fd8d7d83ee769e3390aeb1ada75ebf3cf78132
 
-OS_RAW="$(uname -s)"
-OS="$(printf '%s' "$OS_RAW" | tr '[:upper:]' '[:lower:]')"
-ARCH_RAW="$(uname -m)"
-
-case "$ARCH_RAW" in
-  arm64|aarch64) ARCH="aarch64" ;;
-  x86_64|amd64) ARCH="x86_64" ;;
-  i686|x86) ARCH="i686" ;;
-  *)
-    echo "unsupported arch: $ARCH_RAW" >&2
-    exit 1
-    ;;
-esac
-
-case "$OS" in
-  darwin*)
-    if [ "$ARCH" = "i686" ]; then
-      echo "unsupported macOS arch for wgpu-native: $ARCH_RAW" >&2
-      exit 1
-    fi
-    ZIP_NAME="wgpu-macos-${ARCH}-release.zip"
-    PLATFORM_HINT="macos"
-    ;;
-  linux*)
-    if [ "$ARCH" = "i686" ]; then
-      echo "unsupported Linux arch for wgpu-native: $ARCH_RAW" >&2
-      exit 1
-    fi
-    ZIP_NAME="wgpu-linux-${ARCH}-release.zip"
-    PLATFORM_HINT="linux"
-    ;;
-  mingw*|msys*|cygwin*)
-    WINDOWS_TOOLCHAIN="${KAGURA_WGPU_WINDOWS_TOOLCHAIN:-}"
-    if [ -z "$WINDOWS_TOOLCHAIN" ]; then
-      case "${VCPKG_DEFAULT_TRIPLET:-}" in
-        *mingw*)
-          WINDOWS_TOOLCHAIN="gnu"
-          ;;
-        *windows*)
-          WINDOWS_TOOLCHAIN="msvc"
-          ;;
-      esac
-    fi
-    if [ -z "$WINDOWS_TOOLCHAIN" ]; then
-      case "${MSYSTEM:-}" in
-        MINGW*|CLANG*)
-          WINDOWS_TOOLCHAIN="gnu"
-          ;;
-        *)
-          WINDOWS_TOOLCHAIN="msvc"
-          ;;
-      esac
-    fi
-    if [ "$ARCH" = "i686" ] && [ "$WINDOWS_TOOLCHAIN" = "gnu" ]; then
-      echo "unsupported Windows GNU arch for wgpu-native: $ARCH_RAW" >&2
-      exit 1
-    fi
-    ZIP_NAME="wgpu-windows-${ARCH}-${WINDOWS_TOOLCHAIN}-release.zip"
-    PLATFORM_HINT="windows-${WINDOWS_TOOLCHAIN}"
-    ;;
-  *)
-    echo "unsupported OS: $OS_RAW" >&2
-    exit 1
-    ;;
-esac
-
-URL="https://github.com/gfx-rs/wgpu-native/releases/download/${WGPU_VERSION}/${ZIP_NAME}"
-TMP_ZIP="$DEPS_DIR/${ZIP_NAME}"
-
-if [ ! -d "$WGPU_DIR/include" ] || [ ! -d "$WGPU_DIR/lib" ]; then
-  echo "download wgpu-native: $URL"
-  rm -rf "$WGPU_DIR"
-  curl -fL "$URL" -o "$TMP_ZIP"
-  if command -v unzip >/dev/null 2>&1; then
-    unzip -o "$TMP_ZIP" -d "$WGPU_DIR"
-  else
-    # Git Bash on windows-latest no longer bundles unzip.
-    python -m zipfile -e "$TMP_ZIP" "$WGPU_DIR"
-  fi
-  rm -f "$TMP_ZIP"
-fi
-
-case "$OS" in
+case "$(uname -s | tr '[:upper:]' '[:lower:]')" in
   darwin*)
     if command -v brew >/dev/null 2>&1; then
-      if ! brew list glfw >/dev/null 2>&1; then
-        echo "install glfw with brew"
-        brew install glfw
-      fi
-      GLFW_PREFIX="$(brew --prefix glfw)"
-      if [ -d "$GLFW_PREFIX/lib" ]; then
-        for lib in "$GLFW_PREFIX"/lib/libglfw*; do
-          [ -e "$lib" ] || continue
-          ln -sf "$lib" "$WGPU_DIR/lib/$(basename "$lib")"
-        done
-      fi
+      brew list glfw >/dev/null 2>&1 || brew install glfw
     else
       echo "brew not found: install GLFW 3.4 manually" >&2
     fi
@@ -124,25 +38,46 @@ case "$OS" in
     fi
     ;;
   mingw*|msys*|cygwin*)
-    if command -v pacman >/dev/null 2>&1; then
-      case "$ARCH" in
-        x86_64)
-          pacman -S --noconfirm --needed mingw-w64-x86_64-glfw || true
-          ;;
-        aarch64)
-          pacman -S --noconfirm --needed mingw-w64-clang-aarch64-glfw || true
-          ;;
-        *)
-          echo "install GLFW manually for arch: $ARCH_RAW" >&2
-          ;;
-      esac
-    else
-      echo "pacman not found: install GLFW manually" >&2
+    if [ "$(uname -m)" != "x86_64" ]; then
+      echo "unsupported Windows arch: $(uname -m)" >&2
+      exit 1
     fi
+    WGPU_DIR="$ROOT_DIR/deps/wgpu-native/$WGPU_VERSION"
+    if [ ! -f "$WGPU_DIR/lib/wgpu_native.dll" ]; then
+      mkdir -p "$WGPU_DIR"
+      curl -fL "https://github.com/gfx-rs/wgpu-native/releases/download/$WGPU_VERSION/$WGPU_ZIP" -o "$WGPU_DIR/$WGPU_ZIP"
+      if [ "$(sha256sum <"$WGPU_DIR/$WGPU_ZIP" | cut -d ' ' -f 1)" != "$WGPU_SHA256" ]; then
+        rm -f "$WGPU_DIR/$WGPU_ZIP"
+        echo "$WGPU_ZIP does not have the expected checksum" >&2
+        exit 1
+      fi
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -qo "$WGPU_DIR/$WGPU_ZIP" -d "$WGPU_DIR"
+      else
+        # Git Bash on windows-latest no longer bundles unzip.
+        python -m zipfile -e "$WGPU_DIR/$WGPU_ZIP" "$WGPU_DIR"
+      fi
+      rm -f "$WGPU_DIR/$WGPU_ZIP"
+    fi
+    WGPU_LIB="$(cygpath -w "$WGPU_DIR/lib/wgpu_native.dll")"
+    echo "Set these for every build, and MBT_WGPU_NATIVE_LIB also to run a game:"
+    echo "  MBT_WGPU_LINK_MODE=dynamic"
+    echo "  MBT_WGPU_NATIVE_LIB=$WGPU_LIB"
+    if [ -n "${GITHUB_ENV:-}" ]; then
+      echo "MBT_WGPU_LINK_MODE=dynamic" >>"$GITHUB_ENV"
+      echo "MBT_WGPU_NATIVE_LIB=$WGPU_LIB" >>"$GITHUB_ENV"
+    fi
+    if command -v pacman >/dev/null 2>&1; then
+      pacman -S --noconfirm --needed mingw-w64-x86_64-glfw || true
+    else
+      echo "install GLFW with vcpkg: vcpkg install glfw3:x64-windows-static"
+    fi
+    ;;
+  *)
+    echo "unsupported OS: $(uname -s)" >&2
+    exit 1
     ;;
 esac
 
 echo "done"
-echo "- platform: $PLATFORM_HINT"
-echo "- wgpu-native: $WGPU_DIR"
-echo "- run: (cd examples/smoke/native_triangle && moon run src --target native)"
+echo "- run: (cd examples/smoke/native_triangle && moon run . --target native)"

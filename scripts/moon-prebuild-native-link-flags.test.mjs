@@ -63,8 +63,9 @@ test("the native module links its executables, so they need no flags of their ow
       const { link_configs: configs } = runPrebuild({ KAGURA_FORCE_OS: os, MOON_MOD }, cwd);
       assert.equal(configs.length, 1);
       assert.equal(configs[0].package, "mizchi/native_runtime_hooks/gfx_wgpu_native");
-      assert.match(configs[0].link_flags, /-lwgpu_native .*glfw/);
-      assert.equal(configs[0].link_flags.includes("-rpath"), os !== "win32");
+      assert.match(configs[0].link_flags, /glfw/);
+      // Milky2018/wgpu_mbt links its own wgpu-native.
+      assert.doesNotMatch(configs[0].link_flags, /wgpu/);
     }
   }
 });
@@ -73,4 +74,26 @@ test("other modules do not configure a package they do not own", () => {
   const cwd = moduleRoot("engine");
   const payload = runPrebuild({ MOON_MOD: path.join(cwd, "moon.mod") }, cwd);
   assert.equal(payload.link_configs, undefined);
+});
+
+test("the build script of wgpu_mbt runs under a parent package of type module", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kagura-prebuild-wgpu-"));
+  const module = path.join(root, ".mooncakes", "Milky2018", "wgpu_mbt");
+  const build = path.join(root, "_build", "native");
+  fs.mkdirSync(module, { recursive: true });
+  fs.mkdirSync(build, { recursive: true });
+  fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}');
+  const script = path.join(module, "build.js");
+  fs.writeFileSync(script, 'process.stdout.write(typeof require("node:fs"))');
+  const cwd = moduleRoot("platform_native");
+  const env = { MOON_MOD: path.join(cwd, "moon.mod"), MOON_BUILD_DIR: build };
+
+  runPrebuild(env, cwd);
+  assert.equal(execFileSync("node", [script], { encoding: "utf8" }), "object");
+
+  // An existing manifest is left alone.
+  const manifest = path.join(module, "package.json");
+  fs.writeFileSync(manifest, '{"type":"commonjs","name":"theirs"}');
+  runPrebuild(env, cwd);
+  assert.match(fs.readFileSync(manifest, "utf8"), /theirs/);
 });

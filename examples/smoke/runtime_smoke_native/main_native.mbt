@@ -141,7 +141,7 @@ fn sample_predicted_web_pixel_rgba(
 ///|
 fn[T : @gfx.GraphicsDriver] run_draw_payload_probe(
   graphics : T,
-) -> (Int32, Int32) raise {
+) -> (Int32, Int32, @gfx.DrawTrianglesCommand) raise {
   graphics.initialize()
   let pass = @gfx.new_render_pass_desc(@gfx.new_color(0.0, 0.0, 0.0, 1.0), true)
   let dst = graphics.new_image(64, 64)
@@ -388,7 +388,7 @@ fn[T : @gfx.GraphicsDriver] run_draw_payload_probe(
   }
   graphics.draw_triangles(command)
   graphics.end(true)
-  (source.id, command_count)
+  (source.id, command_count, command)
 }
 
 ///|
@@ -462,7 +462,12 @@ fn[T : @gfx.GraphicsDriver] verify_rect_fill_rendering(
 }
 
 ///|
-fn run_runtime_contract_smoke() -> (Int32, Int32, Bool) raise {
+fn run_runtime_contract_smoke() -> (
+  Int32,
+  Int32,
+  @gfx.DrawTrianglesCommand,
+  Bool,
+) raise {
   let game = @application.new_noop_game(320, 240)
   let platform = @platform.create_desktop_glfw_platform()
   let surface = platform.current_surface() catch {
@@ -483,11 +488,9 @@ fn run_runtime_contract_smoke() -> (Int32, Int32, Bool) raise {
   ) catch {
     _ => ()
   }
-  // Run rect fill verification first, before the payload probe,
-  // so the probe's runtime_last_* values are not overwritten.
   let rect_ok = verify_rect_fill_rendering(graphics)
-  let (source_id, cmd_count) = run_draw_payload_probe(graphics)
-  (source_id, cmd_count, rect_ok)
+  let (source_id, cmd_count, tile) = run_draw_payload_probe(graphics)
+  (source_id, cmd_count, tile, rect_ok)
 }
 
 ///|
@@ -580,18 +583,28 @@ fn run_with_real_native_hooks() -> Bool {
     @native_hooks.uninstall()
     return false
   }
-  let (source_image_id, command_count, rect_fill_ok) = run_runtime_contract_smoke() catch {
-    _ => (-1, 0, false)
+  let (source_image_id, command_count, tile, rect_fill_ok) = run_runtime_contract_smoke() catch {
+    error => {
+      println("runtime_smoke_native: \{error}")
+      @native_hooks.shutdown()
+      @native_hooks.uninstall()
+      return false
+    }
   }
-  let has_payload = @wgpu_native.runtime_last_index_count() > 0 &&
-    @wgpu_native.runtime_last_vertex_float_count() > 0 &&
-    @wgpu_native.runtime_last_uniform_dword_count() > 0
-  let payload_ax = @wgpu_native.runtime_payload_triangle_ax()
-  let payload_ay = @wgpu_native.runtime_payload_triangle_ay()
-  let payload_bx = @wgpu_native.runtime_payload_triangle_bx()
-  let payload_by = @wgpu_native.runtime_payload_triangle_by()
-  let payload_cx = @wgpu_native.runtime_payload_triangle_cx()
-  let payload_cy = @wgpu_native.runtime_payload_triangle_cy()
+  // Where the web example expects the tile, so that both can be compared.
+  let last = tile.indices.length() - 3
+  let payload = @renderer2d.decode_triangle_payload(
+    tile.vertex_data,
+    tile.indices[last:].to_owned(),
+    tile.uniform_dwords,
+    tile.src_image_ids,
+  )
+  let payload_ax = payload.ax
+  let payload_ay = payload.ay
+  let payload_bx = payload.bx
+  let payload_by = payload.by
+  let payload_cx = payload.cx
+  let payload_cy = payload.cy
   let payload_area2 = (payload_bx - payload_ax) * (payload_cy - payload_ay) -
     (payload_by - payload_ay) * (payload_cx - payload_ax)
   let payload_abs_area2 = if payload_area2 < 0.0 {
@@ -599,7 +612,7 @@ fn run_with_real_native_hooks() -> Bool {
   } else {
     payload_area2
   }
-  let payload_geometry_valid = @wgpu_native.runtime_has_triangle_payload() &&
+  let payload_geometry_valid = payload.has_payload &&
     payload_ax >= -1.1 &&
     payload_ax <= 1.1 &&
     payload_ay >= -1.1 &&
@@ -613,10 +626,10 @@ fn run_with_real_native_hooks() -> Bool {
     payload_cy >= -1.1 &&
     payload_cy <= 1.1 &&
     payload_abs_area2 > 0.05
-  let payload_uniform_r = @wgpu_native.runtime_payload_uniform_r()
-  let payload_uniform_g = @wgpu_native.runtime_payload_uniform_g()
-  let payload_uniform_b = @wgpu_native.runtime_payload_uniform_b()
-  let payload_uniform_a = @wgpu_native.runtime_payload_uniform_a()
+  let payload_uniform_r = payload.uniform_r
+  let payload_uniform_g = payload.uniform_g
+  let payload_uniform_b = payload.uniform_b
+  let payload_uniform_a = payload.uniform_a
   let payload_uniform_valid = payload_uniform_r >= 0.0 &&
     payload_uniform_r <= 1.0 &&
     payload_uniform_g >= 0.0 &&
@@ -627,55 +640,36 @@ fn run_with_real_native_hooks() -> Bool {
     payload_uniform_a <= 1.0 &&
     payload_uniform_a > 0.0 &&
     payload_uniform_r + payload_uniform_g + payload_uniform_b > 0.0
-  let payload_texture_seed = @wgpu_native.runtime_payload_texture_seed()
+  let payload_texture_seed = payload.texture_seed
   let atlas_draw_path_active = payload_texture_seed ==
     runtime_smoke_atlas_page_id
-  let source_generation = if source_image_id >= 0 {
-    @wgpu_native.runtime_source_image_generation(source_image_id)
-  } else {
-    -1
-  }
-  let source_image_synced = source_image_id >= 0 &&
-    source_generation == 2 &&
-    @wgpu_native.planned_source_image_width(source_image_id) == 2 &&
-    @wgpu_native.planned_source_image_height(source_image_id) == 2 &&
-    @wgpu_native.planned_source_image_pixel_channel(source_image_id, 0, 0, 0) ==
-    33 &&
-    @wgpu_native.planned_source_image_pixel_channel(source_image_id, 0, 0, 1) ==
-    200 &&
-    @wgpu_native.planned_source_image_pixel_channel(source_image_id, 0, 0, 2) ==
-    255 &&
-    @wgpu_native.planned_source_image_pixel_channel(source_image_id, 0, 0, 3) ==
-    255
+  let source_generation = @wgpu_native.runtime_source_image_generation(
+    source_image_id,
+  )
+  let source_image_synced = source_generation == 2 &&
+    @wgpu_native.runtime_source_image_size(source_image_id) == Some((2, 2)) &&
+    @wgpu_native.runtime_source_image_pixel(source_image_id, 0, 0) ==
+    Some([33, 200, 255, 255])
   let atlas_generation = @wgpu_native.runtime_source_image_generation(
     runtime_smoke_atlas_page_id,
   )
-  let atlas_pixel_r = @wgpu_native.planned_source_image_pixel_channel(
-    runtime_smoke_atlas_page_id, 1, 0, 0,
-  )
-  let atlas_pixel_g = @wgpu_native.planned_source_image_pixel_channel(
-    runtime_smoke_atlas_page_id, 1, 0, 1,
-  )
-  let atlas_pixel_b = @wgpu_native.planned_source_image_pixel_channel(
-    runtime_smoke_atlas_page_id, 1, 0, 2,
-  )
+  let atlas_pixel = @wgpu_native.runtime_source_image_pixel(
+    runtime_smoke_atlas_page_id, 1, 0,
+  ).unwrap_or([-1, -1, -1, -1])
   let atlas_page_synced = atlas_generation == 2 &&
-    @wgpu_native.planned_source_image_width(runtime_smoke_atlas_page_id) == 4 &&
-    @wgpu_native.planned_source_image_height(runtime_smoke_atlas_page_id) == 4 &&
-    atlas_pixel_r == 42 &&
-    atlas_pixel_g == 43 &&
-    atlas_pixel_b == 44 &&
-    @wgpu_native.planned_source_image_pixel_channel(
-      runtime_smoke_atlas_page_id, 3, 3, 0,
+    @wgpu_native.runtime_source_image_size(runtime_smoke_atlas_page_id) ==
+    Some((4, 4)) &&
+    atlas_pixel[:3].to_owned() == [42, 43, 44] &&
+    @wgpu_native.runtime_source_image_pixel(runtime_smoke_atlas_page_id, 3, 3).map(pixel => {
+        pixel[0]
+      },
     ) ==
-    0
+    Some(0)
+  let read_pixels_result = @wgpu_native.runtime_read_pixels(0, 0, 4, 4)
   let ready = @native_hooks.is_ready()
   @native_hooks.shutdown()
   @native_hooks.uninstall()
   if !ready {
-    return false
-  }
-  if !has_payload {
     return false
   }
   if !payload_geometry_valid {
@@ -720,7 +714,6 @@ fn run_with_real_native_hooks() -> Bool {
     payload_uniform_g, payload_uniform_b, payload_uniform_a, payload_texture_seed,
     sample2_x, sample2_y,
   )
-  let read_pixels_result = @wgpu_native.runtime_read_pixels(0, 0, 4, 4)
   let read_pixels_len = match read_pixels_result {
     Some(pixels) => pixels.length()
     None => -1
@@ -735,7 +728,7 @@ fn run_with_real_native_hooks() -> Bool {
     None => "none"
   }
   println(
-    "runtime_smoke_native_probe: tex_seed=\{payload_texture_seed} source_gen=\{source_generation} atlas_gen=\{atlas_generation} atlas_rgb=\{atlas_pixel_r},\{atlas_pixel_g},\{atlas_pixel_b} sample0=\{sample0_x},\{sample0_y},\{sample0[0]},\{sample0[1]},\{sample0[2]},\{sample0[3]} sample1=\{sample1_x},\{sample1_y},\{sample1[0]},\{sample1[1]},\{sample1[2]},\{sample1[3]} sample2=\{sample2_x},\{sample2_y},\{sample2[0]},\{sample2[1]},\{sample2[2]},\{sample2[3]} read_pixels_len=\{read_pixels_len} read_pixels_4x1=\{rp0} command_count=\{command_count} rect_fill_ok=\{rect_fill_ok}",
+    "runtime_smoke_native_probe: tex_seed=\{payload_texture_seed} source_gen=\{source_generation} atlas_gen=\{atlas_generation} atlas_rgb=\{atlas_pixel[0]},\{atlas_pixel[1]},\{atlas_pixel[2]} sample0=\{sample0_x},\{sample0_y},\{sample0[0]},\{sample0[1]},\{sample0[2]},\{sample0[3]} sample1=\{sample1_x},\{sample1_y},\{sample1[0]},\{sample1[1]},\{sample1[2]},\{sample1[3]} sample2=\{sample2_x},\{sample2_y},\{sample2[0]},\{sample2[1]},\{sample2[2]},\{sample2[3]} read_pixels_len=\{read_pixels_len} read_pixels_4x1=\{rp0} command_count=\{command_count} rect_fill_ok=\{rect_fill_ok}",
   )
   if !rect_fill_ok {
     println("runtime_smoke_native: rect_fill verification FAILED")

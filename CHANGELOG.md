@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Migration
+
+- Remove `-lwgpu_native` and the `KAGURA_NATIVE_WGPU_*` variables from the
+  `cc-link-flags` of native executables. Those variables are gone, and wgpu-native
+  v27 cannot be linked next to v29. An executable that imports
+  `mizchi/native_runtime_hooks` needs neither a `link` section nor the prebuild
+  script. GLFW still has to be installed.
+- On Windows, build with `MBT_WGPU_LINK_MODE=dynamic` and point
+  `MBT_WGPU_NATIVE_LIB` at `wgpu_native.dll`, also when running the game.
+  `scripts/setup-wgpu-native.sh` downloads the DLL and prints both values.
+- `mizchi/native_runtime_hooks/gfx_wgpu_native` no longer has `TriangleContext`, the
+  raw WebGPU bindings, and the `planned_*`, `runtime_payload_*`, `runtime_last_*`
+  and offscreen functions. Draw with `render_frame_from_commands`, register images
+  with `register_source_image_rgba8`, and read `runtime_source_image_size`,
+  `runtime_source_image_pixel` and `runtime_source_image_generation`.
+
 ### Added
 
 - `kagura_engine/devtools`: every game started with `@engine.run` can be paused
@@ -36,10 +52,14 @@ All notable changes to this project will be documented in this file.
   vertices as 2D and fill the frame with stray triangles. GPU captures report them
   as `skipped_commands`.
 
+- The native 2D renderer is written in MoonBit on top of `Milky2018/wgpu_mbt`, with
+  wgpu-native v29 instead of v27. The first native build downloads the library.
+  See Migration for what this asks of existing projects.
+- `initialize_context` and `initialize_headless_context` return `false` and say why
+  when there is no display or no usable GPU driver. They used to crash.
+- Changing vsync takes effect in native windows. It was ignored before.
 - Native executables that import `mizchi/native_runtime_hooks` get the wgpu-native,
-  GLFW and audio link flags from it. They no longer need their own `cc-link-flags`
-  or prebuild script; existing ones keep working. The wgpu-native library itself is
-  not part of the package: install it with `scripts/setup-wgpu-native.sh`.
+  GLFW and audio link flags from it.
 
 ### Fixed
 

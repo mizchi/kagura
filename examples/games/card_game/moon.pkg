@@ -20,10 +20,4 @@ options(
     "preview_request_debug_js.mbt": [ "and", "js", "debug" ],
     "preview_request_debug_native.mbt": [ "and", "native", "debug" ],
   },
-  link: {
-    "native": {
-      "cc": "${build.KAGURA_NATIVE_CC}",
-      "cc-link-flags": "-L${build.KAGURA_NATIVE_WGPU_LIB_DIR} -lwgpu_native ${build.KAGURA_NATIVE_GLFW_LIBS} ${build.KAGURA_NATIVE_WGPU_RPATH} ${build.KAGURA_NATIVE_PLATFORM_LIBS}",
-    },
-  },
 )

@@ -18,7 +18,7 @@
 - Node.js 24+
 - pnpm
 - [just](https://github.com/casey/just)
-- macOS native 実行時は `bash scripts/setup-wgpu-native.sh`
+- native の実行には GLFW が必要: `bash scripts/setup-wgpu-native.sh`
 
 検証済みツールチェーンは `moonc v0.10.20`（`moon 0.1.20261104`）です。
 `moon upgrade` と `moon update` の後に `just moon-deps` を実行すると、
@@ -65,7 +65,7 @@ pnpm e2e:smoke
 
 ```bash
 (cd examples/smoke/runtime_smoke && moon run src --target js)
-(cd examples/smoke/runtime_smoke_native && moon run src --target native)
+(cd examples/smoke/runtime_smoke_native && moon run . --target native)
 (cd examples/smoke/native_triangle && moon build src --target native)
 ```
 

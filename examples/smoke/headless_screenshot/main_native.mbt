@@ -1,20 +1,29 @@
 ///|
 fn main {
-  // Initialize headless context (hidden window, no display required)
-  let ctx = @wgpu_native.init_headless_context(320, 240)
-
-  // Render a single frame with red background
-  @wgpu_native.render_triangle_frame_with_plan(
-    ctx, 0.8, 0.2, 0.1, 1.0, // clear color: reddish
-     1, // draw_calls: render the built-in triangle
+  // A hidden window; it still needs a display.
+  if !@native_hooks.initialize_headless_context(320, 240) {
+    println("Failed to open a hidden window")
+    return
+  }
+  let triangle = @gfx.new_draw_triangles_command(
+    @gfx.new_image_handle(0, 320, 240),
+    @gfx.new_shader_handle(1, @gfx.default_builtin_shader_source()),
+    [],
+    0,
+    0,
+    0,
+    Alpha,
+    [0.0, 0.5, -0.5, -0.5, 0.5, -0.5],
+    [0, 1, 2],
+    [],
+    [255, 0, 0, 255],
+    vertex_stride_hint=4,
   )
-
-  // Save the rendered frame to a BMP file
-  if @wgpu_native.save_screenshot("screenshot.bmp") {
+  if @native_hooks.render_frame_from_commands([triangle], 0.8, 0.2, 0.1, 1.0) &&
+    @wgpu_native.save_screenshot("screenshot.bmp") {
     println("Saved screenshot.bmp (320x240)")
   } else {
     println("Failed to save screenshot")
   }
-
-  @wgpu_native.shutdown_triangle_context(ctx)
+  @native_hooks.shutdown_context()
 }

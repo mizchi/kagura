@@ -56,26 +56,25 @@ test("classify skips native-only projects on every other target", () => {
   );
 });
 
-test("classify skips wgpu-native linkers only when testing native", () => {
-  const wgpu = project(
+test("classify skips windowed examples only when testing native", () => {
+  const windowed = project(
     "examples/games/arena3d",
-    'import { "mizchi/wgpu_native" }',
+    'import { "mizchi/web_runtime_hooks" }',
   );
-  // Checking never links, so the wgpu skip must not apply to `check` -- that is
+  // Checking never links, so the skip must not apply to `check` -- that is
   // what keeps 45 projects type-checked on native while only ~10 are tested.
   assert.equal(
-    classifyExampleProject(wgpu, { target: "native", mode: "check" }).run,
+    classifyExampleProject(windowed, { target: "native", mode: "check" }).run,
     true,
   );
-  const tested = classifyExampleProject(wgpu, {
+  const tested = classifyExampleProject(windowed, {
     target: "native",
     mode: "test",
   });
   assert.equal(tested.run, false);
-  assert.match(tested.reason, /wgpu-native at link time/);
-  // On js it links fine.
+  assert.match(tested.reason, /its tests run on js/);
   assert.equal(
-    classifyExampleProject(wgpu, { target: "js", mode: "test" }).run,
+    classifyExampleProject(windowed, { target: "js", mode: "test" }).run,
     true,
   );
 });
@@ -191,15 +190,11 @@ test("select shards the runnable projects, not the skipped ones", () => {
 });
 
 test("native tests leave out executables that have none", () => {
-  for (const dir of [
-    "examples/smoke/native_triangle",
-    "examples/experimental/wgpu_mbt_2d",
-  ]) {
-    const run = (mode) =>
-      classifyExampleProject(project(dir), { target: "native", mode }).run;
-    assert.equal(run("check"), true);
-    assert.equal(run("test"), false);
-  }
+  const dir = "examples/smoke/native_triangle";
+  const run = (mode) =>
+    classifyExampleProject(project(dir), { target: "native", mode }).run;
+  assert.equal(run("check"), true);
+  assert.equal(run("test"), false);
 });
 
 test("select covers every runnable project across the shards", () => {
@@ -207,7 +202,7 @@ test("select covers every runnable project across the shards", () => {
     project(`examples/c/p${i}`),
   );
   projects[3] = project("examples/experimental/crater_paint");
-  projects[9] = project("examples/games/g", 'import { "mizchi/wgpu_native" }');
+  projects[9] = project("examples/games/g", 'import { "mizchi/web_runtime_hooks" }');
   const seen = [];
   for (let shard = 1; shard <= 5; shard++) {
     seen.push(

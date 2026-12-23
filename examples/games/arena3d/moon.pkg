@@ -34,10 +34,4 @@ pkgtype(kind: "executable")
 
 options(
   targets: { "scene_js.mbt": [ "js" ], "scene_native.mbt": [ "native" ] },
-  link: {
-    "native": {
-      "cc": "${build.KAGURA_NATIVE_CC}",
-      "cc-link-flags": "-L${build.KAGURA_NATIVE_WGPU_LIB_DIR} -lwgpu_native ${build.KAGURA_NATIVE_GLFW_LIBS} ${build.KAGURA_NATIVE_WGPU_RPATH} ${build.KAGURA_NATIVE_PLATFORM_LIBS}",
-    },
-  },
 )

@@ -67,12 +67,8 @@ fn[T : @gfx.GraphicsDriver] render_view_pixels(
     ) catch {
       _ => panic()
     }
-    let current_pixels = @wgpu_native.runtime_read_offscreen_pixels(
-      dst.id,
-      0,
-      0,
-      native_tile_w,
-      native_tile_h,
+    let current_pixels = @wgpu_native.runtime_read_pixels(
+      0, 0, native_tile_w, native_tile_h,
     )
     match current_pixels {
       Some(pixels) =>

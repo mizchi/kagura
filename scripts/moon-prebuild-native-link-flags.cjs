@@ -121,36 +121,51 @@ if (os === "darwin") {
   audioLibs = `${platformLibs} -lwinmm`;
 }
 
-const wgpuLibDir = toForwardSlash(path.join(depsRoot, "wgpu-native", "lib"));
-const wgpuIncludeDir = toForwardSlash(path.join(depsRoot, "wgpu-native", "include"));
 const miniaudioIncludeDir = toForwardSlash(path.join(depsRoot, "miniaudio"));
-// Windows linker doesn't support -Wl,-rpath
-const wgpuRpath = os === "win32" ? "" : `-Wl,-rpath,${wgpuLibDir}`;
 
 const payload = {
   vars: {
     KAGURA_NATIVE_CC: resolveNativeCc(),
-    KAGURA_NATIVE_WGPU_INCLUDE: wgpuIncludeDir,
-    KAGURA_NATIVE_WGPU_LIB_DIR: wgpuLibDir,
     KAGURA_NATIVE_MINIAUDIO_INCLUDE: miniaudioIncludeDir,
     KAGURA_NATIVE_GLFW_CFLAGS: glfwCflags,
     KAGURA_NATIVE_GLFW_LIBS: glfwLibs,
     KAGURA_NATIVE_PLATFORM_LIBS: platformLibs,
     KAGURA_NATIVE_AUDIO_LIBS: audioLibs,
-    KAGURA_NATIVE_WGPU_RPATH: wgpuRpath,
   },
 };
+
+// Milky2018/wgpu_mbt builds with a CommonJS build.js but has no package.json, so
+// Node takes the module type from the nearest one above it. This repository and
+// many others say "type": "module" there, which breaks that script. Moon runs
+// prebuild scripts in dependency order, ours before that one.
+function markWgpuBuildScriptAsCommonJs() {
+  let dir = process.env.MOON_BUILD_DIR || process.cwd();
+  for (;;) {
+    const module = path.join(dir, ".mooncakes", "Milky2018", "wgpu_mbt");
+    if (fs.existsSync(path.join(module, "build.js"))) {
+      const manifest = path.join(module, "package.json");
+      if (!fs.existsSync(manifest)) {
+        fs.writeFileSync(manifest, '{"type":"commonjs"}\n');
+      }
+      return;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      return;
+    }
+    dir = parent;
+  }
+}
 
 // Moon adds link_configs of a dependency to every executable that uses the
 // package, so executables do not have to repeat these flags. A package can only
 // be configured by its own module, and this script serves several modules.
 if (currentModuleName() === "mizchi/native_runtime_hooks") {
+  markWgpuBuildScriptAsCommonJs();
   payload.link_configs = [
     {
       package: "mizchi/native_runtime_hooks/gfx_wgpu_native",
-      link_flags: [`-L${wgpuLibDir}`, "-lwgpu_native", glfwLibs, wgpuRpath, audioLibs]
-        .filter(Boolean)
-        .join(" "),
+      link_flags: `${glfwLibs} ${audioLibs}`,
     },
   ];
 }

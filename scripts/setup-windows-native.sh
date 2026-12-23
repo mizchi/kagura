@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Setup Windows native build environment for MoonBit + wgpu-native + GLFW.
+# Setup Windows native build environment for MoonBit + GLFW.
 # Called from CI (GitHub Actions) after clang and vcpkg are available.
 #
 # This script:

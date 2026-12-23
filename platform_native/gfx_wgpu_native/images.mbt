@@ -18,7 +18,7 @@ fn Rect::union(self : Rect, other : Rect) -> Rect {
 ///|
 /// RGBA pixels of a source image. `dirty` is the part the GPU does not have
 /// yet; it grows with every patch until a frame uses the image.
-struct Image {
+priv struct Image {
   width : Int32
   height : Int32
   pixels : FixedArray[Byte]
@@ -30,7 +30,7 @@ struct Image {
 /// Source images by id. They live outside the renderer, so that games can
 /// register them before there is a window. An image wins over a palette with
 /// the same id.
-struct Images {
+priv struct Images {
   sources : Map[Int32, Image]
   palettes : Map[Int32, Image]
 }

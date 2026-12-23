@@ -157,8 +157,8 @@ justfile 側にスキップ規則を書かないこと — 全 runner が同じ 
 | js | 33 | 33 |
 | native | 45 | **11** |
 
-native の test が極端に少ないのは、`wgpu_native` をリンクする example が native では
-check のみになるから。だから native の shard 数を 4 より増やしても縮まない
+native の test が極端に少ないのは、ウィンドウを開く example（`runtime_hooks` を import するもの）が
+native では check のみになるから。だから native の shard 数を 4 より増やしても縮まない
 （`ceil(11/4)` も `ceil(11/5)` も 3）。macOS runner は課金が 10 倍なので上げていない。
 
 分割は round-robin。連続ブロックで割ると `examples/games/*` が 1 runner に固まる。
@@ -193,6 +193,7 @@ shard の imbalance は実測 29%（native 7m41s 対 4m46s、js 3m34s 対 2m12s�
 just render ui_demo "--frames 3"           # フレームを直接描く（browser も GPU も不要）
 just capture <example> output/capture "--backend gpu"  # native wgpu の実描画（2D のみ。3D は skipped_commands）
 just native-vrt                            # native wgpu の 2D を CPU ラスタライザと比較（要ディスプレイ or xvfb）
+just native-bench                          # native のフレーム時間（"--no-vsync" 可）
 just ui-check output/ui-snapshot.json      # 文字あふれ/クリップ/画面外/重なり/hit box ずれ
 just scene3d-check output/frames/arena3d/arena3d.scene3d.json  # 3D: NaN/非単位回転/scale 0/視野外/subject 同士の重なり
 just ui-check output/ui-snapshot.json "--image frame.png"  # 上記 + WCAG コントラスト
@@ -627,7 +628,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 
 - 3D の位置・回転・当たりを扱う前に `docs/architecture/coordinates.md` を読む（右手系・+Y 上・-Z 前、`a.multiply(b)` は b が先で `a.then(b)` は a が先、`Quaternion` は w が最後、`ColliderShape` はラベル付き）。規約を足すときは数値例を `core/geom/math3d/conventions_wbtest.mbt` に先に書く。凸形状の距離・最近接点・交差は手計算せず `@convex.distance`（`core/collision3d/convex`）で求める
 
-- `moon.pkg` の `cc-link-flags` は依存パッケージから伝播しないが、prebuild が返す `link_configs` は実行ファイルのリンクに伝わる。wgpu / GLFW / 音声のリンク設定は `mizchi/native_runtime_hooks` の prebuild が渡すので、それを import する example は `link` も prebuild も書かなくてよい（`examples/smoke/native_triangle`）。残りの example は移行前で、従来の `cc-link-flags` を持つ
+- `moon.pkg` の `cc-link-flags` は依存パッケージから伝播しないが、prebuild が返す `link_configs` は実行ファイルのリンクに伝わる。wgpu / GLFW / 音声のリンク設定は `mizchi/native_runtime_hooks` の prebuild が渡すので、それを import する example は `link` も prebuild も書かなくてよい（`examples/smoke/native_triangle`）。wgpu-native 自体は `Milky2018/wgpu_mbt`（v29）が最初の native ビルドで取得してリンクする。別の wgpu-native を一緒にリンクしない
 - `extern "C"` を含む `.mbt` ファイルは `moon.pkg` の `targets` で native のみに制限する（`supported-targets` だけでは不十分）
 
 ## Studio の位置づけ

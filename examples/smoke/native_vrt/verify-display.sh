@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run the prototype and check what the display shows, not only what was rendered.
+# Run the checks and check what the display shows, not only what was rendered.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p output
 
-./_build/native/debug/build/mizchi/wgpu_mbt_2d/wgpu_mbt_2d.exe > output/run.log 2>&1 &
+./_build/native/debug/build/mizchi/native_vrt/native_vrt.exe --window > output/run.log 2>&1 &
 pid=$!
 trap 'cat output/run.log' EXIT
 

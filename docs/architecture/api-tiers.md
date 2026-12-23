@@ -71,4 +71,4 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 |---------|------|
 | `engine` | 内部ゲームループ実行 (JS/native 分岐) |
 | `runtime` | 低レベルループ実行 |
-| `gfx_wgpu_native` | wgpu-native FFI バックエンド |
+| `gfx_wgpu_native` | wgpu-native の 2D レンダラー（`wgpu_mbt` を使用）とウィンドウ・入力・音声の接続 |

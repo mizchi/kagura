@@ -153,6 +153,8 @@ export function createGamePreview(
     },
     snapshot: () => runtime?.snapshot() ?? null,
     fields: () => fields,
+    /** The running game's window; null until it is ready. */
+    realm: () => (runtime ? frame.contentWindow : null),
     sceneRuntime: () => runtime?.sceneRuntime,
     dispose: close,
   });

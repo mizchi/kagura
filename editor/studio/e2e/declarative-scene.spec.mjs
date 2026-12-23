@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('runtime hierarchy follows the declared scene, including generated branches', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('flappy_bird');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await page.getByRole('button', { name: 'Play', exact: true }).click();

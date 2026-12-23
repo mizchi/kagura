@@ -94,7 +94,7 @@ pub extend HunterCombatView with ToJson::{to_json}
 ///|
 fn GameState::hunter_combat_view(self : GameState) -> HunterCombatView {
   let damage : Array[HunterDamageView] = []
-  let camera = self.camera.to_camera3d()
+  let camera = self.drawn_camera()
   // Give the newest hit the point nearest the enemy. Stagger split hits
   // after projection, so rotating the camera cannot collapse them together.
   for i = self.damage_popups.length() - 1; i >= 0; i = i - 1 {

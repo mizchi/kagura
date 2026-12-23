@@ -1,6 +1,6 @@
 # 実行中のゲームを観察する Studio
 
-Studio の Play 中は、動いているゲームの停止・観察・状態変更を中心に画面を組み替える。Stop で従来の編集画面へ戻り、配置やソースの保存は従来どおり独立して扱う。
+Studio の中心の用途は、起動したゲームを止めて調べることにある。ブラウザの DevTools と同じく、対象はコードが生成した実行中の状態で、Studio はその状態の正本を持たない。プロジェクトを開くとゲームを自動で起動し、この画面から始める。URL に `?play=0` を付けた場合と、ブラウザで動かないプロジェクトは編集画面で開く。Play 中は停止・観察・視点移動・状態変更を中心に画面を組み替える。Stop で編集画面へ戻り、配置やソースの保存は独立して扱う。
 
 ## 画面の構成
 
@@ -13,9 +13,55 @@ Studio の Play 中は、動いているゲームの停止・観察・状態変�
 
 停止画面でのオブジェクト選択は、ゲームが公開した `subject` と描画領域の対応を使う。現在は Flappy Bird の Bird を画面から選択できる。名前からの推測、3D のレイキャスト、ドラッグによる位置変更は実装していない。
 
+## 停止とコマ送り
+
+`@engine.run` は `engine/devtools` の `RunControl` を持ち、起動中だけ `globalThis.kaguraDevtools` を公開する。停止中は `update`・`on_frame`・音声の更新を呼ばず、`draw` は続ける。停止中の入力は読み捨てるので、再開時にまとめて届くことはない。ゲーム側のコードは不要で、release ビルドでも動く。
+
+| ゲーム側の実装 | Pause | Step |
+| --- | --- | --- |
+| なし | エンジンが更新を止める | エンジンが更新を 1 回実行する |
+| `fieldEditor` / `pause`・`paused` | ゲーム自身の停止を使う | `fieldEditor` があれば、エンジンを止めたままゲームの停止を 1 更新だけ解除する |
+| `kaguraDebugAdapter` | ゲーム自身の停止を使う | アダプターの `step` を使う |
+
+実時間から `dt` を計算し、上限を設けていないゲームでは、停止していた時間が再開後の最初の更新に含まれる。
+
+## 観察用カメラ
+
+3D ゲームは、描画を始める箇所でカメラを `view_camera` に通す。
+
+```moonbit
+let camera = @devtools3d.view_camera(game.camera)
+```
+
+通常は渡したカメラをそのまま返す。観察用カメラに切り替えている間だけ別のカメラを返すので、照準や移動など `update` 側の計算はプレイヤーのカメラを使い続ける。描画用のカメラを `view_projection_matrix` などで複数箇所から読むゲームは、すべて同じ戻り値を使う。戻り値を `update` の状態に書き戻さない。
+
+初回の呼び出しで `globalThis.kaguraDevtoolsCamera` を登録する。呼ばないゲームでは **Free camera** を表示しない。`engine/devtools3d` を分けているのは、2D ゲームの配布物にカメラのコードを含めないため。観察用カメラは常に +Y を上とし、平行投影のカメラから切り替えた場合も透視投影になる。
+
+対応済みの example は `arena3d`、`vesper`、`emberwing`、`iron_yard`、`hacknslash_3d`、`particle_demo`、`physics3d_demo`、`postfx_demo`、`shadow3d_demo`、`skeletal_anim`、`collision3d_demo`。
+
+## 描画ノードの座標
+
+`SceneRoot` を使い scene3d snapshot を公開するゲームでは、Render nodes で選んだノードのワールド座標・回転・大きさを Inspector に表示する。**Focus camera** はその範囲が収まる位置へ観察用カメラを移す。snapshot を公開しないゲームでは座標と Focus を表示しない。値は読み取り専用で、変更はコードか、ゲームが公開したフィールドから行う。
+
+## スクリプトと Agent からの操作
+
+```js
+const devtools = kagura.runtime.devtools;
+await devtools.control.pause();
+await devtools.control.step();
+devtools.node("arena/environment/ground"); // 描画ノード ID。position / sphere など、無ければ null
+devtools.camera.detach();
+devtools.camera.orbit(0.8, 0.3);         // ラジアン
+devtools.camera.fly(0, 0, 2);
+devtools.camera.focus({ subject: "player" }); // {node} / {center, radius} も可
+devtools.camera.attach();                // プレイヤーの視点に戻す
+```
+
+WebMCP と Agent では `runtime_control`・`runtime_camera`・`runtime_node` を使う。
+
 ## ゲームごとの対応範囲
 
-2026-11-10 時点で、以下の 8 ゲームを実ブラウザで検証している。
+2026-11-10 時点で、以下の 8 ゲームの状態公開と編集を実ブラウザで検証している。表に無いゲームも、上記の Pause と Step は使える。
 
 | ゲーム | 公開情報 | 一時停止 | 実行状態の変更 |
 | --- | --- | --- | --- |
@@ -30,7 +76,7 @@ Studio の Play 中は、動いているゲームの停止・観察・状態変�
 
 UI スナップショットから未公開の HP、AI、乱数状態などを取得できるとは限らない。描画計測もゲームの論理状態ではない。Capture observation は表示内容を固定する操作で、ゲーム自体は停止しない。
 
-現在の 8 ゲームはすべて、ゲームが公開する論理状態を観察できる。Card Game / Survivor / EMBERWING も UI や描画計測の代わりに、型付きの状態を返すようにした。全状態の復元・Undo・Step・checkpoint は Flappy Bird が対応し、それ以外のゲームは宣言したフィールドだけを編集する。
+現在の 8 ゲームはすべて、ゲームが公開する論理状態を観察できる。Card Game / Survivor / EMBERWING も UI や描画計測の代わりに、型付きの状態を返すようにした。全状態の復元・Undo・checkpoint は Flappy Bird が対応し、それ以外のゲームは宣言したフィールドだけを編集する。
 
 型付きの観察フィールドを公開するゲームでは、左の Objects から対象を選び、右の Inspector で値と単位を確認できる。検索と Render nodes への切り替えも共通で使う。Capture observation は選択対象のフィールドも固定し、Live observation で現在値へ戻す。元の JSON は Raw observation JSON から参照できる。
 
@@ -70,7 +116,7 @@ Arena 3D は Player と動的な箱・球に `position.x/y/z` と `velocity.x/y/
 
 位置は各軸 ±10000 m、速度は各軸 ±1000 m/s の有限値に制限し、検証失敗時は状態・revision・履歴を変更しない。位置変更では現在の速度を、速度変更ではほかの軸を保持する。Player の編集では論理座標とカメラも同期する。箱・球の編集では Player の座標とカメラを保ち、足場の変化に合わせて接地を判定し直す。足場を移動した後に眠った物体が空中に残らないよう、箱・球の編集時は眠っている動的ボディを起こす。接触キャッシュを無効化し、再開後に物理計算を続ける。ほかのボディの位置・速度や、ソースの初期配置を置き換えない。
 
-成功した操作は `kagura.runtime.fields.history()` と Changes に最大 100 件残す。この能力には全状態の復元・Undo・Step・checkpoint は含まれず、Arena 3D では Step / Checkpoint を無効にする。Capture observation 中は編集欄も読み取り専用にし、Live observation で編集へ戻す。
+成功した操作は `kagura.runtime.fields.history()` と Changes に最大 100 件残す。この能力には全状態の復元・Undo・checkpoint は含まれず、Arena 3D では Checkpoint を無効にする。Step はエンジンの停止制御で実行する。Capture observation 中は編集欄も読み取り専用にし、Live observation で編集へ戻す。
 
 Agent と WebMCP は `runtime_fields_inspect / runtime_fields_pause / runtime_fields_edit / runtime_fields_resume` を使う。既存の全状態編集用 `runtime_inspect / runtime_pause / runtime_edit` は別の契約として維持する。
 
@@ -90,9 +136,9 @@ IRON YARD の Studio の Play 操作も、プレビュー用リソースの保�
 
 エディタからの停止ではゲーム内のポーズメニューを新たに開かず、シーンをそのまま観察する。HUD の描画は続け、停止中に変更した HP などをゲーム画面にも反映する。通常のゲーム内メニューによる一時停止は従来どおり扱う。
 
-ゲームの停止だけに対応する拡張は `pause / resume / paused` と任意の `canPause` を公開できる。状態置換や Step を公開しないゲームに、デバッガの書き込み操作を作らない。
+ゲームの停止だけに対応する拡張は `pause / resume / paused` と任意の `canPause` を公開できる。状態置換を公開しないゲームに、デバッガの書き込み操作を作らない。
 
-共通の example 拡張は、ゲームの `kaguraSceneRuntime` にある `pause(boolean)` と `paused()` を `RuntimePauseAdapter` として接続する。ゲーム ID と API 版、両メソッドの存在を検証し、未対応のゲームでは Pause を無効にする。Arena 3D は更新処理の入口で停止し、物理・入力・カメラ・進行を固定する。GPU の描画処理は継続するため、停止中のシーンも表示できる。入力ヘルパーは停止・再開の境界で作り直す。
+共通の example 拡張は、ゲームの `kaguraSceneRuntime` にある `pause(boolean)` と `paused()` を `RuntimePauseAdapter` として接続する。ゲーム ID と API 版、両メソッドの存在を検証し、公開していないゲームではエンジンの停止制御を使う。Arena 3D は更新処理の入口で停止し、物理・入力・カメラ・進行を固定する。GPU の描画処理は継続するため、停止中のシーンも表示できる。入力ヘルパーは停止・再開の境界で作り直す。
 
 型付きの状態編集には、ゲーム所有の `kaguraDebugAdapter` と Inspector の `describe / reduce` が必要になる。ゲームは状態の検証と一括置換を担当し、セッション ID と revision で古い操作を拒否する。シーンツリー上の `subject` と Inspector の ID を対応させると、共通 UI で論理オブジェクトを選択できる。
 

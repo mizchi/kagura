@@ -1,4 +1,5 @@
 import {
+  "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_game/hitstop",
   "mizchi/kagura_engine/fx3d",
   "mizchi/kagura_engine/inspection",

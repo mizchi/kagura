@@ -6,6 +6,8 @@ import { installSceneHierarchy } from "./scene-hierarchy.mjs";
 import { installRuntimeInspector } from "./runtime-inspector.mjs";
 import { installRuntimeWorkspace } from "./runtime-workspace.mjs";
 import { readRuntimeSubjectView } from "../runtime/subject-view.mjs";
+import { createDevtoolsAPI } from "../runtime/devtools.mjs";
+import { installSceneNodeInspector } from "./scene-node-inspector.mjs";
 import { installInspectorParts } from "./inspector-parts.mjs";
 import { agentChatPane } from "./agent-chat.mjs";
 import { terminalPane } from "./terminal-pane.mjs";
@@ -175,7 +177,16 @@ const panes = createPaneHost(document.querySelector(".agent"), api, app);
 const workspace = createWorkspace();
 panes.register(storagePane(storage, api, app.set_status));
 const plugins = Object.freeze({ defineJSPlugin, fromJSONModule, fromWasm });
+// The host is created below; these run only after startup.
+const devtools = createDevtoolsAPI({
+  devtools: () => gameEditor.devtools(),
+  transport: () => gameEditor.transport(),
+  control: (action) => gameEditor.control(action),
+  sceneNodes: () => gameEditor.sceneNodes(),
+  hierarchy: () => gameEditor.hierarchy(),
+});
 const runtime = Object.freeze({
+  devtools,
   ...Object.fromEntries(
     [
       "snapshot",
@@ -286,6 +297,13 @@ const sceneHierarchy = installSceneHierarchy(
   api,
   workspace,
 );
+const sceneNodeInspector = installSceneNodeInspector({
+  host: gameEditor,
+  devtools,
+  selection: sceneHierarchy.target,
+  container: workspace.slot("inspector").body,
+  setStatus: app.set_status,
+});
 modelAssets = installModelAssets({
   host: gameEditor,
   panes,
@@ -370,6 +388,11 @@ const runtimeWorkspace = installRuntimeWorkspace(
   gameEditor,
   panes,
   sceneHierarchy,
+  {
+    devtools,
+    setStatus: app.set_status,
+    focusSelection: sceneNodeInspector.focus,
+  },
 );
 const keyboard = (event) => {
   if (event.target?.closest?.("input, textarea, select, [contenteditable]"))
@@ -422,6 +445,7 @@ if (import.meta.hot)
     experienceViewer.dispose();
     sceneFlowViewer.dispose();
     inspectorParts.dispose();
+    sceneNodeInspector.dispose();
     sceneHierarchy.dispose();
     projectUI.dispose();
     modeling.dispose();

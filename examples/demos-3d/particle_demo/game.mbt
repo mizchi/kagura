@@ -125,7 +125,7 @@ fn DemoState::draw(
   self : DemoState,
   ctx : @engine.EngineContext,
 ) -> Array[@gfx.DrawTrianglesCommand] {
-  let cam = self.camera.to_camera3d()
+  let cam = @devtools3d.view_camera(self.camera.to_camera3d())
   let vp = cam.view_projection_matrix()
   let view = cam.view_matrix()
   // Extract camera right and up from view matrix for billboarding

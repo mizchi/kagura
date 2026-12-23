@@ -1,5 +1,7 @@
 # Kagura のアセット制作
 
+ゲームを起動して停止・観察する用途は [Kagura Studio](studio/README.md#実行中のゲームを調べる) を参照。このページは素材を画面で作る・確認する場合の案内。
+
 ゲームのシーン、モデル、モーションを画面で確認する入口は [Kagura Studio](studio/README.md)。リポジトリ直下で初回に `just studio-install`、以降は `just studio-dev` で起動する。コマンドから素材を合成して別のツールに渡すときは [アセットパイプライン](asset-pipeline/README.md) を使う。
 
 ## 作りたいものから選ぶ

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('Luna UI edits share the AI command history and survive save/reload', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await expect(page.getByRole('heading', { name: 'Hierarchy', exact: true })).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
@@ -30,7 +30,7 @@ test('Luna UI edits share the AI command history and survive save/reload', async
 });
 
 test('AI rejects conflicts and partial batches; layout and preview preserve the document', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   const initial = await page.evaluate(() => kagura.snapshot());
   const bad = await page.evaluate(() => kagura.dispatch({ expectedRevision: 0, commands: [
@@ -49,7 +49,7 @@ test('AI rejects conflicts and partial batches; layout and preview preserve the 
 });
 
 test('invalid imported document keeps the last good scene, and scene can be exported', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   const before = await page.evaluate(() => kagura.snapshot().document);
   await page.getByLabel('Import scene').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":99}') });
@@ -61,7 +61,7 @@ test('invalid imported document keeps the last good scene, and scene can be expo
 });
 
 test('retargeting, playback, layout restoration and subscriptions keep state coherent', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await page.getByLabel('Target', { exact: true }).fill('block');
   await page.getByLabel('Target', { exact: true }).press('Tab');
@@ -86,7 +86,7 @@ test('retargeting, playback, layout restoration and subscriptions keep state coh
 });
 
 test('GLB contains authoring transforms even while preview is displaced', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await page.getByLabel('Preview time', { exact: true }).fill('0.1');
   const downloadEvent = page.waitForEvent('download');
@@ -109,7 +109,7 @@ test('GLB contains authoring transforms even while preview is displaced', async 
 
 test('narrow screen has no horizontal overflow and all panels remain accessible', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await expect(page.locator('canvas')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -118,7 +118,7 @@ test('narrow screen has no horizontal overflow and all panels remain accessible'
 });
 
 test('rejected inspector edits show the committed value and preserve history', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await page.getByLabel('Scale X', { exact: true }).fill('0');
   await page.getByLabel('Scale X', { exact: true }).press('Tab');

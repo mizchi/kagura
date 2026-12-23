@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { defaultScene } from '../../../examples/games/iron_yard/editor/scene/document.ts';
 
 async function open(page) {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('iron_yard');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();

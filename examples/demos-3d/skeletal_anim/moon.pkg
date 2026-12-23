@@ -1,4 +1,5 @@
 import {
+  "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_game/inpututil",
   "moonbitlang/core/math",
   "mizchi/anim3d/animation3d",

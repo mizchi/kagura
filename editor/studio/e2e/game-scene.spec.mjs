@@ -4,7 +4,7 @@ test('game scene nodes edit the actual level, survive save/reload, and reject in
 }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('hacknslash_3d');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await expect(page.locator('[data-node-id=barrier]')).toBeVisible();

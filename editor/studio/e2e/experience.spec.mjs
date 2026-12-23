@@ -10,7 +10,7 @@ const upload = (locator, data) =>
 test("Studio rebuilds reports from recordings, compares baselines, and links evidence without losing a valid report on bad input", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.getByRole("button", { name: "体験レポート", exact: true }).click();
   const d = page.getByRole("dialog", { name: "体験レポート", exact: true });
   await expect(d).toBeVisible();
@@ -88,7 +88,7 @@ test("a short phone viewport can bring a full metric row into view", async ({
 test("report keyboard shortcuts do not edit the scene behind the dialog", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.waitForFunction(()=>typeof globalThis.kagura?.snapshot==='function');
   const before = await page.evaluate(() => {
     const s = kagura.snapshot();

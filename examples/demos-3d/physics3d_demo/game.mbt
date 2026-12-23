@@ -230,7 +230,7 @@ fn DemoState::draw(
       skinning: None,
     })
   }
-  let camera = self.camera.to_camera3d()
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
   let scene = @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
   @renderer3d.render_scene3d_to_dst(
     scene,

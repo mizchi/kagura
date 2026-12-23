@@ -12,6 +12,8 @@ priv struct App {
   bastion : @rig.Asset
   mut animator : @rig.Animator
   mut eye : @math3d.Vec3
+  /// Where the frame is drawn from; differs from `eye` while devtools observe.
+  mut view_eye : @math3d.Vec3
   mut input : @sim.Input
   mut previous : Double
   mut aspect : Double
@@ -95,6 +97,7 @@ pub fn start(strix : String, bastion : String) -> Unit {
     bastion,
     animator: @rig.new_animator(strix),
     eye: @sim.camera_position(game.pilot),
+    view_eye: @sim.camera_position(game.pilot),
     input: @sim.input(),
     previous: now(),
     aspect: 1.5,
@@ -356,7 +359,7 @@ fn update(a : App) -> Unit {
 ///|
 /// Presentation reads continue while the simulation is frozen.
 fn publish_state(a : App) -> Unit {
-  let vp = camera(a).view_projection_matrix()
+  let vp = @devtools3d.view_camera(camera(a)).view_projection_matrix()
   let targets : Array[Json] = a.game.units.map(fn(e) {
     let p = e.position.add(@sim.vec(0.0, 3.8, 0.0))
     let v = vp.mul_vec4(@math3d.Vec4::new(p.x, p.y, p.z, 1.0))

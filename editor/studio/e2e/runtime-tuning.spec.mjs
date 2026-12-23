@@ -41,7 +41,7 @@ for (const config of cases) {
     test.setTimeout(90000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/");
+    await page.goto("/?play=0");
     await page
       .getByLabel("Examples", { exact: true })
       .selectOption(config.game);

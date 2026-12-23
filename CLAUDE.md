@@ -24,7 +24,7 @@
 | `platform_native/` | native host の既存統合 module。platform contract に従って注入 | `mizchi/native_runtime_hooks` |
 | `engine/` | 描画・アセット・ランタイム基盤 | ルートが `mizchi/kagura_engine`、`renderer2d`, `text`, `widget2d`, `ui`, `atlas`, `audio` は独立モジュール |
 | `game/` | ゲーム側のロジック（描画基盤に依存してよい） | ルートが `mizchi/kagura_game`、`machinations` は独立モジュール |
-| `editor/` | オーサリング／確認用ツール | `studio`, `model-viewer`, `effect-studio`, `modeling3d` |
+| `editor/` | 実行中のゲームの観察（`studio`）と素材の制作・確認ツール | `studio`, `model-viewer`, `effect-studio`, `modeling3d` |
 
 `platform_web/runtime_hooks` / `platform_native` は描画・音声も結線する
 既存の起動時統合 module。ほぼ全ての example と editor tool が import する。
@@ -629,6 +629,16 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 
 - `cc-link-flags` は依存パッケージから伝播しない。native ビルドする example では個別に `-lglfw` 等を指定する必要がある
 - `extern "C"` を含む `.mbt` ファイルは `moon.pkg` の `targets` で native のみに制限する（`supported-targets` だけでは不十分）
+
+## Studio の位置づけ
+
+`editor/studio` は Chrome DevTools に相当する。起動したゲームを止め、コードが生成したツリーと状態を読み、プレイヤーとは別のカメラで見る。
+初期状態を画面から組み立てる機能は補助で、新規の投資先にしない。シーンの正本はコード。
+
+- 停止とコマ送りは `engine/devtools`。`@engine.run` が登録するのでゲーム側の実装は不要。
+- 3D の example を足すときは、描画の入口で `@devtools3d.view_camera(camera)` を通す。`update` 側の計算には戻り値を使わない。
+- 契約と制限は `docs/editor/runtime-inspection.md`。
+- 3D を起動する Studio e2e は SwiftShader では WebGPU の device が落ちる。Linux では `mesa-vulkan-drivers` を入れて `STUDIO_GPU=vulkan`、macOS では `STUDIO_GPU=metal` を付ける。
 
 ## 計算・ホストの分離
 

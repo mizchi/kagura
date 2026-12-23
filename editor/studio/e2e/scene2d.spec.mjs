@@ -5,7 +5,7 @@ test('2D layout dragging, resizing, AI edits and MoonBit export feed the real Fl
 }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('flappy_bird');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await expect.poll(() => page.evaluate(() => kagura.workspace.active('hierarchy'))).toBe('plane');
@@ -86,7 +86,7 @@ test('2D layout dragging, resizing, AI edits and MoonBit export feed the real Fl
 test('2D games without a layout adapter have a dedicated workspace and preserve their own launch settings', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('draw2d_ui_demo');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await expect(page.getByLabel('2D scene viewport', { exact: true })).toBeVisible();

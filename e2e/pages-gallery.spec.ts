@@ -57,7 +57,8 @@ test('ASHEN REALMS and IRON YARD show a way back', async ({page}) => {
 test('Studio opens the example named in the URL and links home', async ({page}) => {
   await page.goto('./');
   await page.getByRole('link', {name: 'Open Scene Demo in Studio', exact: true}).click();
-  await expect(page.getByRole('status')).toContainText('Opened project · Scene Demo', {timeout: 30_000});
+  // Opening starts the game, so the status line moves on from "Opened project".
+  await expect(page.locator('.project-current')).toHaveText('Scene Demo', {timeout: 30_000});
   await page.goto('./studio/?example=missing');
   await expect(page.getByRole('status')).toContainText('Unknown example: missing');
   await page.getByRole('link', {name: 'Gallery'}).click();

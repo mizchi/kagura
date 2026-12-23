@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("runtime layout focuses logical objects, live state and history; restores authoring on stop", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page
     .getByLabel("Examples", { exact: true })
     .selectOption("flappy_bird");
@@ -79,7 +79,7 @@ test("runtime layout focuses logical objects, live state and history; restores a
 test("a 3D game can pause, inspect declared fields and resume without full state replacement", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.getByLabel("Examples", { exact: true }).selectOption("arena3d");
   await expect(page.getByRole("status")).toContainText("Opened project");
   const controls = page.getByRole("group", {
@@ -170,7 +170,7 @@ test("paused Player edits preserve the world, reject stale tokens and continue o
   page,
 }) => {
   test.setTimeout(60000);
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.getByLabel("Examples", { exact: true }).selectOption("arena3d");
   await expect(page.getByRole("status")).toContainText("Opened project");
   const renamed = await page.evaluate(() => {
@@ -311,7 +311,7 @@ test("paused Player edits preserve the world, reject stale tokens and continue o
   ).toBeGreaterThanOrEqual(80);
   await expect(
     controls.getByRole("button", { name: "Step", exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expect(
     controls.getByRole("button", { name: "Checkpoint", exact: true }),
   ).toBeDisabled();
@@ -326,7 +326,7 @@ test("paused Player edits preserve the world, reject stale tokens and continue o
 test("paused crates and balls edit through declared fields without moving the player or authoring scene", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.getByLabel("Examples", { exact: true }).selectOption("arena3d");
   await expect(page.getByRole("status")).toContainText("Opened project");
   const authored = await page.evaluate(() => kagura.snapshot());
@@ -449,7 +449,7 @@ test("paused crates and balls edit through declared fields without moving the pl
 test("capturing observations freezes selected fields while the game keeps running", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.getByLabel("Examples", { exact: true }).selectOption("arena3d");
   await expect(page.getByRole("status")).toContainText("Opened project");
   const controls = page.getByRole("group", {
@@ -500,7 +500,7 @@ for (const [game, source] of [
 ]) {
   test("published runtime observation: " + game, async ({ page }) => {
     test.setTimeout(60000);
-    await page.goto("/");
+    await page.goto("/?play=0");
     await page.getByLabel("Examples", { exact: true }).selectOption(game);
     await expect(page.getByRole("status")).toContainText("Opened project");
     const controls = page.getByRole("group", {
@@ -558,7 +558,7 @@ test("compact runtime panels preserve drafts, and the page never scrolls", async
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page
     .getByLabel("Examples", { exact: true })
     .selectOption("flappy_bird");

@@ -3,6 +3,7 @@ import { createRuntimeSession } from "../runtime/session.mjs";
 import { createRuntimeFieldSession } from "../runtime/field-session.mjs";
 import { readRuntimeObservation } from "../runtime/observation.mjs";
 import { readRuntimeControl } from "../runtime/control.mjs";
+import { readDevtools, readSceneNodes } from "../runtime/devtools.mjs";
 import { runtimeEntry, runtimeSettings } from "../projects/settings.mjs";
 import { compileProject } from "../scene/profile.mjs";
 import catalog from "../../../examples/catalog.json";
@@ -54,6 +55,7 @@ export function activate(
   let frame,
     detach,
     timer,
+    launch = 0,
     disposed = false;
   const toolbar = document.createElement("div");
   toolbar.className = "project-controls";
@@ -69,6 +71,7 @@ export function activate(
     return node;
   };
   function stop() {
+    launch++;
     debug?.dispose();
     debug = undefined;
     fields?.dispose();
@@ -87,6 +90,7 @@ export function activate(
       throw Error(
         "このexampleはnative専用です。Projectペーンからソースを参照できます。",
       );
+    const request = ++launch;
     const revision = editor.snapshot().revision;
     let masterURL;
     if (project.manifest.masterData) {
@@ -119,6 +123,8 @@ export function activate(
         scenes,
       );
     }
+    // Stopped, restarted or unloaded while resources were being prepared.
+    if (disposed || request !== launch) return;
     if (editor.snapshot().revision !== revision)
       throw Error("Scene changed while preparing Play");
     validateDocument(editor.snapshot().document, project.manifest);
@@ -313,13 +319,25 @@ export function activate(
       },
     }),
   );
-  const runtimeControl = () =>
-    frame?.dataset.ready === "true"
-      ? readRuntimeControl(
-          frame.contentWindow,
-          readLaunch(editor.snapshot()).example,
-        )
+  const realm = () =>
+    frame?.dataset.ready === "true" ? frame.contentWindow : null;
+  const runtimeControl = () => {
+    if (!realm()) return null;
+    const declared = readRuntimeControl(
+      realm(),
+      readLaunch(editor.snapshot()).example,
+    );
+    if (declared) return declared;
+    // Games without their own pause stop at the engine's update instead.
+    const run = readDevtools(realm())?.run;
+    return run
+      ? {
+          pause: () => run.pause(true),
+          resume: () => run.pause(false),
+          paused: () => run.state().paused,
+        }
       : null;
+  };
   function pauseSimulation(paused) {
     const control = runtimeControl();
     if (!control) throw Error("Runtime pause is not available");
@@ -336,6 +354,8 @@ export function activate(
     paused: () =>
       runtimeControl()?.paused() ?? fields?.inspect().paused ?? false,
     canPause: () => !!runtimeControl(),
+    devtools: () => readDevtools(realm()),
+    sceneNodes: () => readSceneNodes(realm()),
     observe: () =>
       frame?.dataset.ready === "true"
         ? readRuntimeObservation(

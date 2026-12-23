@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("declared subject drives the Inspector and AI edits share game validation", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page
     .getByLabel("Examples", { exact: true })
     .selectOption("flappy_bird");

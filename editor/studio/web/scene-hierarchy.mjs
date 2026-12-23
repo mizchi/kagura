@@ -94,9 +94,13 @@ export function installSceneHierarchy(
     bar = next;
   }
   function graphInput() {
-    const hierarchy = host.hierarchy();
-    if (!hierarchy && !host.transport().debugging && !host.transport().playing)
-      return null;
+    const { debugging, playing } = host.transport(),
+      live = debugging || playing;
+    // A 3D game can draw hundreds of nodes; only the tab that lists them reads
+    // them. The logical objects come from the inspection.
+    const hierarchy =
+      live && mode === "objects" ? undefined : host.hierarchy();
+    if (!hierarchy && !live) return null;
     let inspection;
     try {
       inspection = readRuntimeSubjectView(host);

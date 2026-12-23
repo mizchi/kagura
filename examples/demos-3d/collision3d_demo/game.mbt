@@ -331,11 +331,21 @@ fn DemoState::draw(
     )
   }
 
-  let scene = @scene3d.scene3d(
-    objects~,
-    camera=@devtools3d.view_camera(self.camera.to_camera3d()),
-    lighting=self.lighting,
-  )
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
+  let drawn = @scene3d.DrawnScene::new(camera)
+  drawn.add_object("ground", objects[0])
+  for i, obj in self.objects {
+    let group = match obj.kind {
+      Box => "boxes"
+      Ball => "balls"
+    }
+    drawn.add_object(group, objects[i + 1], id=obj.id)
+  }
+  if self.hit_id >= 0 {
+    drawn.add_object("hit-marker", objects[self.objects.length() + 1])
+  }
+  drawn.publish()
+  let scene = @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
   let cmds = @renderer3d.render_scene3d_to_dst(
     scene,
     ctx.dst,

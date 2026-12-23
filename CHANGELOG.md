@@ -16,6 +16,11 @@ All notable changes to this project will be documented in this file.
 - `Scene3DSnapshot::pick` and `outline`: the nodes under a point of the image, and
   a node's box as drawn. Games that publish the snapshot answer both through
   `globalThis.kaguraDevtoolsScene`.
+- `DrawnScene`: games that build their own draw commands can record what they drew
+  and publish the same snapshot. The 3D examples that run in Kagura Studio use it,
+  except `particle_demo`, which draws only particles.
+- Kagura Studio builds the render node tree from the published snapshot when a
+  game declares no hierarchy.
 - Kagura Studio: click a 3D object in the game view to select it. The selected node
   is outlined, and `runtime_pick` offers the same query to agents.
 - Kagura Studio: Pause and Step for games without debug code, a free camera,

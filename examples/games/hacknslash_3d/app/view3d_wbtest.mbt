@@ -1059,9 +1059,20 @@ test "rebuild_enemy_render_buckets clears stale enemy groups" {
   let key = enemy_rest_key(state.world.enemies[0], state.world.frame_count)
   assert_eq(state.enemy_models.attack_buckets[key].basic_matrices.length(), 1)
   assert_eq(state.enemy_models.attack_buckets[key].basic_colors.length(), 1)
+  let camera = state.drawn_camera()
+  let nodes = state.drawn_scene(camera).snapshot().nodes
+  let enemy = nodes.filter(n => n.path == "enemies/basic/0")
+  assert_eq(enemy.length(), 1)
+  assert_true(enemy[0].box is Some(_))
+  assert_true(nodes.any(n => n.subject == Some("player")))
 
   state.world.enemies = []
   state.rebuild_enemy_render_buckets(vis_region)
+  assert_false(
+    state.drawn_scene(camera).snapshot().nodes.any(n => {
+      n.path.has_prefix("enemies/")
+    }),
+  )
   assert_eq(state.enemy_render_buckets.basic_matrices.length(), 0)
   assert_eq(state.enemy_render_buckets.basic_colors.length(), 0)
   assert_true(state.enemy_models.active_attack_keys.is_empty())

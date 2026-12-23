@@ -37,7 +37,7 @@ priv struct App {
   taps : Array[String]
   mut previous : Array[Int32]
   sky : @mesh3d.Mesh3D
-  scene : Array[Batch]
+  scene : Scenery
   hero : Rig
   boss : Rig
   glow : Batch

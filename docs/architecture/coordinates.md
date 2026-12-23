@@ -92,7 +92,7 @@ let d = @convex.distance(
 - 親の回転の下に不均一な scale があるとワールド行列が歪むので、`rotation` / `scale` は
   近似になる。スキニングするメッシュの `box` はバインドポーズの境界
 - `just render <example>` が `<example>.scene3d.json` を書く（example が
-  `@scene3d.publish_scene3d_snapshot_lazy` で公開している場合。今は arena3d）
+  `@scene3d.publish_scene3d_snapshot_lazy` か `DrawnScene::publish` で公開している場合）
 
 ```bash
 kagura scene3d check <file> [--allow kind[@path]]... [--tolerance 0.01]  # 決定的な検査。残れば exit 1

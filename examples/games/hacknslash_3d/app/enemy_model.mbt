@@ -43,6 +43,8 @@ struct EnemyModels {
   active_attack_keys : Array[Int32]
   wolf : PoseRenderState
   zombie : PoseRenderState
+  /// Enemies the current frame draws, as (index in the world, kind, model).
+  drawn : Array[(Int32, @game.EnemyKind, @math3d.Mat4)]
 }
 
 ///|
@@ -146,6 +148,7 @@ fn EnemyModels::new() -> EnemyModels {
     active_attack_keys: [],
     wolf: { buckets: Map([]), active_keys: [], },
     zombie: { buckets: Map([]), active_keys: [], },
+    drawn: [],
   }
 }
 

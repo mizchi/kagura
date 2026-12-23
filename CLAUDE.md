@@ -211,7 +211,7 @@ just vlm-ui-daemon-start ui_demo
 手順とルールの詳細は `docs/tools/ui-verification-runbook.md`。
 
 **3D はピクセルより scene3d snapshot を読む。** `SceneRoot` を使う example は
-`@scene3d.publish_scene3d_snapshot_lazy` で公開し、`just render` が
+`@scene3d.publish_scene3d_snapshot_lazy`、使わない example は `@scene3d.DrawnScene` で公開し、`just render` が
 `<example>.scene3d.json`（ワールド座標の位置・回転・向き付きの箱、カメラ）を書く。
 CPU ラスタライザも native wgpu も 3D を描かないので、3D の配置はこれで確かめる。
 `kagura scene3d check|distance|overlaps|raycast <file>` が判定と問い合わせで、

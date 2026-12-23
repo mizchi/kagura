@@ -165,6 +165,28 @@ test("clicking a 3D object selects and outlines it", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// These draw without a scene tree: Studio builds theirs from what they record.
+for (const [example, node, subject] of [
+  ["physics3d_demo", "bodies/3"],
+  ["hacknslash_3d", "player", "Hunter"],
+])
+  test(`clicking selects what ${example} draws`, async ({ page }) => {
+    const { errors, controls } = await play(page, example);
+    await controls.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect(page.getByLabel("Scene object picking")).toBeVisible();
+    const at = await onScreen(page, node);
+    await page.mouse.click(at.x, at.y);
+    await expect(
+      page.getByRole("region", { name: "Selected scene node" }),
+    ).toContainText(node);
+    await expect(
+      page.locator(".runtime-scene-outline").locator("path"),
+    ).toHaveAttribute("d", /^M/);
+    if (subject)
+      await expect(page.locator(".graph-subject.selected")).toHaveText(subject);
+    expect(errors).toEqual([]);
+  });
+
 test("the observer camera explores a paused scene without touching the player", async ({
   page,
 }) => {

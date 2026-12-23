@@ -137,6 +137,40 @@ let treasure_beacon : @mesh3d.Mesh3D = {
 }
 
 ///|
+fn GameState::is_chest_drawn(
+  self : GameState,
+  chest : @game.TreasureChest,
+) -> Bool {
+  (chest.x - self.world.player.x).abs() <= tile_size * 24.0 &&
+  (chest.y - self.world.player.y).abs() <= tile_size * 24.0
+}
+
+///|
+/// Where the body and the hinged lid of a chest are drawn.
+fn GameState::chest_transforms(
+  self : GameState,
+  chest : @game.TreasureChest,
+) -> (@transform3d.Transform3D, @transform3d.Transform3D) {
+  let x = chest.x / tile_size
+  let z = chest.y / tile_size
+  let ground = @game.get_tile_height(self.world.dungeon, chest.x, chest.y)
+  let phase = if chest.opened {
+    ((self.world.frame_count - chest.opened_frame).to_double() / 18.0)
+    .max(0.0)
+    .min(1.0)
+  } else {
+    0.0
+  }
+  (
+    @transform3d.Transform3D::from_position(@math3d.Vec3::new(x, ground, z)),
+    @transform3d.Transform3D::from_position_rotation(
+      @math3d.Vec3::new(x, ground + 0.53, z - 0.38),
+      @math3d.Quaternion::from_axis_angle(@math3d.Vec3::unit_x(), -phase * 1.35),
+    ),
+  )
+}
+
+///|
 fn GameState::push_treasure_commands(
   self : GameState,
   vp : @math3d.Mat4,
@@ -147,38 +181,13 @@ fn GameState::push_treasure_commands(
   let lids : Array[@scene3d.InstanceData] = []
   let beacons : Array[@scene3d.InstanceData] = []
   for chest in self.world.chests {
-    if (chest.x - self.world.player.x).abs() > tile_size * 24.0 ||
-      (chest.y - self.world.player.y).abs() > tile_size * 24.0 {
+    if !self.is_chest_drawn(chest) {
       continue
     }
-    let x = chest.x / tile_size
-    let z = chest.y / tile_size
-    let ground = @game.get_tile_height(self.world.dungeon, chest.x, chest.y)
-    bodies.push(
-      @scene3d.InstanceData::new(
-        transform=@transform3d.Transform3D::from_position(
-          @math3d.Vec3::new(x, ground, z),
-        ),
-      ),
-    )
-    let phase = if chest.opened {
-      ((self.world.frame_count - chest.opened_frame).to_double() / 18.0)
-      .max(0.0)
-      .min(1.0)
-    } else {
-      0.0
-    }
-    lids.push(
-      @scene3d.InstanceData::new(
-        transform=@transform3d.Transform3D::from_position_rotation(
-          @math3d.Vec3::new(x, ground + 0.53, z - 0.38),
-          @math3d.Quaternion::from_axis_angle(
-            @math3d.Vec3::unit_x(),
-            -phase * 1.35,
-          ),
-        ),
-      ),
-    )
+    let (body, lid) = self.chest_transforms(chest)
+    let { x, y: ground, z, } = body.position
+    bodies.push(@scene3d.InstanceData::new(transform=body))
+    lids.push(@scene3d.InstanceData::new(transform=lid))
     if !chest.opened {
       beacons.push(
         @scene3d.InstanceData::new(

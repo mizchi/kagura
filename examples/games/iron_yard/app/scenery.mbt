@@ -1,5 +1,7 @@
 ///|
 priv struct SceneryPart {
+  /// Which building or marking the part belongs to, for tools.
+  owner : String
   mesh : @mesh3d.Mesh3D
   model : @math3d.Mat4
   material : @rig.Material
@@ -14,8 +16,10 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
   let parts : Array[SceneryPart] = []
   let cube = @mesh3d.Mesh3D::cube(1.0)
   let pipe = cylinder_mesh()
+  let mut owner = ""
   let box = fn(p, size, hex, casts_shadow) {
     parts.push({
+      owner,
       mesh: cube,
       model: trs(p, size),
       material: material(hex),
@@ -24,6 +28,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
     })
   }
   for s in stage.solids {
+    owner = s.id
     let w = s.size.x
     let h = s.size.y
     let d = s.size.z
@@ -58,6 +63,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
           true,
         )
         parts.push({
+          owner,
           mesh: pipe,
           model: trs(
             at(side * w * 0.35, h / 2.0 + 0.55, 0.0),
@@ -124,6 +130,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
         )
       }
       parts.push({
+        owner,
         mesh: @mesh3d.Mesh3D::sphere(0.22, 8, 8),
         model: trs(at(0.0, h / 2.0 + 0.8, 0.0), @sim.vec(1.0, 1.0, 1.0)),
         material: material(0xee7849, glow=true),
@@ -139,6 +146,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
       )
     }
   }
+  owner = "markings"
   let width = stage.max_x - stage.min_x
   let depth = stage.max_z - stage.min_z
   let center = (stage.min_z + stage.max_z) / 2.0
@@ -167,6 +175,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
     }
   }
   parts.push({
+    owner,
     mesh: ring_mesh(),
     model: trs(
       @sim.vec(stage.spawn.x, 0.04, stage.spawn.z),
@@ -177,6 +186,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
     casts_shadow: false,
   })
   box(@sim.vec(0.0, 0.035, -42.0), @sim.vec(10.0, 0.035, 0.18), 0xd5b570, true)
+  owner = "skyline"
   for i in 0..<10 {
     box(
       @sim.vec(
@@ -189,6 +199,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
       true,
     )
   }
+  owner = "lamps"
   for side in [-1.0, 1.0] {
     for z in [-32.0, 12.0, 42.0] {
       box(
@@ -204,6 +215,7 @@ fn scenery(stage : @sim.Stage) -> Array[SceneryPart] {
         true,
       )
       parts.push({
+        owner,
         mesh: cube,
         model: trs(@sim.vec(side * 41.5, 7.9, z), @sim.vec(0.7, 0.06, 0.25)),
         material: material(0xc6f2f5, glow=true),

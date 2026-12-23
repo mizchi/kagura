@@ -7,9 +7,11 @@ import {
   runCameraTool,
   runControlTool,
   sceneBounds,
+  sceneHierarchy,
   stepFields,
   stepSimulation,
 } from "../runtime/devtools.mjs";
+import { validateHierarchy } from "../runtime/hierarchy.mjs";
 import { createEditorTools } from "../agent/tools.mjs";
 import { createRpcHost } from "../agent/rpc-host.mjs";
 
@@ -225,4 +227,30 @@ test("clicking the same spot walks through what is behind it", () => {
   // Somewhere else, or once the scene has moved, start from the front again.
   assert.deepEqual(nodes([0.7, hits], [0.7, [hits[1]]]), ["a", "b"]);
   assert.equal(cycle(0.7, 0.5, []), null);
+});
+
+test("a game without a hierarchy gets one from the nodes it draws", () => {
+  const node = (path, kind = "mesh", subject) => ({
+    path,
+    name: path.split("/").at(-1),
+    kind,
+    ...(subject ? { subject } : {}),
+  });
+  const tree = sceneHierarchy([
+    node("ground"),
+    node("player", "group", "player"),
+    node("player/body"),
+    node("enemies", "group"),
+    node("enemies/7", "group"),
+    node("enemies/7/wing"),
+  ]);
+  assert.deepEqual(
+    tree.map((n) => n.id),
+    ["ground", "player", "enemies"],
+  );
+  assert.equal(tree[1].subject, "player");
+  assert.equal(tree[2].children[0].children[0].id, "enemies/7/wing");
+  assert.ok(validateHierarchy(tree));
+  assert.equal(sceneHierarchy(null), undefined);
+  assert.equal(sceneHierarchy([]), undefined);
 });

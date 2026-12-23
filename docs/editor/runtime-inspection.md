@@ -41,18 +41,36 @@ let camera = @devtools3d.view_camera(game.camera)
 
 ## 描画ノードの座標
 
-`SceneRoot` を使い scene3d snapshot を公開するゲームでは、Render nodes で選んだノードのワールド座標・回転・大きさを Inspector に表示する。**Focus camera** はその範囲が収まる位置へ観察用カメラを移す。snapshot を公開しないゲームでは座標と Focus を表示しない。値は読み取り専用で、変更はコードか、ゲームが公開したフィールドから行う。
+scene3d snapshot を公開するゲームでは、Render nodes で選んだノードのワールド座標・回転・大きさを Inspector に表示する。**Focus camera** はその範囲が収まる位置へ観察用カメラを移す。snapshot を公開しないゲームでは座標と Focus を表示しない。値は読み取り専用で、変更はコードか、ゲームが公開したフィールドから行う。
 
 ## 3D オブジェクトの選択
 
-scene3d snapshot を公開するゲーム（現在は `arena3d`）では、ゲーム画面の 3D オブジェクトをクリックして選択できる。
+scene3d snapshot を公開するゲームでは、ゲーム画面の 3D オブジェクトをクリックして選択できる。対応済みの example は `arena3d`、`vesper`、`emberwing`、`iron_yard`、`hacknslash_3d`、`physics3d_demo`、`postfx_demo`、`shadow3d_demo`、`skeletal_anim`、`collision3d_demo`。`particle_demo` は粒子だけを描くので対象が無い。
 
 - 停止中は **Pick objects** が有効なら、画面のクリックで選択する。実行中のクリックはゲームの入力になる。
 - **Free camera** の間は、停止中かどうかに関係なくクリックで選択し、ドラッグで視点を動かす。
 - 同じ場所をもう一度クリックすると、その奥にあるものを順に選ぶ。
 - 選択したノードは、ツリーで選んだ場合も含めて画面上に輪郭を表示する。
 
-当たり判定と輪郭の計算は `Scene3DSnapshot::pick` / `outline` が描画と同じカメラで行い、`publish_scene3d_snapshot_lazy` が `globalThis.kaguraDevtoolsScene` として公開する。判定に使うのはメッシュの外形を包む箱と球で、三角形は見ない。穴の空いたものや斜めの細いものは、見えている部分の少し外側でも選択される。視点を内側に含むメッシュは対象から外す。2D の HUD や、SceneRoot を通さずに描いた粒子・エフェクトは選択できない。
+当たり判定と輪郭の計算は `Scene3DSnapshot::pick` / `outline` が描画と同じカメラで行い、`publish_scene3d_snapshot_lazy` が `globalThis.kaguraDevtoolsScene` として公開する。判定に使うのはメッシュの外形を包む箱と球で、三角形は見ない。穴の空いたものや斜めの細いものは、見えている部分の少し外側でも選択される。視点を内側に含むメッシュは対象から外す。スキニングするメッシュは基本姿勢の箱を使うので、大きく曲げた部分は輪郭からはみ出す。2D の HUD、粒子・エフェクト、ゲームが記録しなかったものは選択できない。`hacknslash_3d` の地形と背景、`vesper` の床と草は、全体が 1 つのメッシュで手前のものより先に当たるため記録していない。
+
+### ゲーム側の公開
+
+`SceneRoot` を使うゲームは `root.snapshot(camera~)` を公開する。描画コマンドを自分で組み立てるゲームは、描いたものを `@scene3d.DrawnScene` に記録する。
+
+```moonbit
+let camera = @devtools3d.view_camera(player_camera)
+let drawn = @scene3d.DrawnScene::new(camera)
+drawn.add("ground", ground_model, mesh=ground_mesh)
+drawn.add("player", root, subject="player")            // メッシュ無しはまとまり
+drawn.add("player", sword, part="sword", mesh=blade)   // player/sword
+drawn.add("enemies", enemy_model, id=enemy.id, mesh~)  // enemies/7
+drawn.publish()
+```
+
+描画に渡すものと同じ行列・メッシュを渡す。`add` は参照を保存するだけで、パスの文字列や箱はツールが読むときに計算する。ID にはゲームが持つ番号を使うと、フレームが変わっても同じ物体を指し続ける。番号を持たない弾などは配列の位置なので、増減すると別の物体を指すことがある。`subject` はゲームが公開したフィールドの ID に合わせる。
+
+`kaguraSceneRuntime.hierarchy()` を持たないゲームでは、Studio がこの記録から Render nodes のツリーを作る。
 
 ## スクリプトと Agent からの操作
 

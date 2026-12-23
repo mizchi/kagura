@@ -84,6 +84,12 @@ fn DemoState::new() -> DemoState {
 // ============================================================
 
 ///|
+/// Names for tools, in the order `build_scene` adds the objects.
+let object_names : FixedArray[String] = [
+  "ground", "red-cube", "yellow-sphere", "cyan-cube", "white-sphere",
+]
+
+///|
 fn DemoState::build_scene(self : DemoState) -> @scene3d.Scene3D {
   let objects : Array[@scene3d.Object3D] = []
   // Ground
@@ -132,6 +138,11 @@ fn DemoState::build_scene(self : DemoState) -> @scene3d.Scene3D {
     ),
   )
   let camera = @devtools3d.view_camera(self.camera.to_camera3d())
+  let drawn = @scene3d.DrawnScene::new(camera)
+  for i, object in objects {
+    drawn.add_object(object_names[i], object)
+  }
+  drawn.publish()
   @scene3d.scene3d(objects~, camera~, lighting=self.lighting)
 }
 

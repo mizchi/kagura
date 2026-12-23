@@ -81,6 +81,20 @@ export function installScenePicking({ host, devtools, selection, viewport, setSt
   // The outline follows the game and the observer camera, so it is redrawn with
   // the display while something is selected.
   let frame;
+  // Finding the nodes of a subject reads the whole tree. Which nodes they are
+  // rarely changes, unlike where they are, so that is not done every frame.
+  let resolved;
+  function nodesOf(target) {
+    if (target.node) return [target.node];
+    const now = performance.now();
+    if (resolved?.subject !== target.subject || now - resolved.at > 250)
+      resolved = {
+        subject: target.subject,
+        at: now,
+        ids: selectionNodes(target, host.hierarchy()),
+      };
+    return resolved.ids;
+  }
   function draw() {
     frame = requestAnimationFrame(draw);
     const scene = host.transport().playing ? host.devtools()?.scene : null;
@@ -91,8 +105,7 @@ export function installScenePicking({ host, devtools, selection, viewport, setSt
     place(svg, rect);
     let edges = [];
     try {
-      edges = selectionNodes(target, target.subject ? host.hierarchy() : [])
-        .flatMap((id) => scene.outline(id));
+      edges = nodesOf(target).flatMap((id) => scene.outline(id));
     } catch {
       // The game may be replaced between two frames.
     }

@@ -50,6 +50,7 @@ test('pause, edit live physics and generated objects, step, checkpoint and resum
   expect(stepped.paused).toBe(true);
   expect(stepped.state.bird_y).toBe(78.25);
   expect(stepped.state.pipes).toHaveLength(2);
+  await page.getByRole('button', { name: 'Render nodes', exact: true }).click();
   await expect(
     page.getByLabel('Scene hierarchy').locator('[data-scene-id="world/pipes"] > details'),
   ).toHaveCount(4);

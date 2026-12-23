@@ -10,7 +10,7 @@ const file = fileURLToPath(
 );
 const resource = "motions/enemies.kgrmotion";
 const open = async (page) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page
     .getByLabel("Examples", { exact: true })
     .selectOption("hacknslash_3d");
@@ -156,7 +156,7 @@ test("motion viewer selects real models, scrubs poses, steps and plays without c
 test("generic editor imports motion files without a game extension and disposes on close", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page.waitForFunction(() => globalThis.kagura?.motions);
   const before = await page.evaluate(() => kagura.snapshot());
   await page.getByRole("tab", { name: "Motions", exact: true }).click();
@@ -220,7 +220,7 @@ test("hunter resource previews the playable weapon sets exported by the game", a
 }, info) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/?play=0");
   await page
     .getByLabel("Examples", { exact: true })
     .selectOption("hacknslash_3d");

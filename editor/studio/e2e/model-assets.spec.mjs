@@ -5,7 +5,7 @@ test('generic model preview changes resources, preserves documents and releases 
 }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('model_assets');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
@@ -46,7 +46,7 @@ test('generic model preview changes resources, preserves documents and releases 
 });
 
 test('missing and superseded model loads cannot publish stale previews', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('model_assets');
   await expect(page.getByRole('status')).toContainText('Opened project');
   const error = await page.evaluate(async () => {
@@ -87,7 +87,7 @@ test('a generic local project previews glTF with an external buffer without an e
   );
   const json = JSON.parse(model.json);
   json.buffers[0].uri = '../shared/geometry.bin';
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.evaluate(
     async ({ json, binary }) => {
       const root = await (
@@ -138,7 +138,7 @@ for (const path of ['assets/test_scene.glb', 'assets/bunny.obj']) {
     await page.addInitScript(() => {
       globalThis.__kaguraVrtReadbackEnabled = true;
     });
-    await page.goto('/');
+    await page.goto('/?play=0');
     await page.getByLabel('Examples', { exact: true }).selectOption('model_assets');
     await expect(page.getByRole('status')).toContainText('Opened project');
     await expect(page.getByLabel('Examples', { exact: true }).locator('optgroup')).toHaveCount(4);

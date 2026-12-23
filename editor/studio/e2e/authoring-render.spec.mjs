@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 test('Kagura authoring hides game HUD and its orbit camera keeps the sky fully covered', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('iron_yard');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await expect(page.getByLabel('IRON YARD シーンプレビュー')).toHaveAttribute('data-ready', 'true', {

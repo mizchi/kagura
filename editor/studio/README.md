@@ -8,7 +8,7 @@ Kagura Studio は、実行中のゲームを調べるための開発ツールで
 
 ## 実行中のゲームを調べる
 
-1. **Examples** からゲームを開き、**Play** で起動する。
+1. **Examples** または **Open project** でプロジェクトを開く。ブラウザで動くゲームは自動で起動し、観察画面になる。
 2. **Pause** で更新を止める。描画は続くので、停止した場面をそのまま見られる。**Step** は 1 回だけ更新する。
 3. 左の **Objects** で論理オブジェクトを、**Render nodes** で `view()` が生成した描画ツリーを選ぶ。右側に現在の値、ワールド座標、大きさが出る。
 4. **Free camera** で観察用カメラに切り替える。ゲームのカメラと入力は変わらず、`Esc` でプレイヤーの視点に戻る。
@@ -21,6 +21,8 @@ Kagura Studio は、実行中のゲームを調べるための開発ツールで
 | W A S D / Q E | 前後左右 / 上下に移動 |
 | F | 選択中のノードに注目 |
 | Esc | プレイヤーの視点に戻る |
+
+配置を編集するときは **Edit** で編集画面に切り替えます。起動せずに編集画面から始めるには、URL に `?play=0` を付けます（`?example=flappy_bird&play=0` など）。native 専用のゲームと素材だけのプロジェクトは、編集画面で開きます。
 
 Pause と Step は `@engine.run` を使うゲームならコードの追加なしで動きます。観察用カメラは 3D ゲームが描画の入口で `@devtools3d.view_camera(camera)` を呼ぶと使えます。同じ操作は `kagura.runtime.devtools`、WebMCP、Agent からも実行できます。対応範囲と制限は [実行状態の観察](../../docs/editor/runtime-inspection.md) を参照してください。
 
@@ -530,7 +532,7 @@ Arena / FPS は `scenes/*.mbt` を既定のシーン定義として使います�
 
 ### コードから起動し、停止中の実行状態を編集する
 
-**Examples → Flappy Bird → Play → Pause** で実行中の状態を編集できます。**Runtime state** の JSON を変更して **Apply state**、**Step** で入力なしの 1 フレーム実行、**Resume** でその状態から再開します。鳥の現在位置 `bird_y`・速度 `velocity`、スコア、生成済みパイプも対象です。**Scene hierarchy** は `view.mbt` の描画ツリーを表示します。**Export checkpoint / Import checkpoint** で `.kgrstate` を保存・復元できます。
+**Examples → Flappy Bird → Pause** で実行中の状態を編集できます。**Runtime state** の JSON を変更して **Apply state**、**Step** で入力なしの 1 フレーム実行、**Resume** でその状態から再開します。鳥の現在位置 `bird_y`・速度 `velocity`、スコア、生成済みパイプも対象です。**Scene hierarchy** は `view.mbt` の描画ツリーを表示します。**Export checkpoint / Import checkpoint** で `.kgrstate` を保存・復元できます。
 
 コードと状態の型・検証はゲームが所有し、汎用エディタはデバッグ操作を提供する方針です。`kagura.runtime` と WebMCP の `kagura.runtime_*` が同じ API を使用します。実行状態の session / revision で競合を検出し、通常のシーン Save や Undo とは独立して扱います。現在の対応ゲームは Flappy Bird。共通契約は [runtime.d.ts](public/runtime.d.ts)、設計と他ゲームの実装手順は [game-projects.md](../../docs/editor/game-projects.md) を参照してください。`just studio-runtime-test` で JS/native の状態復元とヘッドレス API を検証できます。
 

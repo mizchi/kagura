@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('IndexedDB and File System providers preserve bytes and paginate; IDB prevents stale writes', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   const result = await page.evaluate(async () => {
     const storage = kagura.storage;
@@ -31,7 +31,7 @@ test('IndexedDB and File System providers preserve bytes and paginate; IDB preve
 });
 
 test('storage pane uploads and downloads arbitrary binary resources', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await page.getByRole('button', { name: 'Browse storage' }).click();
   await page.getByLabel('Upload resource').setInputFiles({ name: 'mesh.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from([0, 255, 1]) });
@@ -45,7 +45,7 @@ test('storage pane uploads and downloads arbitrary binary resources', async ({ p
 });
 
 test('legacy saves migrate to IndexedDB and remain readable after reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await page.evaluate(() => {
     const document = kagura.snapshot().document; document.name = 'Migrated project';
@@ -62,7 +62,7 @@ test('legacy saves migrate to IndexedDB and remain readable after reload', async
 
 test('HTTP resource sources download original bytes without modifying the scene', async ({ page }) => {
   await page.route('**/downloadable.bin', route => route.fulfill({ status: 200, contentType: 'application/octet-stream', body: Buffer.from([5, 0, 255]) }));
-  await page.goto('/'); await page.waitForFunction(() => !!globalThis.kagura);
+  await page.goto('/?play=0'); await page.waitForFunction(() => !!globalThis.kagura);
   const before = await page.evaluate(() => kagura.snapshot());
   const event = page.waitForEvent('download');
   await page.evaluate(() => kagura.storage.download({ url: new URL('/downloadable.bin', location.href).href }));

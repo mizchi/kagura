@@ -7,7 +7,7 @@ test('example settings use editor history and WebMCP tools; switching projects d
 }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('hacknslash_3d');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await page.getByRole('button', { name: 'Example設定', exact: true }).click();
@@ -56,7 +56,7 @@ for (const item of catalog.filter((e) => e.id !== 'iron_yard')) {
     test.setTimeout(60000);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
+    await page.goto('/?play=0');
     const expectedGroup = {game: 'Games · ゲーム', demo: 'Technical Demos · 技術デモ', asset: 'Assets · エディタ素材'}[item.kind];
     await expect(page.locator(`select[aria-label="Examples"] optgroup[label="${expectedGroup}"] option[value="${item.id}"]`)).toHaveCount(1);
     await page.getByLabel('Examples', { exact: true }).selectOption(item.id);
@@ -122,7 +122,7 @@ test('a local example folder saves launch settings and reloads its own runtime a
       paths.map(async (path) => [path, (await readFile(new URL(path, dir))).toString('base64')]),
     ),
   );
-  await page.goto('/');
+  await page.goto('/?play=0');
   await expect(page.getByRole('button', { name: 'Open project', exact: true })).toBeVisible();
   await page.evaluate(async (files) => {
     const root = await (

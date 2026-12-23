@@ -10,7 +10,7 @@ async function run(page, name, input) {
 }
 
 test('declarative MoonBit and Wasm pane tools publish through the parent and survive closing the view', async ({ page }) => {
-  await page.goto('/'); await page.waitForFunction(() => !!globalThis.kagura);
+  await page.goto('/?play=0'); await page.waitForFunction(() => !!globalThis.kagura);
   await page.evaluate(async () => {
     await kagura.webmcp.ready;
     const module = await import('/plugins/moonbit-demo.mjs');
@@ -39,7 +39,7 @@ test('declarative MoonBit and Wasm pane tools publish through the parent and sur
 });
 
 test('JavaScript pane replacement replaces the WebMCP declarations without leaking old tools', async ({ page }) => {
-  await page.goto('/'); await page.waitForFunction(() => !!globalThis.kagura);
+  await page.goto('/?play=0'); await page.waitForFunction(() => !!globalThis.kagura);
   await page.evaluate(async () => {
     await kagura.webmcp.ready;
     const make = name => kagura.plugins.defineJSPlugin({

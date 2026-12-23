@@ -5,9 +5,7 @@ async function play(page, example) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await page.getByLabel("Examples", { exact: true }).selectOption(example);
-  await expect(page.getByRole("status")).toContainText("Opened project");
   const controls = page.getByRole("group", { name: "Project controls" });
-  await controls.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator(".game-frame")).toHaveAttribute(
     "data-ready",
     "true",
@@ -32,6 +30,47 @@ const frames = (page, count = 8) =>
       }),
     count,
   );
+
+test("opening a project starts the game in the runtime view", async ({
+  page,
+}) => {
+  const { errors, controls } = await play(page, "physics2d_demo");
+  await expect(page.locator(".runtime-status")).toContainText("Running");
+  await expect(
+    controls.getByRole("button", { name: "Play", exact: true }),
+  ).toBeDisabled();
+  // Edit returns to the authoring view and does not start the game again.
+  await controls.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.locator(".game-frame")).toHaveCount(0);
+  // Switching projects replaces the running game.
+  await page.getByLabel("Examples", { exact: true }).selectOption("flappy_bird");
+  await expect(page.locator(".project-current")).toHaveText("Flappy Bird");
+  await expect(page.locator(".game-frame")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 30000 },
+  );
+  await expect(page.locator(".game-frame")).toHaveCount(1);
+  // Projects the browser cannot run open in the editor.
+  await page
+    .getByLabel("Examples", { exact: true })
+    .selectOption("terrain_demo");
+  await expect(page.getByRole("status")).toContainText("Opened project");
+  await expect(page.locator(".game-frame")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("play=0 opens a project without starting it", async ({ page }) => {
+  await page.goto("/?example=physics2d_demo&play=0");
+  await expect(page.getByRole("status")).toContainText("Opened project");
+  await frames(page, 30);
+  await expect(page.locator(".game-frame")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("group", { name: "Project controls" })
+      .getByRole("button", { name: "Play", exact: true }),
+  ).toBeEnabled();
+});
 
 for (const example of ["physics2d_demo", "vesper"])
   test("a game without debug code pauses, steps and resumes: " + example, async ({

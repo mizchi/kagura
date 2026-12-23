@@ -55,6 +55,7 @@ export function activate(
   let frame,
     detach,
     timer,
+    launch = 0,
     disposed = false;
   const toolbar = document.createElement("div");
   toolbar.className = "project-controls";
@@ -70,6 +71,7 @@ export function activate(
     return node;
   };
   function stop() {
+    launch++;
     debug?.dispose();
     debug = undefined;
     fields?.dispose();
@@ -88,6 +90,7 @@ export function activate(
       throw Error(
         "このexampleはnative専用です。Projectペーンからソースを参照できます。",
       );
+    const request = ++launch;
     const revision = editor.snapshot().revision;
     let masterURL;
     if (project.manifest.masterData) {
@@ -120,6 +123,8 @@ export function activate(
         scenes,
       );
     }
+    // Stopped, restarted or unloaded while resources were being prepared.
+    if (disposed || request !== launch) return;
     if (editor.snapshot().revision !== revision)
       throw Error("Scene changed while preparing Play");
     validateDocument(editor.snapshot().document, project.manifest);

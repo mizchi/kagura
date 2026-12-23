@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
   continues while paused.
 - `kagura_engine/devtools3d.view_camera`: pass the camera through it when drawing
   to let tools look around without changing the player's camera.
+- Kagura Studio starts a game when its project is opened. Add `?play=0` to the URL
+  to begin in the editing view.
 - Kagura Studio: Pause and Step for games without debug code, a free camera,
   world transforms of the selected render node, and the `runtime_control`,
   `runtime_camera` and `runtime_node` tools.

@@ -5,7 +5,7 @@ test('pause, edit live physics and generated objects, step, checkpoint and resum
 }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples', { exact: true }).selectOption('flappy_bird');
   await expect(page.getByRole('status')).toContainText('Opened project');
   const authoring = await page.evaluate(() => kagura.snapshot());

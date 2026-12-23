@@ -43,13 +43,13 @@ test('phone flow keeps its graph locally scrollable and supports keyboard dismis
   await expect(dialog).not.toBeVisible();
 });
 test('Studio exposes the flow viewer from the toolbar', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByRole('button',{name:'シーン遷移',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'シーン遷移',exact:true})).toBeVisible();
 });
 
 test('Studio reads Arena portals from the current project and restores background controls', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.getByLabel('Examples',{exact:true}).selectOption('arena3d');
   await expect(page.getByRole('status')).toContainText('Opened project');
   await page.getByRole('button',{name:'シーン遷移',exact:true}).click();
@@ -64,7 +64,7 @@ test('Studio reads Arena portals from the current project and restores backgroun
 });
 
 test('viewer keyboard shortcuts do not change the scene in the background', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => typeof globalThis.kagura?.snapshot === 'function');
   const before = await page.evaluate(() => {
     const s = kagura.snapshot();
@@ -80,7 +80,7 @@ test('viewer keyboard shortcuts do not change the scene in the background', asyn
 
 for (const [game,scenes,transitions] of [['card_game',4,8],['belt_action',5,8],['dungeon_rpg',6,12]])
   test(game+' loads its executable screen flow directly from the project', async ({page}) => {
-    await page.goto('/');
+    await page.goto('/?play=0');
     await page.getByLabel('Examples',{exact:true}).selectOption(game);
     await expect(page.getByRole('status')).toContainText('Opened project');
     await page.getByRole('button',{name:'シーン遷移',exact:true}).click();

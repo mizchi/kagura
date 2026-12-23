@@ -6,7 +6,7 @@ test('the shell has no default game and owns one transport across project switch
   // Three project loads include compiled scenes and resources. Parallel
   // software-GPU rendering can delay those loads beyond the default 5s expect.
   test.setTimeout(90000);
-  await page.goto('/');
+  await page.goto('/?play=0');
   await expect(page.getByRole('button', { name: /^(Edit|Play|Open) IRON YARD$/ })).toHaveCount(0);
   const transport = page.getByRole('group', { name: 'Project controls', exact: true });
   await expect(transport).toBeHidden();

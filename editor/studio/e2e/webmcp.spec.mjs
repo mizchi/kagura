@@ -5,7 +5,7 @@ test.use({ launchOptions: { args: ['--enable-experimental-web-platform-features'
 
 test('native WebMCP discovers tools, shares UI edits, creates forms and respects conflicts', async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?play=0');
   await page.waitForFunction(() => !!globalThis.kagura);
   await page.waitForFunction(() => globalThis.kagura?.webmcp.status().state === 'ready');
   await page.evaluate(() => kagura.webmcp.settled());

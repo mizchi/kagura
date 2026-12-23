@@ -1,0 +1,9 @@
+import {
+  "mizchi/ship/sim",
+  "mizchi/kagura_playkit" @kit,
+  "moonbitlang/core/math",
+}
+
+supported_targets = "js+native"
+
+pkgtype(kind: "executable")

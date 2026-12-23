@@ -113,4 +113,16 @@ export const PLAYKIT_SCENES = {
       "click wait", "click cell_66", "click cell_38", "wait 45",
     ],
   },
+  ship: {
+    // The engine room burns while a volley is in the air.
+    script: [
+      "click start", "click speed", "click foe_magazine", "wait 72", "click fire", "wait 118", "click fire",
+      "wait 118", "click fire", "wait 118", "click fire", "wait 126", "click deal_0", "click sail",
+      "click ready", "click foe_magazine", "wait 114", "click fire", "wait 188", "click fire", "wait 188",
+      "click fire", "wait 188", "click fire", "wait 126", "click deal_1", "click way_2", "click sail",
+      "click deal_0", "click sail", "click ready", "click sailor_2", "click room_sickbay", "click foe_shield",
+      "wait 330", "click pause", "click sailor_2", "click room_engine", "click foe_magazine", "click speed",
+      "click fire", "wait 26",
+    ],
+  },
 };

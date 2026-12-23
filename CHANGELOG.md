@@ -26,6 +26,10 @@ All notable changes to this project will be documented in this file.
   vertices as 2D and fill the frame with stray triangles. GPU captures report them
   as `skipped_commands`.
 
+- Native executables that import `mizchi/native_runtime_hooks` get the wgpu-native,
+  GLFW and audio link flags from it. They no longer need their own `cc-link-flags`
+  or prebuild script; existing ones keep working.
+
 ### Fixed
 
 - Native rendering no longer drops triangles after the first 4,096 in a frame.

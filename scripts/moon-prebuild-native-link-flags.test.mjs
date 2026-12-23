@@ -51,3 +51,26 @@ test("prebuild emits Unix wrapper on non-Windows", () => {
 
   assert.match(payload.vars.KAGURA_NATIVE_CC, /moon-native-cc\.sh$/);
 });
+
+function moduleRoot(dir) {
+  return path.resolve(path.dirname(scriptPath.pathname), "..", dir);
+}
+
+test("the native module links its executables, so they need no flags of their own", () => {
+  const cwd = moduleRoot("platform_native");
+  for (const os of ["linux", "darwin", "win32"]) {
+    for (const MOON_MOD of [path.join(cwd, "moon.mod"), ""]) {
+      const { link_configs: configs } = runPrebuild({ KAGURA_FORCE_OS: os, MOON_MOD }, cwd);
+      assert.equal(configs.length, 1);
+      assert.equal(configs[0].package, "mizchi/native_runtime_hooks/gfx_wgpu_native");
+      assert.match(configs[0].link_flags, /-lwgpu_native .*glfw/);
+      assert.equal(configs[0].link_flags.includes("-rpath"), os !== "win32");
+    }
+  }
+});
+
+test("other modules do not configure a package they do not own", () => {
+  const cwd = moduleRoot("engine");
+  const payload = runPrebuild({ MOON_MOD: path.join(cwd, "moon.mod") }, cwd);
+  assert.equal(payload.link_configs, undefined);
+});

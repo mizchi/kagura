@@ -1,7 +1,8 @@
 import { basename, extname, resolve, relative } from "node:path";
 
-export const FAL_TRELLIS_MODEL_ID = "fal-ai/trellis-2";
-export const EXAMPLE_ROOT = "examples/fal_trellis_demo";
+import { DEFAULT_MODEL } from "./fal_image_to_3d_models.mjs";
+
+export const EXAMPLE_ROOT = "examples/experimental/fal_trellis_demo";
 export const EXAMPLE_GENERATED_DIR = `${EXAMPLE_ROOT}/assets/generated`;
 
 const DEFAULT_PREPROCESS_PADDING = 0.14;
@@ -34,46 +35,21 @@ export function bytesToDataUri(bytes, mimeType) {
   return `data:${mimeType};base64,${Buffer.from(bytes).toString("base64")}`;
 }
 
-export function buildFalTrellisInput({
-  imageUrl,
-  seed,
-  resolution,
-  meshSimplify,
-  textureSize,
-  ssGuidanceStrength,
-  shapeSlatGuidanceStrength,
-  shapeSlatSamplingSteps,
-  remesh,
-}) {
-  const input = { image_url: imageUrl };
-  if (seed != null) input.seed = seed;
-  if (resolution != null) input.resolution = resolution;
-  if (meshSimplify != null) input.mesh_simplify = meshSimplify;
-  if (textureSize != null) input.texture_size = textureSize;
-  if (ssGuidanceStrength != null) input.ss_guidance_strength = ssGuidanceStrength;
-  if (shapeSlatGuidanceStrength != null) {
-    input.shape_slat_guidance_strength = shapeSlatGuidanceStrength;
-  }
-  if (shapeSlatSamplingSteps != null) {
-    input.shape_slat_sampling_steps = shapeSlatSamplingSteps;
-  }
-  if (remesh != null) input.remesh = remesh;
-  return input;
+/** Trellis-only tuning flags, in the endpoint's field names. */
+export function trellisOptions(args) {
+  return {
+    resolution: args.resolution,
+    texture_size: args.textureSize,
+    ss_guidance_strength: args.ssGuidanceStrength,
+    shape_slat_guidance_strength: args.shapeSlatGuidanceStrength,
+    shape_slat_sampling_steps: args.shapeSlatSamplingSteps,
+    remesh: args.remesh,
+  };
 }
 
-export function extractFalModelGlbUrl(payload) {
-  return (
-    payload?.model_glb?.url ??
-    payload?.output?.model_glb?.url ??
-    payload?.outputs?.model_glb?.url ??
-    payload?.data?.model_glb?.url ??
-    ""
-  );
-}
-
-export function defaultOutputPathForImage(imagePath) {
+export function defaultOutputPathForImage(imagePath, model = DEFAULT_MODEL) {
   const safeStem = defaultGeneratedStem(imagePath);
-  return resolve(EXAMPLE_GENERATED_DIR, `${safeStem}-trellis.glb`);
+  return resolve(EXAMPLE_GENERATED_DIR, `${safeStem}-${model}.glb`);
 }
 
 export function defaultPreprocessedPathForImage(imagePath) {
@@ -142,7 +118,8 @@ export function parseFalTrellisAssetArgs(argv) {
     seed: null,
     preset: "",
     preprocess: "",
-    meshSimplify: null,
+    model: DEFAULT_MODEL,
+    faces: null,
     resolution: null,
     textureSize: null,
     preprocessPadding: DEFAULT_PREPROCESS_PADDING,
@@ -181,8 +158,12 @@ export function parseFalTrellisAssetArgs(argv) {
         out.preprocess = next ?? "";
         i += 1;
         break;
-      case "--mesh-simplify":
-        out.meshSimplify = next == null ? null : Number.parseFloat(next);
+      case "--model":
+        out.model = next ?? "";
+        i += 1;
+        break;
+      case "--faces":
+        out.faces = next == null ? null : Number.parseInt(next, 10);
         i += 1;
         break;
       case "--resolution":
@@ -230,6 +211,10 @@ export function parseFalTrellisAssetArgs(argv) {
   }
   if (!out.image && !out.imageUrl) {
     throw new Error("either --image or --image-url is required");
+  }
+  const tuned = out.preset || Object.values(trellisOptions(out)).some((value) => value != null);
+  if (tuned && out.model !== "trellis") {
+    throw new Error("--preset and the Trellis tuning flags need --model trellis");
   }
   return out;
 }

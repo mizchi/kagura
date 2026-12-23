@@ -14,8 +14,5 @@ test "sample_asset_source_from_query_param keeps explicit glb path" {
 
 ///|
 test "default_glb_asset_path points at generated sample asset" {
-  assert_eq(
-    default_glb_asset_path(),
-    "./assets/generated/gltf-viewer-proxy-chest-trellis.glb",
-  )
+  assert_eq(default_glb_asset_path(), "./assets/generated/open-chest-tripo.glb")
 }

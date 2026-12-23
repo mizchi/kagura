@@ -300,6 +300,15 @@ jobs:
             mesa-vulkan-drivers xvfb imagemagick
       - name: Ensure /usr/bin/cc is clang
         run: sudo ln -sf "$(which clang)" /usr/bin/cc
+      - name: Setup pnpm
+        run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      # The frames of the games are compared with vlmkit.
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
       - name: Install MoonBit CLI
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -327,10 +336,12 @@ jobs:
         run: |
           node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
           cd examples/smoke/native_vrt && moon build . --target native
+      # Without -noreset the server restarts when its last window closes, and
+      # refuses the next one for a moment.
       - name: Native VRT
-        run: xvfb-run -a -s "-screen 0 640x480x24" bash examples/smoke/native_vrt/verify-display.sh
+        run: xvfb-run -a -s "-screen 0 640x480x24 -noreset" bash examples/smoke/native_vrt/verify-display.sh
       - name: Games for js and native on the GPU
-        run: xvfb-run -a node scripts/native-entry.integration.mjs
+        run: xvfb-run -a -s "-screen 0 640x480x24 -noreset" node scripts/native-entry.integration.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

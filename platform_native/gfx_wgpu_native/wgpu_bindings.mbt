@@ -501,6 +501,17 @@ pub fn set_planned_source_image_pixel(
 }
 
 ///|
+#borrow(rgba)
+extern "C" fn moonbit_set_planned_source_image_region(
+  image_id : Int32,
+  x : Int32,
+  y : Int32,
+  width : Int32,
+  height : Int32,
+  rgba : FixedArray[Byte],
+) -> Int32 = "moonbit_set_planned_source_image_region"
+
+///|
 extern "C" fn moonbit_end_planned_source_image_upload(image_id : Int32) -> Unit = "moonbit_end_planned_source_image_upload"
 
 ///|
@@ -567,6 +578,43 @@ pub fn planned_source_image_pixel_channel(
 ) -> Int32 {
   moonbit_planned_source_image_pixel_channel(image_id, x, y, channel_index)
 }
+
+///|
+#borrow(vertices, indices, batches)
+extern "C" fn moonbit_stage_draw_plan(
+  vertices : FixedArray[Float],
+  vertex_count : Int32,
+  indices : FixedArray[Int32],
+  index_count : Int32,
+  batches : FixedArray[Int32],
+  batch_count : Int32,
+) -> Unit = "moonbit_stage_draw_plan"
+
+///|
+extern "C" fn moonbit_configured_surface_format() -> Int32 = "moonbit_configured_surface_format"
+
+///|
+extern "C" fn moonbit_planned_pipeline_create_count() -> Int32 = "moonbit_planned_pipeline_create_count"
+
+///|
+/// How many 2D pipelines have been compiled so far. Pipelines are keyed by
+/// surface format and blend state only, so this must not grow with colors.
+pub fn planned_pipeline_create_count() -> Int32 {
+  moonbit_planned_pipeline_create_count()
+}
+
+///|
+extern "C" fn moonbit_readback_resolve_count() -> Int32 = "moonbit_readback_resolve_count"
+
+///|
+/// How many times the CPU has waited for the GPU to read a frame back. Frames
+/// nobody reads must not add to it.
+pub fn readback_resolve_count() -> Int32 {
+  moonbit_readback_resolve_count()
+}
+
+///|
+extern "C" fn moonbit_release_readback() -> Unit = "moonbit_release_readback"
 
 ///|
 extern "C" fn moonbit_push_planned_draw_command(

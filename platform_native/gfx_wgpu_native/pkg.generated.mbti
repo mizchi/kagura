@@ -14,6 +14,8 @@ pub fn begin_planned_source_image_patch(Int) -> Bool
 
 pub fn begin_planned_source_image_upload(Int, Int, Int) -> Unit
 
+pub fn build_blend_key(Int, Int, Int, Int, Int, Int) -> Int
+
 pub fn capture_offscreen_target_readback(Int) -> Bool
 
 pub fn clamp_runtime_render_size(Int, Int) -> (Int, Int)
@@ -76,6 +78,8 @@ pub fn planned_image_palette_generation(Int) -> Int
 
 pub fn planned_image_palette_registry_count() -> Int
 
+pub fn planned_pipeline_create_count() -> Int
+
 pub fn planned_source_image_generation(Int) -> Int
 
 pub fn planned_source_image_height(Int) -> Int
@@ -103,6 +107,8 @@ pub fn read_pixels_channel(Int) -> Int
 pub fn read_pixels_height() -> Int
 
 pub fn read_pixels_width() -> Int
+
+pub fn readback_resolve_count() -> Int
 
 pub fn reconfigure_triangle_surface(TriangleContext, Int, Int) -> Unit
 
@@ -257,6 +263,8 @@ pub fn runtime_read_offscreen_pixels(Int, Int, Int, Int, Int) -> Array[Int]?
 pub fn runtime_read_pixels(Int, Int, Int, Int) -> Array[Int]?
 
 pub fn runtime_record_draw_command(Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Unit
+
+pub fn runtime_record_draw_geometry(Array[Double], Array[Int], Double, Double, Double, Double, Int, Int) -> Int
 
 pub fn runtime_record_draw_region_count(Int) -> Unit
 

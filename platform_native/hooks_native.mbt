@@ -348,67 +348,110 @@ fn bridge_gfx_on_end(active : Bool, present : Bool) -> Unit {
 }
 
 ///|
+/// The native pipeline only understands the 2D layout (`x, y, u, v`).
+/// Reading a 3D vertex as 2D paints arbitrary triangles over the frame, so
+/// such commands are left out and counted instead.
+fn is_native_2d_command(command : @gfx.DrawTrianglesCommand) -> Bool {
+  command.vertex_stride_hint <= 0 || command.vertex_stride_hint == 4
+}
+
+///|
+let skipped_draw_commands : Ref[Int32] = Ref(0)
+
+///|
+/// Commands the native backend could not draw since the process started.
+/// 3D meshes are the known case; see `platform_native/README.md`.
+pub fn skipped_draw_command_count() -> Int32 {
+  skipped_draw_commands.val
+}
+
+///|
+fn blend_key_of(blend : @gfx.BlendMode) -> Int32 {
+  let equation = blend.to_equation()
+  @wgpu_native.build_blend_key(
+    equation.src_factor_rgb.to_int(),
+    equation.dst_factor_rgb.to_int(),
+    equation.op_rgb.to_int(),
+    equation.src_factor_alpha.to_int(),
+    equation.dst_factor_alpha.to_int(),
+    equation.op_alpha.to_int(),
+  )
+}
+
+///|
 fn bridge_gfx_on_draw(
   active : Bool,
   command : @gfx.DrawTrianglesCommand,
 ) -> Unit {
-  if active {
-    let dispatch = @gfx.DrawTrianglesCommand::build_dispatch(command)
-    // Split draw command into individual triangles (3 indices each).
-    // IMPORTANT: Set payload BEFORE pushing command, because
-    // runtime_record_draw_command captures the current payload state
-    // via planned_has_triangle_payload at push time.
-    let indices = command.indices
-    let tri_count = indices.length() / 3
-    for t = 0; t < tri_count; t = t + 1 {
-      // Push command first (has_payload=false by default)
-      @wgpu_native.runtime_record_draw_command(
-        1,
-        dispatch.pipeline_id,
-        dispatch.uniform_hash,
-        dispatch.blend_mode,
-        dispatch.dst_image_id,
-        dispatch.shader_id,
-        dispatch.index_offset,
-        1,
-        3,
-        dispatch.vertex_float_count,
-        3,
-        dispatch.src_image_count,
-        dispatch.uniform_dword_count,
-      )
-      // Then payload updates last command to has_payload=true with vertex data
-      let base = t * 3
-      let sub_indices = [indices[base], indices[base + 1], indices[base + 2]]
-      let payload = @renderer2d.decode_triangle_payload(
-        command.vertex_data,
-        sub_indices,
-        command.uniform_dwords,
-        command.src_image_ids,
-      )
-      if payload.has_payload {
-        @wgpu_native.runtime_record_draw_triangle_payload(
-          payload.ax,
-          payload.ay,
-          payload.bx,
-          payload.by,
-          payload.cx,
-          payload.cy,
-          payload.au,
-          payload.av,
-          payload.bu,
-          payload.bv,
-          payload.cu,
-          payload.cv,
-          payload.uniform_r,
-          payload.uniform_g,
-          payload.uniform_b,
-          payload.uniform_a,
-          payload.texture_seed,
-        )
-      }
-    }
+  if !active {
+    return
   }
+  if !is_native_2d_command(command) {
+    if skipped_draw_commands.val == 0 {
+      println(
+        "native_runtime_hooks: 3D draw commands are not supported by the native renderer and are skipped",
+      )
+    }
+    skipped_draw_commands.val = skipped_draw_commands.val + 1
+    return
+  }
+  let indices = command.indices
+  let triangle_count = indices.length() / 3
+  if triangle_count == 0 || command.vertex_data.length() < 6 {
+    return
+  }
+  let dispatch = @gfx.DrawTrianglesCommand::build_dispatch(command)
+  let last = (triangle_count - 1) * 3
+  let payload = @renderer2d.decode_triangle_payload(
+    command.vertex_data,
+    [indices[last], indices[last + 1], indices[last + 2]],
+    command.uniform_dwords,
+    command.src_image_ids,
+  )
+  // Record the command first: the geometry attaches to the last command.
+  @wgpu_native.runtime_record_draw_command(
+    triangle_count,
+    dispatch.pipeline_id,
+    dispatch.uniform_hash,
+    dispatch.blend_mode,
+    dispatch.dst_image_id,
+    dispatch.shader_id,
+    dispatch.index_offset,
+    dispatch.region_count,
+    dispatch.total_index_count,
+    dispatch.vertex_float_count,
+    dispatch.index_count,
+    dispatch.src_image_count,
+    dispatch.uniform_dword_count,
+  )
+  let _ = @wgpu_native.runtime_record_draw_geometry(
+    if command.vertex_data.length() >= 12 {
+      command.vertex_data
+    } else {
+      with_default_uv(command.vertex_data)
+    },
+    indices,
+    payload.uniform_r,
+    payload.uniform_g,
+    payload.uniform_b,
+    payload.uniform_a,
+    payload.texture_seed,
+    blend_key_of(command.blend),
+  )
+}
+
+///|
+/// A payload too short for three `x, y, u, v` vertices is positions only,
+/// matching `@renderer2d.decode_triangle_payload`.
+fn with_default_uv(positions : Array[Double]) -> Array[Double] {
+  let vertices : Array[Double] = []
+  for i in 0..<(positions.length() / 2) {
+    vertices.push(positions[i * 2])
+    vertices.push(positions[i * 2 + 1])
+    vertices.push(if i % 3 == 0 { 0.0 } else { 1.0 })
+    vertices.push(if i % 3 == 2 { 1.0 } else { 0.0 })
+  }
+  vertices
 }
 
 ///|

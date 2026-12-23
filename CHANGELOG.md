@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Native 2D colors now match the browser and the CPU rasterizer. The surface uses a
+  non-sRGB format when it can, so clear colors and translucent draws look different
+  from `0.8.0`.
+- The native renderer skips 3D commands and prints one warning. It used to read 3D
+  vertices as 2D and fill the frame with stray triangles. GPU captures report them
+  as `skipped_commands`.
+
+### Fixed
+
+- Native rendering no longer drops triangles after the first 4,096 in a frame.
+- Native sprites keep their texture colors, and `blend` is applied.
+- Two or more texture patches between frames all reach the GPU.
+- Native frames no longer wait for the GPU to copy pixels back unless something
+  reads them, and a new color no longer compiles a new pipeline.
+
 ## [0.8.0] - 2026-12-23
 
 ### Migration

@@ -21,7 +21,11 @@ export function nativeCaptureRequest(cell) {
 
 export function parseNativeCapture(png, summary, context) {
   const meta = JSON.parse(summary);
-  if (!['native-cpu', 'native-gpu'].includes(meta.backend) || meta.skipped_commands !== 0 ||
+  // The GPU path checks the HUD of 3D games, whose scene the native renderer
+  // leaves out. It may skip commands, but has to say how many.
+  if (!['native-cpu', 'native-gpu'].includes(meta.backend) ||
+    !Number.isInteger(meta.skipped_commands) || meta.skipped_commands < 0 ||
+    (meta.backend === 'native-cpu' && meta.skipped_commands !== 0) ||
     !Number.isInteger(meta.frames) || meta.frames < 1 ||
     !Number.isInteger(meta.drawn_triangles) || meta.drawn_triangles < 0 ||
     !Number.isInteger(meta.draw_commands) || meta.draw_commands < 0) throw Error('Invalid or incomplete native capture');
@@ -103,6 +107,7 @@ async function main(args) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'frame.png'), frame.png);
   writeFileSync(join(out, 'snapshot.json'), frame.uiSnapshotJson);
+  if (frame.skippedCommands) console.warn(`warning: ${frame.skippedCommands} 3D command(s) were not drawn; this frame shows the 2D part only`);
   console.log(`${example} ${cell.name}: ${frame.width}x${frame.height}, ${frame.frames} ticks (${frame.backend})\n${out}`);
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) main(process.argv.slice(2)).catch(error => {

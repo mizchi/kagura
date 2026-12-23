@@ -117,72 +117,6 @@ let planned_uniform_a : Ref[Double] = Ref(1.0)
 let planned_texture_seed : Ref[Int32] = Ref(0)
 
 ///|
-priv struct PlannedDrawCommand {
-  draw_calls : Int32
-  has_triangle_payload : Bool
-  ax : Double
-  ay : Double
-  bx : Double
-  by : Double
-  cx : Double
-  cy : Double
-  au : Double
-  av : Double
-  bu : Double
-  bv : Double
-  cu : Double
-  cv : Double
-  uniform_r : Double
-  uniform_g : Double
-  uniform_b : Double
-  uniform_a : Double
-  texture_seed : Int32
-  dst_image_id : Int32
-}
-
-///|
-fn default_planned_draw_command(draw_calls : Int32) -> PlannedDrawCommand {
-  {
-    draw_calls: if draw_calls <= 0 {
-      1
-    } else {
-      draw_calls
-    },
-    has_triangle_payload: false,
-    ax: 0.0,
-    ay: 0.5,
-    bx: -0.5,
-    by: -0.5,
-    cx: 0.5,
-    cy: -0.5,
-    au: 0.0,
-    av: 0.0,
-    bu: 1.0,
-    bv: 0.0,
-    cu: 1.0,
-    cv: 1.0,
-    uniform_r: 1.0,
-    uniform_g: 1.0,
-    uniform_b: 1.0,
-    uniform_a: 1.0,
-    texture_seed: 0,
-    dst_image_id: 0,
-  }
-}
-
-///|
-fn planned_draw_command_at(index : Int32) -> PlannedDrawCommand? {
-  if index < 0 || index >= planned_draw_commands.val.length() {
-    None
-  } else {
-    Some(planned_draw_commands.val[index])
-  }
-}
-
-///|
-let planned_draw_commands : Ref[Array[PlannedDrawCommand]] = Ref([])
-
-///|
 let configured_surface_width : Ref[Int32] = Ref(0)
 
 ///|
@@ -654,7 +588,7 @@ pub fn runtime_begin_frame(
   planned_uniform_b.val = 1.0
   planned_uniform_a.val = 1.0
   planned_texture_seed.val = 0
-  planned_draw_commands.val = []
+  planned_draw_plan.clear()
 }
 
 ///|
@@ -719,7 +653,7 @@ pub fn runtime_record_draw_command(
   planned_last_index_count.val = safe_index_count
   planned_last_src_image_count.val = safe_src_image_count
   planned_last_uniform_dword_count.val = safe_uniform_dword_count
-  planned_draw_commands.val.push(default_planned_draw_command(count))
+  planned_draw_plan.push_builtin_batch(count)
 }
 
 ///|
@@ -763,6 +697,51 @@ pub fn runtime_record_draw_triangle_payload(
   texture_seed : Int32,
 ) -> Unit {
   let safe_texture_seed = if texture_seed < 0 { 0 } else { texture_seed }
+  set_last_triangle_payload(
+    ax, ay, bx, by, cx, cy, au, av, bu, bv, cu, cv, uniform_r, uniform_g, uniform_b,
+    uniform_a, safe_texture_seed,
+  )
+  let plan = planned_draw_plan
+  if plan.batch_count > 0 {
+    plan.reserve_geometry(3, 3)
+    let first_index = plan.index_count
+    let r = Float::from_double(uniform_r)
+    let g = Float::from_double(uniform_g)
+    let b = Float::from_double(uniform_b)
+    let a = Float::from_double(uniform_a)
+    for i in 0..<3 {
+      plan.push_index(plan.vertex_count + i)
+    }
+    plan.push_vertex(ax, ay, au, av, r, g, b, a)
+    plan.push_vertex(bx, by, bu, bv, r, g, b, a)
+    plan.push_vertex(cx, cy, cu, cv, r, g, b, a)
+    plan.set_last_batch_geometry(
+      first_index, safe_texture_seed, plan_blend_key_alpha,
+    )
+  }
+}
+
+///|
+/// Keep the last recorded triangle readable through `runtime_payload_*`.
+fn set_last_triangle_payload(
+  ax : Double,
+  ay : Double,
+  bx : Double,
+  by : Double,
+  cx : Double,
+  cy : Double,
+  au : Double,
+  av : Double,
+  bu : Double,
+  bv : Double,
+  cu : Double,
+  cv : Double,
+  uniform_r : Double,
+  uniform_g : Double,
+  uniform_b : Double,
+  uniform_a : Double,
+  texture_seed : Int32,
+) -> Unit {
   planned_has_triangle_payload.val = true
   planned_triangle_ax.val = ax
   planned_triangle_ay.val = ay
@@ -780,35 +759,7 @@ pub fn runtime_record_draw_triangle_payload(
   planned_uniform_g.val = uniform_g
   planned_uniform_b.val = uniform_b
   planned_uniform_a.val = uniform_a
-  planned_texture_seed.val = safe_texture_seed
-
-  let len = planned_draw_commands.val.length()
-  if len > 0 {
-    let last_index = len - 1
-    let last = planned_draw_commands.val[last_index]
-    planned_draw_commands.val[last_index] = {
-      draw_calls: last.draw_calls,
-      has_triangle_payload: true,
-      ax,
-      ay,
-      bx,
-      by,
-      cx,
-      cy,
-      au,
-      av,
-      bu,
-      bv,
-      cu,
-      cv,
-      uniform_r,
-      uniform_g,
-      uniform_b,
-      uniform_a,
-      texture_seed: safe_texture_seed,
-      dst_image_id: last.dst_image_id,
-    }
-  }
+  planned_texture_seed.val = texture_seed
 }
 
 ///|
@@ -879,6 +830,32 @@ pub fn runtime_register_source_image_solid_color(
 }
 
 ///|
+/// Pack one rectangle of a full-image channel array and hand it over in a
+/// single call. The caller has already clipped the rectangle to the image.
+fn upload_source_image_region(
+  source_image_id : Int32,
+  image_width : Int32,
+  x : Int32,
+  y : Int32,
+  width : Int32,
+  height : Int32,
+  rgba8_channels : Array[Int32],
+) -> Unit {
+  let packed : FixedArray[Byte] = FixedArray::make(width * height * 4, b'\x00')
+  let mut cursor = 0
+  for row in y..<(y + height) {
+    let start = (row * image_width + x) * 4
+    for offset in start..<(start + width * 4) {
+      packed[cursor] = clamp_palette_channel(rgba8_channels[offset]).to_byte()
+      cursor = cursor + 1
+    }
+  }
+  let _ = moonbit_set_planned_source_image_region(
+    source_image_id, x, y, width, height, packed,
+  )
+}
+
+///|
 pub fn runtime_register_source_image_rgba8(
   source_image_id : Int32,
   width : Int32,
@@ -897,20 +874,9 @@ pub fn runtime_register_source_image_rgba8(
   }
 
   begin_planned_source_image_upload(source_image_id, safe_width, safe_height)
-  for y in 0..<safe_height {
-    for x in 0..<safe_width {
-      let base = (y * safe_width + x) * 4
-      set_planned_source_image_pixel(
-        source_image_id,
-        x,
-        y,
-        clamp_palette_channel(rgba8_channels[base]),
-        clamp_palette_channel(rgba8_channels[base + 1]),
-        clamp_palette_channel(rgba8_channels[base + 2]),
-        clamp_palette_channel(rgba8_channels[base + 3]),
-      )
-    }
-  }
+  upload_source_image_region(
+    source_image_id, safe_width, 0, 0, safe_width, safe_height, rgba8_channels,
+  )
   end_planned_source_image_upload(source_image_id)
 }
 
@@ -962,20 +928,9 @@ pub fn runtime_patch_source_image_rgba8(
   if !begin_planned_source_image_patch(source_image_id) {
     return false
   }
-  for y in rect_y..<(rect_y + clipped_height) {
-    for x in rect_x..<(rect_x + clipped_width) {
-      let base = (y * safe_width + x) * 4
-      set_planned_source_image_pixel(
-        source_image_id,
-        x,
-        y,
-        clamp_palette_channel(rgba8_channels[base]),
-        clamp_palette_channel(rgba8_channels[base + 1]),
-        clamp_palette_channel(rgba8_channels[base + 2]),
-        clamp_palette_channel(rgba8_channels[base + 3]),
-      )
-    }
-  }
+  upload_source_image_region(
+    source_image_id, safe_width, rect_x, rect_y, clipped_width, clipped_height, rgba8_channels,
+  )
   end_planned_source_image_patch(source_image_id)
 }
 
@@ -1132,18 +1087,12 @@ pub fn runtime_pending_command_count() -> Int32 {
 
 ///|
 pub fn runtime_command_has_triangle_payload_at(index : Int32) -> Bool {
-  match planned_draw_command_at(index) {
-    Some(command) => command.has_triangle_payload
-    None => false
-  }
+  planned_draw_plan.batch_field(index, 0) == Some(plan_batch_geometry)
 }
 
 ///|
 pub fn runtime_command_payload_texture_seed_at(index : Int32) -> Int32 {
-  match planned_draw_command_at(index) {
-    Some(command) => command.texture_seed
-    None => 0
-  }
+  planned_draw_plan.batch_field(index, 3).unwrap_or(0)
 }
 
 ///|
@@ -1241,6 +1190,20 @@ pub fn runtime_render_frame_with_plan(
 }
 
 ///|
+fn stage_recorded_draw_plan() -> Unit {
+  reset_triangle_draw_plan_queue()
+  let plan = planned_draw_plan
+  moonbit_stage_draw_plan(
+    plan.vertices,
+    plan.vertex_count,
+    plan.indices,
+    plan.index_count,
+    plan.batches,
+    plan.batch_count,
+  )
+}
+
+///|
 /// Present planned frame without surface size check (for headless).
 pub fn present_planned_frame_direct(
   clear_r : Double,
@@ -1250,36 +1213,12 @@ pub fn present_planned_frame_direct(
 ) -> Bool {
   match runtime_context.val {
     Some(ctx) => {
-      reset_triangle_draw_plan_queue()
-      for command in planned_draw_commands.val {
-        stage_triangle_draw_plan_command(
-          command.draw_calls,
-          command.has_triangle_payload,
-          command.ax,
-          command.ay,
-          command.bx,
-          command.by,
-          command.cx,
-          command.cy,
-          command.au,
-          command.av,
-          command.bu,
-          command.bv,
-          command.cu,
-          command.cv,
-          command.uniform_r,
-          command.uniform_g,
-          command.uniform_b,
-          command.uniform_a,
-          command.texture_seed,
-          command.dst_image_id,
-        )
-      }
+      stage_recorded_draw_plan()
       render_triangle_frame_with_staged_plan(
         ctx, clear_r, clear_g, clear_b, clear_a,
       )
       planned_draw_calls.val = 0
-      planned_draw_commands.val = []
+      planned_draw_plan.clear()
       true
     }
     None => false
@@ -1292,31 +1231,7 @@ pub fn runtime_present_planned_frame() -> Bool {
     Some(ctx) => {
       let size = @glfw.get_window_size(ctx.window)
       let _ = ensure_runtime_surface_size(ctx, size.width, size.height)
-      reset_triangle_draw_plan_queue()
-      for command in planned_draw_commands.val {
-        stage_triangle_draw_plan_command(
-          command.draw_calls,
-          command.has_triangle_payload,
-          command.ax,
-          command.ay,
-          command.bx,
-          command.by,
-          command.cx,
-          command.cy,
-          command.au,
-          command.av,
-          command.bu,
-          command.bv,
-          command.cu,
-          command.cv,
-          command.uniform_r,
-          command.uniform_g,
-          command.uniform_b,
-          command.uniform_a,
-          command.texture_seed,
-          command.dst_image_id,
-        )
-      }
+      stage_recorded_draw_plan()
       render_triangle_frame_with_staged_plan(
         ctx,
         planned_clear_r.val,
@@ -1325,7 +1240,7 @@ pub fn runtime_present_planned_frame() -> Bool {
         planned_clear_a.val,
       )
       planned_draw_calls.val = 0
-      planned_draw_commands.val = []
+      planned_draw_plan.clear()
       true
     }
     None => false

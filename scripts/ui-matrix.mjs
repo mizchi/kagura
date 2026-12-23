@@ -65,7 +65,8 @@ export async function runMatrix(example, { build = true, outDir, baselineDir, up
         writeFileSync(resolve(dir, 'diff.json'), JSON.stringify(diff, null, 2));
       }
       results.push({ cell: cell.name, png, baseline, ok: integrity.ok && (!comparePixels || !diff || diff.diffPixels === 0),
-        integrity: integrity.ok, changedPixels: diff?.diffPixels ?? null });
+        integrity: integrity.ok, changedPixels: diff?.diffPixels ?? null,
+        ...(frame.skippedCommands ? { skippedCommands: frame.skippedCommands } : {}) });
     } catch (error) {
       results.push({ cell: cell.name, ok: false, error: error.message });
     }

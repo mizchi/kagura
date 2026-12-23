@@ -154,13 +154,15 @@ fn main {
   // Check for update mode: touch .update_baselines to regenerate
   let update = @wgpu_native.read_file_bytes(".update_baselines") != None
   if !@native_hooks.initialize_headless_context(vrt_width, vrt_height) {
-    println("FAIL: headless context initialization failed")
-    return
+    abort("native_vrt: headless context initialization failed")
   }
-  let tests : Array[() -> VrtResult] = [test_clear_color, test_triangle]
+  let baseline_tests : Array[() -> VrtResult] = [
+    test_clear_color, test_triangle,
+  ]
+  let mut failed = 0
   if update {
     println("Updating baselines...")
-    for test_fn in tests {
+    for test_fn in baseline_tests {
       let result = test_fn()
       if save_baseline(result.name) {
         println("  updated: " + baseline_path(result.name))
@@ -170,8 +172,12 @@ fn main {
     }
     println("Done. Remove .update_baselines to run tests.")
   } else {
+    let tests = baseline_tests +
+      [
+        test_many_triangles, test_blend_modes, test_texture_colors, test_patches_accumulate,
+        test_pipeline_count, test_readback_on_demand, test_3d_commands_are_skipped,
+      ]
     let mut passed = 0
-    let mut failed = 0
     let results : Array[VrtResult] = []
     for test_fn in tests {
       let result = test_fn()
@@ -206,4 +212,7 @@ fn main {
     )
   }
   @native_hooks.shutdown_context()
+  if failed > 0 {
+    abort("native_vrt: \{failed} check(s) failed")
+  }
 }

@@ -48,8 +48,11 @@ pub fn try_init_triangle_context(
 
     configure_surface(surface, device, adapter, width, height)
     let shader = create_shader_module(device, triangle_wgsl())
-    // BGRA8Unorm (same assumption as ~/Downloads/wgpu sample)
-    let pipeline = create_render_pipeline(device, shader, 24)
+    let pipeline = create_render_pipeline(
+      device,
+      shader,
+      moonbit_configured_surface_format(),
+    )
 
     Some({
       window,
@@ -276,6 +279,7 @@ pub fn poll(ctx : TriangleContext) -> Unit {
 
 ///|
 pub fn shutdown_triangle_context(ctx : TriangleContext) -> Unit {
+  moonbit_release_readback()
   clear_planned_source_image_registry()
   clear_planned_image_palette_registry()
   clear_planned_bind_group_cache()
@@ -311,7 +315,11 @@ pub fn try_init_headless_context(
     let queue = device_get_queue(device)
     configure_surface(surface, device, adapter, width, height)
     let shader = create_shader_module(device, triangle_wgsl())
-    let pipeline = create_render_pipeline(device, shader, 24)
+    let pipeline = create_render_pipeline(
+      device,
+      shader,
+      moonbit_configured_surface_format(),
+    )
     Some({
       window,
       instance,

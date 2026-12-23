@@ -236,9 +236,18 @@ export interface EngineViewCamera {
   dolly(factor: number): void;
   focus(center: Vector3, radius?: number): void;
 }
+/** `globalThis.kaguraDevtoolsScene`, present once a game publishes a scene3d
+ * snapshot. Positions are fractions of the image from its top left. */
+export interface EngineSceneQueries {
+  apiVersion: 1;
+  pick(x: number, y: number): { path: string; distance: number }[];
+  /** Projected box edges of the node and everything below it. */
+  outline(path: string): [x1: number, y1: number, x2: number, y2: number][];
+}
 export interface RuntimeDevtools {
   run: EngineRunControl;
   camera: EngineViewCamera | null;
+  scene: EngineSceneQueries | null;
 }
 /** One node of the engine's scene3d snapshot, in world space. Non-finite values are null. */
 export interface RuntimeSceneNode {
@@ -283,5 +292,9 @@ export interface RuntimeDevtoolsAPI {
     dolly(factor: number): ViewCameraState;
     focus(target: FocusTarget): ViewCameraState;
   };
+  pick(
+    x: number,
+    y: number,
+  ): { node: string; subject: string | null; distance: number }[];
   node(id: string): RuntimeSceneNode | null;
 }

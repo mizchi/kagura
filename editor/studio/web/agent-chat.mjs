@@ -14,6 +14,7 @@ function kaguraHost(kagura) {
     graph: () => kagura.graph(),
     runtimeControl: (args) => runControlTool(kagura.runtime.devtools, args),
     runtimeCamera: (args) => runCameraTool(kagura.runtime.devtools, args),
+    runtimePick: (x, y) => kagura.runtime.devtools.pick(x, y),
     runtimeNode: (id) => kagura.runtime.devtools.node(id),
     runtime: kagura.runtime,
   };

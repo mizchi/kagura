@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createDevtoolsAPI,
+  createPickCycle,
   readDevtools,
   runCameraTool,
   runControlTool,
@@ -178,4 +179,50 @@ test("only a matching engine contract is used", () => {
   assert.equal(readDevtools({}), null);
   assert.equal(readDevtools({ kaguraDevtools: { apiVersion: 2 } }), null);
   assert.equal(readDevtools({ kaguraDevtools: { apiVersion: 1 } }).camera, null);
+});
+
+test("pick names the subject of the mesh or of the group it belongs to", () => {
+  const scene = {
+    pick: (x, y) => [
+      { path: "world/player/arm", distance: x },
+      { path: "world/floor", distance: y },
+    ],
+  };
+  const host = {
+    devtools: () => ({ scene }),
+    hierarchy: () => [
+      {
+        id: "world",
+        children: [
+          {
+            id: "world/player",
+            subject: "player",
+            children: [{ id: "world/player/arm", children: [] }],
+          },
+          { id: "world/floor", children: [] },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(createDevtoolsAPI(host).pick(0.25, 0.5), [
+    { node: "world/player/arm", subject: "player", distance: 0.25 },
+    { node: "world/floor", subject: null, distance: 0.5 },
+  ]);
+  assert.throws(
+    () => createDevtoolsAPI({ devtools: () => ({ scene: null }) }).pick(0, 0),
+    /does not publish/,
+  );
+});
+
+test("clicking the same spot walks through what is behind it", () => {
+  const cycle = createPickCycle();
+  const hits = [{ node: "a" }, { node: "b" }];
+  const nodes = (...clicks) => clicks.map(([x, h]) => cycle(x, 0.5, h)?.node);
+  assert.deepEqual(
+    nodes([0.5, hits], [0.505, hits], [0.5, hits]),
+    ["a", "b", "a"],
+  );
+  // Somewhere else, or once the scene has moved, start from the front again.
+  assert.deepEqual(nodes([0.7, hits], [0.7, [hits[1]]]), ["a", "b"]);
+  assert.equal(cycle(0.7, 0.5, []), null);
 });

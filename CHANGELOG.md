@@ -13,6 +13,11 @@ All notable changes to this project will be documented in this file.
   to let tools look around without changing the player's camera.
 - Kagura Studio starts a game when its project is opened. Add `?play=0` to the URL
   to begin in the editing view.
+- `Scene3DSnapshot::pick` and `outline`: the nodes under a point of the image, and
+  a node's box as drawn. Games that publish the snapshot answer both through
+  `globalThis.kaguraDevtoolsScene`.
+- Kagura Studio: click a 3D object in the game view to select it. The selected node
+  is outlined, and `runtime_pick` offers the same query to agents.
 - Kagura Studio: Pause and Step for games without debug code, a free camera,
   world transforms of the selected render node, and the `runtime_control`,
   `runtime_camera` and `runtime_node` tools.

@@ -1,5 +1,6 @@
 // Deterministic fixture for the real UI components; game semantics are covered by game E2E.
 import { createRuntimeSession } from "../../runtime/session.mjs";
+import { createDevtoolsAPI } from "../../runtime/devtools.mjs";
 import { createRuntimeFieldSession } from "../../runtime/field-session.mjs";
 import { createWorkspace } from "../../web/workspace.mjs";
 import { createWorkspaceLayout } from "../../web/layout.mjs";
@@ -214,6 +215,11 @@ const host = {
     for (const l of listeners) l();
   },
   edit: () => host.stop(),
+  control: (action) =>
+    action === "step" ? host.debug("step", runtime.snapshot()) : host[action](),
+  // The fixture frame has no engine, so only the declared contracts apply.
+  devtools: () => null,
+  sceneNodes: () => null,
 };
 const panes = createPaneHost(document.querySelector(".agent"), editor, {}),
   workspace = createWorkspace();
@@ -228,7 +234,11 @@ const hierarchy = installSceneHierarchy(
   editor,
   workspace,
 );
-installRuntimeWorkspace(host, panes, hierarchy);
+installRuntimeWorkspace(host, panes, hierarchy, {
+  devtools: createDevtoolsAPI(host),
+  setStatus() {},
+  focusSelection() {},
+});
 hierarchy.select(observed ? "player" : "bird");
 const frame = document.createElement("iframe");
 frame.className = "game-frame";

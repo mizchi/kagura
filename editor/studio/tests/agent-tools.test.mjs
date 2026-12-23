@@ -167,6 +167,7 @@ test("agent tools snapshot, dispatch, select and switch scenes on the live edito
     "runtime_node",
     "runtime_observe",
     "runtime_pause",
+    "runtime_pick",
     "scene_graph",
     "select_scene",
   ]);

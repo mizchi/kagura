@@ -105,6 +105,33 @@
 .runtime-pick-layer[hidden] {
   display: none !important;
 }
+.studio.runtime-layout #viewport.game-active > .runtime-scene-pick,
+.studio.runtime-layout #viewport.game-active > .runtime-scene-outline {
+  visibility: visible;
+}
+.runtime-scene-pick,
+.runtime-scene-outline {
+  position: absolute;
+}
+.runtime-scene-pick {
+  z-index: 4;
+  cursor: crosshair;
+}
+.runtime-scene-outline {
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+.runtime-scene-pick[hidden],
+.runtime-scene-outline[hidden] {
+  display: none !important;
+}
+.runtime-scene-outline path {
+  fill: none;
+  stroke: #efbb74;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
 .runtime-pick-target {
   position: absolute;
   min-width: 0;

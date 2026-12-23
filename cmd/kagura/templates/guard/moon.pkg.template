@@ -1,5 +1,4 @@
 import {
-  "username/__PROJECT_NAME__/sim",
   "mizchi/kagura_engine" @engine,
   "mizchi/renderer2d",
   "mizchi/gfx",
@@ -8,4 +7,3 @@ import {
 
 supported_targets = "js"
 pkgtype(kind: "executable")
-options(link: {"js": {"format": "esm", "exports": ["play_turn:playTurn", "strike_damage:strikeDamage"]}})

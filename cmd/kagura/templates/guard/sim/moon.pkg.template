@@ -1,1 +1,3 @@
-options(link: {"js": {"format": "esm", "exports": ["turn:turn", "strike_damage:strikeDamage"]}})
+pkgtype(kind: "foreign_library")
+
+options(link: { "js": { "format": "esm" } })

@@ -1,14 +1,4 @@
 ///|
-pub fn play_turn(ally : Int, foe : Int, charged : Bool, threat : Bool, defending : Bool, bonus : Int) -> String {
-  @sim.turn(ally, foe, charged, threat, defending, bonus)
-}
-
-///|
-pub fn strike_damage(charged : Bool, bonus : Int) -> Int {
-  @sim.strike_damage(charged, bonus)
-}
-
-///|
 extern "js" fn sprites() -> FixedArray[FixedArray[Double]] =
   #| () => globalThis.guardSprites()
 

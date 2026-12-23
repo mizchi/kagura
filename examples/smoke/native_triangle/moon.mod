@@ -5,7 +5,7 @@ version = "0.1.0"
 warnings = "-6-29-53-68"
 
 import {
-  "mizchi/native_runtime_hooks@0.7.2",
+  "mizchi/native_runtime_hooks@0.8.0",
 }
 
 options(

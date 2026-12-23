@@ -142,7 +142,7 @@ kagura build
 ローカルパス依存を使いません。共通ブラウザランタイムと Vite 設定を含みます。
 
 0.6.0 から CLI はルートの `mizchi/kagura` モジュールとバージョンを共有します。
-`moon install mizchi/kagura/cmd/kagura@0.6.0` でインストールできます。
+`moon install mizchi/kagura/cmd/kagura@0.8.0` でインストールできます。
 
 チェックアウト内のサンプルと Studio は次のように起動します。
 

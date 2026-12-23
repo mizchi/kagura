@@ -1,6 +1,6 @@
 name = "mizchi/mesh3d"
 
-version = "0.7.2"
+version = "0.8.0"
 
 description = "Mesh / vertex-format primitives for 3D rendering (extracted from kagura)"
 

@@ -12,9 +12,9 @@ warnings = "-6-29-53-68"
 
 import {
   "mizchi/gfx@0.1.1",
-  "mizchi/geom@0.7.2",
-  "mizchi/kagura_core@0.7.2",
-  "mizchi/kagura_engine@0.7.2",
-  "mizchi/anim3d@0.7.2",
-  "mizchi/mesh3d@0.7.2",
+  "mizchi/geom@0.8.0",
+  "mizchi/kagura_core@0.8.0",
+  "mizchi/kagura_engine@0.8.0",
+  "mizchi/anim3d@0.8.0",
+  "mizchi/mesh3d@0.8.0",
 }

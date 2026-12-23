@@ -9,7 +9,11 @@ just dev arena3d
 
 ブラウザで `http://127.0.0.1:8080/?character=knight` を開くと、WASD で走り、Shift を足すと歩き、Space で跳び、F で攻撃する。ゲーム中は C でほかのキャラクターに切り替わる。
 
-![arena3d で操作している人間・ロボット・ドラゴン](./character-pipeline.gif)
+![arena3d で操作している人間・ロボット・ドラゴン・騎士](./character-pipeline.gif)
+
+右端の騎士は、次の画像 1 枚から始めて、このコマンドだけで登録した。画像は `flux/dev` で作った。ほかの 3 体は生成済みのモデルから `--glb` で作っている。
+
+<img src="./character-pipeline-knight.jpg" width="240" alt="騎士の元画像">
 
 環境変数 `FAL_KEY` / `FAL_API_KEY` / `FAL_AI` のいずれかに fal のキーを設定する。生成とリグ付けは課金される。既定の Tripo H3.5 を使うと、2026-12-23 の時点で 1 体あたり生成 $0.40 とリグ $0.20 だった。
 

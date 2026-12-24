@@ -405,3 +405,93 @@ test "obb rotates while falling" {
   assert_true(body.position.y < 5.0)
   assert_true(body.angle.abs() > 0.1)
 }
+
+///|
+/// Balls overlapping each other and the floor, two of them tied together.
+fn zero_step_world2d() -> PhysicsWorld2D {
+  let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0)
+  world.add_body(
+    RigidBody2D::new_static(
+      0,
+      @vector.Vec2::new(0.0, -0.5),
+      OBBShape2D(@vector.Vec2::new(10.0, 0.5), @vector.Vec2::zero()),
+    ),
+  )
+  for i in 1..<5 {
+    world.add_body(
+      RigidBody2D::new_dynamic(
+        i,
+        @vector.Vec2::new(i.to_double() * 0.1, i.to_double() * 0.9 - 0.45),
+        1.0,
+        CircleShape(@vector.Vec2::zero(), 0.5),
+      ),
+    )
+  }
+  world.add_distance_joint({
+    body_a_id: 3,
+    body_b_id: 4,
+    local_anchor_a: @vector.Vec2::new(0.0, 0.5),
+    local_anchor_b: @vector.Vec2::zero(),
+    rest_length: 0.5,
+    hertz: 30.0,
+    damping_ratio: 1.0,
+  })
+  world
+}
+
+///|
+fn body_numbers2d(body : RigidBody2D) -> Array[Double] {
+  [
+    body.position.x,
+    body.position.y,
+    body.velocity.x,
+    body.velocity.y,
+    body.angle,
+    body.angular_velocity,
+    body.sleep_timer,
+  ]
+}
+
+///|
+test "steps of no time change nothing 2d" {
+  let world = zero_step_world2d()
+  let paused = zero_step_world2d()
+  paused.step(0.0)
+  let mut frames_with_contacts = 0
+  for frame in 0..<60 {
+    world.step(1.0 / 60.0)
+    paused.step(1.0 / 60.0)
+    paused.step(0.0)
+    paused.step(0.0)
+    if world.contact_cache.length() > 0 {
+      frames_with_contacts += 1
+    }
+    for i in 0..<world.bodies.length() {
+      assert_true(
+        body_numbers2d(paused.bodies[i]) == body_numbers2d(world.bodies[i]),
+        msg="body \{i} differs at frame \{frame}",
+      )
+    }
+  }
+  // Without contacts there is nothing to go wrong.
+  assert_true(frames_with_contacts > 30)
+}
+
+///|
+/// Otherwise a game that keeps applying a force while it is paused gets all of
+/// it at once when it resumes.
+test "a step of no time drops the forces like any other step 2d" {
+  let world = PhysicsWorld2D::new(@vector.Vec2::zero(), 2.0)
+  world.add_body(
+    RigidBody2D::new_dynamic(
+      0,
+      @vector.Vec2::zero(),
+      1.0,
+      CircleShape(@vector.Vec2::zero(), 0.5),
+    ),
+  )
+  world.apply_force(0, @vector.Vec2::new(100.0, 0.0))
+  world.step(0.0)
+  world.step(1.0 / 60.0)
+  assert_eq(world.bodies[0].velocity.x, 0.0)
+}

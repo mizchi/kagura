@@ -549,7 +549,16 @@ fn PhysicsWorld2D::phase_update_sleep(
 }
 
 ///|
+/// Advances the world by `dt` seconds and drops the forces applied since the
+/// last step. With a `dt` of 0, as in a paused game, it does only the latter:
+/// the bodies and the contact cache stay as they are.
 pub fn PhysicsWorld2D::step(self : PhysicsWorld2D, dt : Double) -> Unit {
+  if dt == 0.0 {
+    // The soft constraints divide by `dt`. Solving them here would leave NaN in
+    // the contact cache, and the next step would warm start the bodies with it.
+    self.phase_clear_forces()
+    return
+  }
   let config = self.solver_config
   let substeps = config.substeps
   let sub_dt = dt / substeps.to_double()

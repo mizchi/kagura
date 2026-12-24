@@ -13,7 +13,7 @@ impl @kit.Game for Counter with fn step(self, frame) {
 
 impl @kit.Game for Counter with fn draw(self, canvas) {
   canvas.text(20.0, 20.0, "\{self.count} 回")
-  canvas.button("add", 20.0, 60.0, 160.0, 44.0, "足す", hotkey=Space) |> ignore
+  canvas.button("add", 20.0, 60.0, 160.0, 44.0, "足す", hotkey=Space)
 }
 
 impl @kit.Game for Counter with fn snapshot(self) { "{\"count\":\{self.count}}" }
@@ -24,12 +24,26 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | ファイル | 内容 |
 | --- | --- |
 | `run.mbt` | 60 Hz の固定刻み。入力の取りこぼし防止、クリック・ホットキー・Tab と Enter の処理 |
-| `canvas.mbt` | 矩形・線・円・タイル・文字・ボタン。論理 960×540。描いた矩形がそのまま当たり判定になる |
-| `screens.mbt` | 開始画面、結果画面、「今やること」の1行、説明の吹き出し |
+| `canvas.mbt` | 1画面ぶんの描画と、押せる場所の一覧。論理 960×540 |
+| `shapes.mbt` | 矩形・線・円・多角形・星・タイル・文字 |
+| `widgets.mbt` | ボタンと押せる範囲。描いた矩形がそのまま当たり判定になる |
+| `board.mbt` | マスの盤の表示位置。マスと画面座標の変換、盤全体の当たり判定 |
+| `screens.mbt` | 開始画面、結果画面、見出しつきの窓、「今やること」の1行、説明の吹き出し |
+| `notice.mbt` | 「今やること」の代わりにしばらく出す1行。断った理由や知らせ |
 | `glyphs.mbt` | 日本語の 16 px ビットマップ文字と折り返し |
 | `input.mbt` | `Frame`。クリックした部品の id、ドラッグの終点、キーとその繰り返し |
+| `numbers.mbt` | 「12.5」「1:05」の表記、部品の id に入れた番号の読み取り、値を少しずつ近づける計算 |
 | `fx.mbt` / `sound.mbt` | 浮き文字・破片・画面の揺れ、短い合成音(M で消音) |
-| `rng.mbt` | 同じ種から同じ列を返す乱数 |
+| `trails.mbt` | 弾の軌跡のように、起きたあと少しの間だけ残る表示 |
+| `testing/` | ゲームの画面のテスト。描いて読めない文字を探す、押せるものだけを押す、時間を進める |
+
+ゲームの規則に使うものは、ライブラリ側にあります。
+
+| パッケージ | 内容 |
+| --- | --- |
+| [`kagura_core/random`](../../../core/random/) | 同じ種から同じ列を返す乱数 |
+| [`kagura_core/grid2d`](../../../core/grid2d/) | マスの盤、隣のマス、直線、行ける範囲と最短の道 |
+| [`kagura_game/scene_flow`](../../../game/scene_flow/README.md) | 画面の流れの宣言と `SceneState` |
 
 ## 約束
 
@@ -38,9 +52,19 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 - `canvas.modal()` より前のボタンは押せなくなります。窓を重ねるときに使います。
 - 文字の大きさは整数倍にします。1倍で全角 16 px、半角 8 px です。
 - 色は `colors.mbt` の名前を使います。
-- 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、画面の切り替えをそこに通します。変えたら `node scripts/scene-flow-examples.mjs <ゲーム>` で `editor/scene-flow.json` を作り直します。
+- 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、いまの画面を `@scene_flow.SceneState` で持ちます。宣言に無い切り替えをすると止まります。変えたら `node scripts/scene-flow-examples.mjs <ゲーム>` で `editor/scene-flow.json` を作り直します。
 
 ## 確かめる
+
+画面のテストは `testing/` を使います。`moon.pkg` の `for "wbtest"` で import します。
+
+```mbt nocheck
+test "足すボタンで増える" {
+  let game : Counter = { count: 0 }
+  @testing.press(game, "add") // 見えていて押せるときだけ通る
+  assert_true(@testing.look(game).texts().contains("1 回"))
+}
+```
 
 ```sh
 # ブラウザを使わずに操作して、最後の画面を PNG にする

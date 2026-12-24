@@ -11,6 +11,7 @@ test('portable algorithms and host capabilities have separate packages', () => {
   for (const file of [
     'core/packing2d/moon.pkg', 'core/particle3d/moon.pkg',
     'core/anim3d/playback/moon.pkg', 'core/statistics/moon.pkg',
+    'core/random/moon.pkg', 'core/grid2d/moon.pkg',
     'game/inventory/moon.pkg', 'platform/services/moon.pkg', 'platform/fetch/moon.pkg',
     'platform_native/services/files_native.c', 'platform_web/services/services_js.mbt',
   ]) assert.ok(existsSync(join(REPO_ROOT, file)), file);

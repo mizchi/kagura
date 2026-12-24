@@ -51,11 +51,9 @@ export function parseMoonPkgImports(source) {
     if (!inImportBlock) {
       continue;
     }
-    const quoted = /"([^"]+)"/g;
-    let match = quoted.exec(line);
-    while (match) {
+    // What follows the closing brace, as in `} for "test"`, is not a package.
+    for (const match of line.split("}")[0].matchAll(/"([^"]+)"/g)) {
       imports.push({ path: match[1], line: i + 1 });
-      match = quoted.exec(line);
     }
     if (line.includes("}")) {
       inImportBlock = false;

@@ -135,6 +135,10 @@ test("parseMoonPkgImports returns quoted package imports with line numbers", () 
     ),
     [{ path: "example/core", line: 3 }],
   );
+  assert.deepEqual(
+    parseMoonPkgImports('import {\n  "example/core" @core,\n} for "test"\n'),
+    [{ path: "example/core", line: 2 }],
+  );
 });
 
 test("module boundary lint accepts allowed release imports", () => {

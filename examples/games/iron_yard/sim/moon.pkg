@@ -1,5 +1,6 @@
 import {
   "mizchi/iron_yard/flow",
+  "mizchi/kagura_game/scene_flow",
   "mizchi/kagura_engine/inspection",
   "moonbitlang/core/math",
   "moonbitlang/core/json",

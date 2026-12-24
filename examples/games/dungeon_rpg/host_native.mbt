@@ -34,14 +34,15 @@ fn App::platform_update(self : App, raw : @core.InputSnapshot) -> Unit {
       continue
     }
     let g = self.game
-    let action = if g.mode == @sim.Town || g.mode == @sim.Cleared {
+    let action = if g.mode.current() == @sim.Town ||
+      g.mode.current() == @sim.Cleared {
       match key {
         257 | 13 => "enter"
         82 => "rest"
         66 => "buy"
         _ => ""
       }
-    } else if g.mode == @sim.Exploring {
+    } else if g.mode.current() == @sim.Exploring {
       match key {
         87 | 265 => "forward"
         83 | 264 => "backward"
@@ -55,13 +56,13 @@ fn App::platform_update(self : App, raw : @core.InputSnapshot) -> Unit {
         53 => "field-potion"
         _ => ""
       }
-    } else if g.mode == @sim.Warning {
+    } else if g.mode.current() == @sim.Warning {
       match key {
         257 | 13 => "challenge"
         256 | 27 => "back"
         _ => ""
       }
-    } else if g.mode == @sim.Looting {
+    } else if g.mode.current() == @sim.Looting {
       match key {
         257 | 13 => "loot"
         256 | 27 => "back"
@@ -122,7 +123,7 @@ fn App::platform_update(self : App, raw : @core.InputSnapshot) -> Unit {
 
 ///|
 fn platform_overlay(g : @sim.Game, nodes : Array[@scene.SceneNode]) -> Unit {
-  let town = g.mode == @sim.Town || g.mode == @sim.Cleared
+  let town = g.mode.current() == @sim.Town || g.mode.current() == @sim.Cleared
   if town {
     nodes.push(@scene.rect(x=30, y=90, w=450, h=310, fill=0x152026, alpha=0.95))
     text(nodes, 250, 135, "FATHOM", 1.7, 0xd7b77b)
@@ -159,11 +160,11 @@ fn platform_overlay(g : @sim.Game, nodes : Array[@scene.SceneNode]) -> Unit {
       0xa4b1bd,
     )
   }
-  let help = if g.mode == @sim.Fighting {
+  let help = if g.mode.current() == @sim.Fighting {
     "1 ATTACK / 2 GUARD / 3 HEAL / 4 FLAME / 5 POTION / F ALL / ENTER NEXT"
-  } else if g.mode == @sim.Warning {
+  } else if g.mode.current() == @sim.Warning {
     "ENTER: CHALLENGE GUARDIAN / ESC: RETREAT"
-  } else if g.mode == @sim.Looting {
+  } else if g.mode.current() == @sim.Looting {
     "ENTER: DISARM AND OPEN / ESC: LEAVE"
   } else if town {
     "\{g.gold}G / \{g.potions} POTIONS / TOWN SAVE: WEB VERSION"

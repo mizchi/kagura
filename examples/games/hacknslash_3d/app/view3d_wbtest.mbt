@@ -159,7 +159,7 @@ test "visible dungeon mesh cache rebuilds only when player tile changes" {
 ///|
 test "draw_playing appends generated prop commands when glb prop is attached" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let baseline = state.draw_playing(test_engine_context())
 
   let graph = @scene3d.SceneGraph::new()
@@ -191,7 +191,7 @@ test "draw_playing appends generated prop commands when glb prop is attached" {
 ///|
 test "draw_playing skips generated prop when current floor does not match placement" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let baseline = state.draw_playing(test_engine_context())
 
   let graph = @scene3d.SceneGraph::new()
@@ -218,7 +218,7 @@ test "draw_playing skips generated prop when current floor does not match placem
 ///|
 test "draw_playing appends commands for multiple generated props" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let baseline = state.draw_playing(test_engine_context())
 
   let graph0 = @scene3d.SceneGraph::new()
@@ -254,7 +254,7 @@ test "draw_playing appends commands for multiple generated props" {
 ///|
 test "draw_playing renders textured generated prop with textured material shader" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let graph = @scene3d.SceneGraph::new()
   ignore(
     graph.add_node(
@@ -292,7 +292,7 @@ test "draw_playing renders textured generated prop with textured material shader
 ///|
 test "draw_playing renders dungeon with textured shaders when dungeon textures are loaded" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.dungeon_floor_texture_image_id = Some(910)
   state.dungeon_wall_texture_image_id = Some(911)
 
@@ -315,7 +315,7 @@ test "draw_playing renders dungeon with textured shaders when dungeon textures a
 ///|
 test "draw_playing uses textured shadow shader for dungeon when shadows and textures are enabled" {
   let state = state_with_shadows_enabled()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.dungeon_floor_texture_image_id = Some(910)
   state.dungeon_wall_texture_image_id = Some(911)
 
@@ -337,7 +337,7 @@ test "default_generated_prop_manifest is empty by default" {
 ///|
 test "draw_playing wires camera depth into ssao postfx chain with fxaa enabled" {
   let state = state_with_ssao_and_fxaa_enabled()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let commands = state.draw_playing(ctx)
 
@@ -388,7 +388,7 @@ test "draw_playing wires camera depth into ssao postfx chain with fxaa enabled" 
 test "gpu capture draws the playing scene into ctx.dst and skips postfx" {
   @engine.set_gpu_capture_for_test(true)
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let commands = state.draw_playing(ctx)
   @engine.set_gpu_capture_for_test(false)
@@ -409,7 +409,7 @@ test "gpu capture draws the playing scene into ctx.dst and skips postfx" {
 ///|
 test "draw_playing skips fxaa and tonemaps directly into dst by default" {
   let state = state_with_ssao_enabled()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let commands = state.draw_playing(ctx)
 
@@ -434,7 +434,7 @@ test "draw_playing skips fxaa and tonemaps directly into dst by default" {
 ///|
 test "draw_playing skips shadow depth and shadow lit dungeon by default" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let commands = state.draw_playing(test_engine_context())
 
   let shadow_depth_idx = find_first_command_index(commands, fn(cmd) {
@@ -456,7 +456,7 @@ test "draw_playing skips shadow depth and shadow lit dungeon by default" {
 ///|
 test "draw_playing emits shadow depth and shadow lit dungeon when shadows are enabled" {
   let state = state_with_shadows_enabled()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let commands = state.draw_playing(test_engine_context())
 
   let shadow_depth_idx = find_first_command_index(commands, fn(cmd) {
@@ -474,7 +474,7 @@ test "draw_playing emits shadow depth and shadow lit dungeon when shadows are en
 ///|
 test "draw_playing feeds ssao output into bloom composite" {
   let state = state_with_ssao_enabled()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let commands = state.draw_playing(test_engine_context())
 
   let ssao_idx = match
@@ -508,7 +508,7 @@ test "draw_playing feeds ssao output into bloom composite" {
 ///|
 test "draw_playing skips ssao and feeds scene target into bloom composite by default" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let commands = state.draw_playing(test_engine_context())
 
   let ssao_idx = find_first_command_index(commands, fn(cmd) {
@@ -556,7 +556,7 @@ test "game state caches dungeon tinted lighting for fixed mesh groups" {
 ///|
 test "draw_playing batches repeated entity meshes into instanced draw commands" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let px = state.world.player.x
   let py = state.world.player.y
   state.world.items = [
@@ -627,7 +627,7 @@ test "draw_playing batches repeated entity meshes into instanced draw commands" 
 ///|
 test "draw preserves gpu profiler timing when profiler hud is enabled" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.show_profiler = true
   state.profile = {
     fps: 60.0,
@@ -649,7 +649,7 @@ test "draw preserves gpu profiler timing when profiler hud is enabled" {
 test "summarize_draw_playing_commands reports cheaper default path than all effects" {
   let ctx = test_engine_context()
   let default_state = GameState::new(seed=42)
-  default_state.world.mode = @game.Playing
+  default_state.world.mode.restore(@game.Playing)
   let default_stats = summarize_draw_playing_commands(
     default_state.draw_playing(ctx),
     default_state,
@@ -657,7 +657,7 @@ test "summarize_draw_playing_commands reports cheaper default path than all effe
   )
 
   let full_state = state_with_all_effects_enabled()
-  full_state.world.mode = @game.Playing
+  full_state.world.mode.restore(@game.Playing)
   let full_stats = summarize_draw_playing_commands(
     full_state.draw_playing(ctx),
     full_state,
@@ -683,7 +683,7 @@ test "summarize_draw_playing_commands reports cheaper default path than all effe
 ///|
 test "summarize_draw_playing_commands tracks instancing workload" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let px = state.world.player.x
   let py = state.world.player.y
@@ -813,7 +813,7 @@ test "summarize_draw_playing_commands tracks instancing workload" {
 ///|
 test "push_character_commands emits skinned commands for player path" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let vis_region = compute_visible_region(
     state.world.dungeon.rooms,
@@ -843,7 +843,7 @@ test "push_character_commands emits skinned commands for player path" {
 ///|
 test "push_enemy_character_commands emits skinned commands for visible enemies" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let px = state.world.player.x
   let py = state.world.player.y
@@ -939,7 +939,7 @@ test "push_enemy_character_commands emits skinned commands for visible enemies" 
 ///|
 test "push_enemy_character_commands keeps stress enemies batched by kind and material" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   apply_enemy_stress_scenario(state.world, 64)
   let vis_region = compute_visible_region(
@@ -992,7 +992,7 @@ test "push_enemy_character_commands keeps stress enemies batched by kind and mat
 ///|
 test "push_player_character_commands shares skinning across hunter materials" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = test_engine_context()
   let commands : Array[@gfx.DrawTrianglesCommand] = []
   state.push_player_character_commands(
@@ -1344,7 +1344,7 @@ test "rebuild_entity_instance_scratch separates fireball from arrow instances" {
 ///|
 test "ground markers of a crowd share draws and keep every disc" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let px = state.world.player.x
   let py = state.world.player.y
   for i in 0..<30 {

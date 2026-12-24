@@ -8,7 +8,7 @@ let battlefield_drag_id : Int32 = 2000
 /// Transient input state is separate from persistent combat/run rules.
 pub struct Game {
   inspection : @inspection.FieldControl
-  mut scene : AppScene
+  scene : @scene_flow.SceneState[AppScene]
   mut scene_return : AppScene
   mut scene_focus : Int32
   mut character : CharacterId
@@ -52,7 +52,7 @@ pub extend Game with @scene.SceneGame::{update_game, view_game}
 pub fn Game::new() -> Game {
   {
     inspection: @inspection.new_field_control(),
-    scene: Playing,
+    scene: app_scene(Playing),
     scene_return: Title,
     scene_focus: 0,
     character: Ironclad,
@@ -106,7 +106,7 @@ pub fn Game::snapshot_state(self : Game) -> String {
   if self.presentation_state() is Some(state) {
     return state
   }
-  match self.scene {
+  match self.scene.current() {
     Title => return "title"
     Settings => return "settings"
     CharacterSelect => return "character_select"
@@ -220,7 +220,7 @@ fn deck_button_rect(layout : GameLayout) -> UiRect {
 fn Game::end_turn_focused(self : Game) -> Bool {
   if self.combat_focus
     is Some(Hand(_) | Target(_) | DrawPile | DiscardPile | DeckButton) ||
-    self.scene != Playing ||
+    self.scene.current() != Playing ||
     self.popup is Some(_) ||
     self.presentation is Some(_) ||
     self.selected_card.get() >= 0 ||
@@ -258,7 +258,7 @@ pub fn Game::update(
     input,
     source_at=fn(x, y) { self.drag_source_at(x, y) },
     target_at=fn(source, x, y) { self.drag_target_at(source, x, y) },
-    enabled=self.scene == Playing &&
+    enabled=self.scene.current() == Playing &&
       self.presentation is None &&
       self.popup is None,
   )
@@ -345,7 +345,7 @@ pub fn Game::update(
       self.update_adventure(navigation, pressed)
     RunVictory | RunDefeat =>
       if confirm || (pressed && self.layout.continue_rect().contains(cx, cy)) {
-        self.travel(Restart(run.rng_seed + 1))
+        self.travel(Restart(next_seed(run)))
       }
     RestSite =>
       if confirm || (pressed && self.layout.continue_rect().contains(cx, cy)) {

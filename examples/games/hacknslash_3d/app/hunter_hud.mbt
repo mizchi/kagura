@@ -190,7 +190,7 @@ fn GameState::hunter_hud_view(self : GameState) -> HunterHudView {
     tutorial: self.tutorial_view(),
     resting_enemies,
     waking_enemies,
-    builds: if w.mode == @game.CharacterSelect {
+    builds: if w.mode.current() == @game.CharacterSelect {
       self.starting_build_views()
     } else {
       []
@@ -241,12 +241,7 @@ fn GameState::hunter_hud_view(self : GameState) -> HunterHudView {
       @game.Focus,
       @game.Bow,
     ].map(kind => kind.profile().name),
-    mode: match w.mode {
-      Title => "title"
-      CharacterSelect => "character_select"
-      Playing => "playing"
-      GameOver => "gameover"
-    },
+    mode: w.mode.id(),
     menu: match w.ui_mode {
       None => "none"
       Waypoints => "waypoints"
@@ -256,7 +251,8 @@ fn GameState::hunter_hud_view(self : GameState) -> HunterHudView {
     },
     paused: self.paused,
     muted: self.audio_bank.is_muted(),
-    cursor: if w.mode == @game.CharacterSelect || w.mode == @game.Title {
+    cursor: if w.mode.current() == @game.CharacterSelect ||
+      w.mode.current() == @game.Title {
       w.select_cursor
     } else {
       w.ui_cursor

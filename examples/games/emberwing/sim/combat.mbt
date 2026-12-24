@@ -54,7 +54,7 @@ fn hurt(g : Game, amount~ : Int32 = 1) -> Unit {
   g.hit_timer = 1.25
   g.hit_event += 1
   if g.hp <= 0 {
-    g.set_mode("lost")
+    g.mode.show(Lost)
     g.breathing = false
     g.was_locking = false
     g.locks.clear()
@@ -98,7 +98,7 @@ fn swept_hit(
 
 ///|
 pub fn step(g : Game, input : Input, delta : Double) -> Unit {
-  if g.mode != "playing" {
+  if g.mode.current() != Playing {
     return
   }
   let dt = clamp(delta, 0, 0.05)
@@ -111,7 +111,7 @@ pub fn step(g : Game, input : Input, delta : Double) -> Unit {
     update_dishes(g, dt)
     g.victory_clock -= dt
     if g.victory_clock <= 0 {
-      g.set_mode("won")
+      g.mode.show(Won)
     }
     return
   }

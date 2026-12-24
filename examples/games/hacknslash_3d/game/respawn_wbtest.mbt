@@ -1,7 +1,7 @@
 ///|
 test "death returns to the last touched waypoint across regions without losing progress" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   assert_true(w.prepare_region(1))
   let (x, y) = world_waypoint_position(1)
   assert_true(w.enter_region(1, x, y))
@@ -19,10 +19,10 @@ test "death returns to the last touched waypoint across regions without losing p
   assert_true(restored.restore_world_progress(progress))
   assert_eq(restored.atlas.unwrap().last_waypoint, 1)
   w.player.hp = 0
-  w.mode = GameOver
+  w.mode.restore(GameOver)
   w.arts.ground_cooldown = 100
   assert_true(w.respawn_at_waypoint())
-  assert_true(w.mode == Playing)
+  assert_true(w.mode.current() == Playing)
   assert_eq(w.atlas.unwrap().current, 1)
   assert_eq((w.player.x, w.player.y), (x, y))
   assert_eq(w.player.hp, w.player_stats.max_hp)
@@ -39,7 +39,7 @@ test "death returns to the last touched waypoint across regions without losing p
 ///|
 test "returning to an already unlocked waypoint updates the checkpoint only once" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   assert_true(w.prepare_region(1))
   let (x, y) = world_waypoint_position(1)
   assert_true(w.enter_region(1, x, y))
@@ -49,7 +49,7 @@ test "returning to an already unlocked waypoint updates the checkpoint only once
   assert_true(w.activate_nearby_waypoint())
   assert_eq(w.atlas.unwrap().last_waypoint, 0)
   assert_false(w.activate_nearby_waypoint())
-  w.mode = GameOver
+  w.mode.restore(GameOver)
   assert_true(w.respawn_at_waypoint())
   assert_eq((w.player.x, w.player.y), (x, y))
 }

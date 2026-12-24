@@ -50,13 +50,6 @@ struct Game {
 }
 
 ///|
-fn pseudo_random(seed : Int32) -> Double {
-  let x = seed * 1103515245 + 12345
-  let normalized = ((x >> 16) & 0x7FFF).to_double() / 32767.0
-  normalized
-}
-
-///|
 fn Game::new() -> Game {
   let layout = @scenes.layout() catch { error => abort(error.to_string()) }
   validate_layout(layout) catch {
@@ -142,8 +135,10 @@ fn Game::update_tick(self : Game, input : @core.InputSnapshot) -> Unit {
           let sh = self.screen_h.to_double()
           let min_gap_y = 40.0
           let max_gap_y = sh - self.ground.height - pipe_gap - 40.0
-          let gap_y = min_gap_y +
-            pseudo_random(self.frame_count.get()) * (max_gap_y - min_gap_y)
+          // Seeded by the frame, so a restored checkpoint meets the same pipes.
+          let gap_y = @random.Rng::new(self.frame_count.get()).between(
+            min_gap_y, max_gap_y,
+          )
           let current_pipes = self.pipes.get()
           current_pipes.push({ x: sw, gap_y, })
           self.pipes.set(current_pipes)

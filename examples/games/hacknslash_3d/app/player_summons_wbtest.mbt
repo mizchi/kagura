@@ -6,7 +6,7 @@ test "summoner loadout exposes both casts and saves skills without live companio
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.CharacterArchetype::Summoner)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   assert_eq(s.hunter_preset_skills()[0].hold, "skull")
   assert_eq(s.hunter_preset_skills()[1].name, "ゾンビ召喚")
   assert_true(
@@ -38,7 +38,7 @@ test "held skull slot repeats and pause freezes lifetime and casting" {
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.CharacterArchetype::Summoner)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.enemies.clear()
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [49])
   for _ in 0..<150 {
@@ -61,7 +61,7 @@ test "summoned creatures batch shared meshes without CPU skinning" {
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.CharacterArchetype::Summoner)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.enemies.clear()
   for
     kind in [

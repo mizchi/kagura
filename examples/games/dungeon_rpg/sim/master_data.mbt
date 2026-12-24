@@ -179,7 +179,7 @@ fn master_balance(data : MasterData) -> BalanceParams {
 
 ///|
 pub fn Game::configure_master_data(self : Game, source : String) -> Unit raise {
-  if self.mode != Town {
+  if self.mode.current() != Town {
     fail("master_data_locked")
   }
   let data = decode_master(source)

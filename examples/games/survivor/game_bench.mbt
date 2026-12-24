@@ -1,7 +1,7 @@
 ///|
 test "bench survivor update" (b : @bench.T) {
   let state = SurvivorState::new()
-  state.game_mode = 1 // playing
+  state.screen.show(Playing)
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [])
   b.bench(name="survivor/update", fn() {
     state.update(input)
@@ -12,7 +12,7 @@ test "bench survivor update" (b : @bench.T) {
 ///|
 test "bench survivor view" (b : @bench.T) {
   let state = SurvivorState::new()
-  state.game_mode = 1 // playing
+  state.screen.show(Playing)
   // Run some updates to populate enemies/gems
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [])
   for _ in 0..<300 {

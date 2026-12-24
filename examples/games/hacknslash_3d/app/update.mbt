@@ -270,9 +270,9 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
   let web_key = hunter_web_key()
   let selection = hunter_web_selection()
   if selection >= 0 {
-    if self.world.mode == @game.Title && selection < save_slot_count {
+    if self.world.mode.current() == @game.Title && selection < save_slot_count {
       self.world.select_cursor = selection
-    } else if self.world.mode == @game.CharacterSelect &&
+    } else if self.world.mode.current() == @game.CharacterSelect &&
       selection < @game.selectable_archetypes().length() {
       self.world.select_cursor = selection
     } else {
@@ -335,11 +335,12 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
   if camera_command.length() > 0 && self.camera_settings.editing {
     ignore(self.apply_camera_command(camera_command))
   }
+  let (css_w, css_h) = canvas_css_size()
   if self.camera_settings.editing || self.terrain_lab.editing {
     self.camera = hunter_responsive_camera(
       self.camera,
-      canvas_css_width(),
-      canvas_css_height(),
+      css_w,
+      css_h,
       tps=self.camera_settings.mode == 1,
     )
     return
@@ -347,7 +348,7 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
   if self.update_region_streaming() {
     return
   }
-  if self.world.mode != @game.Playing ||
+  if self.world.mode.current() != @game.Playing ||
     (
       !self.paused &&
       self.world.ui_mode == @game.UIMode::None &&
@@ -358,9 +359,6 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
   }
   let previous_x = self.world.cursor_x
   let previous_y = self.world.cursor_y
-  // Scale CSS cursor coordinates to logical game coordinates
-  let css_w = canvas_css_width()
-  let css_h = canvas_css_height()
   if hunter_web_enabled() {
     self.camera = hunter_responsive_camera(
       self.camera,
@@ -369,16 +367,22 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
       tps=self.camera_settings.mode == 1,
     )
   }
-  let scale_x = screen_w.to_double() / css_w
-  let scale_y = screen_h.to_double() / css_h
-  self.world.cursor_x = input.cursor_x * scale_x
-  self.world.cursor_y = input.cursor_y * scale_y
+  let (cursor_x, cursor_y) = @web_hooks.cursor_in_viewport(
+    input,
+    width=screen_w.to_double(),
+    height=screen_h.to_double(),
+  )
+  self.world.cursor_x = cursor_x
+  self.world.cursor_y = cursor_y
   self.update_aim_input(input)
-  if self.world.mode == @game.Playing &&
+  if self.world.mode.current() == @game.Playing &&
     !self.paused &&
     self.world.ui_mode == @game.UIMode::None {
     self.update_camera_controls(
-      input, previous_x, previous_y, was_dragging, scale_x, scale_y,
+      input,
+      cursor_x - previous_x,
+      cursor_y - previous_y,
+      was_dragging,
     )
   }
   // Profiler toggle (works in any mode)
@@ -396,7 +400,7 @@ fn GameState::update(self : GameState, input : @core.InputSnapshot) -> Unit {
   if @inputstate.is_key_just_pressed(self.input.key_state, key_m) {
     self.toggle_audio_muted()
   }
-  match self.world.mode {
+  match self.world.mode.current() {
     @game.Title => self.update_title(input)
     @game.CharacterSelect => self.update_character_select(input)
     @game.Playing => self.update_playing()
@@ -410,7 +414,7 @@ fn GameState::update_title(
   input : @core.InputSnapshot,
 ) -> Unit {
   if !self.world.hunting_grounds &&
-    input_snapshot_requests_debug_reset(input, self.world.mode) {
+    input_snapshot_requests_debug_reset(input, self.world.mode.current()) {
     self.reset_save_and_restart()
     return
   }
@@ -456,13 +460,13 @@ fn GameState::update_character_select(
     if self.world.journey.on_road() {
       self.rebuild_dungeon_rendering()
     }
-    self.world.set_mode(@game.Playing)
+    self.world.mode.show(@game.Playing)
     self.sync_character_equipment()
     self.save_game()
   }
   // ESC to go back to title
   if @inputstate.is_key_just_pressed(self.input.key_state, key_escape) {
-    self.world.set_mode(@game.Title)
+    self.world.mode.show(@game.Title)
     self.world.select_cursor = self.active_save_slot
     self.save_slots = read_save_slots()
   }
@@ -866,7 +870,7 @@ fn GameState::update_playing(self : GameState) -> Unit {
       }
     }
   }
-  if self.world.mode == @game.GameOver {
+  if self.world.mode.current() == @game.GameOver {
     self.save_game()
   }
   self.apply_generated_prop_roles_for_current_floor()

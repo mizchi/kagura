@@ -5,7 +5,7 @@ fn apply_world_preview(state : GameState, id : Int32, boundary : Bool) -> Unit {
   if id < 0 || id >= @game.world_regions.length() {
     return
   }
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   if id != atlas.current {
     ignore(state.world.prepare_region(id))
     let (x, y) = @game.world_waypoint_position(id)
@@ -24,7 +24,7 @@ fn apply_world_preview(state : GameState, id : Int32, boundary : Bool) -> Unit {
 /// Playable combat practice: regular AI on an open clearing, with learned spells.
 fn apply_hunter_arts_preview(state : GameState) -> Unit {
   let w = state.world
-  w.mode = @game.Playing
+  w.mode.restore(@game.Playing)
   for x in 12..<34 {
     for z in 40..<58 {
       w.dungeon.grid.set(x, z, @terrain.Floor)
@@ -104,7 +104,7 @@ fn apply_hunting_site_preview(
   overview : Bool,
 ) -> Unit {
   let site = @game.hunting_sites[id.max(0).min(3)]
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.auto_play = false
   if peaceful {
     state.world.enemies.clear()
@@ -137,7 +137,7 @@ fn apply_hunting_site_preview(
 ///|
 /// Repeatable woodland viewpoint, with live movement and terrain/camera editors.
 fn apply_hunting_terrain_preview(state : GameState) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.auto_play = false
   state.world.enemies.clear()
   // Open woodland north of the road, away from the protected settlement pads.
@@ -227,7 +227,7 @@ fn apply_player_summon_preview(state : GameState, peaceful : Bool) -> Unit {
 
 ///|
 fn apply_landscape_preview(state : GameState, landmark : String) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.auto_play = false
   state.world.enemies.clear()
   let (x, z, yaw, tilt, distance) = match landmark {
@@ -283,7 +283,7 @@ fn apply_landscape_preview(state : GameState, landmark : String) -> Unit {
 
 ///|
 fn apply_enemy_camp_preview(state : GameState) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.auto_play = false
   state.world.enemies = state.world.enemies.filter(e => {
     e.camp.map(c => c.pack_id == 1).or(false)

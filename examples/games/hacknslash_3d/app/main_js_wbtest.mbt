@@ -15,7 +15,7 @@ test "apply_initial_mode_overrides starts in playing auto-play mode when autopla
 
   apply_initial_mode_overrides(state, "", 0, true)
 
-  let is_playing = match state.world.mode {
+  let is_playing = match state.world.mode.current() {
     @game.Playing => true
     _ => false
   }
@@ -29,7 +29,7 @@ test "apply_initial_mode_overrides enables auto_play after snapshot playing warm
 
   apply_initial_mode_overrides(state, "playing", 2, true)
 
-  let is_playing = match state.world.mode {
+  let is_playing = match state.world.mode.current() {
     @game.Playing => true
     _ => false
   }

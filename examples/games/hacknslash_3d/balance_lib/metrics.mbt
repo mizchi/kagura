@@ -175,7 +175,7 @@ pub fn run_simulation_from_floor(
     world.apply_dungeon(seed + start_floor * 1000, start_floor)
   }
   world.auto_play = true
-  world.mode = @game.Playing
+  world.mode.restore(@game.Playing)
   let hp_samples : Array[Double] = []
   let floor_times : Array[Int32] = []
   let kill_frames : Array[Int32] = []
@@ -228,7 +228,7 @@ pub fn run_simulation_from_floor(
         _ => ()
       }
     }
-    if world.mode == @game.GameOver {
+    if world.mode.current() == @game.GameOver {
       return {
         survival_frames: frame,
         floors_cleared: @cmp.maximum(0, world.floor - start_floor),

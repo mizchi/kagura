@@ -4,7 +4,7 @@
 fn main {
   let world = @game.GameWorld::new(seed=42)
   world.auto_play = true
-  world.mode = @game.Playing
+  world.mode.restore(@game.Playing)
   let max_frames = 18000 // 5 minutes at 60fps
   let report_interval = 300 // every 5 seconds
   let ascii_interval = 600 // every 10 seconds
@@ -38,7 +38,7 @@ fn main {
       }
     }
     // Check game over
-    if world.mode == @game.GameOver {
+    if world.mode.current() == @game.GameOver {
       println("")
       println(
         "[F " +
@@ -82,7 +82,7 @@ fn main {
       print_ascii_map(world)
     }
   }
-  if world.mode != @game.GameOver {
+  if world.mode.current() != @game.GameOver {
     println("")
     println(
       "[F " +

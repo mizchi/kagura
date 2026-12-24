@@ -1,14 +1,14 @@
 ///|
 fn Game::view_app_scene(self : Game) -> @scene.SceneNode {
   let l = self.layout
-  let (title, subtitle) = match self.scene {
+  let (title, subtitle) = match self.scene.current() {
     Title => ("EMBER ASCENT", "A ROGUELIKE DECKBUILDING ADVENTURE")
     Settings => ("SETTINGS", "YOUR CHOICES APPLY TO THE CURRENT RUN")
     CharacterSelect =>
       ("CHOOSE YOUR CHARACTER", "A DIFFERENT DECK. A DIFFERENT WAY TO CLIMB.")
     Playing => ("", "")
   }
-  let items : Array[(String, String, Int32)] = match self.scene {
+  let items : Array[(String, String, Int32)] = match self.scene.current() {
     Title =>
       [
         ("BEGIN ASCENT", "CHOOSE A CHARACTER AND BEGIN THE CLIMB", gold),
@@ -129,7 +129,7 @@ fn Game::view_app_scene(self : Game) -> @scene.SceneNode {
       color=cyan,
     ),
   )
-  if self.scene == Settings && l.h >= 440.0 {
+  if self.scene.current() == Settings && l.h >= 440.0 {
     nodes.push(
       fit_text(
         "controller_guide",

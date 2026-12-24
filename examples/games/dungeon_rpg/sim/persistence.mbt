@@ -20,7 +20,7 @@ priv struct TownSave {
 
 ///|
 pub fn Game::save_town(self : Game) -> String raise {
-  if self.mode != Town && self.mode != Cleared {
+  if self.mode.current() != Town && self.mode.current() != Cleared {
     fail("宿場でのみ保存できます")
   }
   let data : TownSave = {
@@ -80,7 +80,7 @@ pub fn Game::load_town(self : Game, source : String) -> Unit raise {
   for h in party {
     self.party.push(h)
   }
-  self.mode = Town
+  self.mode.show(Town)
   self.gold = data.gold
   self.potions = data.potions
   self.clears = data.clears

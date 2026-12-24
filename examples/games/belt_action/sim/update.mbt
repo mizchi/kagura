@@ -32,13 +32,13 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
   self.previous_retry = input.retry
   self.previous_start = input.start
   self.previous_strike = input.strike
-  if self.mode == "title" {
+  if self.mode.current() == Title {
     if input.start || input.strike || input.breaker || input.evade {
       self.start()
     } else {
       return
     }
-  } else if (self.mode == "lost" || self.mode == "cleared") &&
+  } else if (self.mode.current() == Lost || self.mode.current() == Cleared) &&
     (start || retry || strike) {
     self.start()
     return
@@ -47,21 +47,17 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
     self.start()
     return
   }
-  if self.mode == "paused" && start {
-    self.set_mode("playing")
+  if self.mode.current() == Paused && start {
+    self.mode.show(Playing)
   }
   if pause {
-    self.set_mode(
-      if self.mode == "paused" {
-        "playing"
-      } else if self.mode == "playing" {
-        "paused"
-      } else {
-        self.mode
-      },
-    )
+    match self.mode.current() {
+      Paused => self.mode.show(Playing)
+      Playing => self.mode.show(Paused)
+      _ => ()
+    }
   }
-  if self.mode != "playing" {
+  if self.mode.current() != Playing {
     return
   }
   self.frames += 1
@@ -174,12 +170,12 @@ pub fn Game::step(self : Game, input : Input) -> Unit {
   )
   p.z = clamp(p.z, 300.0, 445.0)
   self.update_enemies()
-  if self.mode != "playing" {
+  if self.mode.current() != Playing {
     return
   }
   if self.remaining() == 0 {
     if self.stage == 2 {
-      self.set_mode("cleared")
+      self.mode.show(Cleared)
       self.effect(p.x, p.z - 55.0, "clear")
     } else if p.x >= self.gate_x() - 45.0 {
       self.stage += 1

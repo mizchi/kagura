@@ -1,7 +1,7 @@
 ///|
 test "rifle swept hits destroy once and stop colliding with dead targets" {
   let g = new_game(ai=false)
-  g.phase = "playing"
+  g.phase.show(Playing)
   let target = g.units[0]
   let muzzle = vec(target.position.x, 3.8, target.position.z - 10.0)
   let frame = {

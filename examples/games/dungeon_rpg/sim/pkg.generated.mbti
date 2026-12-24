@@ -2,6 +2,7 @@
 package "mizchi/dungeon_rpg/sim"
 
 import {
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
@@ -130,7 +131,7 @@ pub(all) struct Game {
   mut master : MasterData
   mut master_source : String
   mut balance : BalanceParams
-  mut mode : Mode
+  mode : @scene_flow.SceneState[Mode]
   mut revision : Int32
   mut generation : Int32
   party : Array[Hero]
@@ -172,11 +173,9 @@ pub fn Game::encounter_steps(Self) -> Int32
 pub fn Game::experience_events(Self, Int32) -> @json.Json
 pub fn Game::load_town(Self, String) -> Unit raise
 pub fn Game::master_data_source(Self) -> String
-pub fn Game::mode_name(Self) -> String
 pub fn Game::save_town(Self) -> String raise
 pub fn Game::snapshot(Self) -> String
 pub fn Game::sweep_damage(Self) -> Int32
-pub fn Game::transition_mode(Self, Mode) -> Unit raise
 
 pub(all) struct Hero {
   id : Int32
@@ -267,6 +266,7 @@ pub(all) enum Mode {
   Cleared
 }
 pub fn Mode::equal(Self, Self) -> Bool
+pub fn Mode::id(Self) -> String
 pub fn Mode::not_equal(Self, Self) -> Bool
 pub fn Mode::to_repr(Self) -> @debug.Repr
 

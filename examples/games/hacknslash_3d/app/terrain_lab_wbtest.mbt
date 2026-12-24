@@ -5,7 +5,7 @@ test "terrain lab keeps simulation and camera orientation while changing real gr
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [78]))
   assert_true(s.paused && s.terrain_lab.editing)
   let frame = s.world.frame_count
@@ -117,7 +117,7 @@ test "plains controls rebuild near and far terrain and invalidate prepared neigh
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [78]))
   let frame = s.world.frame_count
   let camera = s.camera

@@ -55,7 +55,7 @@ test "navigation stops at the first encounter instead of moving through combat" 
   s.game.z = 3
   s.game.danger = 7
   s.step(s.game.revision, "go:5:5")
-  assert_eq(s.game.mode, Fighting)
+  assert_eq(s.game.mode.current(), Fighting)
   assert_false(s.game.x == 5 && s.game.z == 5)
 }
 
@@ -109,7 +109,7 @@ test "a rescued defeated party ends the autoplay run" {
   s.game.party[1].hp = 1
   s.step(s.game.revision, "guard")
   assert_eq(s.outcome, "defeat")
-  assert_eq(s.game.mode, Town)
+  assert_eq(s.game.mode.current(), Town)
 }
 
 ///|

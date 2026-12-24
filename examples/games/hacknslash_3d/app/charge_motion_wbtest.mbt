@@ -36,7 +36,7 @@ test "charge articulates both rigs and every player weapon while preserving GPU 
 ///|
 test "charge input updates gameplay and rig on the same frame and recovery restores control" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.dungeon.grid = @terrain.Grid2D::make(40, 40, @terrain.Floor)
   state.world.player.x = 64.0
   state.world.player.y = 64.0

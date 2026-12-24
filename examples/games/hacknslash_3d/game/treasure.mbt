@@ -49,7 +49,7 @@ pub fn GameWorld::nearby_chest(self : GameWorld) -> TreasureChest? {
 
 ///|
 pub fn GameWorld::open_nearby_chest(self : GameWorld) -> Bool {
-  if self.mode != Playing ||
+  if self.mode.current() != Playing ||
     self.ui_mode != UIMode::None ||
     self.hunter_action_locked() ||
     self.weapon_attack is Some(_) ||

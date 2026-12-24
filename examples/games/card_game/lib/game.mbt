@@ -89,32 +89,13 @@ pub(all) struct BattleState {
   mut turn : Int32
   mut phase : BattlePhase
   logs : Array[String]
-  mut rng_seed : Int32
+  /// A battle inside a run draws from the run's own numbers.
+  rng : @random.Rng
 }
 
 ///|
 pub impl Show for BattleState with fn output(self, logger) {
   logger.write_object(Repr(self))
-}
-
-///|
-/// Simple pseudo-random number generator
-fn next_random(state : BattleState) -> Int32 {
-  state.rng_seed = state.rng_seed * 1103515245 + 12345
-  (state.rng_seed >> 16) & 0x7FFF
-}
-
-///|
-/// Fisher-Yates shuffle using the battle state's RNG
-fn shuffle(state : BattleState, cards : Array[CardId]) -> Unit {
-  let mut i = cards.length() - 1
-  while i > 0 {
-    let j = next_random(state) % (i + 1)
-    let temp = cards[i]
-    cards[i] = cards[j]
-    cards[j] = temp
-    i -= 1
-  }
 }
 
 ///|
@@ -161,7 +142,7 @@ fn BattleState::init(
     turn: 0,
     phase: PlayerTurn,
     logs: [],
-    rng_seed: seed,
+    rng: @random.Rng::new(seed),
   }
   // Apply relic battle start effects
   let relic_logs = relics_on_battle_start(
@@ -174,7 +155,7 @@ fn BattleState::init(
     state.logs.push(log)
   }
   // Shuffle and draw initial hand
-  shuffle(state, state.draw_pile)
+  state.rng.shuffle(state.draw_pile)
   draw_cards(state, hand_size)
   state.player.energy = state.player.max_energy
   state.turn = 1
@@ -208,7 +189,7 @@ fn draw_cards(state : BattleState, count : Int32) -> Unit {
           None => ()
         }
       }
-      shuffle(state, state.draw_pile)
+      state.rng.shuffle(state.draw_pile)
     }
     match state.draw_pile.pop() {
       Some(card) => {
@@ -542,7 +523,7 @@ fn execute_card_legacy(
       add_block(state.player, def.base_block)
       // Exhaust a random card from hand
       if state.hand.length() > 0 {
-        let idx = next_random(state) % state.hand.length()
+        let idx = state.rng.below(state.hand.length())
         let exhausted = remove_at(state.hand, idx)
         state.exhaust_pile.push(exhausted)
         trigger_exhaust(state)

@@ -3,6 +3,7 @@
 /// on every target, so a run can be replayed from its seed and its inputs.
 ///
 /// A 32-bit xorshift: small and fast, not for secrets.
+#derive(Debug)
 struct Rng {
   mut state : UInt32
 }

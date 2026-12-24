@@ -6,8 +6,6 @@ import {
 }
 
 // Values
-pub fn check(String, String) -> Unit raise
-
 pub fn definition() -> @scene_flow.Definition
 
 pub fn definition_json() -> String

@@ -71,6 +71,7 @@ pub fn[S] SceneState::change(Self[S], S) -> Unit raise
 pub fn[S] SceneState::current(Self[S]) -> S
 pub fn[S] SceneState::id(Self[S]) -> String
 pub fn[S] SceneState::new(Definition, S, (S) -> String) -> Self[S]
+pub fn[S] SceneState::restore(Self[S], S) -> Unit
 pub fn[S] SceneState::show(Self[S], S) -> Unit
 
 #derive(@json.FromJson, @json.ToJson)

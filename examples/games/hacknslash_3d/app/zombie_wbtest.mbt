@@ -61,7 +61,7 @@ test "zombie raises both hands before takeoff and lands at the damage frame" {
 ///|
 test "zombie poses batch without CPU skinning and clear inactive instances" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   for _ in 0..<40 {
     let zombie = @game.make_enemy(

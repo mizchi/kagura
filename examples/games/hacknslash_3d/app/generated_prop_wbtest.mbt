@@ -200,7 +200,7 @@ test "generated_prop_player_can_pickup returns true inside pickup radius" {
 ///|
 test "update_playing collects pickup generated prop and adds score" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let graph = @scene3d.SceneGraph::new()
   ignore(
     graph.add_node(@scene3d.scene_node(mesh=Some(@mesh3d.Mesh3D::cube(0.5)))),
@@ -225,7 +225,7 @@ test "update_playing collects pickup generated prop and adds score" {
 ///|
 test "update_playing collects health pickup generated prop and heals player" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.player.hp = state.world.player.hp - 3
   let hp0 = state.world.player.hp
   let graph = @scene3d.SceneGraph::new()
@@ -252,7 +252,7 @@ test "update_playing collects health pickup generated prop and heals player" {
 ///|
 test "update_playing collects equipment pickup generated prop and adds inventory item" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let inv0 = state.world.inventory.count()
   let graph = @scene3d.SceneGraph::new()
   ignore(
@@ -278,7 +278,7 @@ test "update_playing collects equipment pickup generated prop and adds inventory
 ///|
 test "update_playing collects equipment pickup with forced rarity and slot" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let graph = @scene3d.SceneGraph::new()
   ignore(
     graph.add_node(@scene3d.scene_node(mesh=Some(@mesh3d.Mesh3D::cube(0.5)))),
@@ -318,7 +318,7 @@ test "update_playing collects equipment pickup with forced rarity and slot" {
 ///|
 test "update_playing in auto_play equips stronger generated equipment pickup and keeps fifo inventory" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.auto_play = true
   ignore(
     state.world.inventory.add_fifo({
@@ -444,7 +444,7 @@ test "update_playing in auto_play equips stronger generated equipment pickup and
 ///|
 test "update_playing pushes player away from blocking generated prop" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let graph = @scene3d.SceneGraph::new()
   ignore(
     graph.add_node(@scene3d.scene_node(mesh=Some(@mesh3d.Mesh3D::cube(0.5)))),
@@ -480,7 +480,7 @@ test "update_playing pushes player away from blocking generated prop" {
 ///|
 test "update_playing pushes enemy away from blocking generated prop" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let graph = @scene3d.SceneGraph::new()
   ignore(
     graph.add_node(@scene3d.scene_node(mesh=Some(@mesh3d.Mesh3D::cube(0.5)))),
@@ -527,7 +527,7 @@ test "update_playing pushes enemy away from blocking generated prop" {
 ///|
 test "update_playing routes enemy pathfinding around blocking generated prop" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let graph = @scene3d.SceneGraph::new()
   ignore(
     graph.add_node(@scene3d.scene_node(mesh=Some(@mesh3d.Mesh3D::cube(0.5)))),

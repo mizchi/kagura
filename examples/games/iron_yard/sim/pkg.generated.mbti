@@ -4,6 +4,7 @@ package "mizchi/iron_yard/sim"
 import {
   "mizchi/geom/math3d",
   "mizchi/kagura_engine/inspection",
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/json",
 }
 
@@ -136,7 +137,7 @@ pub(all) struct Game {
   ai : Bool
   mut pilot : Pilot
   units : Array[Enemy]
-  mut phase : String
+  phase : @scene_flow.SceneState[Phase]
   mut elapsed : Double
   mut wave : Int32
   mut hp : Double
@@ -157,8 +158,6 @@ pub(all) struct Game {
   mut enemy_hits : Int32
 }
 pub fn Game::apply_tuning(Self, String, String, Double) -> Unit raise
-pub fn Game::set_phase(Self, String) -> Unit
-pub fn Game::transition_phase(Self, String) -> Unit raise
 pub fn Game::tuning_subjects(Self) -> Array[@inspection.Subject]
 
 pub(all) struct Input {
@@ -171,6 +170,16 @@ pub(all) struct Input {
   yaw : Double
   pitch : Double
 }
+
+#derive(Eq)
+pub(all) enum Phase {
+  Ready
+  Playing
+  Paused
+  Lost
+  Won
+}
+pub fn Phase::id(Self) -> String
 
 pub(all) struct Pilot {
   mut position : @math3d.Vec3
@@ -212,7 +221,7 @@ pub(all) struct SceneAction {
   shotSound : String
   hitSound : String
 }
-pub fn SceneAction::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneAction::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub(all) struct SceneRecipe {
@@ -227,7 +236,7 @@ pub(all) struct SceneRecipe {
   sun : Double
   action : SceneAction
 }
-pub fn SceneRecipe::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneRecipe::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub(all) struct SceneSolid {
@@ -237,7 +246,7 @@ pub(all) struct SceneSolid {
   size : Array[Double]
   color : Int32
 }
-pub fn SceneSolid::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneSolid::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 #derive(@json.FromJson)
 pub(all) struct SceneTarget {
@@ -245,7 +254,7 @@ pub(all) struct SceneTarget {
   position : Array[Double]
   yaw : Double
 }
-pub fn SceneTarget::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneTarget::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 
 pub(all) struct Solid {
   id : String

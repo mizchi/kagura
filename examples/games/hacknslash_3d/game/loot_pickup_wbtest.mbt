@@ -1,7 +1,7 @@
 ///|
 test "manual pickup retrieves an exact discarded item without leaving and cannot pick it twice" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.ui_mode = Inventory
   let item = w.inventory.items[0].unwrap()
   assert_true(w.transfer_inventory(Bag(0), Ground))
@@ -19,7 +19,7 @@ test "manual pickup retrieves an exact discarded item without leaving and cannot
 ///|
 test "pickup identities survive compaction and nearest pickup respects distance and walls" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   let x = w.player.x
   let y = w.player.y
   spawn_ground_item(w, x + 12.0, y, Score)
@@ -49,7 +49,7 @@ test "pickup identities survive compaction and nearest pickup respects distance 
 ///|
 test "manual pickup leaves loot intact when a shaped bag is full and invalidates saved session ids" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.inventory.clear()
   for _ in 0..<48 {
     assert_true(w.inventory.add(inventory_test_item(Accessory)))

@@ -88,16 +88,16 @@ test "agent observations are detached and hide shuffle order and RNG internals" 
   b.draw_pile.clear()
   b.draw_pile.append([Bash, Strike, Strike])
   let before = session.observe()
-  let rng = b.rng_seed
   b.draw_pile.clear()
   b.draw_pile.append([Strike, Bash, Strike])
   assert_eq(session.observe(), before)
-  assert_eq(b.rng_seed, rng)
+  let unobserved = agent_test_battle(Ironclad).run.unwrap().battle.unwrap()
+  assert_eq(b.rng.below(1 << 24), unobserved.rng.below(1 << 24))
   if before is Object(fields) {
     fields["revision"] = Json(99)
   }
   assert_eq(agent_field(session.observe(), "revision"), Some(Json(0)))
-  assert_false(session.observe().stringify().contains("rng_seed"))
+  assert_false(session.observe().stringify().contains("rng"))
   assert_false(session.observe().stringify().contains("pattern_index"))
 }
 
@@ -113,7 +113,7 @@ test "agent synchronous end turn matches the existing battle rules" {
   assert_eq(b.player.energy, expected.player.energy)
   assert_eq(b.hand, expected.hand)
   assert_eq(b.logs, expected.logs)
-  assert_eq(b.rng_seed, expected.rng_seed)
+  assert_eq(b.rng.below(1 << 24), expected.rng.below(1 << 24))
 }
 
 ///|

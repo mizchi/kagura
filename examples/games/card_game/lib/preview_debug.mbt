@@ -137,9 +137,9 @@ pub fn Game::preview(name : String, width : Int32, height : Int32) -> Game {
       b.phase = Victory
       game.present(BattleOutcome([0, 1]))
     }
-    "title" => game.scene = Title
-    "settings" => game.scene = Settings
-    "character_select" => game.scene = CharacterSelect
+    "title" => game.scene.restore(Title)
+    "settings" => game.scene.restore(Settings)
+    "character_select" => game.scene.restore(CharacterSelect)
     "boss" => game.run.set(RunState::start(Ironclad, GuardianTrial))
     "deck" => game.open_pile(Deck)
     "draw_pile" => game.open_pile(Draw)

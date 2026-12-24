@@ -24,7 +24,7 @@ pub fn GameWorld::travel_to_expedition_site(
 ) -> Bool {
   guard self.atlas is Some(atlas) else { return false }
   if atlas.generator_version < 2 ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != Waypoints ||
     !self.near_expedition_anchor() ||
     self.hunter_action_locked() ||

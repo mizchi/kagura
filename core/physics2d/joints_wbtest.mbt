@@ -192,3 +192,96 @@ test "revolute joint with gravity chain" {
   assert_true(l1.velocity.length() < 2.0)
   assert_true(l2.velocity.length() < 2.0)
 }
+
+///|
+fn world_anchor2d(
+  world : PhysicsWorld2D,
+  body : Int32,
+  anchor : @vector.Vec2,
+) -> @vector.Vec2 {
+  let body = world.bodies[body]
+  body.position.add(rotate_vec2(anchor, body.angle))
+}
+
+///|
+test "a distance joint at 0 hertz is rigid 2d" {
+  // Rigid joints do not stretch under a heavy body, soft ones do.
+  for mass in [1.0, 100.0] {
+    for relax_iterations in [0, 1] {
+      let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0, solver_config={
+        ..SolverConfig2D::default(),
+        relax_iterations,
+      })
+      let ball = CircleShape(@vector.Vec2::zero(), 0.1)
+      world.add_body(RigidBody2D::new_static(0, @vector.Vec2::zero(), ball))
+      // Starts 1 too far away.
+      world.add_body(
+        RigidBody2D::new_dynamic(1, @vector.Vec2::new(3.0, 0.0), mass, ball),
+      )
+      world.add_distance_joint({
+        body_a_id: 0,
+        body_b_id: 1,
+        local_anchor_a: @vector.Vec2::zero(),
+        local_anchor_b: @vector.Vec2::zero(),
+        rest_length: 2.0,
+        hertz: 0.0,
+        damping_ratio: 1.0,
+      })
+      for frame in 0..<600 {
+        world.step(1.0 / 60.0)
+        if frame >= 30 {
+          let length = world.bodies[1].position.length()
+          assert_true(
+            (length - 2.0).abs() < 0.02,
+            msg="mass \{mass}, relax \{relax_iterations}, frame \{frame}: length \{length}",
+          )
+        }
+      }
+    }
+  }
+}
+
+///|
+test "a revolute joint at 0 hertz is rigid 2d" {
+  for mass in [1.0, 100.0] {
+    for relax_iterations in [0, 1] {
+      let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0, solver_config={
+        ..SolverConfig2D::default(),
+        relax_iterations,
+      })
+      world.add_body(
+        RigidBody2D::new_static(
+          0,
+          @vector.Vec2::zero(),
+          CircleShape(@vector.Vec2::zero(), 0.05),
+        ),
+      )
+      // A rod hinged beside its end, falling from the horizontal.
+      world.add_body(
+        RigidBody2D::new_dynamic(
+          1,
+          @vector.Vec2::new(0.6, 0.0),
+          mass,
+          OBBShape2D(@vector.Vec2::new(0.5, 0.05), @vector.Vec2::zero()),
+        ),
+      )
+      let hinge = @vector.Vec2::new(-0.6, 0.0)
+      world.add_revolute_joint({
+        body_a_id: 0,
+        body_b_id: 1,
+        local_anchor_a: @vector.Vec2::zero(),
+        local_anchor_b: hinge,
+        hertz: 0.0,
+        damping_ratio: 1.0,
+      })
+      for frame in 0..<600 {
+        world.step(1.0 / 60.0)
+        let gap = world_anchor2d(world, 1, hinge).length()
+        assert_true(
+          gap < 0.05,
+          msg="mass \{mass}, relax \{relax_iterations}, frame \{frame}: gap \{gap}",
+        )
+      }
+    }
+  }
+}

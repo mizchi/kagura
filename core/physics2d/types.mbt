@@ -120,7 +120,8 @@ pub(all) struct DistanceJoint2D {
   local_anchor_a : @vector.Vec2 // anchor in body A local space
   local_anchor_b : @vector.Vec2 // anchor in body B local space
   rest_length : Double
-  hertz : Double // frequency for soft constraint
+  /// Stiffness of the joint. At 0 it is rigid, and `damping_ratio` is not used.
+  hertz : Double
   damping_ratio : Double
 }
 
@@ -143,6 +144,7 @@ pub(all) struct RevoluteJoint2D {
   body_b_id : Int32
   local_anchor_a : @vector.Vec2
   local_anchor_b : @vector.Vec2
+  /// Stiffness of the joint. At 0 it is rigid, and `damping_ratio` is not used.
   hertz : Double
   damping_ratio : Double
 }

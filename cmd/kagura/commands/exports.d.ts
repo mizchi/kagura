@@ -19,7 +19,7 @@ export interface BrowserOptions {
 
 export type ParseReply =
   | {ok: false; error: string}
-  | {ok: true; command: 'new'; directory: string; factory?: string}
+  | {ok: true; command: 'new'; directory: string; factory?: string; starter?: true}
   | {ok: true; command: 'help'; topic: string | null}
   | {ok: true; command: 'dev'; project: string | null; port: number | null; host: string}
   | {ok: true; command: 'build'; project: string | null; outDir: string | null}

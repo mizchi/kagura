@@ -5,9 +5,9 @@ import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {gunzipSync} from 'node:zlib';
-import {parseCli, scaffoldFiles} from '../cmd/kagura/cli.generated.js';
+import {parseCli, scaffoldFiles, starterFiles} from '../cmd/kagura/cli.generated.js';
 import {createWebProject} from '../cmd/kagura/host.mjs';
-import {generatedSources, runtimeFiles} from '../cmd/kagura/generate.mjs';
+import {generatedSources, runtimeFiles, starterAssets} from '../cmd/kagura/generate.mjs';
 import {readModuleManifest} from './moon-mod-manifest.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -26,6 +26,11 @@ test('embedded runtime uses a platform-neutral gzip header and preserves every f
   assert.equal(compressed[9], 255, 'gzip OS must not depend on the build platform');
   assert.equal(compressed.readUInt32LE(4), 0, 'gzip timestamp must be deterministic');
   assert.deepEqual(JSON.parse(gunzipSync(compressed)), runtimeFiles());
+  const starter = JSON.parse(embeddedString(source, 'starter_payload'));
+  assert.deepEqual(Object.keys(starter), Object.keys(starterAssets()));
+  for (const [name, bytes] of Object.entries(starterAssets())) {
+    assert.ok(gunzipSync(Buffer.from(starter[name], 'base64')).equals(bytes), name);
+  }
 });
 
 test('native installer embeds the current host, templates and browser distribution', () => {
@@ -60,6 +65,26 @@ test('new --web writes a released-dependency project without a checkout referenc
   writeFileSync(join(destination, 'keep.txt'), 'keep');
   assert.throws(() => createWebProject(destination, JSON.parse(scaffoldFiles('other')), runtime), /not empty/);
   assert.equal(readFileSync(join(destination, 'keep.txt'), 'utf8'), 'keep');
+});
+
+test('new --3d writes the character starter with its models', t => {
+  const temporary = mkdtempSync(join(tmpdir(), 'kagura-scaffold-'));
+  t.after(() => rmSync(temporary, {recursive: true, force: true}));
+  const destination = join(temporary, 'my-game');
+  assert.deepEqual(JSON.parse(parseCli(['new', '--3d'])), {ok: true, command: 'new', directory: '.', starter: true});
+  createWebProject(destination, JSON.parse(starterFiles('my-game')), {...runtime, ...starterAssets()});
+  const example = join(root, 'examples/demos-3d/character_starter');
+  assert.equal(readFileSync(join(destination, 'game.mbt'), 'utf8'), readFileSync(join(example, 'game.mbt'), 'utf8'));
+  const manifest = readFileSync(join(destination, 'moon.mod'), 'utf8');
+  assert.match(manifest, /username\/my_game/);
+  assert.ok(!/character_starter/.test(manifest + readFileSync(join(destination, 'main.mbt'), 'utf8')));
+  assert.ok(manifest.includes(`mizchi/kagura_game@${readModuleManifest(join(root, 'game')).version}`));
+  const characters = 'public/assets/characters';
+  for (const {model} of JSON.parse(readFileSync(join(destination, characters, 'index.json'), 'utf8')).characters) {
+    assert.ok(existsSync(join(destination, 'public', model)));
+  }
+  assert.ok(readFileSync(join(destination, characters, 'motions.glb')).equals(readFileSync(join(example, 'assets/characters/motions.glb'))));
+  assert.match(readFileSync(join(destination, characters, 'LICENSE.txt'), 'utf8'), /CC0/);
 });
 
 test('scaffolding accepts an empty current directory and rejects unsafe template paths before writing', t => {

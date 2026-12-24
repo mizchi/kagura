@@ -90,6 +90,7 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 |---|---|
 | [Arena 3D](games/arena3d/arena3d.kgrprj) | 一人称・三人称、射撃・ジャンプ、箱や球の剛体物理を組み合わせる例 |
 | [Card Game](games/card_game/card_game.kgrprj) | カード効果・ターン制戦闘・経済バランスを扱う例 |
+| [Character Starter](demos-3d/character_starter/character_starter.kgrprj) | 素体と共通モーションで 3D キャラクターの操作を作り始める雛形。`kagura new --3d` と同じ内容 |
 | [Collision 3D](demos-3d/collision3d_demo/collision3d_demo.kgrprj) | レイ・AABB・球の衝突照会と broadphase を確認する |
 | [Draw2d Ui Demo](demos-2d/draw2d_ui_demo/draw2d_ui_demo.kgrprj) | 低水準の矩形・枠線・scissor 描画を確認する |
 | [Ecs Demo](demos-2d/ecs_demo/ecs_demo.kgrprj) | ECS のエンティティ・コンポーネント・システムを確認する |

@@ -295,9 +295,10 @@ fn bowl_mesh() -> @mesh3d.Mesh3D {
 ///|
 fn island_mesh() -> @mesh3d.Mesh3D {
   let b = builder()
-  b.ellipsoid(@sim.vec(0, -3, 0), @sim.vec(8, 7, 6), 0x455c67)
-  b.ellipsoid(@sim.vec(0, 0, 0), @sim.vec(8.3, 2, 6.2), 0x64947c)
-  b.ellipsoid(@sim.vec(-1, 1, 0), @sim.vec(6, 1, 4.8), 0x92ad79)
+  // Rock below, and two layers of grass that end under the pillar bases.
+  b.ellipsoid(@sim.vec(0, -4.75, 0), @sim.vec(8, 5.25, 6), 0x455c67)
+  b.ellipsoid(@sim.vec(0, -0.8, 0), @sim.vec(8.3, 2, 6.2), 0x64947c)
+  b.ellipsoid(@sim.vec(-1, 0.4, 0), @sim.vec(6, 1, 4.8), 0x92ad79)
   for side in [-1.0, 1.0] {
     b.box(@sim.vec(side * 2.4, 3.3, 0), @sim.vec(1.4, 5.3, 1.4), 0xc9bba2)
     b.box(@sim.vec(side * 2.4, 1.3, 0), @sim.vec(2, 0.6, 2), 0xe7d0a3)

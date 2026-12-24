@@ -80,6 +80,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
+  their unlit inside. Code that reversed the indices to work around this has to
+  stop doing so.
 - `kagura_engine/gltf.skinned_scene_from_gltf`: rigged GLBs from auto-rigging services
   load without distortion. Nodes above the root joint become extra bones after the
   skin's joints, joints may be listed before their parents, vertices with more than

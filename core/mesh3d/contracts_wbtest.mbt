@@ -81,6 +81,51 @@ test "Mesh3D sphere positions on surface" {
 }
 
 ///|
+/// Back faces are not drawn, so the front has to be where the normals point.
+test "primitive triangles face the same way as their normals" {
+  let primitives = [
+    ("cube", Mesh3D::cube(1.0)),
+    ("box", Mesh3D::box(1.0, 2.0, 3.0)),
+    ("plane", Mesh3D::plane(2.0, 3.0, subdivisions=2)),
+    ("sphere", Mesh3D::sphere(1.0, 8, 6)),
+    ("coarse sphere", Mesh3D::sphere(0.15, 4, 3)),
+  ]
+  for primitive in primitives {
+    let (name, mesh) = primitive
+    let data = mesh.vertex_data
+    let mut visible = 0
+    for t = 0; t < mesh.indices.length(); t = t + 3 {
+      let a = mesh.indices[t] * vertex3d_stride
+      let b = mesh.indices[t + 1] * vertex3d_stride
+      let c = mesh.indices[t + 2] * vertex3d_stride
+      let ux = data[b] - data[a]
+      let uy = data[b + 1] - data[a + 1]
+      let uz = data[b + 2] - data[a + 2]
+      let vx = data[c] - data[a]
+      let vy = data[c + 1] - data[a + 1]
+      let vz = data[c + 2] - data[a + 2]
+      let nx = uy * vz - uz * vy
+      let ny = uz * vx - ux * vz
+      let nz = ux * vy - uy * vx
+      // The poles of a sphere have triangles without area.
+      if nx * nx + ny * ny + nz * nz < 1.0e-12 {
+        continue
+      }
+      visible += 1
+      for corner in [a, b, c] {
+        let facing = nx * data[corner + 3] +
+          ny * data[corner + 4] +
+          nz * data[corner + 5]
+        if facing <= 0.0 {
+          fail("\{name}: triangle \{t / 3} faces away from its normals")
+        }
+      }
+    }
+    assert_true(visible > 0)
+  }
+}
+
+///|
 test "Mesh3D bounds are cached at construction" {
   let cube = Mesh3D::cube(2.0)
   let cube_bounds = cube.bounds()

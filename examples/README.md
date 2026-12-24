@@ -89,12 +89,14 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | Example | 目的 |
 |---|---|
 | [Arena 3D](games/arena3d/arena3d.kgrprj) | 一人称・三人称、射撃・ジャンプ、箱や球の剛体物理を組み合わせる例 |
+| [AFTERSHIFT](games/belt_action/belt_action.kgrprj) | 予備動作を読み、奥行き移動と回避から反撃するベルトスクロールアクション |
 | [Card Game](games/card_game/card_game.kgrprj) | カード効果・ターン制戦闘・経済バランスを扱う例 |
 | [Collision 3D](demos-3d/collision3d_demo/collision3d_demo.kgrprj) | レイ・AABB・球の衝突照会と broadphase を確認する |
 | [Draw2d Ui Demo](demos-2d/draw2d_ui_demo/draw2d_ui_demo.kgrprj) | 低水準の矩形・枠線・scissor 描画を確認する |
 | [Ecs Demo](demos-2d/ecs_demo/ecs_demo.kgrprj) | ECS のエンティティ・コンポーネント・システムを確認する |
 | [Fetch Image](demos-2d/fetch_image/fetch_image.kgrprj) | 画像リソースの非同期読込と GPU アップロードを確認する |
 | [EMBERWING](games/emberwing/emberwing.kgrprj) | ドラゴンの多重ロック・火線・編隊戦闘を扱う空中シューティング |
+| [FATHOM](games/dungeon_rpg/dungeon_rpg.kgrprj) | 6人の隊列で方眼迷宮を探索し、資源を管理しながら印章を持ち帰るコマンド式ダンジョンRPG |
 | [Flappy Bird](games/flappy_bird/flappy_bird.kgrprj) | 最小の 2D ゲームと宣言的シーン・ライブ状態編集の基準例 |
 | [Hack & Slash 3D](games/hacknslash_3d/hacknslash_3d.kgrprj) | 3D ダンジョン・装備・スキル・保存を組み合わせる統合例 |
 | [Ik Demo](demos-3d/ik_demo/ik_demo.kgrprj) | 逆運動学による関節チェーンの追従を確認する |

@@ -195,6 +195,8 @@ jobs:
         # on Linux. Runs before the Playwright install so a visual regression
         # is reported without waiting on a browser download.
         run: node scripts/frame-vrt.mjs
+      - name: Playtests (browser-free game rules)
+        run: just play-tests
       - name: Canvas UI interaction gate
         run: node scripts/ui-interactions.mjs ui_demo
       - name: Canvas UI transition gate

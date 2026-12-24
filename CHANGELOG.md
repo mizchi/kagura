@@ -31,6 +31,16 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `kagura play [project] "click start" "until state score >= 10" ...`: plays a game
+  without a browser or a GPU and reports what changed on the screen, in its state and
+  in its 3D scene. Time, randomness and saved data are the same in every run. `--save`
+  writes the script as a test, `--file` runs it, and `--exact` also compares the final
+  frame and state. The project has to use the engine of this release.
+- `kagura mcp`: the same as Model Context Protocol tools for AI agents. The game waits
+  between calls, and `play_reload` rebuilds and returns to the same moment.
+  `kagura new --web` registers it in `.mcp.json` and explains it in `AGENTS.md`.
+- `kagura_engine/inspection.publish_state`: lets Studio and `kagura play` read a
+  game's state with one call.
 - `just character <name> "--image <picture>"`: turns a picture into a rigged,
   playable character. It generates the model, turns it to the front, rigs it and
   registers it in a game, and continues after an interruption without paying for a

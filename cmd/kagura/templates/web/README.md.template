@@ -15,6 +15,10 @@ kagura build                # dist/
 Move the green character with WASD or the arrow keys. Edit `main.mbt` to change
 the game; the dev server rebuilds and reloads it automatically.
 
+`kagura play . "hold right 30"` runs the game without a browser and reports what
+changed. `AGENTS.md` explains it for AI coding agents, and `.mcp.json` gives them
+the same as tools.
+
 Publish the contents of `dist/` to a static HTTP host. Relative URLs support
 subdirectory deployments. No Kagura checkout or local path dependency is needed.
 

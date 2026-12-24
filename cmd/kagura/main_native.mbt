@@ -43,10 +43,10 @@ fn main {
   let payload : Json = {
     "request": request,
     "files": files,
-    "runtime": if template is Some(_) {
-      Json(runtime_payload)
-    } else {
-      Json::null()
+    "extra": match command {
+      Ok(NewWeb(_) | NewStarter(_) | NewFactory(_, _)) => Json(runtime_payload)
+      Ok(Play(_) | Mcp) => Json(play_payload)
+      _ => Json::null()
     },
   }
   launch_node(

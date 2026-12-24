@@ -763,6 +763,18 @@ render example extra="":
 frame-vrt extra="":
     node scripts/frame-vrt.mjs {{extra}}
 
+# Play every saved playtest: examples/*/*/playtests/*.json. No browser, no GPU.
+# Save one with `just kagura play <example> "..." --save <file>`.
+play-tests:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    failed=0
+    for file in examples/*/*/playtests/*.json; do
+      echo "== $file"
+      node cmd/kagura/main.mjs play --file "$file" || failed=1
+    done
+    exit $failed
+
 # Re-pin the frame baselines after an intended visual change. Read the diff
 # first -- `just frame-vrt` prints which UI node moved.
 frame-vrt-update extra="":

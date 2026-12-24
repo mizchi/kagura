@@ -5,25 +5,7 @@ fn Rogue::describe(self : Rogue, slot : Int32) -> Array[(String, Int32)] {
   let effect = world.pack[slot].effect
   if world.knows(effect) {
     let lines = [(effect_text(effect), @kit.ink)]
-    let forecast = match effect {
-      Heal =>
-        if world.hp == world.max_hp {
-          "HPは満ちています。今使ってももどりません。"
-        } else {
-          "今使うと、HPは\{world.hp}から\{world.hp + world.cure_amount()}になります。"
-        }
-      Fire => {
-        let near = world.visible().filter(foe => self.burns(foe.at))
-        let falls = near.filter(foe => {
-          foe.hp + foe.kind.stats().armor <= world.fire_damage()
-        })
-        "今使うと、\{near.length()}体に\{world.fire_damage()}の傷。\{falls.length()}体が倒れます。"
-      }
-      Fear =>
-        "今、見えていて起きている敵は\{world.foes().length()}体です。"
-      Poison | Sleep | Alarm => "使わないほうがよさそうです。"
-      _ => ""
-    }
+    let forecast = self.forecast(effect)
     if forecast != "" {
       lines.push((forecast, @kit.gold))
     }
@@ -48,7 +30,40 @@ fn Rogue::describe(self : Rogue, slot : Int32) -> Array[(String, Int32)] {
   if fresh > 0 {
     lines.push(("まだ見たことのない中身: \{fresh}種", @kit.dim))
   }
-  let judgement = if world.foes().length() > 0 {
+  lines.push((self.weigh(effect), @kit.gold))
+  lines
+}
+
+///|
+/// What a recognised item would do if it were used now, or "".
+fn Rogue::forecast(self : Rogue, effect : @sim.Effect) -> String {
+  let world = self.world
+  match effect {
+    Heal =>
+      if world.hp == world.max_hp {
+        "HPは満ちています。今使ってももどりません。"
+      } else {
+        "今使うと、HPは\{world.hp}から\{world.hp + world.cure_amount()}になります。"
+      }
+    Fire => {
+      let near = world.visible().filter(foe => self.burns(foe.at))
+      let falls = near.filter(foe => {
+        foe.hp + foe.kind.stats().armor <= world.fire_damage()
+      })
+      "今使うと、\{near.length()}体に\{world.fire_damage()}の傷。\{falls.length()}体が倒れます。"
+    }
+    Fear =>
+      "今、見えていて起きている敵は\{world.foes().length()}体です。"
+    Poison | Sleep | Alarm => "使わないほうがよさそうです。"
+    _ => ""
+  }
+}
+
+///|
+/// Whether this is a good moment to try something unknown.
+fn Rogue::weigh(self : Rogue, effect : @sim.Effect) -> String {
+  let world = self.world
+  if world.foes().length() > 0 {
     "敵が見えています。悪い中身なら、危険が増します。"
   } else if effect.is_potion() && world.hp * 10 > world.max_hp * 8 {
     "敵はいません。ただ、HPが満ちているので、治癒だとむだになります。"
@@ -57,8 +72,6 @@ fn Rogue::describe(self : Rogue, slot : Int32) -> Array[(String, Int32)] {
   } else {
     "敵はいません。悪い中身でも立て直せます。"
   }
-  lines.push((judgement, @kit.gold))
-  lines
 }
 
 ///|
@@ -127,10 +140,7 @@ fn Rogue::review(self : Rogue) -> Array[String] {
 ///|
 fn Rogue::next_try(self : Rogue) -> String {
   let world = self.world
-  fn carries(effect : @sim.Effect) -> Bool {
-    world.pack.iter().any(stack => stack.effect == effect)
-  }
-
+  let ready = (effect : @sim.Effect) => world.slot_of(effect) is Some(_)
   match world.cause {
     Nobody =>
       if self.opened.length() < 4 {
@@ -141,10 +151,9 @@ fn Rogue::next_try(self : Rogue) -> String {
     Cold =>
       "次は、油が150を切ったら階段へ向かってみてください。降りると\{@sim.stair_oil}増えます。"
     Killed(kind) =>
-      if world.knows(Heal) && carries(Heal) {
+      if ready(Heal) {
         "次は、HPが半分を切ったら治癒の薬を使ってみてください。"
-      } else if (world.knows(Teleport) && carries(Teleport)) ||
-        (world.knows(Fear) && carries(Fear)) {
+      } else if ready(Teleport) || ready(Fear) {
         "次は、危険の知らせが出たら、すぐに巻物で逃げてみてください。"
       } else if world.pack.iter().any(stack => !world.knows(stack.effect)) {
         "次は、分からない物を安全な時に試し、逃げ道を1つ知っておいてください。"

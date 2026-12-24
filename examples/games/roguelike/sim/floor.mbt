@@ -1,8 +1,7 @@
 ///|
-pub let columns : Int32 = 40
-
-///|
-pub let rows : Int32 = 24
+/// A floor's cells. The outer ring is always rock, so stepping from any walkable
+/// cell stays inside.
+pub let grid : @grid2d.Grid = @grid2d.Grid::new(40, 24)
 
 ///|
 #derive(Eq, Debug)
@@ -19,29 +18,30 @@ pub(all) enum Cell {
 }
 
 ///|
-/// Cells are numbered row by row. The outer ring is always rock, so stepping
-/// from any walkable cell stays inside.
-pub fn cell_at(x : Int32, y : Int32) -> Int32 {
-  y * columns + x
-}
-
-///|
-/// The eight steps, straight ones first.
+/// What the eight steps add to a cell's number, straight ones first.
 pub let steps : Array[Int32] = [
-  -columns,
+  -grid.columns,
   1,
-  columns,
+  grid.columns,
   -1,
-  -columns - 1,
-  -columns + 1,
-  columns + 1,
-  columns - 1,
+  -grid.columns - 1,
+  -grid.columns + 1,
+  grid.columns + 1,
+  grid.columns - 1,
 ]
 
 ///|
 /// Moves needed between two cells with nothing in the way.
 pub fn gap(a : Int32, b : Int32) -> Int32 {
-  (a % columns - b % columns).abs().max((a / columns - b / columns).abs())
+  grid.chebyshev(a, b)
+}
+
+///|
+/// Squared distance as the light travels.
+pub fn square_gap(a : Int32, b : Int32) -> Int32 {
+  let ((ax, ay), (bx, by)) = (grid.place(a), grid.place(b))
+  let (dx, dy) = (ax - bx, ay - by)
+  dx * dx + dy * dy
 }
 
 ///|
@@ -62,13 +62,13 @@ pub(all) struct Room {
 
 ///|
 pub fn Room::contains(self : Room, at : Int32) -> Bool {
-  let (x, y) = (at % columns, at / columns)
+  let (x, y) = grid.place(at)
   x >= self.x && x < self.x + self.w && y >= self.y && y < self.y + self.h
 }
 
 ///|
 fn Room::center(self : Room) -> Int32 {
-  cell_at(self.x + self.w / 2, self.y + self.h / 2)
+  grid.cell(self.x + self.w / 2, self.y + self.h / 2)
 }
 
 ///|
@@ -103,6 +103,12 @@ pub fn Floor::walkable(self : Floor, at : Int32) -> Bool {
 }
 
 ///|
+/// Inside the closed room.
+fn Floor::in_vault(self : Floor, at : Int32) -> Bool {
+  self.vault is Some(room) && room.contains(at)
+}
+
+///|
 fn Floor::blocks_view(self : Floor, at : Int32) -> Bool {
   self.cells[at] is (Rock | Pillar | Door | VaultDoor)
 }
@@ -110,14 +116,8 @@ fn Floor::blocks_view(self : Floor, at : Int32) -> Bool {
 ///|
 /// Ways an enemy could stand next to someone here: 8 in the open, 2 in a
 /// corridor.
-pub fn Floor::openness(self : Floor, at : Int32) -> Int32 {
-  let mut count = 0
-  for step in steps {
-    if self.walkable(at + step) {
-      count += 1
-    }
-  }
-  count
+fn Floor::openness(self : Floor, at : Int32) -> Int32 {
+  steps.iter().filter(step => self.walkable(at + step)).count()
 }
 
 ///|
@@ -142,6 +142,9 @@ pub fn Floor::loot_at(self : Floor, at : Int32) -> Loot? {
 
 ///|
 /// Steps from `from` to every cell reachable through `open`; -1 elsewhere.
+///
+/// This runs several times a turn. With the ring of rock and every step costing
+/// one it can do without what makes `Grid::spread` a few times slower.
 pub fn Floor::distances(
   self : Floor,
   from : Int32,
@@ -166,6 +169,25 @@ pub fn Floor::distances(
 }
 
 ///|
+/// The cell fewest steps away among those that `wanted` accepts, less than
+/// `within` steps and not the start. Of several as near, the lowest number.
+fn nearest(
+  reach : Array[Int32],
+  wanted : (Int32) -> Bool,
+  within~ : Int32 = 10000,
+) -> Int32? {
+  let mut best : Int32? = None
+  let mut least = within
+  for at, far in reach {
+    if far > 0 && far < least && wanted(at) {
+      best = Some(at)
+      least = far
+    }
+  }
+  best
+}
+
+///|
 /// First step of a shortest way described by `reach`, walked back from `to`.
 fn first_step(reach : Array[Int32], to : Int32) -> Int32 {
   let mut at = to
@@ -181,36 +203,8 @@ fn first_step(reach : Array[Int32], to : Int32) -> Int32 {
 }
 
 ///|
-/// Visit the cells between two others, in order, while `go` allows it.
-/// Returns whether the far end was reached.
-fn Floor::trace(from : Int32, to : Int32, go : (Int32) -> Bool) -> Bool {
-  let (x0, y0) = (from % columns, from / columns)
-  let (x1, y1) = (to % columns, to / columns)
-  let (dx, dy) = ((x1 - x0).abs(), (y1 - y0).abs())
-  let (sx, sy) = (if x1 > x0 { 1 } else { -1 }, if y1 > y0 { 1 } else { -1 })
-  let mut error = dx - dy
-  let mut x = x0
-  let mut y = y0
-  while x != x1 || y != y1 {
-    if (x != x0 || y != y0) && !go(cell_at(x, y)) {
-      return false
-    }
-    let twice = error * 2
-    if twice > -dy {
-      error -= dy
-      x += sx
-    }
-    if twice < dx {
-      error += dx
-      y += sy
-    }
-  }
-  true
-}
-
-///|
 fn Floor::clear_line(self : Floor, from : Int32, to : Int32) -> Bool {
-  Floor::trace(from, to, at => !self.blocks_view(at))
+  grid.walk_line(from, to, at => !self.blocks_view(at))
 }
 
 ///|
@@ -227,7 +221,7 @@ fn Floor::light_between(
   } else {
     (to, from)
   }
-  Floor::trace(from, to, at => {
+  grid.walk_line(from, to, at => {
     lit[at] = true
     true
   })
@@ -237,24 +231,23 @@ fn Floor::light_between(
 ///|
 /// Whether two cells see each other. Symmetric, so an enemy that can shoot the
 /// player is always one the player can see.
-pub fn Floor::sees(
+fn Floor::sees(
   self : Floor,
   a : Int32,
   b : Int32,
   reach~ : Int32 = sight,
 ) -> Bool {
-  let (dx, dy) = (a % columns - b % columns, a / columns - b / columns)
-  dx * dx + dy * dy <= reach && (self.clear_line(a, b) || self.clear_line(b, a))
+  square_gap(a, b) <= reach && (self.clear_line(a, b) || self.clear_line(b, a))
 }
 
 ///|
 /// Cells in view from `at`, and the walls around them.
 fn Floor::view(self : Floor, at : Int32, reach : Int32) -> Array[Bool] {
   let lit = Array::make(self.cells.length(), false)
-  let (cx, cy) = (at % columns, at / columns)
-  for y in (cy - 6).max(1)..<(cy + 7).min(rows - 1) {
-    for x in (cx - 6).max(1)..<(cx + 7).min(columns - 1) {
-      let cell = cell_at(x, y)
+  let (cx, cy) = grid.place(at)
+  for y in (cy - 6).max(1)..<(cy + 7).min(grid.rows - 1) {
+    for x in (cx - 6).max(1)..<(cx + 7).min(grid.columns - 1) {
+      let cell = grid.cell(x, y)
       if self.walkable(cell) && self.sees(at, cell, reach~) {
         lit[cell] = true
         self.light_between(at, cell, lit)

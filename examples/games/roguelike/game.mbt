@@ -38,7 +38,6 @@ priv struct Mark {
   kind : @sim.MonsterKind
   at : Int32
   fell : Bool
-  mut age : Int32
 }
 
 ///|
@@ -72,7 +71,7 @@ priv struct Rogue {
   /// A held key must be let go after an enemy came into view.
   mut startled : Bool
   fx : @kit.Fx
-  marks : Array[Mark]
+  marks : @kit.Trails[Mark]
   /// Where enemies are drawn, gliding toward where they are.
   places : Map[Int32, (Double, Double)]
   mut place : (Double, Double)
@@ -109,7 +108,7 @@ fn Rogue::new(seed~ : Int32 = @kit.host_seed()) -> Rogue {
     ended: 0,
     startled: false,
     fx: @kit.Fx::new(),
-    marks: [],
+    marks: @kit.Trails::new(16),
     places: Map([]),
     place: cell_place(world.at),
     camera: (0.0, 0.0),
@@ -139,8 +138,7 @@ fn Rogue::begin(self : Rogue, world : @sim.World) -> Unit {
   self.fx.clear()
   self.marks.clear()
   self.places.clear()
-  self.place = cell_place(world.at)
-  self.camera = self.camera_target()
+  self.jump_to_player()
 }
 
 ///|
@@ -205,12 +203,13 @@ fn Rogue::start(self : Rogue, auto : Auto) -> Unit {
   let acts = self.world.acts
   self.carry_on()
   // The first beat explains why nothing can start.
-  if self.auto == Still && self.world.acts == acts && self.notice.text() == "" {
-    if self.blocked is Some(pause) {
-      let why = refusal(pause)
-      if why != "" {
-        self.notice.refuse(why)
-      }
+  if self.auto == Still &&
+    self.world.acts == acts &&
+    self.notice.text() == "" &&
+    self.blocked is Some(pause) {
+    let why = refusal(pause)
+    if why != "" {
+      self.notice.refuse(why)
     }
   }
 }

@@ -5,8 +5,7 @@ fn Farm::hint(self : Farm) -> String {
   if world.floor > 0 {
     return self.mine_hint()
   }
-  let away = @sim.day_end - world.minute - world.minutes_home()
-  if away < 40 {
+  if self.spare_minutes() < 40 {
     return "もうすぐ夜8時です。外で夜になると、明日の体力が\{@sim.tired_stamina}に減ります。右下のボタン [Z] で帰りましょう。"
   }
   if self.hand == SprinklerInHand && world.sprinklers > 0 {
@@ -38,6 +37,13 @@ fn Farm::hint(self : Farm) -> String {
     return text
   }
   self.spare_hint()
+}
+
+///|
+/// Minutes until night that the walk home does not need.
+fn Farm::spare_minutes(self : Farm) -> Int32 {
+  let world = self.world
+  @sim.day_end - world.minute - world.minutes_home()
 }
 
 ///|
@@ -126,8 +132,7 @@ fn Farm::spare_hint(self : Farm) -> String {
 fn Farm::mine_hint(self : Farm) -> String {
   let world = self.world
   let cost = world.break_cost(world.floor)
-  let away = @sim.day_end - world.minute - world.minutes_home()
-  if away < 60 {
+  if self.spare_minutes() < 60 {
     return "もうすぐ夜8時です。家まで\{world.minutes_home()}分かかります。右下のボタン [Z] で帰りましょう。"
   }
   if world.stamina < cost {
@@ -148,39 +153,30 @@ fn sum(values : Array[Int32]) -> Int32 {
 }
 
 ///|
-/// Day number of the largest income.
-fn best_day(world : @sim.World) -> Int32 {
+/// Where the largest value is, the first one if there are several.
+fn largest(values : Array[Int32]) -> Int32 {
   let mut best = 0
-  for i, book in world.books {
-    if book.income() > world.books[best].income() {
+  for i, value in values {
+    if value > values[best] {
       best = i
     }
   }
-  best + 1
+  best
 }
 
 ///|
 /// Name of what earned most on a day.
 fn main_good(book : @sim.DayBook) -> String {
-  let mut trade = 0
-  for i, value in book.earned {
-    if value > book.earned[trade] {
-      trade = i
-    }
-  }
-  match @sim.trades[trade] {
+  match @sim.trades[largest(book.earned)] {
     Fields => {
-      let mut best = 0
-      for i, count in book.picked {
-        if count * @sim.crops[i].info().price >
-          book.picked[best] * @sim.crops[best].info().price {
-          best = i
-        }
-      }
-      if book.picked[best] == 0 {
+      let crop = largest(
+        book.picked.mapi((i, count) => count * @sim.crops[i].info().price),
+      )
+      let count = book.picked[crop]
+      if count == 0 {
         "作物"
       } else {
-        "\{crop_name(@sim.crops[best])}\{book.picked[best]}株"
+        "\{crop_name(@sim.crops[crop])}\{count}株"
       }
     }
     Mine => "鉱石"
@@ -190,13 +186,16 @@ fn main_good(book : @sim.DayBook) -> String {
 }
 
 ///|
+/// Income by `@sim.trades` over all days.
+fn earnings(books : Array[@sim.DayBook]) -> Array[Int32] {
+  Array::makei(@sim.trades.length(), i => sum(books.map(book => book.earned[i])))
+}
+
+///|
 /// Explain the result from the books: what earned, and what held it back.
 fn Farm::review(self : Farm) -> Array[String] {
   let world = self.world
-  let best = best_day(world)
-  let earned = Array::makei(@sim.trades.length(), i => {
-    sum(world.books.map(book => book.earned[i]))
-  })
+  let earned = earnings(world.books)
   let lines = if world.status == Won {
     [
       if world.day < @sim.last_day {
@@ -215,8 +214,10 @@ fn Farm::review(self : Farm) -> Array[String] {
     lines.push(self.lesson())
     return lines
   }
+  let best = largest(world.books.map(book => book.income()))
+  let book = world.books[best]
   lines.push(
-    "いちばん稼いだのは\{best}日目の \{world.books[best - 1].income()} コイン(\{main_good(world.books[best - 1])})。",
+    "いちばん稼いだのは\{best + 1}日目の \{book.income()} コイン(\{main_good(book)})。",
   )
   lines.push(
     "収入は 畑\{earned[0]}、鉱山\{earned[1]}、卵\{earned[2]}、野草\{earned[3]} でした。",
@@ -245,14 +246,9 @@ fn Farm::lesson(self : Farm) -> String {
     "体力の\{share}%が水やりでした。3日目に銅を集めて4日目に散水機を置くと、その分だけ畑を広げられます。"
   } else if long == 0 {
     "5日目に入るカボチャかイチゴを、早い日にまとめてまくと、終盤の収入が大きく増えます。"
-  } else if earned_by_hens(books) == 0 {
+  } else if earnings(books)[2] == 0 {
     "6日目に鶏を飼うと、野草だけで毎日の収入が増えます。早いほど元が取れます。"
   } else {
     "4日目から散水機を増やし、7日目までにカボチャの株を増やすと、もっと早く届きます。"
   }
-}
-
-///|
-fn earned_by_hens(books : Array[@sim.DayBook]) -> Int32 {
-  sum(books.map(book => book.earned[2]))
 }

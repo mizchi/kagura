@@ -1,8 +1,6 @@
 ///|
-let sectors_x : Int32 = 4
-
-///|
-let sectors_y : Int32 = 3
+/// The floor is divided evenly, with one room in each part.
+let sectors : @grid2d.Grid = @grid2d.Grid::new(4, 3)
 
 ///|
 let sector_w : Int32 = 10
@@ -14,10 +12,8 @@ let sector_h : Int32 = 8
 /// One room per sector, kept two cells off the far edges so that a bend always
 /// fits between neighbours.
 fn sector_room(rng : @random.Rng, sector : Int32, tight : Bool) -> Room {
-  let (left, top) = (
-    sector % sectors_x * sector_w,
-    sector / sectors_x * sector_h,
-  )
+  let (column, row) = sectors.place(sector)
+  let (left, top) = (column * sector_w, row * sector_h)
   let w = if tight { 1 } else { rng.range(4, 7) }
   let h = if tight { 1 } else { rng.range(3, 5) }
   { x: left + 1 + rng.below(8 - w), y: top + 1 + rng.below(6 - h), w, h, }
@@ -27,18 +23,82 @@ fn sector_room(rng : @random.Rng, sector : Int32, tight : Bool) -> Room {
 /// Neighbouring sectors, as (left, right) or (upper, lower).
 fn sector_links() -> Array[(Int32, Int32)] {
   let links : Array[(Int32, Int32)] = []
-  for y in 0..<sectors_y {
-    for x in 0..<sectors_x {
-      let at = y * sectors_x + x
-      if x + 1 < sectors_x {
-        links.push((at, at + 1))
-      }
-      if y + 1 < sectors_y {
-        links.push((at, at + sectors_x))
-      }
-    }
+  for sector in 0..<sectors.size() {
+    sectors.each_beside(sector, steps=[(1, 0), (0, 1)], other => {
+      links.push((sector, other))
+    })
   }
   links
+}
+
+///|
+/// How a floor is laid out, before anything is cut into the rock.
+priv struct Plan {
+  /// One room for each sector.
+  rooms : Array[Room]
+  /// Sectors joined by a corridor.
+  links : Array[(Int32, Int32)]
+  /// Sector of the closed room, or -1.
+  vault : Int32
+  /// Sector the player begins in.
+  first : Int32
+}
+
+///|
+/// Pick links that join all sectors without a loop. Returns them, and the ones
+/// left over.
+fn span(
+  links : Array[(Int32, Int32)],
+) -> (Array[(Int32, Int32)], Array[(Int32, Int32)]) {
+  let group = Array::makei(sectors.size(), i => i)
+  let tree : Array[(Int32, Int32)] = []
+  let spare : Array[(Int32, Int32)] = []
+  for link in links {
+    let (a, b) = (group[link.0], group[link.1])
+    if a == b {
+      spare.push(link)
+      continue
+    }
+    for i, other in group {
+      if other == b {
+        group[i] = a
+      }
+    }
+    tree.push(link)
+  }
+  (tree, spare)
+}
+
+///|
+/// Rooms are joined by a random tree plus a few loops, so there is usually a
+/// second way around; the vault is a leaf and never on the way.
+fn plan(rng : @random.Rng, depth : Int32) -> Plan {
+  let links = sector_links()
+  rng.shuffle(links)
+  let (tree, spare) = span(links)
+  let all = Array::makei(sectors.size(), i => i)
+  let vault = if depth >= 2 {
+    let leaves = all.filter(i => {
+      tree.iter().filter(link => link.0 == i || link.1 == i).count() == 1
+    })
+    rng.pick(leaves)
+  } else {
+    -1
+  }
+  let first = rng.pick(
+    all.filter(i => {
+      i != vault && !tree.contains((i, vault)) && !tree.contains((vault, i))
+    }),
+  )
+  let rooms = all.map(i => {
+    sector_room(rng, i, i != vault && i != first && rng.percent(12))
+  })
+  for link in spare {
+    if link.0 != vault && link.1 != vault && rng.percent(35) {
+      tree.push(link)
+    }
+  }
+  { rooms, links: tree, vault, first, }
 }
 
 ///|
@@ -51,8 +111,8 @@ fn dig(
   across : Bool,
 ) -> (Int32, Int32) {
   fn cut(x : Int32, y : Int32) {
-    if cells[cell_at(x, y)] == Rock {
-      cells[cell_at(x, y)] = Ground
+    if cells[grid.cell(x, y)] == Rock {
+      cells[grid.cell(x, y)] = Ground
     }
   }
 
@@ -66,7 +126,7 @@ fn dig(
     for y in ya.min(yb)..<=ya.max(yb) {
       cut(bend, y)
     }
-    (cell_at(from, ya), cell_at(to, yb))
+    (grid.cell(from, ya), grid.cell(to, yb))
   } else {
     let (from, to) = (a.y + a.h, b.y - 1)
     let (xa, xb) = (a.x + rng.below(a.w), b.x + rng.below(b.w))
@@ -77,7 +137,7 @@ fn dig(
     for x in xa.min(xb)..<=xa.max(xb) {
       cut(x, bend)
     }
-    (cell_at(xa, from), cell_at(xb, to))
+    (grid.cell(xa, from), grid.cell(xb, to))
   }
 }
 
@@ -89,115 +149,86 @@ fn furnish(rng : @random.Rng, cells : Array[Cell], room : Room) -> Unit {
   }
   for
     at in [
-      cell_at(room.x + 1, room.y + 1),
-      cell_at(room.x + room.w - 2, room.y + room.h - 2),
+      grid.cell(room.x + 1, room.y + 1),
+      grid.cell(room.x + room.w - 2, room.y + room.h - 2),
     ] {
     cells[at] = Pillar
   }
 }
 
 ///|
-/// A whole floor. Rooms are joined by a random tree plus a few loops, so there
-/// is usually a second way around; the vault is a leaf and never on the way.
-fn build(rng : @random.Rng, depth : Int32) -> Floor {
-  let count = sectors_x * sectors_y
-  let cells = Array::make(columns * rows, Rock)
-  let links = sector_links()
-  rng.shuffle(links)
-  let group = Array::makei(count, i => i)
-  let degree = Array::make(count, 0)
-  let tree : Array[(Int32, Int32)] = []
-  let spare : Array[(Int32, Int32)] = []
-  for link in links {
-    let (a, b) = (group[link.0], group[link.1])
-    if a == b {
-      spare.push(link)
-      continue
-    }
-    for i in 0..<count {
-      if group[i] == b {
-        group[i] = a
-      }
-    }
-    degree[link.0] += 1
-    degree[link.1] += 1
-    tree.push(link)
-  }
-  let leaves = Array::makei(count, i => i).filter(i => degree[i] == 1)
-  let vault = if depth >= 2 { rng.pick(leaves) } else { -1 }
-  let first = {
-    let others = Array::makei(count, i => i).filter(i => {
-      i != vault && !tree.contains((i, vault)) && !tree.contains((vault, i))
-    })
-    rng.pick(others)
-  }
-  let sector_rooms = Array::makei(count, i => {
-    sector_room(rng, i, i != vault && i != first && rng.percent(12))
-  })
-  for room in sector_rooms {
+/// Cut the rooms and corridors of a plan out of solid rock.
+fn carve(rng : @random.Rng, plan : Plan) -> Array[Cell] {
+  let cells = Array::make(grid.size(), Rock)
+  for room in plan.rooms {
     for y in room.y..<(room.y + room.h) {
       for x in room.x..<(room.x + room.w) {
-        cells[cell_at(x, y)] = Ground
+        cells[grid.cell(x, y)] = Ground
       }
-    }
-  }
-  for link in spare {
-    if link.0 != vault && link.1 != vault && rng.percent(35) {
-      tree.push(link)
     }
   }
   let mouths : Array[Int32] = []
   let mut vault_mouth = -1
-  for link in tree {
-    let across = link.1 == link.0 + 1
+  for link in plan.links {
     let (a, b) = dig(
       rng,
       cells,
-      sector_rooms[link.0],
-      sector_rooms[link.1],
-      across,
+      plan.rooms[link.0],
+      plan.rooms[link.1],
+      link.1 == link.0 + 1,
     )
-    if link.0 == vault {
-      vault_mouth = a
-    } else {
-      mouths.push(a)
-    }
-    if link.1 == vault {
-      vault_mouth = b
-    } else {
-      mouths.push(b)
+    for end in [(link.0, a), (link.1, b)] {
+      if end.0 == plan.vault {
+        vault_mouth = end.1
+      } else {
+        mouths.push(end.1)
+      }
     }
   }
-  for i, room in sector_rooms {
-    if i != vault {
+  for i, room in plan.rooms {
+    if i != plan.vault {
       furnish(rng, cells, room)
     }
   }
   if vault_mouth >= 0 {
     cells[vault_mouth] = VaultDoor
   }
+  hang_doors(rng, cells, mouths)
+  cells
+}
+
+///|
+/// Close some corridor mouths with a door, but only where the wall continues on
+/// both sides of it.
+fn hang_doors(
+  rng : @random.Rng,
+  cells : Array[Cell],
+  mouths : Array[Int32],
+) -> Unit {
   for at in mouths {
-    // A door only where the wall continues on both sides of it.
-    let shut = (cells[at - 1] == Rock && cells[at + 1] == Rock) ||
-      (cells[at - columns] == Rock && cells[at + columns] == Rock)
-    if cells[at] == Ground && shut && rng.percent(45) {
+    let between = step => cells[at - step] == Rock && cells[at + step] == Rock
+    if cells[at] == Ground &&
+      (between(1) || between(grid.columns)) &&
+      rng.percent(45) {
       cells[at] = Door
     }
   }
-  let start = sector_rooms[first].center()
-  cells[start] = if depth > 1 { Up } else { Ground }
+}
+
+///|
+/// A whole floor.
+fn build(rng : @random.Rng, depth : Int32) -> Floor {
+  let plan = plan(rng, depth)
+  let cells = carve(rng, plan)
+  let start = plan.rooms[plan.first].center()
   let floor : Floor = {
     depth,
     cells,
     known: Array::make(cells.length(), false),
     monsters: [],
     loot: [],
-    rooms: sector_rooms.filter(room => room.w > 1),
-    vault: if vault >= 0 {
-      Some(sector_rooms[vault])
-    } else {
-      None
-    },
+    rooms: plan.rooms.filter(room => room.w > 1),
+    vault: plan.rooms.get(plan.vault),
     start,
     up: if depth > 1 {
       start
@@ -206,26 +237,43 @@ fn build(rng : @random.Rng, depth : Int32) -> Floor {
     },
     down: 0,
   }
-  let reach = floor.distances(start, _ => true)
-  let mut down = start
-  for room in floor.rooms {
-    if floor.vault != Some(room) && reach[room.center()] > reach[down] {
-      down = room.center()
-    }
+  if depth > 1 {
+    cells[start] = Up
   }
-  if depth < depth_count {
-    cells[down] = Down
+  let floor = {
+    ..floor,
+    down: if depth < depth_count {
+      floor.farthest_room()
+    } else {
+      -1
+    },
   }
-  let floor = { ..floor, down: if depth < depth_count { down } else { -1 }, }
+  if floor.down >= 0 {
+    cells[floor.down] = Down
+  }
   populate(rng, floor)
   floor
+}
+
+///|
+/// Middle of the open room it takes the longest to walk to.
+fn Floor::farthest_room(self : Floor) -> Int32 {
+  let reach = self.distances(self.start, _ => true)
+  let mut best = self.start
+  for room in self.rooms {
+    let at = room.center()
+    if self.vault != Some(room) && reach[at] > reach[best] {
+      best = at
+    }
+  }
+  best
 }
 
 ///|
 /// A free cell of a room, away from its center where stairs may be.
 fn Floor::spot_in(self : Floor, rng : @random.Rng, room : Room) -> Int32 {
   for _ in 0..<60 {
-    let at = cell_at(room.x + rng.below(room.w), room.y + rng.below(room.h))
+    let at = grid.cell(room.x + rng.below(room.w), room.y + rng.below(room.h))
     if self.cells[at] == Ground &&
       self.monster_at(at) is None &&
       self.loot_at(at) is None {
@@ -239,103 +287,103 @@ fn Floor::spot_in(self : Floor, rng : @random.Rng, room : Room) -> Int32 {
 fn random_dose(rng : @random.Rng) -> Item {
   let potion = rng.percent(55)
   let pool = effects.filter(effect => effect.is_potion() == potion)
-  let mut roll = rng.below(
-    pool.fold(init=0, (sum, effect) => sum + effect.weight()),
-  )
-  for effect in pool {
-    roll -= effect.weight()
-    if roll < 0 {
-      return Dose(effect)
-    }
-  }
-  Dose(pool[0])
+  Dose(pool[rng.weighted(pool.map(effect => effect.weight()))])
 }
 
 ///|
+/// Put one group of enemies in a room.
+fn Floor::settle(
+  self : Floor,
+  rng : @random.Rng,
+  room : Room,
+  kinds : Array[MonsterKind],
+  asleep~ : Bool,
+) -> Unit {
+  let pack = match self.monsters.last() {
+    Some(other) => other.pack + 1
+    None => 1
+  }
+  for kind in kinds {
+    self.monsters.push({
+      id: self.monsters.length() + self.depth * 100,
+      kind,
+      pack,
+      at: self.spot_in(rng, room),
+      hp: kind.stats().hp,
+      energy: 0,
+      mood: if asleep {
+        Asleep
+      } else {
+        Roam(rng.pick(steps))
+      },
+      ready: false,
+      marked: false,
+    })
+  }
+}
+
+///|
+fn Floor::drop(
+  self : Floor,
+  rng : @random.Rng,
+  room : Room,
+  item : Item,
+) -> Unit {
+  let at = self.spot_in(rng, room)
+  self.loot.push({ at, item, marked: false, passed: false, })
+}
+
+///|
+fn random_weapon(rng : @random.Rng, plus : Int32) -> Item {
+  Arm({ kind: rng.pick([Sword, Axe, Spear]), plus, })
+}
+
+///|
+/// What lies in the open rooms. The first floor always has the cure, near
+/// enough to be met early.
+fn gifts(rng : @random.Rng, depth : Int32) -> Array[Item] {
+  let gifts : Array[Item] = match depth {
+    1 => [Dose(Heal), random_weapon(rng, 0)]
+    2 | 4 => [Plate]
+    3 => [random_weapon(rng, 1)]
+    _ => []
+  }
+  for _ in 0..<3 {
+    gifts.push(random_dose(rng))
+  }
+  gifts
+}
+
+///|
+/// Enemies and loot for a floor that has neither.
 fn populate(rng : @random.Rng, floor : Floor) -> Unit {
   let depth = floor.depth
   let halls = floor.rooms.filter(room => {
     !room.contains(floor.start) && floor.vault != Some(room)
   })
   rng.shuffle(halls)
-  let mut pack = 0
-  fn place(room : Room, kinds : Array[MonsterKind], asleep : Bool) {
-    pack += 1
-    for kind in kinds {
-      floor.monsters.push({
-        id: floor.monsters.length() + depth * 100,
-        kind,
-        pack,
-        at: floor.spot_in(rng, room),
-        hp: kind.stats().hp,
-        energy: 0,
-        mood: if asleep {
-          Asleep
-        } else {
-          Roam(rng.pick(steps))
-        },
-        ready: false,
-        marked: false,
-      })
-    }
+  for i, kinds in bands(depth) {
+    floor.settle(rng, halls[i % halls.length()], kinds, asleep=i % 3 != 2)
   }
-
-  for i, group in bands(depth) {
-    place(halls[i % halls.length()], group.kinds, i % 3 != 2)
-  }
-  fn drop(room : Room, item : Item) {
-    floor.loot.push({
-      at: floor.spot_in(rng, room),
-      item,
-      marked: false,
-      passed: false,
-    })
-  }
-
-  // The first floor always has the cure, near enough to be met early.
-  let gifts : Array[Item] = match depth {
-    1 =>
-      [
-        Dose(Heal),
-        Arm({ kind: rng.pick([Sword, Axe, Spear]), plus: 0, }),
-        random_dose(rng),
-        random_dose(rng),
-        random_dose(rng),
-      ]
-    2 => [Plate, random_dose(rng), random_dose(rng), random_dose(rng)]
-    3 =>
-      [
-        Arm({ kind: rng.pick([Sword, Axe, Spear]), plus: 1, }),
-        random_dose(rng),
-        random_dose(rng),
-        random_dose(rng),
-      ]
-    4 => [Plate, random_dose(rng), random_dose(rng), random_dose(rng)]
-    _ => [random_dose(rng), random_dose(rng), random_dose(rng)]
-  }
-  for i, gift in gifts {
-    drop(halls[(i + 1) % halls.length()], gift)
+  for i, gift in gifts(rng, depth) {
+    floor.drop(rng, halls[(i + 1) % halls.length()], gift)
   }
   if depth == 1 {
-    drop(
-      floor.rooms.iter().find_first(room => room.contains(floor.start)).unwrap(),
-      random_dose(rng),
-    )
+    let home = floor.rooms
+      .iter()
+      .find_first(room => room.contains(floor.start))
+      .unwrap()
+    floor.drop(rng, home, random_dose(rng))
   }
   if floor.vault is Some(vault) {
-    place(vault, vault_band(depth), true)
+    floor.settle(rng, vault, vault_band(depth), asleep=true)
     if depth == depth_count {
       floor.cells[vault.center()] = Light
     } else {
-      drop(
-        vault,
-        match depth {
-          3 => Plate
-          _ => Arm({ kind: rng.pick([Sword, Axe, Spear]), plus: depth / 2, })
-        },
-      )
-      drop(vault, Dose(Heal))
-      drop(vault, random_dose(rng))
+      let prize = if depth == 3 { Plate } else { random_weapon(rng, depth / 2) }
+      floor.drop(rng, vault, prize)
+      floor.drop(rng, vault, Dose(Heal))
+      floor.drop(rng, vault, random_dose(rng))
     }
   }
 }

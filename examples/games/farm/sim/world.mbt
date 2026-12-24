@@ -115,8 +115,8 @@ pub fn World::new(seed : Int32) -> World {
     eggs: 0,
     rain,
     books: [DayBook::new()],
-    plots: Array::makei(columns * rows, _ => Plot::new()),
-    grass: Array::make(columns * rows, false),
+    plots: Array::makei(grid.size(), _ => Plot::new()),
+    grass: Array::make(grid.size(), false),
     seeds: Array::make(crops.length(), 0),
     basket: Array::make(goods.length(), 0),
     caves: Array::make(cave_floors + 1, None),
@@ -124,7 +124,7 @@ pub fn World::new(seed : Int32) -> World {
   }
   // The first field is a ring: its middle is where a sprinkler will fit.
   for cell in around(3, 5) {
-    world.plots[index(cell.0, cell.1)].tilled = true
+    world.plot(cell.0, cell.1).tilled = true
   }
   world.seeds[Radish.index()] = 8
   world.grow_grass(6)
@@ -133,12 +133,12 @@ pub fn World::new(seed : Int32) -> World {
 
 ///|
 pub fn World::plot(self : World, x : Int32, y : Int32) -> Plot {
-  self.plots[index(x, y)]
+  self.plots[grid.cell(x, y)]
 }
 
 ///|
 pub fn World::has_grass(self : World, x : Int32, y : Int32) -> Bool {
-  inside(x, y) && self.grass[index(x, y)]
+  grid.contains(x, y) && self.grass[grid.cell(x, y)]
 }
 
 ///|
@@ -153,8 +153,8 @@ pub fn World::good_count(self : World, good : Good) -> Int32 {
 
 ///|
 /// Cells of the field, counted by what they hold.
-pub fn World::count_plots(self : World, test_ : (Plot) -> Bool) -> Int32 {
-  self.plots.iter().filter(test_).count()
+pub fn World::count_plots(self : World, wanted : (Plot) -> Bool) -> Int32 {
+  self.plots.iter().filter(wanted).count()
 }
 
 ///|
@@ -187,20 +187,18 @@ pub fn World::cave(self : World) -> Cave? {
 /// New grass on free meadow, until ten tufts stand. Four a morning keep four
 /// hens, and buy seeds for a player who has run out of money.
 fn World::grow_grass(self : World, count : Int32) -> Unit {
-  let free : Array[(Int32, Int32)] = []
+  let free : Array[Int32] = []
   let mut standing = 0
-  for y in 0..<rows {
-    for x in 0..<columns {
-      if self.has_grass(x, y) {
-        standing += 1
-      } else if ground(x, y) == Meadow {
-        free.push((x, y))
-      }
+  for cell, grown in self.grass {
+    let (x, y) = grid.place(cell)
+    if grown {
+      standing += 1
+    } else if ground(x, y) == Meadow {
+      free.push(cell)
     }
   }
   for _ in 0..<count.min(10 - standing) {
-    let (x, y) = free.remove(self.rng.below(free.length()))
-    self.grass[index(x, y)] = true
+    self.grass[free.remove(self.rng.below(free.length()))] = true
   }
 }
 
@@ -237,7 +235,7 @@ pub fn World::basket_value(self : World) -> Int32 {
 }
 
 ///|
-pub fn World::sellable(self : World, good : Good) -> Int32 {
+fn World::sellable(self : World, good : Good) -> Int32 {
   let count = self.good_count(good)
   match good {
     Copper => 0
@@ -286,10 +284,7 @@ pub fn World::sleep(self : World) -> Report {
   }
   let ripe : Array[(Crop, Int32)] = []
   for crop in crops {
-    let count = self.plots
-      .iter()
-      .filter(plot => plot.crop == Some(crop) && plot.ripe())
-      .count()
+    let count = self.count_plots(plot => plot.crop == Some(crop) && plot.ripe())
     if count > 0 {
       ripe.push((crop, count))
     }
@@ -325,15 +320,12 @@ fn World::wake(self : World, late : Bool) -> Unit {
   self.stand_at(House)
   self.facing = (0, 1)
   self.books.push(DayBook::new())
-  for y in 0..<rows {
-    for x in 0..<columns {
-      self.plot(x, y).wet = self.raining() || self.covered(x, y)
-    }
+  for cell, plot in self.plots {
+    let (x, y) = grid.place(cell)
+    plot.wet = self.raining() || self.covered(x, y)
   }
   self.grow_grass(4)
-  for floor in 0..<self.caves.length() {
-    self.caves[floor] = None
-  }
+  self.caves.fill(None)
 }
 
 ///|
@@ -345,20 +337,6 @@ fn World::stand_at(self : World, building : Ground) -> Unit {
 
 ///|
 pub fn World::snapshot(self : World) -> String {
-  let mut planted = 0
-  let mut ripe = 0
-  let mut thirsty = 0
-  for plot in self.plots {
-    if plot.crop is Some(_) {
-      planted += 1
-    }
-    if plot.ripe() {
-      ripe += 1
-    }
-    if plot.thirsty() {
-      thirsty += 1
-    }
-  }
   let value : Json = {
     "status": match self.status {
       Playing => "playing"
@@ -371,9 +349,9 @@ pub fn World::snapshot(self : World) -> String {
     "money": self.money,
     "hero": [self.x, self.y],
     "floor": self.floor,
-    "planted": planted,
-    "ripe": ripe,
-    "thirsty": thirsty,
+    "planted": self.count_plots(plot => plot.crop is Some(_)),
+    "ripe": self.count_plots(plot => plot.ripe()),
+    "thirsty": self.count_plots(plot => plot.thirsty()),
     "seeds": ToJson::to_json(self.seeds),
     "basket": self.basket_value(),
     "copper": self.good_count(Copper),

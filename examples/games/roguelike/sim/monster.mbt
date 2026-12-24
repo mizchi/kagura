@@ -30,7 +30,7 @@ pub struct Monster {
 ///|
 /// Time it needs for one cell now. The guardian runs once it is badly beaten, so
 /// the way of fighting that wore it down stops working.
-pub fn Monster::pace(self : Monster) -> Int32 {
+fn Monster::pace(self : Monster) -> Int32 {
   let stats = self.kind.stats()
   if self.kind == Guardian && self.hp * 3 < stats.hp {
     5
@@ -67,6 +67,13 @@ fn World::rouse(self : World, monster : Monster, turns : Int32) -> Unit {
   if pack > 1 && monster.kind == Goblin {
     self.learn_trait(Goblin)
   }
+}
+
+///|
+/// Let an enemy forget the player and wander off.
+fn World::shake_off(self : World, monster : Monster) -> Unit {
+  monster.mood = Roam(self.rng.pick(steps))
+  monster.ready = false
 }
 
 ///|
@@ -141,8 +148,7 @@ fn World::monster_act(
       if sees {
         monster.mood = Hunt(left.max(patience))
       } else if left <= 1 {
-        monster.mood = Roam(self.rng.pick(steps))
-        monster.ready = false
+        self.shake_off(monster)
         return 10
       } else {
         monster.mood = Hunt(left - 1)

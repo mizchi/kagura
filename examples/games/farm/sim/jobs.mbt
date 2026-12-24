@@ -81,8 +81,8 @@ fn World::task(
 /// The one thing a click on this cell would do, or None when it only means
 /// walking there.
 pub fn World::task_at(self : World, x : Int32, y : Int32, hand : Hand) -> Task? {
-  if self.floor > 0 {
-    return match self.cave().unwrap().at(x, y) {
+  if self.cave() is Some(cave) {
+    return match cave.at(x, y) {
       Rock | Ore(_) as cell =>
         Some(self.task(Break(cell), self.break_cost(self.floor), 20))
       _ => None
@@ -167,31 +167,42 @@ fn World::perform(self : World, task : Task, x : Int32, y : Int32) -> Unit {
   } else if dy != 0 {
     self.facing = (0, dy.max(-1).min(1))
   }
-  let book = self.book()
-  fn effort(chore : Chore) {
-    book.effort[chores.search(chore).unwrap()] += task.stamina
+  if task.job.chore() is Some(chore) {
+    self.book().effort[chores.search(chore).unwrap()] += task.stamina
   }
+  self.finish(task.job, x, y)
+}
 
-  match task.job {
+///|
+/// What a job counts as in the books. Sprinklers take no strength.
+fn Job::chore(self : Job) -> Chore? {
+  match self {
+    Till | Sow(_) => Some(Dig)
+    Water => Some(Watering)
+    Pick(_) => Some(Harvesting)
+    Mow => Some(Mowing)
+    Tend(_, _) => Some(Care)
+    Break(_) => Some(Mining)
+    Place | TakeBack => None
+  }
+}
+
+///|
+/// What a job changes, once it is paid for.
+fn World::finish(self : World, job : Job, x : Int32, y : Int32) -> Unit {
+  let plot = self.plot(x, y)
+  match job {
     Till => {
-      let plot = self.plot(x, y)
       plot.tilled = true
       plot.wet = self.raining() || self.covered(x, y)
-      effort(Dig)
     }
     Sow(crop) => {
-      let plot = self.plot(x, y)
       plot.crop = Some(crop)
       plot.grown = 0
       self.seeds[crop.index()] -= 1
-      effort(Dig)
     }
-    Water => {
-      self.plot(x, y).wet = true
-      effort(Watering)
-    }
+    Water => plot.wet = true
     Pick(crop) => {
-      let plot = self.plot(x, y)
       let info = crop.info()
       if info.again > 0 {
         plot.grown = info.nights - info.again
@@ -200,17 +211,14 @@ fn World::perform(self : World, task : Task, x : Int32, y : Int32) -> Unit {
         plot.grown = 0
       }
       self.add_good(Produce(crop), 1)
-      book.picked[crop.index()] += 1
-      effort(Harvesting)
+      self.book().picked[crop.index()] += 1
     }
     Mow => {
-      self.grass[index(x, y)] = false
+      self.grass[grid.cell(x, y)] = false
       self.add_good(Grass, 1)
-      effort(Mowing)
     }
     Place => {
       self.sprinklers -= 1
-      let plot = self.plot(x, y)
       plot.sprinkler = true
       plot.tilled = true
       for cell in around(x, y) {
@@ -219,34 +227,42 @@ fn World::perform(self : World, task : Task, x : Int32, y : Int32) -> Unit {
     }
     TakeBack => {
       self.sprinklers += 1
-      self.plot(x, y).sprinkler = false
+      plot.sprinkler = false
     }
     Tend(eggs, fed) => {
       self.add_good(Egg, eggs)
       self.eggs = 0
       self.add_good(Grass, 0 - fed)
       self.fed += fed
-      effort(Care)
     }
     Break(cell) => {
-      self.cave().unwrap().cells[index(x, y)] = Open
+      self.cave().unwrap().cells[grid.cell(x, y)] = Open
       if cell is Ore(good) {
         self.add_good(good, 1)
       }
-      effort(Mining)
     }
   }
 }
 
 ///|
 fn World::walkable(self : World, x : Int32, y : Int32) -> Bool {
-  if self.floor > 0 {
-    return self.cave().unwrap().at(x, y) is (Open | Stairs | Exit)
-  }
-  match ground(x, y) {
+  match self.cave() {
+    Some(cave) => cave.at(x, y) is (Open | Stairs | Exit)
     // Plants and sprinklers never block the way, so nobody can wall himself in.
-    Meadow | Path | Soil => true
-    _ => false
+    None => ground(x, y) is (Meadow | Path | Soil)
+  }
+}
+
+///|
+/// What a step onto this cell adds to a way, or None when it cannot be part of
+/// one. Rock in the mine counts as much as a long detour.
+fn World::toll(self : World, x : Int32, y : Int32) -> Int32? {
+  if self.walkable(x, y) {
+    Some(1)
+  } else if self.cave() is Some(cave) && cave.at(x, y) is (Rock | Ore(_)) {
+    Some(12)
+  } else {
+    None
   }
 }
 
@@ -255,45 +271,33 @@ let sides : Array[(Int32, Int32)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
 
 ///|
 /// Cheapest way from the hero to the first cell that satisfies `done`, without
-/// the hero's own cell. In the mine it may lead through rock, which counts as
-/// much as a long detour.
+/// the hero's own cell. Of several ways through rock that cost the same, the one
+/// this queue finds first counts; `Grid::spread` would choose another.
 fn World::route(
   self : World,
   done : (Int32, Int32) -> Bool,
 ) -> Array[(Int32, Int32)]? {
   let far = 1 << 28
-  let costs = Array::make(columns * rows, far)
-  let from = Array::make(columns * rows, -1)
-  let queue = [(self.x, self.y)]
-  costs[index(self.x, self.y)] = 0
+  let costs = Array::make(grid.size(), far)
+  let from = Array::make(grid.size(), -1)
+  let start = grid.cell(self.x, self.y)
+  let queue = [start]
+  costs[start] = 0
   for head = 0; head < queue.length(); head = head + 1 {
-    let (x, y) = queue[head]
-    let here = costs[index(x, y)]
-    for side in sides {
-      let (nx, ny) = (x + side.0, y + side.1)
-      if !inside(nx, ny) {
-        continue
+    let cell = queue[head]
+    grid.each_beside(cell, steps=sides, next => {
+      let (x, y) = grid.place(next)
+      if self.toll(x, y) is Some(toll) && costs[cell] + toll < costs[next] {
+        costs[next] = costs[cell] + toll
+        from[next] = cell
+        queue.push(next)
       }
-      let cost = if self.walkable(nx, ny) {
-        here + 1
-      } else if self.floor > 0 &&
-        self.cave().unwrap().at(nx, ny) is (Rock | Ore(_)) {
-        here + 12
-      } else {
-        continue
-      }
-      if cost < costs[index(nx, ny)] {
-        costs[index(nx, ny)] = cost
-        from[index(nx, ny)] = index(x, y)
-        queue.push((nx, ny))
-      }
-    }
+    })
   }
   let mut best = -1
   for cell, cost in costs {
-    if cost < far &&
-      (best < 0 || cost < costs[best]) &&
-      done(cell % columns, cell / columns) {
+    let (x, y) = grid.place(cell)
+    if cost < far && (best < 0 || cost < costs[best]) && done(x, y) {
       best = cell
     }
   }
@@ -303,11 +307,20 @@ fn World::route(
   let path : Array[(Int32, Int32)] = []
   let mut cell = best
   while from[cell] >= 0 {
-    path.push((cell % columns, cell / columns))
+    path.push(grid.place(cell))
     cell = from[cell]
   }
   path.rev_in_place()
   Some(path)
+}
+
+///|
+fn World::route_to(
+  self : World,
+  x : Int32,
+  y : Int32,
+) -> Array[(Int32, Int32)]? {
+  self.route((cx, cy) => cx == x && cy == y)
 }
 
 ///|
@@ -318,9 +331,7 @@ pub fn World::dig_plan(
   x : Int32,
   y : Int32,
 ) -> (Array[(Int32, Int32)], Int32)? {
-  guard self.route((cx, cy) => cx == x && cy == y) is Some(path) else {
-    return None
-  }
+  guard self.route_to(x, y) is Some(path) else { return None }
   let rocks = path.iter().filter(cell => !self.walkable(cell.0, cell.1)).count()
   Some((path, rocks * self.break_cost(self.floor)))
 }
@@ -446,17 +457,9 @@ pub fn World::leave(self : World) -> Unit {
 ///|
 /// Minutes it takes to walk home from here.
 pub fn World::minutes_home(self : World) -> Int32 {
-  let (x, y) = House.door().unwrap()
-  if self.floor > 0 {
-    let steps = match self.route((cx, cy) => (cx, cy) == cave_exit) {
-      Some(path) => path.length()
-      None => 0
-    }
-    // From the mouth of the mine to the front door.
-    return (steps + 13) * walk_minutes
-  }
-  match self.route((cx, cy) => cx == x && cy == y) {
-    Some(path) => path.length() * walk_minutes
-    None => 0
-  }
+  let below = self.floor > 0
+  let (x, y) = if below { cave_exit } else { House.door().unwrap() }
+  let steps = self.route_to(x, y).map_or(0, path => path.length())
+  // Below there is also the way from the mouth of the mine to the front door.
+  (if below { steps + 13 } else { steps }) * walk_minutes
 }

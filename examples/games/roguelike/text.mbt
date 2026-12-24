@@ -126,10 +126,8 @@ fn Rogue::advise(self : Rogue) -> String {
 fn Rogue::reserve(self : Rogue) -> String {
   let world = self.world
   for effect in [@sim.Effect::Fire, Fear, Teleport, Heal] {
-    for slot, stack in world.pack {
-      if stack.effect == effect && world.knows(effect) {
-        return "早めに\{slot_key(slot)}番の\{item_name(world, effect)}を使う手もあります。"
-      }
+    if world.slot_of(effect) is Some(slot) {
+      return "早めに\{slot_key(slot)}番の\{item_name(world, effect)}を使う手もあります。"
     }
   }
   "減り方が早ければ、階段や通路へ下がります。"
@@ -191,15 +189,14 @@ fn lesson_text(lesson : Lesson, world : @sim.World) -> String {
         .visible()
         .iter()
         .any(monster => monster.kind == kind && monster.mood is Asleep)
-      let known = world.knowledge.record(kind).trait_seen || kind == Rat
-      let first = if known {
-        "\{monster_name(kind)}です。\{monster_trait(kind)}"
-      } else {
-        "初めて見る\{monster_name(kind)}です。"
+      let known = known_trait(world, kind)
+      let first = match known {
+        Some(text) => "\{monster_name(kind)}です。\{text}"
+        None => "初めて見る\{monster_name(kind)}です。"
       }
       let next = if asleep {
         "寝ているうちに打つと傷が2倍です。避けて通ることもできます。"
-      } else if known {
+      } else if known is Some(_) {
         "右の欄の回数を見て、打つか下がるかを決めます。"
       } else {
         "右の欄の「倒す」と「倒される」の回数を見て、戦うか決めます。"

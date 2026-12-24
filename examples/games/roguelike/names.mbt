@@ -36,6 +36,19 @@ fn monster_trait(kind : @sim.MonsterKind) -> String {
 }
 
 ///|
+/// Its way of fighting, as far as the player has seen it. A rat has no secret.
+fn known_trait(world : @sim.World, kind : @sim.MonsterKind) -> String? {
+  if world.knowledge.record(kind).trait_seen || kind == Rat {
+    Some(monster_trait(kind))
+  } else {
+    None
+  }
+}
+
+///|
+let trait_unknown : String = "戦い方はまだ分かりません。"
+
+///|
 fn monster_icon(kind : @sim.MonsterKind) -> (Int32, Int32) {
   match kind {
     Rat => (31, 8)
@@ -163,6 +176,13 @@ fn weapon_name(weapon : @sim.Weapon) -> String {
   } else {
     name
   }
+}
+
+///|
+/// Its name and the damage of one hit.
+fn weapon_label(weapon : @sim.Weapon) -> String {
+  let (low, high) = weapon.damage()
+  "\{weapon_name(weapon)} \{low}〜\{high}"
 }
 
 ///|

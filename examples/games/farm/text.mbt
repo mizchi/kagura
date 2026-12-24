@@ -35,7 +35,6 @@ fn ware_name(ware : @sim.Ware) -> String {
 ///|
 /// What a ware is for, with what it would be worth from today.
 fn ware_note(world : @sim.World, ware : @sim.Ware) -> String {
-  let left = @sim.last_day - world.day
   match ware {
     Sprinkler =>
       "まわり8マスに毎朝水をまく。1日に最大で体力\{8 * world.water_cost()}が浮く。"
@@ -46,6 +45,7 @@ fn ware_note(world : @sim.World, ware : @sim.Ware) -> String {
     Coop =>
       "鶏を\{@sim.max_hens}羽まで飼えるようになる。鶏は別に買う。"
     Hen => {
+      let left = @sim.last_day - world.day
       let outlook = world.hen_outlook()
       if outlook > 0 {
         "毎朝 卵1個(\{@sim.Good::Egg.price()})。餌は野草1つ。残り\{left}日で1羽 +\{outlook} の見込み。"
@@ -100,12 +100,6 @@ fn Farm::hands(self : Farm) -> Array[@sim.Hand] {
     hands.push(SprinklerInHand)
   }
   hands
-}
-
-///|
-fn clock_text(minute : Int32) -> String {
-  let tens = minute % 60 / 10
-  "\{minute / 60}:\{tens}\{minute % 10}"
 }
 
 ///|

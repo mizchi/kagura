@@ -10,7 +10,7 @@ priv struct Errand {
 
 ///|
 fn Farm::click_board(self : Farm, x : Double, y : Double) -> Unit {
-  let (cx, cy) = to_cell(x, y)
+  let (cx, cy) = board.cell_at(x, y)
   self.click_cell(cx, cy)
 }
 
@@ -91,7 +91,7 @@ fn Farm::enqueue(self : Farm, x : Int32, y : Int32, job : @sim.Job?) -> Unit {
 ///|
 /// A drag repeats its first job on every cell it crosses.
 fn Farm::paint(self : Farm, x : Double, y : Double) -> Unit {
-  let (cx, cy) = to_cell(x, y)
+  let (cx, cy) = board.cell_at(x, y)
   guard self.brush is Some(brush) &&
     self.world.task_at(cx, cy, self.hand) is Some(task) &&
     task.problem == "" else {
@@ -179,15 +179,15 @@ fn Farm::follow(self : Farm, next : Errand) -> Unit {
 }
 
 ///|
+/// Top left cell of the house.
+let house : (Int32, Int32) = (2, 1)
+
+///|
 /// Head for bed: out of the mine, across the valley, through the door.
 fn Farm::go_home(self : Farm) -> Unit {
   let world = self.world
-  let step = if world.floor > 0 {
-    world.advance(@sim.cave_exit.0, @sim.cave_exit.1, self.hand)
-  } else {
-    world.advance(2, 1, self.hand)
-  }
-  match step {
+  let (x, y) = if world.floor > 0 { @sim.cave_exit } else { house }
+  match world.advance(x, y, self.hand) {
     Walked => self.wait = walk_ticks
     Climbed(_) => self.jump_to_hero()
     AtDoor(_) => {

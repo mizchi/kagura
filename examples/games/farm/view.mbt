@@ -18,43 +18,19 @@ impl @kit.Game for Farm with fn draw(self, canvas) {
       self.fx.draw(canvas)
     }
   })
-  let hovering = canvas.area(
-    "board",
-    board_x,
-    board_y,
-    @sim.columns.to_double() * cell,
-    @sim.rows.to_double() * cell,
-  )
+  let hovering = board.area(canvas, "board")
   self.draw_status(canvas)
   self.draw_side(canvas)
-  self.notice.bar(canvas, board_x, 488.0, 720.0, 46.0, hint=() => self.hint())
+  self.notice.bar(canvas, board.x, 488.0, 720.0, 46.0, hint=() => self.hint())
   if self.screen.current() == Play && self.window is Closed && self.fade == 0 {
-    let (x, y) = if self.by_keys {
-      self.key_target()
-    } else {
-      to_cell(canvas.pointer().0, canvas.pointer().1)
-    }
-    let pointing = hovering || self.by_keys
-    // One set of numbers at a time underground: all ores, or the pointed way.
-    if self.world.cave() is Some(cave) &&
-      !(pointing && cave.at(x, y) is (Rock | Ore(_) | Stairs)) {
-      self.draw_ore_costs(canvas)
-    } else if pointing {
-      self.draw_cursor(canvas, x, y)
-    }
+    self.draw_pointed(canvas, hovering)
   }
   if self.fade > 0 {
-    canvas.rect(
-      0.0,
-      0.0,
-      960.0,
-      540.0,
-      @kit.night,
-      alpha=1.0 - self.fade.to_double() / fade_ticks.to_double(),
-    )
+    let left = self.fade.to_double() / fade_ticks.to_double()
+    canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night, alpha=1.0 - left)
   }
   match self.screen.current() {
-    Title => self.draw_title(canvas)
+    Title => draw_title(canvas)
     Over => self.draw_result(canvas)
     Play => {
       self.draw_window(canvas)
@@ -66,24 +42,44 @@ impl @kit.Game for Farm with fn draw(self, canvas) {
 }
 
 ///|
+/// One set of numbers at a time underground: all ores, or the pointed way.
+fn Farm::draw_pointed(
+  self : Farm,
+  canvas : @kit.Canvas,
+  hovering : Bool,
+) -> Unit {
+  let (x, y) = if self.by_keys {
+    self.key_target()
+  } else {
+    let (x, y) = canvas.pointer()
+    board.cell_at(x, y)
+  }
+  let pointing = hovering || self.by_keys
+  match self.world.cave() {
+    Some(cave) =>
+      if pointing && cave.at(x, y) is (Rock | Ore(_) | Stairs) {
+        self.draw_dig_plan(canvas, x, y)
+      } else {
+        self.draw_ore_costs(canvas)
+      }
+    None => if pointing { self.draw_cursor(canvas, x, y) }
+  }
+}
+
+///|
 fn Farm::draw_hero(self : Farm, canvas : @kit.Canvas) -> Unit {
-  let x = board_x + self.hero_x * cell + 4.0
-  let y = board_y + self.hero_y * cell + 2.0
+  let (left, top) = board.point((self.hero_x, self.hero_y))
+  let (x, y) = (left + 4.0, top + 2.0)
   let moving = self.hero_x != self.world.x.to_double() ||
     self.hero_y != self.world.y.to_double()
   let bob = if moving && canvas.tick / 3 % 2 == 0 { -3.0 } else { 0.0 }
   canvas.circle(x + 16.0, y + 31.0, 11.0, 0x000000, alpha=0.3)
+  let flip = self.faces_left
   // An outline, so the hero stands out from plants and buildings.
   for side in [(-2.0, 0.0), (2.0, 0.0), (0.0, -2.0), (0.0, 2.0)] {
-    canvas.tile(
-      (27, 4),
-      x + side.0,
-      y + bob + side.1,
-      0x2a1a10,
-      flip=self.faces_left,
-    )
+    canvas.tile((27, 4), x + side.0, y + bob + side.1, 0x2a1a10, flip~)
   }
-  canvas.tile((27, 4), x, y + bob, 0xfff3c4, flip=self.faces_left)
+  canvas.tile((27, 4), x, y + bob, 0xfff3c4, flip~)
 }
 
 ///|
@@ -97,83 +93,67 @@ fn Farm::draw_swing(self : Farm, canvas : @kit.Canvas) -> Unit {
 ///|
 /// Mark the cells still waiting, in order.
 fn Farm::draw_errands(self : Farm, canvas : @kit.Canvas) -> Unit {
+  let side = board.cell - 4.0
   for errand in self.errands {
-    let left = board_x + errand.x.to_double() * cell
-    let top = board_y + errand.y.to_double() * cell
-    canvas.frame(
-      left + 2.0,
-      top + 2.0,
-      cell - 4.0,
-      cell - 4.0,
-      @kit.gold,
-      alpha=0.85,
-    )
+    let (left, top) = board.corner(errand.x, errand.y)
+    canvas.frame(left + 2.0, top + 2.0, side, side, @kit.gold, alpha=0.85)
   }
 }
 
 ///|
-/// Say what a click on a cell, or Space, would do before it is made.
+/// Say what a click on a cell of the valley, or Space, would do before it is
+/// made.
 fn Farm::draw_cursor(
   self : Farm,
   canvas : @kit.Canvas,
   x : Int32,
   y : Int32,
 ) -> Unit {
-  let world = self.world
-  let left = board_x + x.to_double() * cell
-  let top = board_y + y.to_double() * cell
-  if world.floor > 0 {
-    self.draw_dig_plan(canvas, x, y)
-    return
-  }
-  let task = world.task_at(x, y, self.hand)
-  let (text, color) = match task {
-    Some(task) =>
-      if task.problem == "" {
-        (task_text(task), @kit.ink)
-      } else {
-        (task.problem, @kit.bad)
-      }
-    None =>
-      if world.plot(x, y).crop is Some(crop) {
-        (
-          "\{crop_name(crop)}  あと\{world.plot(x, y).nights_left()}回寝ると採れる",
-          @kit.ink,
-        )
-      } else {
-        ("", @kit.ink)
-      }
-  }
+  let (left, top) = board.corner(x, y)
+  let task = self.world.task_at(x, y, self.hand)
   if task is Some({ job: Place, .. }) {
-    for cell_ in @sim.around(x, y) {
-      let (cx, cy) = to_screen(cell_.0, cell_.1)
-      let fresh = !world.covered(cell_.0, cell_.1)
-      canvas.rect(
-        cx - 19.0,
-        cy - 19.0,
-        38.0,
-        38.0,
-        if fresh {
-          @kit.sky
-        } else {
-          @kit.bad
-        },
-        alpha=0.35,
-      )
-    }
-    canvas.frame(left, top, cell, cell, @kit.sky)
-    draw_label(
-      canvas,
-      left + cell / 2.0,
-      top,
-      "散水機を置く  新しく届く耕地 \{world.relieved(x, y)}",
-      @kit.sky,
-    )
+    self.draw_reach(canvas, x, y)
+    canvas.frame(left, top, board.cell, board.cell, @kit.sky)
+    let fresh = self.world.relieved(x, y)
+    let text = "散水機を置く  新しく届く耕地 \{fresh}"
+    draw_label(canvas, x, y, text, @kit.sky)
     return
   }
-  canvas.frame(left, top, cell, cell, color, alpha=0.8)
+  let (text, color) = match task {
+    Some({ problem: "", .. } as task) => (task_text(task), @kit.ink)
+    Some(task) => (task.problem, @kit.bad)
+    None => {
+      let plot = self.world.plot(x, y)
+      let text = if plot.crop is Some(crop) {
+        "\{crop_name(crop)}  あと\{plot.nights_left()}回寝ると採れる"
+      } else {
+        ""
+      }
+      (text, @kit.ink)
+    }
+  }
+  canvas.frame(left, top, board.cell, board.cell, color, alpha=0.8)
   if text != "" {
-    draw_label(canvas, left + cell / 2.0, top, text, color)
+    draw_label(canvas, x, y, text, color)
+  }
+}
+
+///|
+/// The cells a sprinkler would water from here, and those that have one already.
+fn Farm::draw_reach(
+  self : Farm,
+  canvas : @kit.Canvas,
+  x : Int32,
+  y : Int32,
+) -> Unit {
+  for cell in @sim.around(x, y) {
+    let (cx, cy) = board.center(cell.0, cell.1)
+    let color = if self.world.covered(cell.0, cell.1) {
+      @kit.bad
+    } else {
+      @kit.sky
+    }
+    canvas.rect(cx - 19.0, cy - 19.0, 38.0, 38.0, color, alpha=0.35)
   }
 }
 
@@ -181,15 +161,17 @@ fn Farm::draw_cursor(
 /// One line of text over a cell, kept on the board.
 fn draw_label(
   canvas : @kit.Canvas,
-  x : Double,
-  top : Double,
+  x : Int32,
+  y : Int32,
   text : String,
   color : Int32,
 ) -> Unit {
+  let (middle, _) = board.center(x, y)
+  let (_, top) = board.corner(x, y)
   let w = @kit.text_width(text) + 16.0
-  let right = board_x + @sim.columns.to_double() * cell
-  let left = (x - w / 2.0).max(board_x + 2.0).min(right - w - 2.0)
-  let y = if top < board_y + 30.0 { top + cell + 4.0 } else { top - 28.0 }
+  let right = board.x + board.width()
+  let left = (middle - w / 2.0).max(board.x + 2.0).min(right - w - 2.0)
+  let y = if top < board.y + 30.0 { top + board.cell + 4.0 } else { top - 28.0 }
   canvas.rect(left, y, w, 24.0, 0x141a12, alpha=0.92)
   canvas.frame(left, y, w, 24.0, color, line=1.0)
   canvas.text(left + 8.0, y + 4.0, text, color~)

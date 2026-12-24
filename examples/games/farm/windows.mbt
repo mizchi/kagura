@@ -26,13 +26,11 @@ fn Farm::use_window(self : Farm, frame : @kit.Frame) -> Unit {
         self.window = Closed
       }
     MineGate => {
-      for floor in 1..<=world.deepest {
-        if frame.click == "floor_\{floor}" {
-          world.enter(floor)
-          self.window = Closed
-          self.jump_to_hero()
-          @kit.play(Start, pitch=0.7)
-        }
+      if @kit.spot_numbers(frame.click, "floor_") is [floor] {
+        world.enter(floor)
+        self.window = Closed
+        self.jump_to_hero()
+        @kit.play(Start, pitch=0.7)
       }
       if frame.click == "close" || frame.cancel {
         self.window = Closed
@@ -93,7 +91,7 @@ fn Farm::close_shop(self : Farm) -> Unit {
 ///|
 /// Sound and sparks for one stroke of work.
 fn Farm::show_work(self : Farm, job : @sim.Job, x : Int32, y : Int32) -> Unit {
-  let (sx, sy) = to_screen(x, y)
+  let (sx, sy) = board.center(x, y)
   fn swing(tile : (Int32, Int32)) {
     self.swing = Some((tile, sx, sy))
     self.swing_ticks = work_ticks
@@ -128,19 +126,7 @@ fn Farm::show_work(self : Farm, job : @sim.Job, x : Int32, y : Int32) -> Unit {
       self.fx.burst(sx, sy, 0x9fd65f, count=8)
       @kit.play(Shoot, pitch=0.8)
     }
-    Place => {
-      for cell in @sim.around(x, y) {
-        let (wx, wy) = to_screen(cell.0, cell.1)
-        self.fx.burst(wx, wy, @kit.sky, count=4, speed=1.4)
-      }
-      self.notice.say(
-        "散水機を置きました。まわりの\{@sim.around(x, y).length()}マスは、毎朝ひとりでに水がまかれます。",
-      )
-      if self.world.sprinklers == 0 {
-        self.hand = self.sowable()
-      }
-      @kit.play(LevelUp)
-    }
+    Place => self.show_sprinkler(@sim.around(x, y))
     TakeBack => {
       self.hand = SprinklerInHand
       self.notice.say(
@@ -148,36 +134,54 @@ fn Farm::show_work(self : Farm, job : @sim.Job, x : Int32, y : Int32) -> Unit {
       )
       @kit.play(Place)
     }
-    Tend(eggs, _) => {
-      let (hx, hy) = to_screen(9, 1)
-      if eggs > 0 {
-        self.fx.pop(hx, hy, "卵 \{eggs}個", 0xfff2d6)
-        @kit.play(Coin)
-      } else {
-        @kit.play(Place)
-      }
-      if self.world.fed < self.world.hens {
-        self.notice.say(
-          "餌の野草が足りず、\{self.world.hens - self.world.fed}羽は食べていません。食べなかった鶏は卵を産みません。",
-        )
-      } else {
-        self.fx.burst(hx, hy, 0xffd0dc, count=12)
-      }
-    }
-    Break(cell) => {
+    Tend(eggs, _) => self.show_care(eggs)
+    Break(Ore(good)) => {
       swing((43, 5))
-      match cell {
-        Ore(good) => {
-          self.fx.pop(sx, sy - 10.0, good_name(good), good_color(good))
-          self.fx.burst(sx, sy, good_color(good), count=16)
-          @kit.play(Coin, pitch=0.8)
-        }
-        _ => {
-          self.fx.burst(sx, sy, 0xa9a39a, count=8)
-          @kit.play(Hit)
-        }
-      }
+      self.fx.pop(sx, sy - 10.0, good_name(good), good_color(good))
+      self.fx.burst(sx, sy, good_color(good), count=16)
+      @kit.play(Coin, pitch=0.8)
     }
+    Break(_) => {
+      swing((43, 5))
+      self.fx.burst(sx, sy, 0xa9a39a, count=8)
+      @kit.play(Hit)
+    }
+  }
+}
+
+///|
+/// A sprinkler was placed, and these cells got their first water.
+fn Farm::show_sprinkler(self : Farm, reached : Array[(Int32, Int32)]) -> Unit {
+  for cell in reached {
+    let (x, y) = board.center(cell.0, cell.1)
+    self.fx.burst(x, y, @kit.sky, count=4, speed=1.4)
+  }
+  self.notice.say(
+    "散水機を置きました。まわりの\{reached.length()}マスは、毎朝ひとりでに水がまかれます。",
+  )
+  if self.world.sprinklers == 0 {
+    self.hand = self.sowable()
+  }
+  @kit.play(LevelUp)
+}
+
+///|
+/// Eggs were taken and hens fed.
+fn Farm::show_care(self : Farm, eggs : Int32) -> Unit {
+  let (x, y) = board.center(9, 1)
+  if eggs > 0 {
+    self.fx.pop(x, y, "卵 \{eggs}個", 0xfff2d6)
+    @kit.play(Coin)
+  } else {
+    @kit.play(Place)
+  }
+  let hungry = self.world.hens - self.world.fed
+  if hungry > 0 {
+    self.notice.say(
+      "餌の野草が足りず、\{hungry}羽は食べていません。食べなかった鶏は卵を産みません。",
+    )
+  } else {
+    self.fx.burst(x, y, 0xffd0dc, count=12)
   }
 }
 

@@ -61,13 +61,13 @@ priv struct Farm {
 }
 
 ///|
-let cell : Double = 40.0
-
-///|
-let board_x : Double = 8.0
-
-///|
-let board_y : Double = 44.0
+let board : @kit.Board = {
+  x: 8.0,
+  y: 44.0,
+  cell: 40.0,
+  columns: @sim.grid.columns,
+  rows: @sim.grid.rows,
+}
 
 ///|
 let walk_ticks : Int32 = 4
@@ -150,8 +150,8 @@ impl @kit.Game for Farm with fn step(self, frame) {
     self.faces_left = self.world.facing.0 < 0
   }
   let slide = 1.0 / walk_ticks.to_double()
-  self.hero_x = slide_to(self.hero_x, self.world.x.to_double(), slide)
-  self.hero_y = slide_to(self.hero_y, self.world.y.to_double(), slide)
+  self.hero_x = @kit.slide(self.hero_x, self.world.x.to_double(), slide)
+  self.hero_y = @kit.slide(self.hero_y, self.world.y.to_double(), slide)
   match self.screen.current() {
     Title | Over =>
       if frame.click == "start" || frame.click == "retry" {
@@ -169,17 +169,6 @@ impl @kit.Game for Farm with fn step(self, frame) {
       } else {
         self.use_window(frame)
       }
-  }
-}
-
-///|
-fn slide_to(from : Double, to : Double, step : Double) -> Double {
-  if (to - from).abs() <= step {
-    to
-  } else if to > from {
-    from + step
-  } else {
-    from - step
   }
 }
 
@@ -209,20 +198,14 @@ fn Farm::act(self : Farm, frame : @kit.Frame) -> Unit {
     }
     "leave" => {
       self.stop()
-      self.errands.push({
-        x: @sim.cave_exit.0,
-        y: @sim.cave_exit.1,
-        hand: self.hand,
-        job: None,
-      })
+      self.enqueue(@sim.cave_exit.0, @sim.cave_exit.1, None)
       @kit.play(Tick)
     }
     id =>
-      for hand in self.hands() {
-        if id == hand_id(hand) {
-          self.hand = hand
-          @kit.play(Tick)
-        }
+      if self.hands().iter().find_first(hand => id == hand_id(hand))
+        is Some(hand) {
+        self.hand = hand
+        @kit.play(Tick)
       }
   }
   if self.wait == 0 {
@@ -264,7 +247,7 @@ fn Farm::use_keys(self : Farm, frame : @kit.Frame) -> Unit {
     self.by_keys = true
     let (x, y) = self.key_target()
     if self.world.task_at(x, y, self.hand) is Some(task) {
-      self.errands.push({ x, y, hand: self.hand, job: Some(task.job), })
+      self.enqueue(x, y, Some(task.job))
     } else if frame.key(Space) {
       self.click_cell(x, y)
     }
@@ -289,22 +272,6 @@ fn Farm::key_target(self : Farm) -> (Int32, Int32) {
 fn Farm::faced(self : Farm) -> (Int32, Int32) {
   let world = self.world
   (world.x + world.facing.0, world.y + world.facing.1)
-}
-
-///|
-fn to_cell(x : Double, y : Double) -> (Int32, Int32) {
-  (
-    ((x - board_x) / cell).floor().to_int(),
-    ((y - board_y) / cell).floor().to_int(),
-  )
-}
-
-///|
-fn to_screen(x : Int32, y : Int32) -> (Double, Double) {
-  (
-    board_x + (x.to_double() + 0.5) * cell,
-    board_y + (y.to_double() + 0.5) * cell,
-  )
 }
 
 ///|

@@ -5,12 +5,12 @@ fn arena() -> World {
   let floor = world.floor()
   floor.monsters.clear()
   floor.loot.clear()
-  for y in 1..<(rows - 1) {
-    for x in 1..<(columns - 1) {
-      floor.cells[cell_at(x, y)] = Ground
+  for y in 1..<(grid.rows - 1) {
+    for x in 1..<(grid.columns - 1) {
+      floor.cells[grid.cell(x, y)] = Ground
     }
   }
-  world.at = cell_at(20, 12)
+  world.at = grid.cell(20, 12)
   world.look()
   world.events.clear()
   world
@@ -246,7 +246,8 @@ test "a corridor is worth walking to when several enemies come" {
   let floor = world.floor()
   // A dead end three cells to the left of the player.
   for at in 0..<floor.cells.length() {
-    if at % columns < 17 && at / columns != 12 {
+    let (x, y) = grid.place(at)
+    if x < 17 && y != 12 {
       floor.cells[at] = Rock
     }
   }

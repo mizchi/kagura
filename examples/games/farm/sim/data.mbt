@@ -20,7 +20,7 @@ pub let max_stamina : Int32 = 100
 pub let tired_stamina : Int32 = 70
 
 ///|
-pub let walk_minutes : Int32 = 3
+let walk_minutes : Int32 = 3
 
 ///|
 #derive(Eq, Debug)

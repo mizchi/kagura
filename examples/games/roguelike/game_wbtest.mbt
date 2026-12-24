@@ -1,44 +1,30 @@
 ///|
-/// Every string a state shows must be drawable; a missing glyph is a blank. The
-/// hint has room for two lines, and an entry of the log for one.
+/// Every string a state shows must be drawable. The hint has room for two lines,
+/// and an entry of the log for one.
 fn check_text(game : Rogue) -> Unit raise {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(game, canvas)
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
-  }
-  let hint = game.hint().0
-  assert_eq((@kit.wrap(hint, 674.0).length() <= 2, hint), (true, hint))
+  @testing.look(game) |> ignore
+  @testing.fits(game.hint().0, 674.0)
   for entry in game.log {
-    let text = entry.text
-    assert_eq((@kit.wrap(text, 696.0).length(), text), (1, text))
+    @testing.fits(entry.text, 696.0, lines=1)
   }
 }
 
 ///|
-/// Click a button the way a player does: it has to be there and enabled.
 fn Rogue::click(self : Rogue, id : String) -> Unit raise {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(self, canvas)
-  let ready = canvas.spots().iter().any(spot => spot.id == id && spot.enabled)
-  assert_eq((id, ready), (id, true))
-  @kit.Game::step(self, @kit.Frame::clicking(id))
+  @testing.press(self, id)
 }
 
 ///|
 fn Rogue::click_cell(self : Rogue, at : Int32) -> Unit {
   let (x, y) = self.center_of(at)
-  @kit.Game::step(self, { ..@kit.Frame::clicking("board"), x, y, })
+  @testing.click(self, "board", x~, y~)
 }
 
 ///|
 fn Rogue::point_map(self : Rogue, at : Int32) -> Unit {
-  let (x, y) = cell_place(at)
-  @kit.Game::step(self, {
-    ..@kit.Frame::clicking("map"),
-    x: map_x + (x + 0.5) * map_cell,
-    y: map_y + (y + 0.5) * map_cell,
-  })
+  let (column, row) = @sim.grid.place(at)
+  let (x, y) = small_map.center(column, row)
+  @testing.click(self, "map", x~, y~)
 }
 
 ///|
@@ -57,7 +43,7 @@ fn Rogue::press(self : Rogue, key : @kit.Key) -> Unit {
 ///|
 fn Rogue::settle(self : Rogue) -> Unit {
   while self.auto != Still {
-    @kit.Game::step(self, @kit.Frame::idle())
+    @testing.wait(self, 1)
   }
 }
 
@@ -69,7 +55,7 @@ fn digit(number : Int32) -> @kit.Key {
 ///|
 /// The key that walks one cell this way, or hits whoever is there.
 fn way_key(step : Int32) -> @kit.Key {
-  let row = @sim.columns
+  let row = @sim.grid.columns
   if step == -1 {
     Left
   } else if step == 1 {
@@ -284,7 +270,7 @@ test "the small map walks to a known place, and only there" {
   game.settle()
   assert_eq(game.world.at, start)
   let turn = game.world.turn
-  game.point_map(@sim.cell_at(38, 22))
+  game.point_map(@sim.grid.cell(38, 22))
   assert_eq(game.world.turn, turn)
   assert_true(game.notice.text().contains("まだ見ていない"))
 }
@@ -298,7 +284,7 @@ test "refusals say why" {
     game.notice.text(),
     content="下り階段はまだ見つかっていません。「探索」で探せます。",
   )
-  game.click_cell(@sim.cell_at(18, 9))
+  game.click_cell(@sim.grid.cell(18, 9))
   inspect(
     game.notice.text(),
     content="まだ見ていない場所です。「探索」で調べられます。",
@@ -318,9 +304,7 @@ test "following the hints ends in the light or on a card that says why" {
     let game = Rogue::new(seed~)
     game.click("start")
     game.follow(game => if seed % 2 == 0 { game.tap() } else { game.obey() })
-    for _ in 0..<100 {
-      @kit.Game::step(game, @kit.Frame::idle())
-    }
+    @testing.wait(game, 100)
     assert_true(game.screen.current() == Over)
     check_text(game)
     let review = game.review()

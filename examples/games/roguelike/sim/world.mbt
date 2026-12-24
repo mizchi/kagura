@@ -49,7 +49,7 @@ pub struct World {
 }
 
 ///|
-pub let start_hp : Int32 = 26
+let start_hp : Int32 = 26
 
 ///|
 pub let start_torch : Int32 = 400
@@ -59,7 +59,7 @@ pub let start_torch : Int32 = 400
 pub let stair_oil : Int32 = 300
 
 ///|
-pub let max_torch : Int32 = 900
+let max_torch : Int32 = 900
 
 ///|
 /// Turns between two wounds from the cold, once the torch is out.
@@ -175,6 +175,16 @@ fn World::look(self : World) -> Unit {
 ///|
 pub fn World::visible(self : World) -> Array[Monster] {
   self.floor().monsters.filter(monster => self.lit[monster.at])
+}
+
+///|
+/// The enemy the player sees at this cell.
+pub fn World::visible_at(self : World, at : Int32) -> Monster? {
+  if self.lit[at] {
+    self.floor().monster_at(at)
+  } else {
+    None
+  }
 }
 
 ///|
@@ -375,8 +385,7 @@ pub fn World::take_stairs(self : World) -> Bool {
   })
   for monster in here.monsters {
     if monster.mood is (Hunt(_) | Afraid(_)) {
-      monster.mood = Roam(self.rng.pick(steps))
-      monster.ready = false
+      self.shake_off(monster)
     }
   }
   let first = to > self.floors.length()
@@ -410,20 +419,13 @@ pub fn World::take_stairs(self : World) -> Bool {
 fn World::free_beside(self : World, at : Int32) -> Int32 {
   let floor = self.floor()
   let reach = floor.distances(at, _ => true)
-  let mut best = at
-  let mut nearest = 1000
-  for cell, far in reach {
-    if far > 0 && far < nearest && floor.monster_at(cell) is None {
-      best = cell
-      nearest = far
-    }
-  }
-  best
+  nearest(reach, cell => floor.monster_at(cell) is None).unwrap_or(at)
 }
 
 ///|
 /// The state a test or an outside observer needs.
 pub fn World::state(self : World) -> Map[String, Json] {
+  let (x, y) = grid.place(self.at)
   {
     "status": match self.status {
       Playing => "playing"
@@ -433,8 +435,8 @@ pub fn World::state(self : World) -> Map[String, Json] {
     "seed": self.seed,
     "depth": self.depth,
     "turn": self.turn,
-    "x": self.at % columns,
-    "y": self.at / columns,
+    "x": x,
+    "y": y,
     "hp": self.hp,
     "max_hp": self.max_hp,
     "level": self.level,

@@ -145,3 +145,41 @@ test "Mesh3D bounds are cached at construction" {
   assert_true(approx(plane_bounds.min_z, -3.0))
   assert_true(approx(plane_bounds.max_z, 3.0))
 }
+
+///|
+/// Each triangle must turn the same way as the normals of its corners, or
+/// back-face culling removes it.
+fn assert_faces_outward(mesh : Mesh3D) -> Unit raise {
+  let at = (vertex : Int32, field : Int32) => {
+    mesh.vertex_data[vertex * 8 + field]
+  }
+  for i in 0..<(mesh.indices.length() / 3) {
+    let (a, b, c) = (
+      mesh.indices[i * 3],
+      mesh.indices[i * 3 + 1],
+      mesh.indices[i * 3 + 2],
+    )
+    let edge = (to : Int32, field : Int32) => at(to, field) - at(a, field)
+    let (ux, uy, uz) = (edge(b, 0), edge(b, 1), edge(b, 2))
+    let (vx, vy, vz) = (edge(c, 0), edge(c, 1), edge(c, 2))
+    let (nx, ny, nz) = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+    let facing = nx * at(a, 3) + ny * at(a, 4) + nz * at(a, 5)
+    // A cone's tip leaves triangles without an area.
+    if nx * nx + ny * ny + nz * nz > 1.0e-12 {
+      assert_true(facing > 0.0)
+    }
+  }
+}
+
+///|
+test "cylinder and cone are closed, centered and face outward" {
+  let cylinder = Mesh3D::cylinder(0.5, 2.0, 12)
+  assert_faces_outward(cylinder)
+  assert_eq((cylinder.bounds.min_y, cylinder.bounds.max_y), (-1.0, 1.0))
+  assert_eq(cylinder.triangle_count(), 48)
+  let cone = Mesh3D::cylinder(0.5, 2.0, 12, top_radius=0.0)
+  assert_faces_outward(cone)
+  assert_eq(cone.triangle_count(), 36)
+  assert_faces_outward(Mesh3D::sphere(1.0, 12, 8))
+  assert_faces_outward(Mesh3D::cube(1.0))
+}

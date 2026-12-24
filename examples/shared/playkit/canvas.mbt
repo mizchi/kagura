@@ -47,9 +47,17 @@ priv struct Note {
   text : String
   text_w : Double
   text_h : Double
-  button : Bool
+  role : Role
   focused : Bool
   enabled : Bool
+}
+
+///|
+/// `Area` is an `area` spot: it answers the pointer but shows no text itself.
+priv enum Role {
+  Button
+  Label
+  Area
 }
 
 ///|
@@ -69,6 +77,7 @@ pub struct Canvas {
   priv batches : Array[Batch]
   priv spots : Array[Spot]
   priv notes : Array[Note]
+  priv mut areas : Int32
   priv mut dx : Double
   priv mut dy : Double
 }
@@ -95,6 +104,7 @@ pub fn Canvas::new(
     batches: [],
     spots: [],
     notes: [],
+    areas: 0,
     dx: 0.0,
     dy: 0.0,
   }
@@ -109,7 +119,7 @@ pub fn Canvas::spots(self : Canvas) -> Array[Spot] {
 ///|
 /// Every string drawn so far, for tests.
 pub fn Canvas::texts(self : Canvas) -> Array[String] {
-  self.notes.map(note => note.text)
+  self.notes.map(note => note.text).filter(text => text != "")
 }
 
 ///|
@@ -165,11 +175,13 @@ fn Canvas::commands(
 }
 
 ///|
-/// What `just ui-check` reads: text extents, button rectangles and focus.
+/// What `just ui-check` and `kagura play` read: text extents, focus, and the
+/// rectangles that answer the pointer.
 fn Canvas::ui_snapshot(self : Canvas, state : String) -> @ui.UISnapshot {
   let focus_order : Array[String] = []
   let nodes = self.notes.mapi((index, note) => {
-    if note.button && note.enabled {
+    let focusable = note.role is Button && note.enabled
+    if focusable {
       focus_order.push(note.id)
     }
     let hit : @ui.UISnapshotRect = {
@@ -186,10 +198,10 @@ fn Canvas::ui_snapshot(self : Canvas, state : String) -> @ui.UISnapshot {
       ..@ui.default_ui_snapshot_node(),
       path: note.path,
       id: note.id,
-      role: if note.button {
-        "button"
-      } else {
-        "label"
+      role: match note.role {
+        Button => "button"
+        Label => "label"
+        Area => "area"
       },
       left: note.x,
       top: note.y,
@@ -206,17 +218,17 @@ fn Canvas::ui_snapshot(self : Canvas, state : String) -> @ui.UISnapshot {
       } else {
         Some(measured)
       },
-      focusable: note.button && note.enabled,
-      focus_index: if note.button && note.enabled {
+      focusable,
+      focus_index: if focusable {
         focus_order.length() - 1
       } else {
         -1
       },
       focused: note.focused,
-      hit: if note.button {
-        Some(hit)
-      } else {
+      hit: if note.role is Label {
         None
+      } else {
+        Some(hit)
       },
     }
   })

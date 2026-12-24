@@ -115,6 +115,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- The CPU rasterizer (`kagura_engine/raster`) covers the same pixels as the GPU when
+  an edge runs exactly through pixel centers: those on the top and left edges. It
+  covered those on the bottom and right edges, so such shapes were drawn one pixel
+  off in headless frames.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.

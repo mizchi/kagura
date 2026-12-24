@@ -99,6 +99,11 @@ without local path dependencies.
 Starting with 0.6.0, the CLI shares the root `mizchi/kagura` module and release
 version. Install it with `moon install mizchi/kagura/cmd/kagura@0.8.0`.
 
+`kagura play . "hold right 30"` runs a game without a browser and reports what
+changed, and `kagura mcp` offers the same to AI agents over MCP. A script can be
+saved and run as a test.
+[Play a game from the command line](cmd/kagura/README.md#ゲームを操作して確かめる) (Japanese)
+
 For examples and Studio in this checkout:
 
 ```sh

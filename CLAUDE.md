@@ -11,6 +11,7 @@
   - Studio の一覧と用途は `examples/catalog.json`、選び方と統合方針は `examples/README.md`
 - `scripts/` - ビルド・開発スクリプト
 - `cmd/kagura/` - ルート module 内の開発 CLI（`mizchi/kagura/cmd/kagura`）。`moon install ./cmd/kagura` でインストール、`kagura new --web` で雛形を生成。引数・雛形契約は MoonBit、Node は I/O とプロセスのホスト。`just cli-build` で ESM と native 埋め込みソースを同期
+- `cmd/playtest/` - `kagura play` / `kagura mcp` の操作スクリプト、変化の比較、MCP の応答（MoonBit）。ゲームを動かす Worker と時計・乱数の差し替えは `cmd/kagura/play/`。`just cli-build` で再生成
 - `cmd/diagnostics/` - フレーム統計と Chrome 計測データの純粋な集計。`kagura capture` / `kagura profile` の Playwright 接続は `cmd/kagura/browser.mjs`。旧 scripts の入口も同じ実装へ委譲し、集計を JS に複製しない
 - `justfile` - タスクランナー
 
@@ -221,6 +222,21 @@ CPU ラスタライザは 3D を描かない。絵は native の `--backend gpu`
 `kagura scene3d check|distance|overlaps|raycast <file>` が判定と問い合わせで、
 同じ処理は `Scene3DSnapshot::check` / `distance` / `raycast` としてゲームのテストからも呼べる。
 形式と規則は `docs/architecture/coordinates.md`。
+
+### ゲームを操作して確かめる
+
+静止画ではなく操作の結果を見るときは `kagura play` を使う。ゲームの規則や画面を変えたら、これで実際に操作して確かめる。
+
+```bash
+just kagura play factory "click start" "wait 60"    # 操作して、変わったことを文章で受け取る
+just kagura play factory --observe ui                # 指せる id と状態の一覧
+just play-tests                                      # examples/*/*/playtests/*.json を全部実行（CI の js job）
+```
+
+- 同じ処理を MCP のツールとして `.mcp.json` の `kagura` が公開する。コードを直したあとは `play_reload` で同じ場面に戻れる
+- 毎回同じ結果になる。`--save` で保存した操作はテストになる。`--exact` は見た目の変更でも落ちるので、CI には `expect` を書いたものを置く
+- 読めるのはゲームが公開したものだけ。状態は `@inspection.publish_state`、playkit のゲームは `snapshot` がそのまま出る
+- 行の書き方は `cmd/kagura/README.md`
 
 ### フレームを直接レンダリングする
 

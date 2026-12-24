@@ -69,29 +69,19 @@ struct DemoState {
 }
 
 // ============================================================
-// Pseudo-random
-// ============================================================
-
-///|
-fn pseudo_random(seed : Int32) -> Double {
-  let n = (seed * 1103515245 + 12345).land(0x7FFFFFFF)
-  n.to_double() / 2147483647.0
-}
-
-// ============================================================
 // Constructor
 // ============================================================
 
 ///|
 fn DemoState::new() -> DemoState {
   let objects : Array[ColliderObj] = []
+  let rng = @random.Rng::new(1)
+  let limit = arena_half - 2.0
   for i in 0..<obj_count {
-    let seed = i * 137 + 42
-    let limit = arena_half - 2.0
-    let x = pseudo_random(seed) * limit * 2.0 - limit
-    let z = pseudo_random(seed + 7) * limit * 2.0 - limit
+    let x = rng.between(-limit, limit)
+    let z = rng.between(-limit, limit)
     let kind : ColliderKind = if i % 2 == 0 { Box } else { Ball }
-    let size = 0.5 + pseudo_random(seed + 13) * 0.5
+    let size = rng.between(0.5, 1.0)
     let y = match kind {
       Box => size // half-extent, center at size
       Ball => size // radius, center at size
@@ -354,8 +344,8 @@ fn DemoState::draw(
     ctx.screen_h,
   )
 
-  let sw = screen_w.to_double()
-  let sh = screen_h.to_double()
+  let sw = ctx.screen_w.to_double()
+  let sh = ctx.screen_h.to_double()
   let frame2d = @renderer2d.RenderFrame2D::new(
     dst=ctx.dst,
     shader=ctx.shader,

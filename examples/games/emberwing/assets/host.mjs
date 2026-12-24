@@ -28,7 +28,7 @@ export function install({ input, command }) {
   const style = document.createElement("style");
   style.textContent = `
     *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#345e67;color:#fff4da;font-family:Inter,"Helvetica Neue","Noto Sans JP",sans-serif}
-    #game-surface{position:fixed;inset:0;overflow:hidden;isolation:isolate;touch-action:none}#app,#flight-hud{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block;border:0!important;border-radius:0!important;max-width:none!important;max-height:none!important}#app{z-index:-2}#flight-hud{z-index:1;pointer-events:none}
+    #game-surface{position:fixed;inset:0;overflow:hidden;isolation:isolate;touch-action:none}#app,#flight-hud{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block;border:0!important;border-radius:0!important;max-width:none!important;max-height:none!important}#app{z-index:-2}#flight-hud{z-index:1;pointer-events:none}
     #game-surface:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#0c323ce8 0%,#113a4850 40%,transparent 70%),linear-gradient(0deg,#173f4560,transparent 24%)}
     #game-surface.playing:after,#game-surface.paused:after,#game-surface.won:after,#game-surface.lost:after{background:linear-gradient(0deg,#1131399c,transparent 25%,transparent 78%,#24424c75)}
     button{font:inherit;cursor:pointer;color:inherit;border:1px solid #f4e5bd45;background:#173e4759;border-radius:4px;touch-action:none}button:hover{background:#fff0cc25;border-color:#ffe0a9}button:focus-visible{outline:3px solid #ffe4a2;outline-offset:4px}

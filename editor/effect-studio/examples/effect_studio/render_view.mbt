@@ -180,32 +180,34 @@ fn draw_timeline_overlay(
     timeline_height,
     @hud.hex_color(0x08101A, alpha=0.92),
   )
-  hud_ctx.draw_text(cmds, "EFFECT STUDIO", 20.0, 20.0, panel_y + 12.0, 0xD9E6FF)
+  hud_ctx.draw_text(cmds, "EFFECT STUDIO", 14.0, 20.0, panel_y + 8.0, 0xD9E6FF)
   hud_ctx.draw_text(
     cmds,
     state.doc.name + " / " + overlay.status_label,
-    16.0,
+    10.0,
     20.0,
-    panel_y + 40.0,
+    panel_y + 36.0,
     0x86B7FF,
   )
   hud_ctx.draw_text(
     cmds,
-    "AI edits the effect_doc; J downloads bundle, L downloads review prompt.",
-    14.0,
+    "J: download bundle   L: download review prompt",
+    10.0,
     20.0,
-    panel_y + 62.0,
+    panel_y + 58.0,
     0x7A8CA5,
   )
-  hud_ctx.draw_text(
-    cmds,
-    "bursts " +
+  let totals = "bursts " +
     overlay.scheduled_burst_count.to_string() +
     " / particles " +
-    overlay.scheduled_particle_count.to_string(),
-    14.0,
-    screen_w.to_double() - 270.0,
-    panel_y + 18.0,
+    overlay.scheduled_particle_count.to_string()
+  let (totals_width, _) = @renderer2d.dot_text_size(totals.length())
+  hud_ctx.draw_text(
+    cmds,
+    totals,
+    10.0,
+    screen_w.to_double() - 24.0 - totals_width,
+    panel_y + 11.0,
     0xFFD27A,
   )
   let timeline_left = 180.0
@@ -235,7 +237,7 @@ fn draw_timeline_overlay(
   for i in 0..<timeline.lanes.length() {
     let lane = timeline.lanes[i]
     let y = timeline_top + i.to_double() * lane_h
-    hud_ctx.draw_text(cmds, lane.label, 14.0, 20.0, y + 2.0, 0xCFD8E3)
+    hud_ctx.draw_text(cmds, lane.label, 10.0, 20.0, y + 0.5, 0xCFD8E3)
     hud_ctx.draw_rect(
       cmds,
       timeline_left,

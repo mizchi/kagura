@@ -76,3 +76,22 @@ test "queue_homing_missile_impact_effect stores impact document" {
   assert_eq(state.active_effects[0].doc.name, "homing_missile_impact")
   assert_true(state.active_effects[0].placement.scale >= 1.0)
 }
+
+///|
+test "identical effects queued in one frame play once" {
+  let state = GameState::new(seed=42)
+  for _ in 0..<3 {
+    state.queue_enemy_telegraph_effect(16.0, 24.0, 32.0)
+    state.queue_beam_lightning_effect(16.0, 24.0, 48.0, 56.0)
+  }
+  assert_eq(state.active_effects.length(), 2)
+  // Another place, size or target is another effect.
+  state.queue_enemy_telegraph_effect(17.0, 24.0, 32.0)
+  state.queue_enemy_telegraph_effect(16.0, 24.0, 64.0)
+  state.queue_beam_lightning_effect(16.0, 24.0, 48.0, 57.0)
+  assert_eq(state.active_effects.length(), 5)
+  // One that has already started keeps playing beside a new one.
+  state.update_active_effects(1.0 / 60.0)
+  state.queue_enemy_telegraph_effect(16.0, 24.0, 32.0)
+  assert_eq(state.active_effects.length(), 6)
+}

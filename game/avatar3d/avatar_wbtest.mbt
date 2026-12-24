@@ -13,6 +13,7 @@ fn bone(name : String, parent : Int32, y : Double) -> @skeleton3d.Bone {
 /// Two units tall: the lower half follows the hips, the upper half the spine.
 fn box_avatar(
   clips : Map[Motion, @animation3d.AnimationClip],
+  paces~ : Map[Motion, Double] = Map([]),
 ) -> Avatar raise AvatarError {
   // Two upright triangles, one per half.
   let bytes : Array[Byte] = []
@@ -57,6 +58,7 @@ fn box_avatar(
     }),
     clips,
     height=4.0,
+    paces~,
   )
 }
 
@@ -188,4 +190,17 @@ test "a jump recorded on the spot keeps playing" {
   run_for(avatar, 30, @math3d.Vec3::zero(), false)
   assert_eq(avatar.motion(), Jump)
   assert_true(avatar.player.unwrap().current_time() > 0.3)
+}
+
+///|
+test "a recorded walk plays at normal speed at its own pace" {
+  let walk = clip("walk", 1, [0.0, 10.0], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+  // Four units tall, so 2 units per second are 0.5 heights per second.
+  let velocity = @math3d.Vec3::new(0.0, 0.0, 2.0)
+  let stock = box_avatar(Map([(Walk, walk)]))
+  let recorded = box_avatar(Map([(Walk, walk)]), paces=Map([(Walk, 0.5)]))
+  run_for(stock, 60, velocity, true)
+  run_for(recorded, 60, velocity, true)
+  assert_true((recorded.player.unwrap().current_time() - 1.0).abs() < 1.0e-6)
+  assert_true(stock.player.unwrap().current_time() < 0.7)
 }

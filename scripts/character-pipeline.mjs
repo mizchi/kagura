@@ -208,7 +208,6 @@ async function main() {
   const problems = riggedProblems(options.kind, finished);
   if (problems.length > 0) throw new Error(`the rig is not usable: ${problems.join("; ")}`);
   await mkdir(dirname(paths.model), { recursive: true });
-  await replaceFile(paths.model, finished.bytes);
   const entry = {
     id: options.name,
     model: `./assets/characters/${options.name}.glb`,
@@ -217,6 +216,8 @@ async function main() {
   };
   await withLock(paths.index, async () => {
     const index = existsSync(paths.index) ? await readJson(paths.index) : null;
+    // Inside the lock, because "just motion" adds to the same model.
+    await replaceFile(paths.model, finished.bytes);
     await writeJson(paths.index, upsertCharacter(index, entry));
   });
   log(

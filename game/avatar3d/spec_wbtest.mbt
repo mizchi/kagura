@@ -13,6 +13,19 @@ test "the character list names a clip for each motion" {
 }
 
 ///|
+test "a recorded walk or run can bring its own pace" {
+  let list = parse_character_list(
+    (
+      #|{"version":1,"characters":[{"id":"a","model":"./a.glb","height":1.7,"motions":{"walk":"x"},
+      #| "paces":{"walk":0.6,"run":0,"jump":3},"sources":{"walk":{"title":"t"}}}]}
+    ),
+  )
+  assert_eq(list[0].paces.get(Walk), Some(0.6))
+  assert_eq(list[0].paces.get(Run), None)
+  assert_eq(list[0].paces.get(Jump), None)
+}
+
+///|
 test "a broken character list is refused" {
   for
     source in [

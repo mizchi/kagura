@@ -23,12 +23,15 @@ pub fn Motion::name(self : Motion) -> String {
 
 ///|
 /// One entry of the character list: where the model is, how tall it stands in
-/// the game, and which clip of the model plays each motion.
+/// the game, and which clip of the model plays each motion. `paces` holds the
+/// speed a walk or run was recorded at, in body heights per second, for clips
+/// that differ from the stock ones.
 pub(all) struct AvatarSpec {
   id : String
   model : String
   height : Double
   motions : Map[Motion, String]
+  paces : Map[Motion, Double]
 }
 
 ///|
@@ -66,6 +69,14 @@ pub fn parse_character_list(
         }
       }
     }
-    { id, model, height, motions, }
+    let paces : Map[Motion, Double] = Map([])
+    if entry is { "paces": Object(recorded), .. } {
+      for motion in ([Walk, Run] : Array[Motion]) {
+        if recorded.get(motion.name()) is Some(Number(pace, ..)) && pace > 0.0 {
+          paces[motion] = pace
+        }
+      }
+    }
+    { id, model, height, motions, paces, }
   })
 }

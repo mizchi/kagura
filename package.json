@@ -25,6 +25,7 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@mediapipe/tasks-vision": "1.5.0",
     "@mizchi/vlmkit": "^0.29.0",
     "@playwright/test": "^1.63.0",
     "esbuild": "^0.28.2",

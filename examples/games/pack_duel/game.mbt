@@ -42,7 +42,6 @@ priv struct Shot {
   from : (Double, Double)
   to : (Double, Double)
   color : Int32
-  mut age : Int32
 }
 
 ///|
@@ -67,11 +66,8 @@ priv struct PackDuel {
   /// Steps since the last blow, to let it be seen.
   mut ended : Int32
   fx : @kit.Fx
-  shots : Array[Shot]
+  shots : @kit.Trails[Shot]
 }
-
-///|
-let shot_life : Int32 = 12
 
 ///|
 fn PackDuel::new(seed : Int32) -> PackDuel {
@@ -91,7 +87,7 @@ fn PackDuel::new(seed : Int32) -> PackDuel {
     notice: @kit.Notice::new(ticks=150),
     ended: 0,
     fx: @kit.Fx::new(),
-    shots: [],
+    shots: @kit.Trails::new(12),
   }
 }
 
@@ -117,12 +113,15 @@ fn PackDuel::let_go(self : PackDuel) -> Unit {
 }
 
 ///|
+/// What the tool in hand is, as it is owned or on sale.
+fn PackDuel::held_piece(self : PackDuel) -> @sim.Piece? {
+  self.held.bind(held => self.run.held(held.source))
+}
+
+///|
 impl @kit.Game for PackDuel with fn step(self, frame) {
   self.fx.step()
-  for shot in self.shots {
-    shot.age += 1
-  }
-  self.shots.retain(shot => shot.age < shot_life)
+  self.shots.step()
   self.notice.step()
   match self.screen.current() {
     Title =>
@@ -136,27 +135,6 @@ impl @kit.Game for PackDuel with fn step(self, frame) {
     Report => if frame.click == "next" { self.leave_report(frame) }
     Over => if frame.click == "retry" { self.restart(frame) }
   }
-}
-
-///|
-/// The number after `prefix` in a spot id, or None.
-fn id_number(id : String, prefix : String) -> Int32? {
-  guard id.has_prefix(prefix) && id.length() == prefix.length() + 1 else {
-    return None
-  }
-  Some(id.code_unit_at(prefix.length()).to_int() - '0')
-}
-
-///|
-/// Column and row of a pack cell's spot id.
-fn id_cell(id : String, prefix : String) -> (Int32, Int32)? {
-  guard id.has_prefix(prefix) && id.length() == prefix.length() + 3 else {
-    return None
-  }
-  let at = prefix.length()
-  Some(
-    (id.code_unit_at(at).to_int() - '0', id.code_unit_at(at + 2).to_int() - '0'),
-  )
 }
 
 ///|
@@ -223,11 +201,11 @@ fn PackDuel::click_shop(self : PackDuel, id : String) -> Unit {
         @kit.play(Coin)
       }
     _ =>
-      if id_number(id, "offer_") is Some(index) {
+      if @kit.spot_numbers(id, "offer_") is [index] {
         self.click_offer(index)
-      } else if id_number(id, "shelf_") is Some(index) {
+      } else if @kit.spot_numbers(id, "shelf_") is [index] {
         self.click_shelf(index)
-      } else if id_cell(id, "cell_") is Some((x, y)) {
+      } else if @kit.spot_numbers(id, "cell_") is [x, y] {
         self.click_cell(x, y)
       }
   }
@@ -343,7 +321,7 @@ fn PackDuel::click_cell(self : PackDuel, x : Int32, y : Int32) -> Unit {
   @kit.play(Place)
   self.changed()
   if run.bag.find(attempt.id) is Some(piece) {
-    let (cx, cy) = piece_center(piece, my_bag_x)
+    let (cx, cy) = piece_center(piece, my_board)
     self.fx.burst(cx, cy, kind_color(piece.kind))
   }
 }
@@ -363,7 +341,7 @@ fn PackDuel::look(self : PackDuel, hover : String) -> Unit {
   }
   self.hover = hover
   self.preview = if self.held is Some(held) &&
-    id_cell(hover, "cell_") is Some((x, y)) {
+    @kit.spot_numbers(hover, "cell_") is [x, y] {
     let (left, top) = self.corner(held, x, y)
     let attempt = self.run.attempt(held.source, held.turn, left, top)
     let outlook = if attempt.outcome is Refused(_) {
@@ -381,12 +359,8 @@ fn PackDuel::look(self : PackDuel, hover : String) -> Unit {
 impl @kit.Game for PackDuel with fn snapshot(self) {
   let value : Json = {
     "screen": self.screen.id(),
-    "held": match self.held {
-      Some(held) =>
-        match self.run.held(held.source) {
-          Some(piece) => Json::string(piece.kind.id())
-          None => Json::null()
-        }
+    "held": match self.held_piece() {
+      Some(piece) => Json::string(piece.kind.id())
       None => Json::null()
     },
     "lesson": self.lesson,

@@ -98,17 +98,7 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     color=if ready { @kit.ink } else { 0xb7c1dc },
   )
   canvas.bar(x + 10.0, y + 50.0, w - 20.0, 20.0, world.dust / cost, 0x8a7430)
-  let state = if world.needs_dawn() {
-    "先に夜明けが必要"
-  } else if ready {
-    "建てる [T]"
-  } else {
-    match world.wait_for(cost) {
-      Some(wait) if wait < 600.0 => "あと \{seconds(wait)}"
-      _ => "まだ遠い"
-    }
-  }
-  canvas.text(x + 16.0, y + 52.0, state)
+  canvas.text(x + 16.0, y + 52.0, floor_state(world))
   canvas.text(
     x + w - 16.0,
     y + 52.0,
@@ -116,6 +106,21 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     align=Right,
     color=@kit.gold,
   )
+}
+
+///|
+/// Whether the next part can be built, or how long it takes until then.
+fn floor_state(world : @sim.World) -> String {
+  if world.needs_dawn() {
+    "先に夜明けが必要"
+  } else if world.floor_problem() == "" {
+    "建てる [T]"
+  } else {
+    match world.wait_for(@sim.floors[world.floor]) {
+      Some(wait) if wait < 600.0 => "あと \{seconds(wait)}"
+      _ => "まだ遠い"
+    }
+  }
 }
 
 ///|
@@ -131,8 +136,6 @@ fn Workshop::draw_good(
   let x = side_x + 8.0
   let w = side_w - 16.0
   let count = world.count(good)
-  let cost = world.cost(good)
-  let full = count >= good.limit()
   let open = world.buy_problem(good) == ""
   canvas.button(buy_id(good), x, y, w, 40.0, "", enabled=open)
   let hovered = canvas.points_at(buy_id(good))
@@ -166,12 +169,27 @@ fn Workshop::draw_good(
     self.effect(good),
     color=if open { 0xd5def5 } else { @kit.dim },
   )
-  if full {
-    canvas.text(x + w - 8.0, y + 12.0, "最大", align=Right, color=@kit.gold)
-    return hovered
+  draw_price(canvas, world, good, x + w - 8.0, y)
+  hovered
+}
+
+///|
+/// The price, and how long until it can be paid.
+fn draw_price(
+  canvas : @kit.Canvas,
+  world : @sim.World,
+  good : @sim.Good,
+  right : Double,
+  y : Double,
+) -> Unit {
+  if world.count(good) >= good.limit() {
+    canvas.text(right, y + 12.0, "最大", align=Right, color=@kit.gold)
+    return
   }
+  let cost = world.cost(good)
+  let open = world.buy_problem(good) == ""
   canvas.text(
-    x + w - 8.0,
+    right,
     y + 3.0,
     amount(cost),
     align=Right,
@@ -185,8 +203,7 @@ fn Workshop::draw_good(
       None => ("", @kit.dim)
     }
   }
-  canvas.text(x + w - 8.0, y + 21.0, state, align=Right, color=tone)
-  hovered
+  canvas.text(right, y + 21.0, state, align=Right, color=tone)
 }
 
 ///|

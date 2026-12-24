@@ -1,11 +1,7 @@
 ///|
 fn PackDuel::draw_shop(self : PackDuel, canvas : @kit.Canvas) -> Unit {
   let run = self.run
-  let rival = run.rival()
-  let held = match self.held {
-    Some(held) => run.held(held.source)
-    None => None
-  }
+  let held = self.held_piece()
   canvas.panel(8.0, 40.0, 304.0, 338.0)
   canvas.panel(320.0, 40.0, 320.0, 338.0)
   canvas.panel(648.0, 40.0, 304.0, 338.0)
@@ -18,7 +14,7 @@ fn PackDuel::draw_shop(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     color=@kit.good,
   )
   self.draw_my_pack(canvas, held)
-  self.draw_rival(canvas, rival)
+  draw_rival(canvas, run.rival())
   self.draw_outlook(canvas)
   self.draw_explanation(canvas, held)
   self.draw_shelf(canvas, held)
@@ -48,63 +44,44 @@ fn PackDuel::draw_my_pack(
   canvas : @kit.Canvas,
   held : @sim.Piece?,
 ) -> Unit {
-  let run = self.run
-  draw_cloth(canvas, run.bag, my_bag_x)
-  let mut hovered = -1
-  for y in 0..<run.bag.rows {
-    for x in 0..<run.bag.columns {
-      let (left, top) = cell_origin(x, y, my_bag_x)
-      if canvas.area("cell_\{x}_\{y}", left, top, cell, cell) &&
-        run.bag.at(x, y) is Some(piece) {
-        hovered = piece.id
-      }
-    }
-  }
-  let rates = run.bag.rates()
+  let bag = self.run.bag
+  draw_cloth(canvas, bag, my_board)
+  let pointed = bag_areas(canvas, bag, my_board, "cell_")
+  let look = plain(my_board)
+  let mut shown = bag
   match (held, self.preview) {
     (Some(piece), Some({ attempt, .. })) => {
-      let refused = attempt.outcome is Refused(_)
-      draw_pack(canvas, attempt.bag, {
-        bag_x: my_bag_x,
+      shown = attempt.bag
+      draw_pack(canvas, shown, {
+        ..look,
         focus: attempt.id,
-        before: if refused {
+        before: if attempt.outcome is Refused(_) {
           None
         } else {
-          Some(run.bag)
+          Some(bag)
         },
-        faded: if refused {
+        faded: if attempt.outcome is Refused(_) {
           piece.id
         } else {
           -1
         },
-        fighter: None,
       })
       self.draw_target(canvas, piece, attempt)
-      draw_rates(canvas, 20.0, 306.0, rates, attempt.bag.rates())
     }
     (Some(piece), None) => {
-      draw_pack(canvas, run.bag, {
-        bag_x: my_bag_x,
-        focus: -1,
-        before: None,
-        faded: piece.id,
-        fighter: None,
-      })
+      draw_pack(canvas, bag, { ..look, faded: piece.id, })
       self.draw_partners(canvas, piece)
-      draw_rates(canvas, 20.0, 306.0, rates, rates)
     }
-    (None, _) => {
-      draw_pack(canvas, run.bag, {
-        bag_x: my_bag_x,
-        focus: hovered,
-        before: None,
-        faded: -1,
-        fighter: None,
-      })
-      draw_rates(canvas, 20.0, 306.0, rates, rates)
-    }
+    (None, _) => draw_pack(canvas, bag, { ..look, focus: pointed, })
   }
-  let free = run.bag.free_cells()
+  draw_rates(canvas, my_board.x, 306.0, bag.rates(), shown.rates())
+  draw_pack_notes(canvas, bag)
+}
+
+///|
+/// What the tools and the numbers per second do not show.
+fn draw_pack_notes(canvas : @kit.Canvas, bag : @sim.Bag) -> Unit {
+  let free = bag.free_cells()
   canvas.text(
     20.0,
     330.0,
@@ -115,32 +92,19 @@ fn PackDuel::draw_my_pack(
     },
     color=@kit.dim,
   )
-  let charms = run.bag.pieces.fold(init=0, (sum, piece) => {
-    if piece.kind == Charm {
-      sum + piece.value()
-    } else {
-      sum
-    }
-  })
   canvas.text(
     300.0,
     330.0,
-    "構え \{@sim.base_braces + charms}回",
+    "構え \{@sim.base_braces + bag.total(Charm)}回",
     align=Right,
     color=@kit.dim,
   )
-  let back = run.bag.pieces.fold(init=0, (sum, piece) => {
-    if piece.kind == Mail {
-      sum + piece.value()
-    } else {
-      sum
-    }
-  })
-  if back > 0 {
+  let armor = bag.total(Mail)
+  if armor > 0 {
     canvas.text(
       20.0,
       352.0,
-      "受けるダメージ 1回ごとに -\{back}",
+      "受けるダメージ 1回ごとに -\{armor}",
       color=@kit.dim,
     )
   }
@@ -167,9 +131,10 @@ fn PackDuel::draw_partners(
     } else {
       @kit.lighten(color, 0.5)
     }
+    let side = my_board.cell - 4.0
     for at in piece.cells() {
-      let (x, y) = cell_origin(at.0, at.1, my_bag_x)
-      canvas.frame(x + 2.0, y + 2.0, cell - 4.0, cell - 4.0, shade, line=3.0)
+      let (x, y) = my_board.corner(at.0, at.1)
+      canvas.frame(x + 2.0, y + 2.0, side, side, shade, line=3.0)
     }
   }
 }
@@ -191,16 +156,17 @@ fn PackDuel::draw_target(
   let cells = match attempt.bag.find(attempt.id) {
     Some(placed) => placed.cells()
     None =>
-      match (self.held, id_cell(self.hover, "cell_")) {
-        (Some(held), Some((x, y))) => {
+      match (self.held, @kit.spot_numbers(self.hover, "cell_")) {
+        (Some(held), [x, y]) => {
           let (left, top) = self.corner(held, x, y)
           { ..piece, x: left, y: top, turn: held.turn, }.cells()
         }
         _ => []
       }
   }
+  let cell = my_board.cell
   for at in cells {
-    let (x, y) = cell_origin(at.0, at.1, my_bag_x)
+    let (x, y) = my_board.corner(at.0, at.1)
     if attempt.outcome is Refused(_) {
       canvas.rect(x + 2.0, y + 2.0, cell - 4.0, cell - 4.0, color, alpha=0.35)
     }
@@ -208,43 +174,23 @@ fn PackDuel::draw_target(
   }
   if word != "" {
     let w = @kit.text_width(word) + 12.0
-    let x = 168.0 - w / 2.0
-    canvas.panel(x, bag_y - 28.0, w, 22.0, fill=@kit.night, border=color)
-    canvas.text(x + w / 2.0, bag_y - 25.0, word, align=Center, color~)
+    let (x, y) = (168.0 - w / 2.0, my_board.y - 28.0)
+    canvas.panel(x, y, w, 22.0, fill=@kit.night, border=color)
+    canvas.text(x + w / 2.0, y + 3.0, word, align=Center, color~)
   }
 }
 
 ///|
-fn PackDuel::draw_rival(
-  self : PackDuel,
-  canvas : @kit.Canvas,
-  rival : @sim.Rival,
-) -> Unit {
-  ignore(self)
+fn draw_rival(canvas : @kit.Canvas, rival : @sim.Rival) -> Unit {
   let { name, icon, color, advice, } = face(rival.id)
   canvas.tile(icon, 656.0, 41.0, color)
   canvas.text(692.0, 47.0, "次の相手 \{name}")
   canvas.text(940.0, 47.0, "体力 \{rival.hp}", align=Right, color=@kit.good)
-  draw_cloth(canvas, rival.bag, foe_bag_x)
-  let mut hovered = -1
-  for y in 0..<@sim.max_rows {
-    for x in 0..<@sim.max_columns {
-      let (left, top) = cell_origin(x, y, foe_bag_x)
-      if canvas.area("foe_\{x}_\{y}", left, top, cell, cell) &&
-        rival.bag.at(x, y) is Some(piece) {
-        hovered = piece.id
-      }
-    }
-  }
-  draw_pack(canvas, rival.bag, {
-    bag_x: foe_bag_x,
-    focus: hovered,
-    before: None,
-    faded: -1,
-    fighter: None,
-  })
+  draw_cloth(canvas, rival.bag, foe_board)
+  let focus = bag_areas(canvas, rival.bag, foe_board, "foe_")
+  draw_pack(canvas, rival.bag, { ..plain(foe_board), focus, })
   let rates = rival.bag.rates()
-  draw_rates(canvas, 660.0, 306.0, rates, rates)
+  draw_rates(canvas, foe_board.x, 306.0, rates, rates)
   canvas.paragraph(660.0, 330.0, 284.0, advice, color=0xffe3c4) |> ignore
 }
 
@@ -297,28 +243,23 @@ fn PackDuel::draw_outlook(self : PackDuel, canvas : @kit.Canvas) -> Unit {
 }
 
 ///|
-/// The piece the explanation is about: in hand, under the pointer, or none.
+/// The piece under the pointer and the pack it is looked at in.
 fn PackDuel::pointed(self : PackDuel) -> (@sim.Piece, @sim.Bag)? {
   let run = self.run
-  if id_cell(self.hover, "cell_") is Some((x, y)) {
-    if run.bag.at(x, y) is Some(piece) {
-      return Some((piece, run.bag))
-    }
-  } else if id_cell(self.hover, "foe_") is Some((x, y)) {
-    let bag = run.rival().bag
-    if bag.at(x, y) is Some(piece) {
-      return Some((piece, bag))
-    }
-  } else if id_number(self.hover, "shelf_") is Some(index) {
-    if run.shelf[index] is Some(piece) {
-      return Some((piece, run.bag))
-    }
-  } else if id_number(self.hover, "offer_") is Some(index) {
-    if run.held(Card(index)) is Some(piece) {
-      return Some((piece, run.bag))
-    }
+  let numbers = (prefix : String) => @kit.spot_numbers(self.hover, prefix)
+  let foes = run.rival().bag
+  let (piece, bag) = if numbers("cell_") is [x, y] {
+    (run.bag.at(x, y), run.bag)
+  } else if numbers("foe_") is [x, y] {
+    (foes.at(x, y), foes)
+  } else if numbers("shelf_") is [index] {
+    (run.shelf[index], run.bag)
+  } else if numbers("offer_") is [index] {
+    (run.held(Card(index)), run.bag)
+  } else {
+    (None, run.bag)
   }
-  None
+  piece.map(piece => (piece, bag))
 }
 
 ///|
@@ -340,9 +281,9 @@ fn PackDuel::draw_explanation(
         None => self.draw_news(canvas)
       }
   }
-  if held is Some(piece) {
+  if held is Some({ kind, .. }) {
     let w = 148.0
-    if piece.kind.turns() > 1 {
+    if kind.turns() > 1 {
       canvas.button(
         "turn",
         328.0,
@@ -369,8 +310,7 @@ fn draw_piece_text(
   canvas.text(372.0, 142.0, kind_name(piece.kind) + stars, color~)
   let links = bag.links()
   let mut y = 170.0
-  let used = piece.kind.spec().period > 0
-  if used {
+  if piece.kind.spec().period > 0 {
     canvas.text(332.0, y, power_line(piece, piece.power(links)))
     y += 22.0
   }
@@ -382,31 +322,42 @@ fn draw_piece_text(
     color=0xc5d0ea,
   )
   y += 4.0
-  // What this pack does to it, or it to this pack.
+  let help = help_texts(piece, bag, links)
+  if help.length() > 0 && y < 246.0 {
+    let lines = @kit.wrap(help.join("、"), 298.0)
+    canvas.text(332.0, y, lines[0], color=@kit.good)
+  }
+}
+
+///|
+/// What this pack does to a tool, or the tool to this pack.
+fn help_texts(
+  piece : @sim.Piece,
+  bag : @sim.Bag,
+  links : Array[@sim.Link],
+) -> Array[String] {
   let help : Array[String] = []
   for link in links {
     if link.to == piece.id && bag.find(link.from) is Some(from) {
       help.push("\{kind_name(from.kind)}から\{effect_text(link)}")
     }
   }
-  if piece.kind == Flag && bag.find(piece.id) is Some(_) {
-    help.push("隣の武器 \{bag.weapons_beside(piece)} / \{@sim.flag_needs}")
-  } else if piece.kind.spec().class == Helper && bag.find(piece.id) is Some(_) {
-    let given = links.filter(link => link.from == piece.id)
-    help.push(
-      if given.length() == 0 {
-        "いまは、効く道具が隣にありません。"
-      } else if given.iter().any(link => link.amount < piece.value()) {
-        "\{given.length()}個に効果あり。同じ助けの2つ目は半分。"
-      } else {
-        "いま \{given.length()}個の道具に効いています。"
-      },
-    )
+  if piece.kind.spec().class != Helper || bag.find(piece.id) is None {
+    return help
   }
-  if help.length() > 0 && y < 246.0 {
-    let lines = @kit.wrap(help.join("、"), 298.0)
-    canvas.text(332.0, y, lines[0], color=@kit.good)
-  }
+  let given = links.filter(link => link.from == piece.id)
+  help.push(
+    if piece.kind == Flag {
+      "隣の武器 \{bag.weapons_beside(piece)} / \{@sim.flag_needs}"
+    } else if given.is_empty() {
+      "いまは、効く道具が隣にありません。"
+    } else if given.iter().any(link => link.amount < piece.value()) {
+      "\{given.length()}個に効果あり。同じ助けの2つ目は半分。"
+    } else {
+      "いま \{given.length()}個の道具に効いています。"
+    },
+  )
+  help
 }
 
 ///|

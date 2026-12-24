@@ -284,17 +284,6 @@ pub fn Run::widen_cost(self : Run) -> Int32? {
 }
 
 ///|
-/// The pack after one enlargement: a column, a row, then a column.
-pub fn Run::widened(self : Run) -> (Int32, Int32) {
-  let { columns, rows, .. } = self.bag
-  if columns > rows {
-    (columns, rows + 1)
-  } else {
-    (columns + 1, rows)
-  }
-}
-
-///|
 pub fn Run::widen_problem(self : Run) -> String {
   match self.widen_cost() {
     None => "袋はもう最大です。"
@@ -307,6 +296,7 @@ pub fn Run::widen_problem(self : Run) -> String {
 }
 
 ///|
+/// Buy one more column, then a row, then a column.
 pub fn Run::widen(self : Run) -> Bool {
   guard self.phase == Shopping &&
     self.widen_problem() == "" &&
@@ -314,8 +304,12 @@ pub fn Run::widen(self : Run) -> Bool {
     return false
   }
   self.gold -= cost
-  let (columns, rows) = self.widened()
-  self.bag = { ..self.bag, columns, rows, }
+  let { columns, rows, .. } = self.bag
+  self.bag = if columns > rows {
+    { ..self.bag, rows: rows + 1, }
+  } else {
+    { ..self.bag, columns: columns + 1, }
+  }
   true
 }
 

@@ -85,14 +85,8 @@ fn effect_text(link : @sim.Link) -> String {
 }
 
 ///|
-/// One decimal, from tenths.
-fn tenths(value : Int32) -> String {
-  "\{value / 10}.\{value % 10}"
-}
-
-///|
 fn seconds(ticks : Int32) -> String {
-  tenths((ticks + 3) / 6)
+  @kit.tenths((ticks + 3) / 6)
 }
 
 ///|

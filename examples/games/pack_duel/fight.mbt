@@ -81,93 +81,121 @@ fn PackDuel::step_fight(self : PackDuel, frame : @kit.Frame) -> Unit {
 ///|
 /// Turn what happened in the rules into sound and effects.
 fn PackDuel::react(self : PackDuel, duel : @sim.Duel) -> Unit {
+  // One sound a step is enough for all the hits in it.
   let mut loud = false
   for event in duel.events {
-    match event {
-      Hit(side, index, cost, absorbed) => {
-        let slot = self.slot_center(duel, side, index)
-        let target = portrait(side == Mine)
-        self.shots.push({
-          from: slot,
-          to: target,
-          color: if side == Mine {
-            @kit.gold
-          } else {
-            @kit.bad
-          },
-          age: 0,
-        })
-        if cost >= 6 {
-          self.fx.pop(
-            target.0 + (index % 3 - 1).to_double() * 26.0,
-            target.1 - 30.0,
-            cost.to_string(),
-            if absorbed {
-              @kit.sky
-            } else {
-              @kit.ink
-            },
-            size=if cost >= 40 { 2.0 } else { 1.0 },
-          )
-        }
-        if !loud {
-          loud = true
-          @kit.play(Shoot, pitch=if side == Mine { 1.2 } else { 0.7 })
-        }
-      }
-      Guarded(side, index, gained) =>
-        if gained > 0 {
-          let (x, y) = self.slot_center(duel, side, index)
-          self.fx.pop(x, y - 10.0, "+\{gained}", @kit.sky)
-        }
-      Healed(side, index, gained) =>
-        if gained > 0 {
-          let (x, y) = self.slot_center(duel, side, index)
-          self.fx.pop(x, y - 10.0, "+\{gained}", @kit.good)
-        }
-      Poisoned(side, index, _) =>
-        self.shots.push({
-          from: self.slot_center(duel, side, index),
-          to: portrait(side == Mine),
-          color: effect_color(Venom),
-          age: 0,
-        })
-      VenomTick(side, amount) => {
-        let (x, y) = portrait(side == Theirs)
-        self.fx.pop(x, y + 20.0, "毒 \{amount}", effect_color(Venom))
-      }
-      Parried(index) => {
-        let (x, y) = self.slot_center(duel, Theirs, index)
-        let (px, py) = portrait(false)
-        self.fx.burst(px + 30.0, py, @kit.gold, count=26, speed=4.0)
-        self.fx.burst(x, y, @kit.sky, count=12)
-        self.fx.pop(px, py - 60.0, "止めた!", @kit.gold, size=2.0)
-        self.fx.shake(5.0)
-        self.notice.say(
-          "大技を止めました。相手の道具は少しの間止まります。",
-        )
-        @kit.play(LevelUp)
-      }
-      Smashed(_) => {
-        let (x, y) = portrait(false)
-        self.fx.burst(x, y, @kit.bad, count=26, speed=4.0)
-        self.fx.shake(12.0)
-        if duel.mine.braces > 0 {
-          self.notice.say(
-            "大技を受けました。印が左端に着く前に「構える」と止められます。残り\{duel.mine.braces}回です。",
-          )
-        }
-        @kit.play(Hurt)
-      }
-      Tired(_) =>
-        if self.notice.text() == "" {
-          self.notice.say(
-            "20秒を過ぎました。疲れで両方の体力が減り、だんだん大きくなります。",
-          )
-        }
+    if event is Hit(side, _, _, _) && !loud {
+      loud = true
+      @kit.play(Shoot, pitch=if side == Mine { 1.2 } else { 0.7 })
     }
+    self.show_event(duel, event)
   }
   duel.events.clear()
+}
+
+///|
+fn PackDuel::show_event(
+  self : PackDuel,
+  duel : @sim.Duel,
+  event : @sim.Event,
+) -> Unit {
+  match event {
+    Hit(side, index, cost, absorbed) => {
+      let color = if side == Mine { @kit.gold } else { @kit.bad }
+      self.shoot(duel, side, index, color)
+      if cost >= 6 {
+        let (x, y) = portrait(side.other())
+        self.fx.pop(
+          x + (index % 3 - 1).to_double() * 26.0,
+          y - 30.0,
+          cost.to_string(),
+          if absorbed {
+            @kit.sky
+          } else {
+            @kit.ink
+          },
+          size=if cost >= 40 { 2.0 } else { 1.0 },
+        )
+      }
+    }
+    Guarded(side, index, gained) =>
+      self.show_gain(duel, side, index, gained, @kit.sky)
+    Healed(side, index, gained) =>
+      self.show_gain(duel, side, index, gained, @kit.good)
+    Poisoned(side, index, _) =>
+      self.shoot(duel, side, index, effect_color(Venom))
+    VenomTick(side, amount) => {
+      let (x, y) = portrait(side)
+      self.fx.pop(x, y + 20.0, "毒 \{amount}", effect_color(Venom))
+    }
+    Parried(index) => self.show_parry(duel, index)
+    Smashed(_) => self.show_smash(duel)
+    Tired(_) =>
+      if self.notice.text() == "" {
+        self.notice.say(
+          "20秒を過ぎました。疲れで両方の体力が減り、だんだん大きくなります。",
+        )
+      }
+  }
+}
+
+///|
+/// A line from a tool to the other side.
+fn PackDuel::shoot(
+  self : PackDuel,
+  duel : @sim.Duel,
+  side : @sim.Side,
+  index : Int32,
+  color : Int32,
+) -> Unit {
+  let from = slot_center(duel, side, index)
+  self.shots.add({ from, to: portrait(side.other()), color, })
+}
+
+///|
+fn PackDuel::show_gain(
+  self : PackDuel,
+  duel : @sim.Duel,
+  side : @sim.Side,
+  index : Int32,
+  gained : Int32,
+  color : Int32,
+) -> Unit {
+  if gained > 0 {
+    let (x, y) = slot_center(duel, side, index)
+    self.fx.pop(x, y - 10.0, "+\{gained}", color)
+  }
+}
+
+///|
+fn PackDuel::show_parry(
+  self : PackDuel,
+  duel : @sim.Duel,
+  index : Int32,
+) -> Unit {
+  let (x, y) = slot_center(duel, Theirs, index)
+  let (px, py) = portrait(Mine)
+  self.fx.burst(px + 30.0, py, @kit.gold, count=26, speed=4.0)
+  self.fx.burst(x, y, @kit.sky, count=12)
+  self.fx.pop(px, py - 60.0, "止めた!", @kit.gold, size=2.0)
+  self.fx.shake(5.0)
+  self.notice.say(
+    "大技を止めました。相手の道具は少しの間止まります。",
+  )
+  @kit.play(LevelUp)
+}
+
+///|
+fn PackDuel::show_smash(self : PackDuel, duel : @sim.Duel) -> Unit {
+  let (x, y) = portrait(Mine)
+  self.fx.burst(x, y, @kit.bad, count=26, speed=4.0)
+  self.fx.shake(12.0)
+  if duel.mine.braces > 0 {
+    self.notice.say(
+      "大技を受けました。印が左端に着く前に「構える」と止められます。残り\{duel.mine.braces}回です。",
+    )
+  }
+  @kit.play(Hurt)
 }
 
 ///|

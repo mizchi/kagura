@@ -17,6 +17,26 @@ fn lens_code(lens : Lens?) -> Double {
 }
 
 ///|
+/// Whole numbers in the order `read_counts` takes them back.
+fn World::counts(self : World) -> Array[Double] {
+  [
+    self.floor.to_double(),
+    style_code(self.style),
+    lens_code(self.lens),
+    self.stones.to_double(),
+    self.charts.to_double(),
+    self.night.to_double(),
+    self.ticks.to_double(),
+    self.night_ticks.to_double(),
+    self.throws.to_double(),
+    self.caught.to_double(),
+    self.misses.to_double(),
+    self.ship_idle.to_double(),
+    self.unspent.to_double(),
+  ]
+}
+
+///|
 /// The night so far as text. Stars and trips start over when it is read back.
 pub fn World::save(self : World) -> String {
   let owned = self.owned.map(count => count.to_double())
@@ -36,21 +56,7 @@ pub fn World::save(self : World) -> String {
     "voyage": ToJson::to_json(voyage),
     "pace": ToJson::to_json(self.pace.map(at => at.round())),
     "last_pace": ToJson::to_json(self.last_pace.map(at => at.round())),
-    "counts": ToJson::to_json([
-      self.floor.to_double(),
-      style_code(self.style),
-      lens_code(self.lens),
-      self.stones.to_double(),
-      self.charts.to_double(),
-      self.night.to_double(),
-      self.ticks.to_double(),
-      self.night_ticks.to_double(),
-      self.throws.to_double(),
-      self.caught.to_double(),
-      self.misses.to_double(),
-      self.ship_idle.to_double(),
-      self.unspent.to_double(),
-    ]),
+    "counts": ToJson::to_json(self.counts()),
   }
   value.stringify()
 }
@@ -95,8 +101,32 @@ pub fn World::load(text : String, seed : Int32) -> World? {
     numbers(voyage) is Some(voyage) &&
     numbers(pace) is Some(pace) &&
     numbers(last_pace) is Some(last_pace) &&
-    numbers(counts) is Some(counts) &&
-    counts.map(count => count.to_int())
+    numbers(counts) is Some(counts) else {
+    return None
+  }
+  let world = World::new(seed)
+  // Whether there is a ship to be out depends on the counts.
+  guard world.read_counts(counts) &&
+    world.read_owned(owned) &&
+    world.read_voyage(voyage) else {
+    return None
+  }
+  world.dust = dust.min(gathered)
+  world.gathered = gathered
+  world.netted = netted.min(gathered)
+  world.best = best
+  world.seeds = seeds_for(best)
+  world.last_net_share = share.min(1.0)
+  world.pace.append(pace)
+  world.last_pace.append(last_pace)
+  world.fill_crew()
+  Some(world)
+}
+
+///|
+/// Take back what `counts` gave. False when no play could have reached it.
+fn World::read_counts(self : World, counts : Array[Double]) -> Bool {
+  guard counts.map(count => count.to_int())
     is [
       floor,
       style,
@@ -111,66 +141,64 @@ pub fn World::load(text : String, seed : Int32) -> World? {
       misses,
       ship_idle,
       unspent,
-    ] else {
-    return None
-  }
-  guard floor < floors.length() &&
+    ] &&
+    floor < floors.length() &&
     night >= 1 &&
-    (floor < lens_floor || night >= 2) &&
-    owned.length() == goods.length() else {
-    return None
+    (floor < lens_floor || night >= 2) else {
+    return false
   }
-  let world = World::new(seed)
-  for good in goods {
-    let count = owned[good.index()].to_int()
-    guard count <= good.limit().min(200) else { return None }
-    world.owned[good.index()] = count
-  }
-  world.dust = dust.min(gathered)
-  world.gathered = gathered
-  world.netted = netted.min(gathered)
-  world.best = best
-  world.seeds = seeds_for(best)
-  world.last_net_share = share.min(1.0)
-  world.floor = floor
-  world.style = match style {
+  self.floor = floor
+  self.style = match style {
     1 => Some(Hands)
     2 => Some(Gears)
     _ => None
   }
-  world.lens = match lens {
+  self.lens = match lens {
     1 => Some(Meteors)
     2 => Some(Harbor)
     _ => None
   }
-  world.stones = stones
-  world.charts = charts
-  world.night = night
-  world.ticks = ticks
-  world.night_ticks = night_ticks
-  world.throws = throws
-  world.caught = caught
-  world.misses = misses
-  world.ship_idle = ship_idle
-  world.unspent = unspent
+  self.stones = stones
+  self.charts = charts
+  self.night = night
+  self.ticks = ticks
+  self.night_ticks = night_ticks
+  self.throws = throws
+  self.caught = caught
+  self.misses = misses
+  self.ship_idle = ship_idle
+  self.unspent = unspent
+  true
+}
+
+///|
+fn World::read_owned(self : World, owned : Array[Double]) -> Bool {
+  guard owned.length() == goods.length() else { return false }
+  for good in goods {
+    let count = owned[good.index()].to_int()
+    guard count <= good.limit().min(200) else { return false }
+    self.owned[good.index()] = count
+  }
+  true
+}
+
+///|
+fn World::read_voyage(self : World, voyage : Array[Double]) -> Bool {
   match voyage {
-    [] => ()
+    [] => true
     [port, left, total] => {
-      guard port < 3.0 && left >= 1.0 && left <= total && world.has_ship() else {
-        return None
+      guard port < 3.0 && left >= 1.0 && left <= total && self.has_ship() else {
+        return false
       }
-      world.voyage = Some({
+      self.voyage = Some({
         port: ports[port.to_int()],
         left: left.to_int(),
         total: total.to_int(),
       })
+      true
     }
-    _ => return None
+    _ => false
   }
-  world.pace.append(pace)
-  world.last_pace.append(last_pace)
-  world.fill_crew()
-  Some(world)
 }
 
 ///|

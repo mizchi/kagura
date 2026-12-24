@@ -1,31 +1,24 @@
 ///|
-let cell : Double = 56.0
-
-///|
-let my_bag_x : Double = 20.0
-
-///|
-let foe_bag_x : Double = 660.0
-
-///|
-let bag_y : Double = 74.0
-
-///|
-fn cell_origin(x : Int32, y : Int32, bag_x : Double) -> (Double, Double) {
-  (bag_x + x.to_double() * cell, bag_y + y.to_double() * cell)
+fn pack_board(x : Double) -> @kit.Board {
+  { x, y: 74.0, cell: 56.0, columns: @sim.max_columns, rows: @sim.max_rows, }
 }
 
 ///|
+let my_board : @kit.Board = pack_board(20.0)
+
+///|
+let foe_board : @kit.Board = pack_board(660.0)
+
+///|
 /// Middle of a tool on screen. A bent one is marked on its corner cell.
-fn piece_center(piece : @sim.Piece, bag_x : Double) -> (Double, Double) {
+fn piece_center(piece : @sim.Piece, board : @kit.Board) -> (Double, Double) {
   let cells = piece.cells()
   let cells = if piece.kind == Axe { [cells[0]] } else { cells }
   let count = cells.length().to_double()
   let (sx, sy) = cells.fold(init=(0.0, 0.0), (sum, at) => {
     (sum.0 + at.0.to_double(), sum.1 + at.1.to_double())
   })
-  let (x, y) = (sx / count + 0.5, sy / count + 0.5)
-  (bag_x + x * cell, bag_y + y * cell)
+  board.point((sx / count + 0.5, sy / count + 0.5))
 }
 
 ///|
@@ -44,15 +37,35 @@ fn badge(piece : @sim.Piece, power : @sim.Power) -> String {
 }
 
 ///|
-/// How a pack is shown. `focus` is the piece whose links are spelled out.
+/// How a pack is shown. Where a piece is named by id, -1 is none.
 priv struct PackLook {
-  bag_x : Double
+  board : @kit.Board
+  /// Piece whose links are spelled out.
   focus : Int32
   /// The pack before the change being considered, to mark what would improve.
   before : @sim.Bag?
   /// Piece left faint because it is in hand.
   faded : Int32
   fighter : @sim.Fighter?
+}
+
+///|
+fn plain(board : @kit.Board) -> PackLook {
+  { board, focus: -1, before: None, faded: -1, fighter: None, }
+}
+
+///|
+fn PackLook::alpha(self : PackLook, piece : @sim.Piece) -> Double {
+  if piece.id == self.faded {
+    0.3
+  } else {
+    1.0
+  }
+}
+
+///|
+fn PackLook::spells_out(self : PackLook, link : @sim.Link) -> Bool {
+  link.from == self.focus || link.to == self.focus
 }
 
 ///|
@@ -70,18 +83,13 @@ fn draw_pack(canvas : @kit.Canvas, bag : @sim.Bag, look : PackLook) -> Unit {
   }
   for piece in bag.pieces {
     let power = piece.power(links)
-    let better = match look.before {
-      Some(before) =>
-        match before.find(piece.id) {
-          Some(old) => old.power(old_links) != power
-          None => false
-        }
-      None => false
-    }
+    let better = look.before is Some(before) &&
+      before.find(piece.id) is Some(old) &&
+      old.power(old_links) != power
     draw_piece_front(canvas, piece, power, better, look)
   }
   for link in links {
-    if link.from == look.focus || link.to == look.focus {
+    if look.spells_out(link) {
       draw_link_label(canvas, bag, link, look)
     }
   }
@@ -94,55 +102,36 @@ fn draw_piece_back(
   look : PackLook,
 ) -> Unit {
   let color = kind_color(piece.kind)
-  let alpha = if piece.id == look.faded { 0.3 } else { 1.0 }
+  let alpha = look.alpha(piece)
+  let cell = look.board.cell
   let cells = piece.cells()
   let fill = @kit.mix(color, 0x1a2133, 0.68)
+  let edge = if piece.kind.mighty() {
+    @kit.bad
+  } else {
+    @kit.mix(color, 0x1a2133, 0.25)
+  }
   for at in cells {
-    let (x, y) = cell_origin(at.0, at.1, look.bag_x)
+    let (x, y) = look.board.corner(at.0, at.1)
     // Neighboring cells of one tool run together; its outside edge is lit.
     let (left, right, top, bottom) = insets(cells, at, 3.0)
-    canvas.rect(
-      x + left,
-      y + top,
-      cell - left - right,
-      cell - top - bottom,
-      fill,
-      alpha~,
-    )
-    let edge = if piece.kind.mighty() {
-      @kit.bad
-    } else {
-      @kit.mix(color, 0x1a2133, 0.25)
-    }
+    let (w, h) = (cell - left - right, cell - top - bottom)
+    canvas.rect(x + left, y + top, w, h, fill, alpha~)
     if left > 0.0 {
-      canvas.rect(x + 3.0, y + top, 2.0, cell - top - bottom, edge, alpha~)
+      canvas.rect(x + 3.0, y + top, 2.0, h, edge, alpha~)
     }
     if right > 0.0 {
-      canvas.rect(
-        x + cell - 5.0,
-        y + top,
-        2.0,
-        cell - top - bottom,
-        edge,
-        alpha~,
-      )
+      canvas.rect(x + cell - 5.0, y + top, 2.0, h, edge, alpha~)
     }
     if top > 0.0 {
-      canvas.rect(x + left, y + 3.0, cell - left - right, 2.0, edge, alpha~)
+      canvas.rect(x + left, y + 3.0, w, 2.0, edge, alpha~)
     }
     if bottom > 0.0 {
-      canvas.rect(
-        x + left,
-        y + cell - 5.0,
-        cell - left - right,
-        2.0,
-        edge,
-        alpha~,
-      )
+      canvas.rect(x + left, y + cell - 5.0, w, 2.0, edge, alpha~)
     }
   }
   if look.fighter is Some(fighter) {
-    draw_charge(canvas, piece, fighter, look)
+    draw_charge(canvas, piece, fighter, look.board)
   }
 }
 
@@ -152,7 +141,7 @@ fn draw_charge(
   canvas : @kit.Canvas,
   piece : @sim.Piece,
   fighter : @sim.Fighter,
-  look : PackLook,
+  board : @kit.Board,
 ) -> Unit {
   guard fighter.slots.iter().find_first(slot => slot.piece.id == piece.id)
     is Some(slot) &&
@@ -162,8 +151,8 @@ fn draw_charge(
   let cells = piece.cells()
   let top = cells.fold(init=9, (least, at) => least.min(at.1))
   let low = cells.fold(init=0, (most, at) => most.max(at.1)) + 1
-  let (_, y0) = cell_origin(0, top, look.bag_x)
-  let height = (low - top).to_double() * cell
+  let (_, y0) = board.corner(0, top)
+  let height = (low - top).to_double() * board.cell
   let share = slot.progress.to_double() / slot.power.period.to_double()
   let level = y0 + height * (1.0 - share)
   let color = kind_color(piece.kind)
@@ -174,11 +163,11 @@ fn draw_charge(
     0.0
   }
   for at in cells {
-    let (x, y) = cell_origin(at.0, at.1, look.bag_x)
+    let (x, y) = board.corner(at.0, at.1)
     let (left, right, top, bottom) = insets(cells, at, 5.0)
-    let (x0, w) = (x + left, cell - left - right)
+    let (x0, w) = (x + left, board.cell - left - right)
     let from = level.max(y + top)
-    let end = y + cell - bottom
+    let end = y + board.cell - bottom
     canvas.rect(x0, from, w, (end - from).max(0.0), color, alpha=0.3)
     canvas.rect(x0, y + top, w, end - y - top, 0xffffff, alpha=glow)
   }
@@ -209,8 +198,8 @@ fn draw_piece_front(
   better : Bool,
   look : PackLook,
 ) -> Unit {
-  let alpha = if piece.id == look.faded { 0.3 } else { 1.0 }
-  let (x, y) = piece_center(piece, look.bag_x)
+  let alpha = look.alpha(piece)
+  let (x, y) = piece_center(piece, look.board)
   let size = match piece.cells().length() {
     1 | 3 => 2.0
     2 => 3.0
@@ -218,47 +207,26 @@ fn draw_piece_front(
   }
   let half = 8.0 * size
   let color = kind_color(piece.kind)
-  canvas.tile(
-    kind_icon(piece.kind),
-    x - half,
-    y - half - 3.0,
-    color,
-    size~,
-    alpha~,
-  )
+  let icon = kind_icon(piece.kind)
+  canvas.tile(icon, x - half, y - half - 3.0, color, size~, alpha~)
   if piece.level > 1 {
-    let (left, top) = cell_origin(
-      piece.cells()[0].0,
-      piece.cells()[0].1,
-      look.bag_x,
-    )
-    let width = piece.level.to_double() * 11.0 + 3.0
-    canvas.rect(
-      left + 5.0,
-      top + 5.0,
-      width,
-      13.0,
-      @kit.night,
-      alpha=0.75 * alpha,
-    )
-    for i in 0..<piece.level {
-      draw_star(canvas, left + 12.0 + i.to_double() * 11.0, top + 11.5, alpha)
-    }
+    draw_level(canvas, piece, look)
   }
   let text = badge(piece, power)
   let width = @kit.text_width(text)
-  let (bx, by) = badge_corner(piece, look.bag_x)
+  let (right, bottom) = badge_corner(piece, look.board)
+  let top = bottom - 17.0
   canvas.rect(
-    bx - width - 3.0,
-    by - 17.0,
+    right - width - 3.0,
+    top,
     width + 4.0,
     17.0,
     @kit.night,
     alpha=0.75 * alpha,
   )
   canvas.text(
-    bx - 1.0,
-    by - 17.0,
+    right - 1.0,
+    top,
     text,
     align=Right,
     color=if better { @kit.good } else { @kit.ink },
@@ -267,6 +235,31 @@ fn draw_piece_front(
 }
 
 ///|
+/// The stars of a joined tool, in its first cell.
+fn draw_level(
+  canvas : @kit.Canvas,
+  piece : @sim.Piece,
+  look : PackLook,
+) -> Unit {
+  let alpha = look.alpha(piece)
+  let first = piece.cells()[0]
+  let (left, top) = look.board.corner(first.0, first.1)
+  let width = piece.level.to_double() * 11.0 + 3.0
+  canvas.rect(
+    left + 5.0,
+    top + 5.0,
+    width,
+    13.0,
+    @kit.night,
+    alpha=0.75 * alpha,
+  )
+  for i in 0..<piece.level {
+    draw_star(canvas, left + 12.0 + i.to_double() * 11.0, top + 11.5, alpha)
+  }
+}
+
+///|
+/// Small, so a little fuller than `Canvas::star`.
 fn draw_star(
   canvas : @kit.Canvas,
   x : Double,
@@ -287,15 +280,15 @@ fn draw_star(
 
 ///|
 /// Bottom right of the last cell of a tool, reading order.
-fn badge_corner(piece : @sim.Piece, bag_x : Double) -> (Double, Double) {
+fn badge_corner(piece : @sim.Piece, board : @kit.Board) -> (Double, Double) {
   let mut last = piece.cells()[0]
   for at in piece.cells() {
     if at.1 > last.1 || (at.1 == last.1 && at.0 > last.0) {
       last = at
     }
   }
-  let (x, y) = cell_origin(last.0, last.1, bag_x)
-  (x + cell - 6.0, y + cell - 6.0)
+  let (x, y) = board.corner(last.0, last.1)
+  (x + board.cell - 6.0, y + board.cell - 6.0)
 }
 
 ///|
@@ -303,20 +296,16 @@ fn badge_corner(piece : @sim.Piece, bag_x : Double) -> (Double, Double) {
 fn shared_edge(
   from : @sim.Piece,
   to : @sim.Piece,
-  bag_x : Double,
+  board : @kit.Board,
 ) -> (Double, Double, Double, Double) {
   let theirs = to.cells()
   for a in from.cells() {
     for side in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
       if theirs.contains((a.0 + side.0, a.1 + side.1)) {
         let (dx, dy) = (side.0.to_double(), side.1.to_double())
-        let (x, y) = cell_origin(a.0, a.1, bag_x)
-        return (
-          x + cell / 2.0 + dx * cell / 2.0,
-          y + cell / 2.0 + dy * cell / 2.0,
-          dx,
-          dy,
-        )
+        let (x, y) = board.center(a.0, a.1)
+        let half = board.cell / 2.0
+        return (x + dx * half, y + dy * half, dx, dy)
       }
     }
   }
@@ -335,8 +324,8 @@ fn draw_link_line(
     return
   }
   let color = effect_color(link.effect)
-  let (x, y, dx, dy) = shared_edge(from, to, look.bag_x)
-  let near = if link.from == look.focus || link.to == look.focus {
+  let (x, y, dx, dy) = shared_edge(from, to, look.board)
+  let near = if look.spells_out(link) {
     let pulse = (canvas.tick / 8 % 2).to_double()
     8.0 + pulse * 2.0
   } else {
@@ -370,7 +359,8 @@ fn draw_link_label(
   guard bag.find(link.from) is Some(from) && bag.find(link.to) is Some(to) else {
     return
   }
-  let (x, y, _, _) = shared_edge(from, to, look.bag_x)
+  let (x, y, _, _) = shared_edge(from, to, look.board)
+  let color = effect_color(link.effect)
   let text = effect_text(link)
   let width = @kit.text_width(text) + 8.0
   canvas.panel(
@@ -379,34 +369,32 @@ fn draw_link_label(
     width,
     22.0,
     fill=@kit.night,
-    border=effect_color(link.effect),
+    border=color,
   )
-  canvas.text(x, y - 8.0, text, align=Center, color=effect_color(link.effect))
+  canvas.text(x, y - 8.0, text, align=Center, color~)
 }
 
 ///|
 /// The cloth under a pack: open cells, and the ones still sewn shut.
-fn draw_cloth(canvas : @kit.Canvas, bag : @sim.Bag, bag_x : Double) -> Unit {
-  let leather = 0x5a4632
+fn draw_cloth(canvas : @kit.Canvas, bag : @sim.Bag, board : @kit.Board) -> Unit {
+  let cell = board.cell
   canvas.rect(
-    bag_x - 8.0,
-    bag_y - 6.0,
-    @sim.max_columns.to_double() * cell + 16.0,
-    @sim.max_rows.to_double() * cell + 12.0,
+    board.x - 8.0,
+    board.y - 6.0,
+    board.width() + 16.0,
+    board.height() + 12.0,
     0x2b231c,
   )
-  for y in 0..<@sim.max_rows {
-    for x in 0..<@sim.max_columns {
-      let (left, top) = cell_origin(x, y, bag_x)
-      if x < bag.columns && y < bag.rows {
-        canvas.rect(left + 1.0, top + 1.0, cell - 2.0, cell - 2.0, leather)
-        canvas.rect(left + 3.0, top + 3.0, cell - 6.0, cell - 6.0, 0x413326)
-      }
+  for y in 0..<bag.rows {
+    for x in 0..<bag.columns {
+      let (left, top) = board.corner(x, y)
+      canvas.rect(left + 1.0, top + 1.0, cell - 2.0, cell - 2.0, 0x5a4632)
+      canvas.rect(left + 3.0, top + 3.0, cell - 6.0, cell - 6.0, 0x413326)
     }
   }
   canvas.frame(
-    bag_x - 5.0,
-    bag_y - 5.0,
+    board.x - 5.0,
+    board.y - 5.0,
     bag.columns.to_double() * cell + 10.0,
     bag.rows.to_double() * cell + 10.0,
     0xa8845a,
@@ -435,7 +423,7 @@ fn draw_rates(
     canvas.text(
       left + 20.0,
       y,
-      tenths(then),
+      @kit.tenths(then),
       color=if then > now {
         @kit.good
       } else if then < now {
@@ -446,4 +434,27 @@ fn draw_rates(
     )
   }
   canvas.text(x + 280.0, y, "/秒", align=Right, color=@kit.dim)
+}
+
+///|
+/// Let every open cell be pointed at. Returns the id of the piece under the
+/// pointer, or -1.
+fn bag_areas(
+  canvas : @kit.Canvas,
+  bag : @sim.Bag,
+  board : @kit.Board,
+  prefix : String,
+) -> Int32 {
+  let mut pointed = -1
+  for y in 0..<bag.rows {
+    for x in 0..<bag.columns {
+      let (left, top) = board.corner(x, y)
+      let id = "\{prefix}\{x}_\{y}"
+      if canvas.area(id, left, top, board.cell, board.cell) &&
+        bag.at(x, y) is Some(piece) {
+        pointed = piece.id
+      }
+    }
+  }
+  pointed
 }

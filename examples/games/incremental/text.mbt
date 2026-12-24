@@ -194,8 +194,7 @@ fn tenths(value : Double) -> String {
 
 ///|
 fn tenths_down(value : Double) -> String {
-  let n = (value * 10.0).floor().to_int()
-  "\{n / 10}.\{n % 10}"
+  @kit.tenths((value * 10.0).floor().to_int())
 }
 
 ///|
@@ -216,7 +215,7 @@ fn ticks_text(ticks : Int32) -> String {
 }
 
 ///|
+/// A time in the game as "minutes:seconds".
 fn clock(ticks : Int32) -> String {
-  let left = ticks / 60 % 60
-  "\{ticks / 3600}:\{if left < 10 { "0" } else { "" }}\{left}"
+  @kit.clock(ticks / 60)
 }

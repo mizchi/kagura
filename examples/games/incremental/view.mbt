@@ -82,19 +82,7 @@ fn Workshop::draw_title(self : Workshop, canvas : @kit.Canvas) -> Unit {
     start=if self.saved is Some(_) { "つづきから" } else { "はじめる" },
   )
   if self.saved is Some(world) {
-    canvas.button(
-      "fresh",
-      340.0,
-      494.0,
-      280.0,
-      34.0,
-      if self.sure {
-        "もう一度押すと、続きを消して始めます"
-      } else {
-        "最初から始める"
-      },
-      color=if self.sure { 0x8a3a3a } else { @kit.button_fill },
-    )
+    self.draw_start_over(canvas, 340.0, 494.0, 280.0, 34.0)
     canvas.text(
       480.0,
       468.0,
@@ -115,17 +103,12 @@ fn Workshop::draw_title(self : Workshop, canvas : @kit.Canvas) -> Unit {
 
 ///|
 fn Workshop::draw_flying(self : Workshop, canvas : @kit.Canvas) -> Unit {
-  for star in self.flying {
-    let part = star.age.to_double() / 24.0
-    let ease = part * part
-    small_star(
-      canvas,
-      star.x + (24.0 - star.x) * ease,
-      star.y + (22.0 - star.y) * ease,
-      7.0,
-      star.color,
-    )
-  }
+  self.flying.each((star, age) => {
+    let ease = age * age
+    let x = star.x + (24.0 - star.x) * ease
+    let y = star.y + (22.0 - star.y) * ease
+    small_star(canvas, x, y, 7.0, star.color)
+  })
 }
 
 ///|
@@ -133,11 +116,10 @@ fn Workshop::draw_status(self : Workshop, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   small_star(canvas, 24.0, 22.0, 14.0, star_white)
   canvas.text(44.0, 6.0, amount(world.dust), size=2.0, color=@kit.gold)
-  let speed = if world.rush > 0 { 2.0 } else { 1.0 }
   canvas.text(
     196.0,
     5.0,
-    "仕組み 毎秒 +\{rate(world.machine_rate() * speed)}",
+    "仕組み 毎秒 +\{rate(world.machine_rate() * world.speed())}",
     color=if world.rush > 0 { @kit.orange } else { @kit.ink },
   )
   if world.rush > 0 {

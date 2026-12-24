@@ -211,10 +211,19 @@ pub fn World::machine_rate(self : World) -> Double {
 }
 
 ///|
+/// How many times their usual speed the machines run at.
+pub fn World::speed(self : World) -> Double {
+  if self.rush > 0 {
+    2.0
+  } else {
+    1.0
+  }
+}
+
+///|
 /// Everything that comes in per second, going by the last catches.
 pub fn World::income(self : World) -> Double {
-  let rush = if self.rush > 0 { 2.0 } else { 1.0 }
-  self.machine_rate() * rush + self.hand_rate
+  self.machine_rate() * self.speed() + self.hand_rate
 }
 
 ///|
@@ -357,7 +366,7 @@ fn World::hoards(self : World) -> Bool {
 
 ///|
 fn World::step_machines(self : World) -> Unit {
-  let speed = if self.rush > 0 { 2.0 } else { 1.0 }
+  let speed = self.speed()
   if self.rush > 0 {
     self.rush -= 1
   }

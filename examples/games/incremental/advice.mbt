@@ -1,39 +1,43 @@
 ///|
-/// Among what can be bought now, the one that pays itself back first.
-fn Workshop::best_buy(self : Workshop) -> (@sim.Good, Double)? {
-  let world = self.world
+/// The good with the lowest score, the first of equals. None is out of the
+/// question.
+fn lowest(score : (@sim.Good) -> Double?) -> (@sim.Good, Double)? {
   let mut best : (@sim.Good, Double)? = None
   for good in @sim.goods {
-    if world.buy_problem(good) == "" {
-      let gain = world.gain(good)
-      if gain > 0.0 {
-        let back = world.cost(good) / gain
-        match best {
-          Some((_, other)) if other <= back => ()
-          _ => best = Some((good, back))
-        }
-      }
+    if score(good) is Some(value) &&
+      !(best is Some((_, other)) && other <= value) {
+      best = Some((good, value))
     }
   }
   best
 }
 
 ///|
-/// The thing that will be affordable soonest.
+/// Among what can be bought now, the one that pays itself back first, and the
+/// seconds until it does.
+fn Workshop::best_buy(self : Workshop) -> (@sim.Good, Double)? {
+  let world = self.world
+  lowest(good => {
+    let gain = world.gain(good)
+    if world.buy_problem(good) == "" && gain > 0.0 {
+      Some(world.cost(good) / gain)
+    } else {
+      None
+    }
+  })
+}
+
+///|
+/// The thing that will be affordable soonest, and the seconds until it is.
 fn Workshop::next_buy(self : Workshop) -> (@sim.Good, Double)? {
   let world = self.world
-  let mut best : (@sim.Good, Double)? = None
-  for good in @sim.goods {
+  lowest(good => {
     if world.unlocked(good) && world.count(good) < good.limit() {
-      if world.wait_for(world.cost(good)) is Some(wait) {
-        match best {
-          Some((_, other)) if other <= wait => ()
-          _ => best = Some((good, wait))
-        }
-      }
+      world.wait_for(world.cost(good))
+    } else {
+      None
     }
-  }
-  best
+  })
 }
 
 ///|

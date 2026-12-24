@@ -101,7 +101,7 @@ make_contact_constraint :: proc(
 // Push `impulse * axis` into A and take it from B.
 @(private)
 apply_contact_impulse :: #force_inline proc "contextless" (a, b: ^Rigid_Body, r_a, r_b, axis: Vec2, impulse: f64) {
-	if abs(impulse) <= 1.0e-15 {
+	if !(abs(impulse) > 1.0e-15) { // not `<=`: this way NaN is skipped too
 		return
 	}
 	// The grouping is the MoonBit solver's: (axis * j) * m, and left to right for the spin.
@@ -140,7 +140,7 @@ solve_contact :: proc "contextless" (c: ^Contact_Constraint, bodies: []Rigid_Bod
 	// Friction, from the velocities the normal impulse just changed.
 	t := vector.perpendicular(n)
 	v_t := vector.dot(velocity_at(a, c.r_a) - velocity_at(b, c.r_b), t)
-	if abs(v_t) <= 1.0e-8 {
+	if !(abs(v_t) > 1.0e-8) {
 		return
 	}
 	limit := abs(normal_impulse) * ((a.friction + b.friction) * 0.5)

@@ -261,3 +261,21 @@ a_steady_scene_stops_allocating :: proc(t: ^testing.T) {
 	run(&w, 60)
 	testing.expect_value(t, counting.count, 0)
 }
+
+// What a paused game asks for. Softness divides by the step, so the impulses are not
+// finite and must not reach the bodies.
+@(test)
+a_step_of_no_time_moves_nothing :: proc(t: ^testing.T) {
+	w: physics2d.World
+	physics2d.init_world(&w, GRAVITY, 2.0)
+	defer physics2d.destroy_world(&w)
+	add_floor(&w)
+	physics2d.add_body(&w, physics2d.make_dynamic(1, {0.0, 0.45}, 1.0, BALL))
+	run(&w, 1)
+	before := physics2d.get_body(&w, 1)^
+	physics2d.step(&w, 0.0)
+	after := physics2d.get_body(&w, 1)^
+	testing.expect_value(t, physics2d.contact_count(&w), 1)
+	testing.expect_value(t, after.position, before.position)
+	testing.expect(t, after.velocity.y == after.velocity.y, "velocity is NaN")
+}

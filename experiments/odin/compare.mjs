@@ -66,8 +66,8 @@ async function fingerprints() {
   for (const [reference, port] of PAIRS) {
     const expected = lines.get(reference);
     const actual = lines.get(port);
-    // The wasm host runs only the physics scenes.
-    const keys = [...expected.keys()].filter(key => key.includes(' ') || actual.has(key));
+    // The wasm host runs only the physics scenes, whose keys have a frame in them.
+    const keys = [...expected.keys()].filter(key => port !== 'Odin wasm' || key.includes(' '));
     const wrong = keys.filter(key => actual.get(key) !== expected.get(key));
     if (!keys.length || actual.size !== keys.length || wrong.length) {
       failed = true;

@@ -747,6 +747,16 @@ test('texture color space and wrap modes survive uploads without changing legacy
   assert.equal(textures[2].format,'rgba8unorm');
 });
 
+test('a source image is smoothed when the game asked for it', async()=>{
+  const {finalizeTextureUpload}=await import('../../assets/web/kagura-gfx.js');
+  const device=createFakeDevice(),gpu={device,textures:new Map()},samplers=[];
+  device.createSampler=d=>{samplers.push(d);return {}};
+  globalThis.__kaguraRenderSettings={filters:new Map([[10,'linear']])};
+  try{for(const imageId of [10,11]){gpu._pendingTexture={imageId,width:1,height:1,pixels:new Uint8Array(4)};finalizeTextureUpload(gpu)}}
+  finally{delete globalThis.__kaguraRenderSettings}
+  assert.deepEqual(samplers.map(s=>[s.magFilter,s.minFilter]),[['linear','linear'],['nearest','nearest']]);
+});
+
 test('custom draws bind the sampler belonging to each source texture',()=>{
  const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context),groups=[];
  const original=device.createBindGroup;device.createBindGroup=d=>{groups.push(d);return original(d)};

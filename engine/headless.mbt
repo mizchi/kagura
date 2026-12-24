@@ -91,6 +91,7 @@ pub fn render_headless_frame(
           texture.width,
           texture.height,
           texture.pixels,
+          smooth=@services.is_image_smooth(texture.id),
         )
       }
     None => ()
@@ -127,6 +128,7 @@ pub fn render_headless_frame(
         texture.width,
         texture.height,
         texture.pixels,
+        smooth=@services.is_image_smooth(texture.id),
       )
     }
   }

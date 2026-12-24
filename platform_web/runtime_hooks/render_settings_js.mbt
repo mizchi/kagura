@@ -29,6 +29,12 @@ fn publish_render_target_msaa(image_id : Int32, enabled : Bool) -> Unit {
 }
 
 ///|
+fn publish_source_image_smoothing(image_id : Int32, enabled : Bool) -> Unit {
+  let name = if enabled { "linear" } else { "nearest" }
+  js_set_render_setting("filters", image_id, "\"\{name}\"")
+}
+
+///|
 fn publish_shader_raster_state(
   shader_id : Int32,
   state : @services.RasterState,

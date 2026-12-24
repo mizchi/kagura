@@ -105,6 +105,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `physics2d` and `physics3d`: a distance joint that names a missing body no longer
+  gives the distance joints after it another joint's `rest_length`.
+  `DistanceJointConstraint2D` and `DistanceJointConstraint3D` now hold the length, and
+  `solve_distance_joint` and `solve_distance_joint3d` no longer take the joint.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.

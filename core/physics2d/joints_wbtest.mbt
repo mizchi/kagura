@@ -85,6 +85,45 @@ test "distance joint with gravity pendulum" {
 }
 
 ///|
+test "a distance joint to a missing body leaves the other joints alone" {
+  let world = PhysicsWorld2D::new(@vector.Vec2::zero(), 10.0)
+  world.add_body(
+    RigidBody2D::new_static(
+      0,
+      @vector.Vec2::zero(),
+      CircleShape(@vector.Vec2::zero(), 0.2),
+    ),
+  )
+  world.add_body(
+    RigidBody2D::new_dynamic(
+      1,
+      @vector.Vec2::new(3.0, 0.0),
+      1.0,
+      CircleShape(@vector.Vec2::zero(), 0.2),
+    ),
+  )
+  // Body 99 is never added, so the first joint does nothing. The second one
+  // starts at its own rest length and has no reason to move.
+  for joint in [(99, 8.0), (1, 3.0)] {
+    let (body_b_id, rest_length) = joint
+    world.add_distance_joint({
+      body_a_id: 0,
+      body_b_id,
+      local_anchor_a: @vector.Vec2::zero(),
+      local_anchor_b: @vector.Vec2::zero(),
+      rest_length,
+      hertz: 30.0,
+      damping_ratio: 1.0,
+    })
+  }
+  for _frame in 0..<120 {
+    world.step(1.0 / 60.0)
+  }
+  let x = world.get_body(1).unwrap().position.x
+  assert_true((x - 3.0).abs() < 1.0e-9, msg="x is \{x}, not 3")
+}
+
+///|
 test "revolute joint keeps points together" {
   let world = PhysicsWorld2D::new(@vector.Vec2::zero(), 10.0)
   // Two dynamic bodies at the same point

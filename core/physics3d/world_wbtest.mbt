@@ -372,6 +372,45 @@ test "distance joint maintains length 3d" {
 }
 
 ///|
+test "a distance joint to a missing body leaves the other joints alone 3d" {
+  let world = PhysicsWorld::new(@math3d.Vec3::zero(), 10.0)
+  world.add_body(
+    RigidBody::new_static(
+      0,
+      @math3d.Vec3::zero(),
+      SphereShape(offset=@math3d.Vec3::zero(), radius=0.2),
+    ),
+  )
+  world.add_body(
+    RigidBody::new_dynamic(
+      1,
+      @math3d.Vec3::new(3.0, 0.0, 0.0),
+      1.0,
+      SphereShape(offset=@math3d.Vec3::zero(), radius=0.2),
+    ),
+  )
+  // Body 99 is never added, so the first joint does nothing. The second one
+  // starts at its own rest length and has no reason to move.
+  for joint in [(99, 8.0), (1, 3.0)] {
+    let (body_b_id, rest_length) = joint
+    world.add_distance_joint({
+      body_a_id: 0,
+      body_b_id,
+      local_anchor_a: @math3d.Vec3::zero(),
+      local_anchor_b: @math3d.Vec3::zero(),
+      rest_length,
+      hertz: 30.0,
+      damping_ratio: 1.0,
+    })
+  }
+  for _frame in 0..<120 {
+    world.step(1.0 / 60.0)
+  }
+  let x = world.get_body(1).unwrap().position.x
+  assert_true((x - 3.0).abs() < 1.0e-9, msg="x is \{x}, not 3")
+}
+
+///|
 test "ball joint keeps points together 3d" {
   let world = PhysicsWorld::new(@math3d.Vec3::zero(), 10.0)
   world.add_body(

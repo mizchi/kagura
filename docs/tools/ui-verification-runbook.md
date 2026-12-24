@@ -71,7 +71,7 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 
 - CPU ラスタライザが描くのは **2D コマンドだけ**。3D（`vertex_stride_hint` 8 / 16）は
   深度もプロジェクションも持たないので描かず、`skipped_commands` に数える。
-  `just render` はその数を warning で出す。3D の目視は実ブラウザ側（native wgpu も 2D だけ）
+  `just render` はその数を warning で出す。3D の目視は実ブラウザか native の `--backend gpu` で行う
 - **アトラスのテクスチャは載る。** `@gfx.GraphicsDriver` に upload が無く、実バックエンドは
   `web_runtime_hooks` から直接 GPU に送っているので、headless の間だけ hooks が
   source image を `globalThis.__kaguraSourceImages` に出し、engine が拾って
@@ -145,8 +145,8 @@ just ui-capture ui_demo idle standard "--backend gpu"
 
 `just capture` は `scripts/stage-capture-config.mjs` で config を置き、native で 1 回走らせる。
 `@engine.run` がこれを読む。`backend=cpu`（既定）は CPU ラスタライザ、`backend=gpu` は
-実 wgpu。どちらも 2D コマンドだけを描く。3D があると CPU は summary を
-書かずに失敗し、GPU は 3D を除いて描いて件数を `skipped_commands` に書く。
+実 wgpu。3D があると CPU は summary を書かずに失敗し、GPU は 3D も描く。
+GPU の `skipped_commands` は、頂点の不整合やシェーダーのエラーで描けなかった件数。
 example は `mizchi/native_runtime_hooks` を import している必要がある（gpu の readback）。
 
 | API | 用途 |
@@ -158,8 +158,8 @@ example は `mizchi/native_runtime_hooks` を import している必要がある
 | `@capture_native.write_capture_artifacts(...)` | 3 つの artifact 書き出し（native） |
 
 2D UI は `just ui-capture`（CPU、JS headless と snapshot 一致を検査済み）。実 GPU
-パイプラインの 2D は `just capture <example> output/capture "--backend gpu"`。3D は実ブラウザで
-確認する。native の 2D 描画自体は `just native-vrt` が CPU ラスタライザと画素比較する。
+パイプラインの 2D と 3D は `just capture <example> output/capture "--backend gpu"`。
+native の描画自体は `just native-vrt` が確かめる。2D は CPU ラスタライザとの画素比較、3D は決まった位置の色。
 
 ---
 

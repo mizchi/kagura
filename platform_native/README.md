@@ -17,29 +17,41 @@ wgpu-native、音声、フォントの hook も起動時に結線します。
 
 `services/` は GPU 初期化不要の時計・ファイル I/O。native の起動 hook と Web hook の native 互換経路が、ゲーム状態の構築前に登録します。`fetch_bytes` のファイル読み取りもここで登録します。
 
-## 2D 描画
+## 描画
 
 レンダラーは [`Milky2018/wgpu_mbt`](https://github.com/moonbit-community/wgpu-mbt)（wgpu-native v29）の上に MoonBit で書いています。
-C（`host_stub.c`）に残っているのは、ウィンドウハンドルの取得、ファイルとフォントの読み書き、音声だけです。
+C（`host_stub.c`）に残っているのは、ウィンドウハンドルの取得、`wgpu_mbt` にないバインドグループの組み立て、
+MoonBit の配列のアドレスと参照数、ファイルとフォントの読み書き、音声だけです。
 
 | ファイル（`gfx_wgpu_native/`） | 役割 |
 |---|---|
 | `images.mbt` | 画像の登録と部分更新。ウィンドウを作る前から使える |
 | `plan.mbt` | `DrawTrianglesCommand` を 1 フレーム分の頂点と描画のまとまりに変える |
-| `renderer.mbt` | まとめた描画を GPU へ送る。サイズ変更、垂直同期、読み戻し |
+| `program.mbt` | コマンドが持つ WGSL シェーダー。頂点配置とバインドの読み取り、パイプラインの作成 |
+| `static_geometry.mbt` | 変わらないメッシュの登録。GPU に置いたまま使い回す |
+| `target.mbt` | 画面以外の描画先と深度バッファ |
+| `renderer.mbt` | まとめた描画をパスに分けて GPU へ送る。サイズ変更、垂直同期、読み戻し |
 | `runtime_bridge.mbt` | ウィンドウ、入力、レンダラーを 1 つにまとめ、`hooks_native.mbt` に渡す |
 | `screenshot.mbt` | 最後のフレームを BMP で保存する |
 
 - 三角形数の固定上限はなく、GPU の `maxBufferSize` が上限です。超えたフレームは表示せず、理由を出力します。
-- 色は頂点属性です。パイプラインはブレンドの種類ごとに 1 つだけ作ります。
-- 結果は CPU ラスタライザ（`engine/raster`）に合わせます。sRGB 値のまま合成するため、
-  サーフェスは非 sRGB 形式を優先します。sRGB 形式しか選べない環境では合成がリニア空間に
-  なり、半透明の部分だけ CPU ラスタライザより明るくなります。未登録のテクスチャ id は白です。
+- 2D の色は頂点属性です。2D のパイプラインはブレンドの種類と描画先の形式ごとに 1 つだけ作ります。
+- 2D の結果は CPU ラスタライザ（`engine/raster`）に合わせます。sRGB 値のまま合成するため、
+  サーフェスは非 sRGB 形式を優先します。sRGB 形式しか選べない環境では、テクスチャに描いてから
+  画面へ写すので、結果は変わりません。未登録のテクスチャ id は白です。
 - 各フレームは GPU 内のバッファへコピーするだけで、CPU が待つのは `runtime_read_pixels` や
   `save_screenshot` で読んだときだけです。
-- 3D コマンド（`vertex_stride_hint` が 4 以外）は未対応です。描かずに
-  `skipped_draw_command_count()` で数え、最初の 1 回だけ警告します。
-- 出力先は常に画面です。`dst` / `dst_regions`（シザー）/ `clear_enabled=false` は反映しません。
+- WGSL（`@vertex` を含むシェーダー）を持つコマンドは、ブラウザ（`platform_web/host/kagura-gfx.js`）と
+  同じ規則で描きます。頂点は 4・8・16 要素、バインド 0 が uniform、続くテクスチャは `src_image_ids` の順です。
+  8 と 16 は 3D として扱い、深度を比べ、裏向きの面を描きません。
+- 最後のコマンドの `dst` と id 0 が画面です。ほかの `dst` はテクスチャに描き、後のコマンドから
+  同じ id で読めます。影やポストエフェクトはこれで動きます。
+- `register_static_geometry` で登録したメッシュは一度だけ GPU へ送ります。ゲームが配列を
+  手放すと、GPU 側も解放します。登録していないメッシュは毎フレーム送ります。
+- 頂点の不整合やシェーダーのエラーがあるコマンドは、描かずに `skipped_draw_command_count()` で数え、
+  理由を出力します。
+- `dst_regions` のシザー、`clear_enabled=false`、MSAA、HDR の描画先、シェーダーごとの深度やカリングの
+  上書き（ブラウザの `setShaderRasterState` など）には対応していません。
 - Linux は X11 だけに対応します。Wayland では XWayland 経由で GLFW が X11 を使う必要があります。
 
 ## ライブラリの取得とリンク
@@ -59,10 +71,10 @@ Windows の静的ライブラリは Vulkan SDK がないとリンクできない
 ## 確認
 
 ```bash
-just native-vrt                  # 非表示のウィンドウで CPU ラスタライザと画素を比べる
+just native-vrt                  # 非表示のウィンドウで 2D を CPU ラスタライザと比べ、3D の色を確かめる
 just native-bench                # フレーム時間。"--no-vsync" で画面の更新を待たない
 bash examples/smoke/native_vrt/verify-display.sh   # Linux: 表示したウィンドウと画面そのものも確かめる
 ```
 
-ディスプレイのない Linux では `xvfb-run` と Vulkan ドライバ（lavapipe など）が必要です。
+ディスプレイのない Linux では `xvfb-run -a -s "-screen 0 640x480x24 -noreset"` と Vulkan ドライバ（lavapipe など）が必要です。
 CI は Linux、Windows、macOS で表示したウィンドウまで確かめます。

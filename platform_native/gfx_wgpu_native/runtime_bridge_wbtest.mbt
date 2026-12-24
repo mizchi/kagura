@@ -126,7 +126,10 @@ test "commands share a batch until the image or the blending changes" {
   plan.record(draw([0, 255, 0, 255], image=4))
   plan.record(draw([0, 255, 0, 255], image=4, blend=Add))
   assert_eq(
-    plan.batches.map(batch => (batch.image, batch.first_index, batch.count)),
+    plan.batches.map(batch => {
+      let image = if batch.source is Flat(image) { image } else { -2 }
+      (image, batch.first_index, batch.count)
+    }),
     [(-1, 0, 6), (4, 6, 3), (4, 9, 3)],
   )
   assert_eq((plan.vertex_count, plan.index_count), (12, 12))
@@ -138,10 +141,119 @@ test "commands share a batch until the image or the blending changes" {
 }
 
 ///|
-test "3D commands are counted, not drawn" {
+test "3D vertices for the 2D shader are counted, not drawn" {
   let plan = DrawPlan::new()
   plan.record(draw([255, 0, 0, 255], stride=8))
   assert_eq((plan.skipped, plan.index_count), (1, 0))
+}
+
+///|
+let mesh_shader : String =
+  #|struct Input {
+  #|  @location(0) position: vec3<f32>,
+  #|  @location(1) normal: vec3<f32>,
+  #|}
+  #|@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+  #|@group(0) @binding(3) var smooth_sampler: sampler;
+  #|@group(0) @binding(1)
+  #|var albedo: texture_2d<f32>;
+  #|@vertex fn vs_main(in: Input) -> @builtin(position) vec4<f32> {}
+
+///|
+test "a shader tells its vertex layout and what it binds" {
+  let program = Program::new(@gfx.new_shader_handle(7, mesh_shader))
+  assert_true(program.is_wgsl)
+  assert_eq(program.stride, 8)
+  assert_eq(
+    program.resources.map(entry => (entry.0, entry.1 is SampledTexture)),
+    [(1, true), (3, false)],
+  )
+  let builtin = @gfx.default_builtin_shader_source()
+  assert_true(!Program::new(@gfx.new_shader_handle(1, builtin)).is_wgsl)
+}
+
+///|
+fn mesh(
+  vertices : Array[Double],
+  indices : Array[Int32],
+  first~ : Int32 = 0,
+  uniforms~ : Array[Int32] = [],
+) -> @gfx.DrawTrianglesCommand {
+  @gfx.new_draw_triangles_command(
+    @gfx.new_image_handle(0, 1, 1),
+    @gfx.new_shader_handle(7, mesh_shader),
+    [],
+    first,
+    0,
+    0,
+    Copy,
+    vertices,
+    indices,
+    [],
+    uniforms,
+    vertex_stride_hint=8,
+  )
+}
+
+///|
+test "meshes share vertices and keep their own aligned uniforms" {
+  let plan = DrawPlan::new()
+  let vertices = Array::make(3 * 8, 0.5)
+  plan.record(mesh(vertices, [0, 1, 2], uniforms=[1, 2, 3, 4, 5]))
+  plan.record(draw([255, 0, 0, 255]))
+  plan.record(mesh(vertices, [0, 1, 2, 2, 1, 0], first=3))
+  assert_eq(plan.mesh_vertices.length(), 3 * 32)
+  let draws = plan.batches.map(batch => {
+    match batch.source {
+      Shaded(draw) =>
+        (batch.first_index, batch.count, draw.uniform_offset, draw.uniform_size)
+      Flat(_) => (batch.first_index, batch.count, -1, -1)
+    }
+  })
+  assert_eq(draws, [(0, 3, 0, 32), (3, 3, -1, -1), (6, 3, 256, 16)])
+  assert_eq(plan.indices.length(), 9 * 4)
+}
+
+///|
+test "static meshes are not copied into the frame" {
+  let geometry = StaticGeometry::new()
+  let plan = DrawPlan::new(static_geometry=geometry)
+  let vertices = Array::make(3 * 8, 0.5)
+  let indices = [0, 1, 2, 2, 1, 0]
+  geometry.register(vertices, indices)
+  geometry.register(vertices, indices)
+  assert_eq((geometry.vertices.length(), geometry.indices.length()), (1, 1))
+  plan.record(mesh(vertices, indices, first=3))
+  assert_eq((plan.mesh_vertices.length(), plan.index_count), (0, 0))
+  assert_eq((plan.batches[0].first_index, plan.batches[0].count), (3, 3))
+  let broken = [0, 1, 3]
+  geometry.register(vertices, broken)
+  plan.record(mesh(vertices, broken))
+  assert_eq((plan.skipped, plan.batches.length()), (1, 1))
+}
+
+///|
+test "static meshes that a game dropped are forgotten" {
+  let geometry = StaticGeometry::new()
+  let kept = Array::make(3 * 8, 0.5)
+  let kept_indices = [0, 1, 2]
+  geometry.register(kept, kept_indices)
+  geometry.register(Array::make(3 * 8, 1.0), [2, 1, 0])
+  geometry.sweep()
+  assert_eq((geometry.vertices.length(), geometry.indices.length()), (1, 1))
+  assert_true(geometry.find(kept, kept_indices) is Some(_))
+}
+
+///|
+test "a mesh that reads outside its data is counted, not drawn" {
+  let plan = DrawPlan::new()
+  let vertices = Array::make(3 * 8, 0.5)
+  plan.record(mesh(vertices, [0, 1, 3]))
+  plan.record(mesh(vertices, [0, 1, 2], first=4))
+  plan.record(mesh(vertices, [0, -1, 2]))
+  assert_eq((plan.skipped, plan.index_count), (3, 0))
+  plan.record(mesh([], []))
+  assert_eq((plan.skipped, plan.index_count), (3, 0))
 }
 
 ///|

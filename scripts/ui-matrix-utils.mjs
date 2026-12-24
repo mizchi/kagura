@@ -29,7 +29,7 @@ export function matrixCells(manifest) {
   });
 }
 export function validateMatrixFrame(cell, frame) {
-  if ((frame.skippedCommands && frame.backend !== 'native-gpu') || !frame.uiSnapshot) throw Error('Matrix requires complete 2D rendering and UI snapshots');
+  if (frame.skippedCommands || !frame.uiSnapshot) throw Error('Matrix requires complete rendering and UI snapshots');
   if ((cell.initialState ?? null) !== (frame.initialState ?? null)) throw Error('Requested initial state was not applied');
   const screen = frame.uiSnapshot.screen;
   if (frame.width !== cell.width || frame.height !== cell.height || frame.frames !== cell.frames ||

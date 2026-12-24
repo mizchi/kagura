@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <moonbit.h>
+
 #if defined(_WIN32)
 #define GLFW_EXPOSE_NATIVE_WIN32
 #elif defined(__APPLE__)
@@ -31,6 +33,19 @@
 #else
 #error "GLFW headers not found. Install glfw: brew install glfw (macOS), apt install libglfw3-dev (Linux)."
 #endif
+
+// Arrays do not move while they are referenced.
+uint64_t kagura_address(void *object) { return (uint64_t)(uintptr_t)object; }
+
+// How many references a MoonBit object has, not counting the one passed here.
+int32_t kagura_owners(void *object) {
+  return Moonbit_rc_count(Moonbit_object_header(object));
+}
+
+// The same for arrays of indices: the generated C declares each function with
+// one array type.
+uint64_t kagura_index_address(void *object) { return kagura_address(object); }
+int32_t kagura_index_owners(void *object) { return kagura_owners(object); }
 
 int32_t kagura_window_is_missing(GLFWwindow *window) { return window == NULL; }
 
@@ -353,3 +368,70 @@ double moonbit_audio_output_latency(void) {
     if (sr <= 0.0) return 0.0;
     return (double)buffered / sr;
 }
+
+// ---------------------------------------------------------------------------
+// Bind groups
+// ---------------------------------------------------------------------------
+// wgpu_mbt can only describe bind groups with one or two fixed entries, but a
+// 3D shader has a uniform buffer and several textures in one group. These are
+// the descriptors of its webgpu.h (wgpu-native v29), whose directory is not on
+// our include path.
+typedef struct {
+  void *next;
+  uint32_t binding;
+  void *buffer;
+  uint64_t offset;
+  uint64_t size;
+  void *sampler;
+  void *texture_view;
+} KaguraBindGroupEntry;
+
+typedef struct {
+  void *next;
+  const char *label;
+  size_t label_length;
+  void *layout;
+  size_t entry_count;
+  const KaguraBindGroupEntry *entries;
+} KaguraBindGroupDescriptor;
+
+void *kagura_bind_group_new(void *layout, int32_t capacity) {
+  KaguraBindGroupDescriptor *group =
+      calloc(1, sizeof(*group) + (size_t)capacity * sizeof(KaguraBindGroupEntry));
+  if (!group) {
+    abort();
+  }
+  group->layout = layout;
+  group->entries = (KaguraBindGroupEntry *)(group + 1);
+  return group;
+}
+
+static KaguraBindGroupEntry *add_entry(void *descriptor, int32_t binding) {
+  KaguraBindGroupDescriptor *group = descriptor;
+  KaguraBindGroupEntry *entry =
+      (KaguraBindGroupEntry *)(group + 1) + group->entry_count;
+  group->entry_count += 1;
+  entry->binding = (uint32_t)binding;
+  return entry;
+}
+
+void kagura_bind_group_add_buffer(void *descriptor, int32_t binding,
+                                  void *buffer, uint64_t offset,
+                                  uint64_t size) {
+  KaguraBindGroupEntry *entry = add_entry(descriptor, binding);
+  entry->buffer = buffer;
+  entry->offset = offset;
+  entry->size = size;
+}
+
+void kagura_bind_group_add_sampler(void *descriptor, int32_t binding,
+                                   void *sampler) {
+  add_entry(descriptor, binding)->sampler = sampler;
+}
+
+void kagura_bind_group_add_texture(void *descriptor, int32_t binding,
+                                   void *view) {
+  add_entry(descriptor, binding)->texture_view = view;
+}
+
+void kagura_bind_group_free(void *descriptor) { free(descriptor); }

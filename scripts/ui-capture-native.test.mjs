@@ -21,9 +21,9 @@ test('native artifacts require complete rendering and matching image dimensions'
   assert.throws(() => parseNativeCapture(png, JSON.stringify({ ...meta, width: 640 }), snapshot), /dimensions/);
   assert.throws(() => parseNativeCapture(png, JSON.stringify(meta), 'null'), /snapshot/);
   assert.equal(parseNativeCapture(png, JSON.stringify({ ...meta, backend: 'native-gpu' }), snapshot).backend, 'native-gpu');
-  const gpu3d = { ...meta, backend: 'native-gpu', skipped_commands: 3 };
-  assert.equal(parseNativeCapture(png, JSON.stringify(gpu3d), snapshot).skippedCommands, 3);
-  assert.throws(() => parseNativeCapture(png, JSON.stringify({ ...gpu3d, skipped_commands: undefined }), snapshot), /incomplete/);
+  for (const skipped_commands of [3, undefined]) {
+    assert.throws(() => parseNativeCapture(png, JSON.stringify({ ...meta, backend: 'native-gpu', skipped_commands }), snapshot), /incomplete/);
+  }
   assert.throws(() => parseNativeCapture(png, JSON.stringify({ ...meta, backend: 'webgpu' }), snapshot), /incomplete/);
 });
 

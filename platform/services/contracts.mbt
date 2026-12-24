@@ -112,3 +112,18 @@ pub fn publish_frame_phases(
     None => ()
   }
 }
+
+///|
+let skipped_draws : Ref[() -> Int32] = Ref(() => 0)
+
+///|
+/// Installed by a renderer that can leave out commands it cannot draw.
+pub fn set_skipped_draw_counter(count : () -> Int32) -> Unit {
+  skipped_draws.val = count
+}
+
+///|
+/// Commands left out so far, so that a capture can tell an incomplete frame.
+pub fn skipped_draw_count() -> Int32 {
+  (skipped_draws.val)()
+}

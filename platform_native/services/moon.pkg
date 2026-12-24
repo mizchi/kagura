@@ -9,6 +9,7 @@ options(
   targets: {
     "clock.mbt": [ "native" ],
     "files.mbt": [ "native" ],
+    "geometry.mbt": [ "native" ],
     "images.mbt": [ "native" ],
   },
 )

@@ -7,6 +7,7 @@ import {
   "mizchi/gfx",
   "mizchi/native_runtime_hooks/gfx_wgpu_native" @wgpu_native,
   "mizchi/kagura_platform" @platform,
+  "mizchi/kagura_platform/services",
   "mizchi/text",
 }
 

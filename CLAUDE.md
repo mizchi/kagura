@@ -191,7 +191,7 @@ shard の imbalance は実測 29%（native 7m41s 対 4m46s、js 3m34s 対 2m12s�
 
 ```bash
 just render ui_demo "--frames 3"           # フレームを直接描く（browser も GPU も不要）
-just capture <example> output/capture "--backend gpu"  # native wgpu の実描画（2D のみ。3D は skipped_commands）
+just capture <example> output/capture "--backend gpu"  # native wgpu の実描画（3D も描く）
 just native-vrt                            # native wgpu の 2D を CPU ラスタライザと比較（要ディスプレイ or xvfb）
 just native-bench                          # native のフレーム時間（"--no-vsync" 可）
 just ui-check output/ui-snapshot.json      # 文字あふれ/クリップ/画面外/重なり/hit box ずれ
@@ -214,7 +214,7 @@ just vlm-ui-daemon-start ui_demo
 **3D はピクセルより scene3d snapshot を読む。** `SceneRoot` を使う example は
 `@scene3d.publish_scene3d_snapshot_lazy`、使わない example は `@scene3d.DrawnScene` で公開し、`just render` が
 `<example>.scene3d.json`（ワールド座標の位置・回転・向き付きの箱、カメラ）を書く。
-CPU ラスタライザも native wgpu も 3D を描かないので、3D の配置はこれで確かめる。
+CPU ラスタライザは 3D を描かない。絵は native の `--backend gpu` で見られるが、配置はこれで確かめる。
 `kagura scene3d check|distance|overlaps|raycast <file>` が判定と問い合わせで、
 同じ処理は `Scene3DSnapshot::check` / `distance` / `raycast` としてゲームのテストからも呼べる。
 形式と規則は `docs/architecture/coordinates.md`。

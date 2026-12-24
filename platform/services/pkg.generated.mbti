@@ -28,6 +28,10 @@ pub fn set_file_access(FileAccess) -> Unit
 
 pub fn set_frame_host(FrameHost) -> Unit
 
+pub fn set_skipped_draw_counter(() -> Int32) -> Unit
+
+pub fn skipped_draw_count() -> Int32
+
 pub fn write_file(String, Bytes) -> Bool
 
 // Errors

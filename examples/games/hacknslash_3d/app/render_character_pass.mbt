@@ -266,13 +266,27 @@ fn GameState::push_character_commands(
 ) -> Unit {
   let view_projection = camera.view_projection_matrix()
   self.push_enemy_character_commands_with_view_projection(
-    vis_region, view_projection, dst, screen_w, screen_h, cmds,
+    vis_region,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
   self.push_player_character_commands_with_view_projection(
-    view_projection, dst, screen_w, screen_h, cmds,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
   self.push_player_summon_commands(
-    vis_region, view_projection, dst, screen_w, screen_h, cmds,
+    vis_region,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
 }
 
@@ -290,8 +304,8 @@ fn GameState::push_enemy_character_commands(
     vis_region,
     camera.view_projection_matrix(),
     dst,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
 }
@@ -313,8 +327,8 @@ fn GameState::push_enemy_character_commands_with_view_projection(
     enemy_skinning,
     view_projection,
     dst,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
   self.push_baked_enemy_commands(
@@ -323,8 +337,8 @@ fn GameState::push_enemy_character_commands_with_view_projection(
     wolf_skinning_for_key,
     view_projection,
     dst,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
   self.push_baked_enemy_commands(
@@ -333,8 +347,8 @@ fn GameState::push_enemy_character_commands_with_view_projection(
     zombie_skinning_for_key,
     view_projection,
     dst,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
   for key in self.enemy_models.active_attack_keys {
@@ -350,8 +364,8 @@ fn GameState::push_enemy_character_commands_with_view_projection(
       palette,
       view_projection,
       dst,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       cmds,
       gpu_pose=true,
     )
@@ -408,8 +422,8 @@ fn GameState::push_enemy_render_bucket_groups_with_view_projection(
             self.shader3d_colored,
             self.shader3d_instanced,
             self.shader3d_instanced_monochrome,
-            screen_w,
-            screen_h,
+            dst.width,
+            dst.height,
             cmds,
           )
         None => {
@@ -429,8 +443,8 @@ fn GameState::push_enemy_render_bucket_groups_with_view_projection(
             self.shader3d_skinned,
             self.shader3d_skinned_instanced,
             self.shader3d_skinned_instanced_monochrome,
-            screen_w,
-            screen_h,
+            dst.width,
+            dst.height,
             cmds,
           )
         }
@@ -482,8 +496,8 @@ fn GameState::push_player_character_commands(
   self.push_player_character_commands_with_view_projection(
     camera.view_projection_matrix(),
     dst,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
 }
@@ -539,8 +553,8 @@ fn GameState::push_player_character_commands_with_view_projection(
       self.lighting,
       dst,
       self.shader3d_skinned,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       cmds,
     )
   }

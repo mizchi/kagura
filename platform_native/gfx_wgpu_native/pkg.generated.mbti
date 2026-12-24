@@ -27,7 +27,7 @@ pub fn read_file_bytes(String) -> Bytes?
 
 pub fn runtime_adapter_name() -> String?
 
-pub fn runtime_begin_frame(@gfx.Color) -> Unit
+pub fn runtime_begin_frame(@gfx.Color, clear_enabled? : Bool) -> Unit
 
 pub fn runtime_clear_source_image_registry() -> Unit
 

@@ -32,7 +32,7 @@ fn main {
               key,
               ctx.dst,
               ctx.shader,
-              @gfx.new_dst_region(0, 0, screen_w, screen_h, 6),
+              @gfx.new_dst_region(0, 0, ctx.screen_w, ctx.screen_h, 6),
               0,
               0,
               0,

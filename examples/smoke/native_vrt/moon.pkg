@@ -1,6 +1,7 @@
 import {
   "mizchi/native_runtime_hooks" @native_hooks,
   "mizchi/native_runtime_hooks/gfx_wgpu_native" @wgpu_native,
+  "mizchi/kagura_platform/services",
   "mizchi/kagura_engine/capture",
   "mizchi/kagura_engine/raster",
   "mizchi/gfx",
@@ -22,6 +23,7 @@ options(
     "bench.mbt": [ "native" ],
     "gpu_checks.mbt": [ "native" ],
     "mesh_checks.mbt": [ "native" ],
+    "state_checks.mbt": [ "native" ],
     "main_native.mbt": [ "native" ],
     "main_stub.mbt": [ "js", "wasm", "wasm-gc", "llvm" ],
   },

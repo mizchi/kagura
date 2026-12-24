@@ -346,7 +346,7 @@ fn GameState::push_scenery_commands(
       cmds.push(
         self.scenery_draw(
           dst,
-          @gfx.new_dst_region(0, 0, screen_w, screen_h, count),
+          @gfx.new_dst_region(0, 0, dst.width, dst.height, count),
           mesh,
           model,
           vp,

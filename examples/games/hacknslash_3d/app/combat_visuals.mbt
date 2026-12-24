@@ -176,7 +176,7 @@ fn GameState::push_combat_mesh(
     @draw3d.new_lit_colored_mesh_draw_command(
       dst,
       self.shader3d_colored,
-      @gfx.new_dst_region(0, 0, screen_w, screen_h, mesh.indices.length()),
+      @gfx.new_dst_region(0, 0, dst.width, dst.height, mesh.indices.length()),
       0,
       0,
       0,
@@ -466,8 +466,8 @@ fn GameState::push_hunter_guard(
       self.lighting,
       dst,
       self.shader3d_skinned,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       cmds,
     )
   }

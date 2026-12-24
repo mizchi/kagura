@@ -84,13 +84,7 @@ fn build_visible_dungeon_mesh_cache(
       color,
       index_offset: 0,
       surface_kind,
-      dst_region: @gfx.new_dst_region(
-        0,
-        0,
-        screen_w,
-        screen_h,
-        acc.indices.length(),
-      ),
+      index_count: acc.indices.length(),
     })
   }
   push_group(floor_acc, color_floor, Floor, groups)
@@ -164,7 +158,7 @@ fn GameState::push_dungeon_chunk_commands(
               @shadow3d.new_shadow_lit_mesh_draw_command(
                 dst,
                 self.shadow_lit_textured_shader,
-                group.dst_region,
+                group.dst_region(dst),
                 0,
                 0,
                 0,
@@ -184,7 +178,7 @@ fn GameState::push_dungeon_chunk_commands(
               @shadow3d.new_shadow_lit_mesh_draw_command(
                 dst,
                 self.shadow_lit_shader,
-                group.dst_region,
+                group.dst_region(dst),
                 0,
                 0,
                 0,
@@ -212,7 +206,7 @@ fn GameState::push_dungeon_chunk_commands(
               @draw3d.new_lit_mesh_draw_command(
                 dst,
                 self.shader3d_textured,
-                group.dst_region,
+                group.dst_region(dst),
                 0,
                 0,
                 0,
@@ -229,7 +223,7 @@ fn GameState::push_dungeon_chunk_commands(
               @draw3d.new_lit_mesh_draw_command(
                 dst,
                 self.shader3d,
-                group.dst_region,
+                group.dst_region(dst),
                 0,
                 0,
                 0,

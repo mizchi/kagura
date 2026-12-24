@@ -327,8 +327,17 @@ fn push_entity_instances_if_any(
   cmds : Array[@gfx.DrawTrianglesCommand],
 ) -> Unit {
   @scene3d.push_instanced_instance_data_gpu_commands_with_color_optimization_and_view_projection(
-    mesh, instances, view_projection, lighting, dst, shader3d_colored, shader3d_instanced,
-    shader3d_monochrome, screen_w, screen_h, cmds,
+    mesh,
+    instances,
+    view_projection,
+    lighting,
+    dst,
+    shader3d_colored,
+    shader3d_instanced,
+    shader3d_monochrome,
+    dst.width,
+    dst.height,
+    cmds,
   )
 }
 
@@ -349,8 +358,8 @@ fn push_item_instance_cmds(
     let dst_region = @gfx.new_dst_region(
       0,
       0,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       state.meshes.item.indices.length(),
     )
     for inst in instances {
@@ -383,8 +392,8 @@ fn push_item_instance_cmds(
     state.shader3d_colored,
     state.shader3d_instanced,
     state.shader3d_instanced_monochrome,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
 }
@@ -407,8 +416,8 @@ fn push_arrow_instance_cmds(
     state.shader3d_colored,
     state.shader3d_instanced,
     state.shader3d_instanced_monochrome,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
 }
@@ -430,8 +439,8 @@ fn push_fireball_instance_cmds(
     let dst_region = @gfx.new_dst_region(
       0,
       0,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       state.meshes.projectile.indices.length(),
     )
     for inst in instances {
@@ -463,8 +472,8 @@ fn push_fireball_instance_cmds(
       state.lighting,
       dst,
       state.shader3d_instanced,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
     ),
   )
 }
@@ -487,8 +496,8 @@ fn push_enemy_projectile_instance_cmds(
     state.shader3d_colored,
     state.shader3d_instanced,
     state.shader3d_instanced_monochrome,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
 }
@@ -510,8 +519,8 @@ fn push_homing_missile_instance_cmds(
     let dst_region = @gfx.new_dst_region(
       0,
       0,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       state.meshes.projectile.indices.length(),
     )
     for inst in instances {
@@ -543,8 +552,8 @@ fn push_homing_missile_instance_cmds(
       state.lighting,
       dst,
       state.shader3d_instanced,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
     ),
   )
 }
@@ -567,8 +576,8 @@ fn push_loot_beam_instance_cmds(
   let dst_region = @gfx.new_dst_region(
     0,
     0,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     state.meshes.loot_beam.indices.length(),
   )
   for inst in instances {
@@ -610,8 +619,8 @@ fn push_entity_instanced_cmds(
     let dst_region = @gfx.new_dst_region(
       0,
       0,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       state.meshes.telegraph_disc.indices.length(),
     )
     for inst in telegraph_instances {
@@ -635,17 +644,44 @@ fn push_entity_instanced_cmds(
     }
   }
   push_loot_beam_instance_cmds(
-    state, view_projection, dst, screen_w, screen_h, cmds,
+    state,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
-  push_item_instance_cmds(state, view_projection, dst, screen_w, screen_h, cmds)
+  push_item_instance_cmds(
+    state,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
+  )
   push_arrow_instance_cmds(
-    state, view_projection, dst, screen_w, screen_h, cmds,
+    state,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
   push_fireball_instance_cmds(
-    state, view_projection, dst, screen_w, screen_h, cmds,
+    state,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
   push_homing_missile_instance_cmds(
-    state, view_projection, dst, screen_w, screen_h, cmds,
+    state,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
   // Enemy projectile outlines first (white, behind red core)
   push_entity_instances_if_any(
@@ -657,11 +693,16 @@ fn push_entity_instanced_cmds(
     state.shader3d_colored,
     state.shader3d_instanced,
     state.shader3d_instanced_monochrome,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
   push_enemy_projectile_instance_cmds(
-    state, view_projection, dst, screen_w, screen_h, cmds,
+    state,
+    view_projection,
+    dst,
+    dst.width,
+    dst.height,
+    cmds,
   )
 }

@@ -153,7 +153,7 @@ test "active terrain selects stable mesh ranges with identical color and depth c
       })
       assert_true(expected > 0)
       assert_eq(
-        visible.groups.fold(init=0, (n, g) => n + g.dst_region.index_count),
+        visible.groups.fold(init=0, (n, g) => n + g.index_count),
         expected,
       )
       assert_eq(
@@ -163,8 +163,7 @@ test "active terrain selects stable mesh ranges with identical color and depth c
       assert_eq(visible.all_mesh.indices.length(), 0)
       for group in visible.groups {
         assert_true(
-          group.index_offset + group.dst_region.index_count <=
-          group.mesh.indices.length(),
+          group.index_offset + group.index_count <= group.mesh.indices.length(),
         )
       }
     }

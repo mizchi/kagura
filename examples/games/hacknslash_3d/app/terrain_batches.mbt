@@ -37,13 +37,7 @@ fn GameState::select_visible_terrain(
           color: source.color,
           surface_kind: source.surface_kind,
           index_offset: span.first_index,
-          dst_region: @gfx.new_dst_region(
-            0,
-            0,
-            screen_w,
-            screen_h,
-            span.index_count,
-          ),
+          index_count: span.index_count,
         })
       }
     }

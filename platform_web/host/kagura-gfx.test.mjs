@@ -629,6 +629,30 @@ test("depth is cleared independently of color and belongs to each render target"
   assert.equal(passes[0].view,passes[2].view);
 });
 
+test('settings made before the GPU state exists apply, and calls on the state win', async () => {
+  const {setRenderTargetFormat:setFormat}=await import('../../assets/web/kagura-gfx.js');
+  const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context);
+  const descriptors=[];const create=device.createRenderPipeline;device.createRenderPipeline=d=>{descriptors.push(d);return create(d)};
+  const images=[];const texture=device.createTexture;device.createTexture=d=>{images.push(d);return texture(d)};
+  const mesh={...createInstancedCustomCommand(1),dstImageId:900,dstWidth:32,dstHeight:24,vertexStrideHint:8,shaderSource:'struct VertexInput { @location(0) position: vec3<f32>, };'};
+  const screen={...createInstancedDefaultCommand(1),dstImageId:0};
+  globalThis.__kaguraRenderSettings={formats:new Map([[900,'rgba16float']]),samples:new Map([[900,4]]),
+    rasters:new Map([[mesh.shaderId,{cullMode:'none',depthCompare:'always',depthWriteEnabled:false}]])};
+  try {
+    gpu.commands=[mesh,screen];
+    assert.equal(renderGpu(gpu,device,context,[0,0,0,1],'bgra8unorm'),true);
+    const pipeline=descriptors.find(d=>d.depthStencil);
+    assert.equal(pipeline.primitive.cullMode,'none');
+    assert.equal(pipeline.depthStencil.depthCompare,'always');
+    assert.equal(pipeline.depthStencil.depthWriteEnabled,false);
+    assert.equal(pipeline.multisample.count,4);
+    assert.ok(images.some(d=>d.format==='rgba16float'&&d.sampleCount===4));
+    setFormat(gpu,900,'rgba8unorm');gpu.commands=[mesh,screen];
+    renderGpu(gpu,device,context,[0,0,0,1],'bgra8unorm');
+    assert.equal(gpu._renderTargets.get(900).format,'rgba8unorm');
+  } finally { delete globalThis.__kaguraRenderSettings; }
+});
+
 test('MSAA resolves each pass, preserves samples across passes, and invalidates resized targets', async () => {
   const {setRenderTargetSampleCount}=await import('../../assets/web/kagura-gfx.js');
   const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context);

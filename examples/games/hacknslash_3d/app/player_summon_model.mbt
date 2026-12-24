@@ -127,8 +127,8 @@ fn GameState::push_player_summon_commands(
     self.shader3d_colored,
     self.shader3d_instanced,
     self.shader3d_instanced_monochrome,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
   for part in flaming_skull_mesh.parts {
@@ -188,8 +188,8 @@ fn GameState::push_player_summon_commands(
       self.shader3d_colored,
       self.shader3d_instanced,
       self.shader3d_instanced_monochrome,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       cmds,
     )
   }

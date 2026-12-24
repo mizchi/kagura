@@ -1,3 +1,17 @@
+# 描画の設定
+
+描画先の画像とシェーダーの設定を、ブラウザと native に同じ呼び出しで渡す。レンダラーの起動前でもよい。
+
+```moonbit
+// 明るさが 1.0 を超える色を残し、輪郭を滑らかにする描画先。
+@hooks.set_render_target_format(900, Rgba16Float)
+@hooks.set_render_target_msaa(900, true)
+// 裏面を描かず、深度が同じ面も描くシェーダー。省いた項目は既定のまま。
+@hooks.set_shader_raster_state(105, cull=CullBack, depth_compare=LessEqual)
+```
+
+画面そのもの（id 0 と最後のコマンドの描画先）には効かない。
+
 # Webポインター入力
 
 JS用の`WebPointerInput`はCanvasごとにマウス・タッチ・ペンの入力を保持し、共通UIの`UIPointerFrame`へ変換する。

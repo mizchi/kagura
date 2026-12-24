@@ -100,6 +100,9 @@ and for coding agents. `--template 3d` starts from a 3D game with physics. The p
 depends on the published Kagura packages, without local path dependencies;
 `--link <checkout>` builds against the source of a checkout instead.
 
+Use `--3d` instead of `--web` for a 3D game with a playable mannequin and shared
+motions ([contents and requirements](cmd/kagura/README.md#3d-の雛形)).
+
 `kagura play "click start" "hold right 40" "shot play.png"` plays the game without a
 browser or a GPU, in two or three seconds, and prints the texts, buttons, sounds, state
 and layout problems of each picture. `--browser` plays the same lines in Chromium.

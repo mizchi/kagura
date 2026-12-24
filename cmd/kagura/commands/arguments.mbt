@@ -8,6 +8,7 @@ pub enum Command {
   Build(String?, String?)
   Studio(Int32?, String)
   NewWeb(String, template~ : String, link~ : String?)
+  NewStarter(String, link~ : String?)
   NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
@@ -80,6 +81,7 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   let mut template : String? = None
   let mut link : String? = None
   let mut web = false
+  let mut starter = false
   let mut index = 1
   while index < args.length() {
     let argument = args[index]
@@ -97,6 +99,13 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
           return Err("--web is only supported once by new")
         }
         web = true
+        continue
+      }
+      if argument == "--3d" {
+        if command != "new" || starter {
+          return Err("--3d is only supported once by new")
+        }
+        starter = true
         continue
       }
       if command == "new" && argument == "--factory" {
@@ -180,8 +189,14 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
     }
   }
   if command == "new" {
-    return if web {
-      let directory = project.unwrap_or(".")
+    let directory = project.unwrap_or(".")
+    return if starter {
+      if factory is Some(_) || template is Some(_) {
+        Err("--3d brings its own game; drop --template and --factory")
+      } else {
+        Ok(NewStarter(directory, link~))
+      }
+    } else if web {
       match factory {
         Some(_) if template is Some(_) || link is Some(_) =>
           Err("--factory brings its own game; drop --template and --link")
@@ -189,7 +204,7 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
         None => Ok(NewWeb(directory, template=template.unwrap_or("2d"), link~))
       }
     } else {
-      Err("Specify a template: kagura new [directory] --web")
+      Err("Specify a template: kagura new [directory] --web or --3d")
     }
   }
   Ok(
@@ -239,6 +254,14 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
         "port": optional_json(port),
         "host": Json(host),
       }
+    Ok(NewStarter(directory, link~)) =>
+      {
+        "ok": true,
+        "command": "new",
+        "directory": Json(directory),
+        "starter": true,
+        "link": optional_json(link),
+      }
     Ok(NewWeb(directory, template~, link~)) =>
       {
         "ok": true,
@@ -270,6 +293,7 @@ pub fn help_text() -> String {
     #|
     #|Usage:
     #|  kagura new [directory] --web [--template 2d|3d] [--link checkout] [--factory guard|kit-directory]
+    #|  kagura new [directory] --3d [--link checkout]
     #|  kagura play [project] ["script line"]... [--seed 1] [--start name] [--store saves.json]
     #|              [--browser | --url page]
     #|  kagura dev [project] [--port 8080] [--host 127.0.0.1]
@@ -290,6 +314,8 @@ pub fn help_text() -> String {
     #|           Kagura checkout instead of the released packages.
     #|           --factory adds game-specific production pipelines. Run pnpm factory to build them.
     #|           Then: pnpm install, kagura dev.
+    #|new --3d: the same with a character that walks, jumps and fights, and with motions
+    #|          that other human models can use (CC0). See the README.md it writes.
     #|play: build the game, play the script lines and write the pictures it asks for, in about a second
     #|      and without a browser or a GPU. Prints what the screen says, the game's state and what
     #|      looks broken. For games made with kagura_playkit. Lines, 60 steps to a second:

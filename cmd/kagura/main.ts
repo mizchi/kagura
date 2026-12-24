@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Portable command logic is generated from MoonBit; Node owns host I/O.
 import {resolve} from 'node:path';
-import {type ParseReply, parseCli, helpText, scaffoldFiles, factoryFiles, projectName} from './cli.generated.js';
+import {type ParseReply, parseCli, helpText, scaffoldFiles, factoryFiles, starterFiles, projectName} from './cli.generated.js';
 import {executeRequest, type HostOptions} from './host.ts';
 
 try {
@@ -11,10 +11,12 @@ try {
   } else {
     const options: HostOptions = {checkoutRoot: resolve(import.meta.dirname, '../..')};
     if (request.ok && request.command === 'new') {
-      const {runtimeFiles} = await import('./generate.ts');
+      const {runtimeFiles, starterAssets} = await import('./generate.ts');
       const name = projectName(request.directory, process.cwd());
-      options.files = JSON.parse('factory' in request ? factoryFiles(name, request.factory) : scaffoldFiles(name, request.template));
+      options.files = JSON.parse('starter' in request ? starterFiles(name)
+        : 'factory' in request ? factoryFiles(name, request.factory) : scaffoldFiles(name, request.template));
       options.runtime = runtimeFiles();
+      if ('starter' in request) options.assets = starterAssets();
     }
     process.exitCode = await executeRequest(request, options);
   }

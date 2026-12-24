@@ -35,6 +35,15 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     expect(readFileSync(join(project, 'moon.mod'), 'utf8')).not.toContain(root);
     expect(spawnSync(executable, ['new', '--web'], {cwd: project, env}).status).not.toBe(0);
 
+    // The 3D starter carries its models through the installed executable.
+    const starter = join(temporary, 'my-3d-game');
+    run(executable, ['new', starter, '--3d', ...(releaseVersion ? [] : ['--link', root])], temporary);
+    expect(readFileSync(join(starter, 'public/assets/characters/motions.glb'))
+      .equals(readFileSync(join(root, 'examples/demos-3d/character_starter/assets/characters/motions.glb')))).toBe(true);
+    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), starter], starter);
+    run('moon', ['check', '.', '--target', 'js', '--deny-warn'], starter);
+    run('moon', ['test', '.', '--target', 'js'], starter);
+
     run('pnpm', ['install'], project);
     run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), project], project);
     run(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', project], project);

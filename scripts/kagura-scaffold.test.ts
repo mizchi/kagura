@@ -5,10 +5,10 @@ import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {gunzipSync} from 'node:zlib';
-import {factoryFiles, parseCli, scaffoldFiles} from '../cmd/kagura/cli.generated.js';
+import {factoryFiles, parseCli, scaffoldFiles, starterFiles} from '../cmd/kagura/cli.generated.js';
 import {linkedWorkspace, moduleClosure} from './link-project.ts';
 import {createWebProject} from '../cmd/kagura/host.ts';
-import {generatedSources, runtimeFiles} from '../cmd/kagura/generate.ts';
+import {generatedSources, runtimeFiles, starterAssets} from '../cmd/kagura/generate.ts';
 import {readModuleManifest} from './moon-mod-manifest.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -27,6 +27,11 @@ test('embedded runtime uses a platform-neutral gzip header and preserves every f
   assert.equal(compressed[9], 255, 'gzip OS must not depend on the build platform');
   assert.equal(compressed.readUInt32LE(4), 0, 'gzip timestamp must be deterministic');
   assert.deepEqual(JSON.parse(gunzipSync(compressed).toString('utf8')), runtimeFiles());
+  const starter = JSON.parse(embeddedString(source, 'starter_payload'));
+  assert.deepEqual(Object.keys(starter), Object.keys(starterAssets()));
+  for (const [name, bytes] of Object.entries(starterAssets())) {
+    assert.ok(gunzipSync(Buffer.from(starter[name], 'base64')).equals(bytes), name);
+  }
 });
 
 test('native installer embeds the current host, templates and browser distribution', () => {
@@ -61,6 +66,26 @@ test('new --web writes a released-dependency project without a checkout referenc
   writeFileSync(join(destination, 'keep.txt'), 'keep');
   assert.throws(() => createWebProject(destination, JSON.parse(scaffoldFiles('other', '2d')), runtime), /not empty/);
   assert.equal(readFileSync(join(destination, 'keep.txt'), 'utf8'), 'keep');
+});
+
+test('new --3d writes the character starter with its models', t => {
+  const temporary = mkdtempSync(join(tmpdir(), 'kagura-scaffold-'));
+  t.after(() => rmSync(temporary, {recursive: true, force: true}));
+  const destination = join(temporary, 'my-game');
+  assert.deepEqual(JSON.parse(parseCli(['new', '--3d'])), {ok: true, command: 'new', directory: '.', starter: true, link: null});
+  createWebProject(destination, JSON.parse(starterFiles('my-game')), {...runtime, ...starterAssets()});
+  const example = join(root, 'examples/demos-3d/character_starter');
+  assert.equal(readFileSync(join(destination, 'game.mbt'), 'utf8'), readFileSync(join(example, 'game.mbt'), 'utf8'));
+  const manifest = readFileSync(join(destination, 'moon.mod'), 'utf8');
+  assert.match(manifest, /username\/my_game/);
+  assert.ok(!/character_starter/.test(manifest + readFileSync(join(destination, 'main.mbt'), 'utf8')));
+  assert.ok(manifest.includes(`mizchi/kagura_game@${readModuleManifest(join(root, 'game')).version}`));
+  const characters = 'public/assets/characters';
+  for (const {model} of JSON.parse(readFileSync(join(destination, characters, 'index.json'), 'utf8')).characters) {
+    assert.ok(existsSync(join(destination, 'public', model)));
+  }
+  assert.ok(readFileSync(join(destination, characters, 'motions.glb')).equals(readFileSync(join(example, 'assets/characters/motions.glb'))));
+  assert.match(readFileSync(join(destination, characters, 'LICENSE.txt'), 'utf8'), /CC0/);
 });
 
 test('scaffolding accepts an empty current directory and rejects unsafe template paths before writing', t => {
@@ -149,8 +174,11 @@ test('each start brings its own game and nothing of the others', () => {
   assert.match(solid['moon.pkg'], /playkit\/stage/);
   assert.doesNotMatch(flat['moon.pkg'], /playkit\/stage/);
   assert.match(factory['main.mbt'], /@engine\.run/);
+  const starter = JSON.parse(starterFiles('game'));
+  for (const file of ['main.mbt', 'game.mbt', 'moon.mod', 'README.md', 'index.html', 'web.ts', 'vite.config.ts']) assert.ok(starter[file], file);
   for (const file of ['rules.mbt', 'game_wbtest.mbt', 'AGENTS.md']) assert.equal(factory[file], undefined, file);
-  for (const files of [flat, solid, factory]) assert.doesNotMatch(JSON.stringify(files), /__[A-Z_]+__/);
+  for (const file of ['rules.mbt', 'AGENTS.md', 'CLAUDE.md']) assert.equal(starter[file], undefined, file);
+  for (const files of [flat, solid, factory, starter]) assert.doesNotMatch(JSON.stringify(files), /__[A-Z_]+__/);
 });
 
 test('--link lists every module of the checkout that the game needs', () => {

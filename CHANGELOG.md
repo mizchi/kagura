@@ -75,6 +75,14 @@ All notable changes to this project will be documented in this file.
 - `just motion <name> "--url <video> --character <id> --as walk"`: takes the motion of
   a person from a YouTube or local video and gives it to such a character. vlmkit cuts
   the video into timed frames, and the pose is read on the local machine.
+- `kagura new my-game --3d`: a game to start from, with a mannequin that walks, runs,
+  jumps, punches and rolls, an opponent and a bystander. The mannequin and its 19
+  motions are CC0, so a prototype needs no paid generation. The new project needs
+  Kagura packages newer than 0.8.0, or `--link <checkout>`. The same game is `just dev character_starter`.
+- `kagura_game/avatar3d`: `MotionLibrary` gives one set of motions to every human
+  model, `Avatar::play` shows any of them by name, and `Avatar::variant` makes another
+  character from the same model with its own size and colour.
+- `mizchi/anim3d/retarget3d`: fits a clip to a skeleton with other proportions.
 - `kagura_game/avatar3d`: plays such a character. It picks standing, walking,
   running and jumping from the velocity, blends between them, and shows an action on
   the upper body. Dragons get built-in motions because the rigging service has none.

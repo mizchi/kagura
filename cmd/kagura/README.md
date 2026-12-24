@@ -43,6 +43,7 @@ kagura build                      # dist/ に静的サイトを出力
 | コマンド | 動作 |
 | --- | --- |
 | `kagura new [directory] --web [--template 2d\|3d] [--link checkout]` | Web ゲームを生成。省略時は現在地 |
+| `kagura new [directory] --3d [--link checkout]` | 素体を操作する 3D ゲームを生成。[内容](#3d-の雛形) |
 | `kagura play [project] ["操作"]...` | 操作して画像を撮り、画面の中身を文字で出す（ブラウザ不要） |
 | `kagura new [directory] --web --factory <guard またはキットのパス>` | ゲームと差し替え可能な制作パイプラインを生成。[レシピとキット](../../docs/design/game-factory.md) |
 | `kagura dev [project]` | MoonBit の変更監視とブラウザの再読み込み。既定ポート 8080 |
@@ -60,6 +61,19 @@ Ctrl+C はサーバーと監視プロセスを停止します。POSIX では孫�
 `build --out-dir <path>` の相対パスはコマンドを実行したディレクトリ基準です。
 生成プロジェクトのビルドは Vite を使用します。出力先はビルド用のディレクトリを指定してください。
 出力を HTTP サーバーで配信すると起動でき、サブディレクトリへの配置にも対応します。
+
+## 3D の雛形
+
+`kagura new my-game --3d` は、素体のキャラクターを操作するゲームを作ります。
+走る・歩く・跳ぶ・殴る・転がる・しゃがむ操作と、殴ると倒れる相手、立ち話をする人が入っています。
+素体と 19 種類のモーションは CC0 で、有料の生成サービスを使わずに試作を始められます。
+モーションは骨の名前で対応付けるので、あとから別の人型モデルに替えても使えます。
+手順は [画像から操作できるキャラクターを作る](../../docs/tools/character-pipeline.md#試作したゲームのキャラクターを差し替える) を参照してください。
+
+生成したプロジェクトは 0.8.0 より新しい Kagura パッケージを必要とします。
+次のリリースまでは、`--link <Kagura のチェックアウト>` を付けて生成するか、
+チェックアウト内の同じゲームを `just dev character_starter` で動かしてください。
+雛形のコードは `examples/demos-3d/character_starter` から作るため、変更したら `just cli-build` を実行します。
 
 ## チェックアウトのサンプルと Studio
 

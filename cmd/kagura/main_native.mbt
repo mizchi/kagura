@@ -1,6 +1,10 @@
 ///|
-#borrow(script, payload)
-extern "C" fn launch_node(script : Bytes, payload : Bytes) -> Unit = "kagura_launch_node"
+#borrow(script, payload, assets)
+extern "C" fn launch_node(
+  script : Bytes,
+  payload : Bytes,
+  assets : Bytes,
+) -> Unit = "kagura_launch_node"
 
 ///|
 fn main {
@@ -14,6 +18,7 @@ fn main {
   let template = match command {
     Ok(NewWeb(directory, template~, ..)) =>
       Some((directory, @commands.Start::Game(template)))
+    Ok(NewStarter(directory, ..)) => Some((directory, @commands.Start::Starter))
     Ok(NewFactory(directory, kit)) =>
       Some((directory, @commands.Start::Factory(kit)))
     _ => None
@@ -44,5 +49,15 @@ fn main {
       Json::null()
     },
   }
-  launch_node(@utf8.encode(node_host), @utf8.encode(payload.stringify()))
+  launch_node(
+    @utf8.encode(node_host),
+    @utf8.encode(payload.stringify()),
+    @utf8.encode(
+      if command is Ok(NewStarter(_, ..)) {
+        starter_payload
+      } else {
+        ""
+      },
+    ),
+  )
 }

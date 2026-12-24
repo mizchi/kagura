@@ -60,10 +60,19 @@ pub fn factory_files(name : String, kit : String) -> String {
 }
 
 ///|
+/// The 3D starter: the game of the example `character_starter`.
+#export_name("starterFiles")
+pub fn starter_files(name : String) -> String {
+  project_files(name, Starter)
+}
+
+///|
 /// What a new project starts from.
 pub(all) enum Start {
   /// A finished small game on playkit: "2d" or "3d".
   Game(String)
+  /// A character that walks, jumps and fights, with motions for any human model.
+  Starter
   /// The bare engine loop with production pipelines from a kit.
   Factory(String)
 }
@@ -84,6 +93,7 @@ pub fn project_files(name : String, start : Start) -> String {
         },
       )
     }
+    Starter => entries.append(starter_template_files)
     Factory(kit) => {
       entries.append(bare_template_files)
       entries.append(factory_template_files)

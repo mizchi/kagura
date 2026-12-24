@@ -140,6 +140,8 @@ kagura build
 雛形は公開済みの Kagura パッケージを使い、ローカルパス依存を使いません。
 `--link <チェックアウト>` を付けると、代わりにそのソースを使います。
 
+`--web` の代わりに `--3d` を付けると、素体を操作する 3D ゲームになります（[内容と条件](cmd/kagura/README.md#3d-の雛形)）。
+
 `kagura play "click start" "hold right 40" "shot play.png"` は、ブラウザも GPU も使わずに2〜3秒で操作して撮り、
 画像ごとに文字・ボタン・鳴らした音・状態・表示の問題を出します。`--browser` で同じ操作を Chromium で行います。
 

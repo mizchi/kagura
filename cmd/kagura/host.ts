@@ -16,6 +16,8 @@ export interface HostOptions {
   /** What `kagura new` writes. */
   files?: ProjectFiles;
   runtime?: ProjectFiles;
+  /** Models and motions of `--3d`. */
+  assets?: ProjectFiles;
   /** The Kagura checkout that this CLI was started from, if any. */
   checkoutRoot?: string;
 }
@@ -91,7 +93,7 @@ function scaffoldProject(selector: string | null): string | null {
 }
 
 /** Do what the command line asked for. Returns the exit code. */
-export async function executeRequest(request: ParseReply, {files = {}, runtime = {}, checkoutRoot}: HostOptions = {}): Promise<number> {
+export async function executeRequest(request: ParseReply, {files = {}, runtime = {}, assets = {}, checkoutRoot}: HostOptions = {}): Promise<number> {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Node.js 24 or later is required.');
   if (!request.ok) {
     console.error(`kagura: ${request.error}\nRun kagura --help for usage.`);
@@ -114,8 +116,9 @@ export async function executeRequest(request: ParseReply, {files = {}, runtime =
       const {linkedWorkspace} = await importFrom<typeof import('../../scripts/link-project.ts')>(resolve(link), 'scripts/link-project.ts');
       files = {...files, 'moon.work': linkedWorkspace(String(files['moon.mod']))};
     }
-    const output = createWebProject(request.directory, files, runtime);
+    const output = createWebProject(request.directory, files, {...runtime, ...assets});
     const next = factory ? ['pnpm install', 'pnpm factory', 'kagura dev']
+      : 'starter' in request ? ['pnpm install', 'kagura dev']
       : ['pnpm install', 'cat AGENTS.md', 'kagura play', 'kagura dev'];
     console.log(`Created ${output}\n\nNext: cd ${JSON.stringify(output)}\n${next.map(step => `      ${step}`).join('\n')}`);
     return 0;
@@ -161,7 +164,7 @@ export async function executeRequest(request: ParseReply, {files = {}, runtime =
   }
   const root = process.env.KAGURA_ROOT ?? checkoutRoot;
   if (!root || !existsSync(join(root, 'scripts/dev-server.mjs'))) {
-    throw new Error('No Kagura project found. Use kagura new --web. For checkout examples or Studio, set KAGURA_ROOT to the Kagura checkout.');
+    throw new Error('No Kagura project found. Use kagura new --web or --3d. For checkout examples or Studio, set KAGURA_ROOT to the Kagura checkout.');
   }
   if (request.command === 'studio') {
     return runProcess(process.execPath, [join(root, 'editor/studio/scripts/dev.mjs')], {

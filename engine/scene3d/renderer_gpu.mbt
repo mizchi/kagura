@@ -571,39 +571,45 @@ fn push_instanced_mesh_gpu_commands_from_matrices_with_colors_and_view_projectio
   if visible_instance_matrices.is_empty() {
     return
   }
-  if visible_instance_matrices.length() == 1 {
-    cmds.push(
-      @draw3d.new_lit_colored_mesh_draw_command(
-        dst,
-        shader3d_colored,
-        dst_region,
-        0,
-        0,
-        0,
-        @gfx.BlendMode::from_int(1),
-        mesh,
-        visible_instance_matrices[0],
-        view_projection,
-        lighting,
-        visible_instance_colors[0],
-        [],
-      ),
-    )
-    return
+  // The shader's uniform block holds a fixed number of instances.
+  let chunk_size = @draw3d.instanced_max_instances()
+  let total = visible_instance_matrices.length()
+  for start = 0; start < total; start = start + chunk_size {
+    let end = (start + chunk_size).min(total)
+    if end - start == 1 {
+      cmds.push(
+        @draw3d.new_lit_colored_mesh_draw_command(
+          dst,
+          shader3d_colored,
+          dst_region,
+          0,
+          0,
+          0,
+          @gfx.BlendMode::from_int(1),
+          mesh,
+          visible_instance_matrices[start],
+          view_projection,
+          lighting,
+          visible_instance_colors[start],
+          [],
+        ),
+      )
+    } else {
+      cmds.push(
+        @draw3d.new_instanced_lit_mesh_draw_command(
+          dst,
+          shader3d_instanced,
+          dst_region,
+          @gfx.BlendMode::from_int(1),
+          mesh,
+          view_projection,
+          lighting,
+          visible_instance_matrices[start:end].to_owned(),
+          visible_instance_colors[start:end].to_owned(),
+        ),
+      )
+    }
   }
-  cmds.push(
-    @draw3d.new_instanced_lit_mesh_draw_command(
-      dst,
-      shader3d_instanced,
-      dst_region,
-      @gfx.BlendMode::from_int(1),
-      mesh,
-      view_projection,
-      lighting,
-      visible_instance_matrices,
-      visible_instance_colors,
-    ),
-  )
 }
 
 ///|

@@ -12,6 +12,8 @@ import {
 // Values
 pub fn instanced_lit_uniform_dwords(@math3d.Mat4, @light3d.LightingEnvironment, Array[@math3d.Mat4], Array[@math3d.Vec4]) -> Array[Int32]
 
+pub fn instanced_max_instances() -> Int32
+
 pub fn instanced_monochrome_lit_uniform_dwords(@math3d.Mat4, @light3d.LightingEnvironment, Array[@math3d.Mat4], @math3d.Vec4) -> Array[Int32]
 
 pub fn instanced_monochrome_max_instances() -> Int32

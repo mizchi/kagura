@@ -124,6 +124,8 @@ All notable changes to this project will be documented in this file.
 - Images given to `web_runtime_hooks` reach the native renderer. They were drawn white.
 - Native rendering no longer drops triangles after the first 4,096 in a frame.
 - Native sprites keep their texture colors, and `blend` is applied.
+- `physics2d` and `physics3d`: `contact_hertz: 0` makes contacts rigid. They stop bodies
+  but do not push overlap out. Bodies used to fall through each other or turn into NaN.
 - Two or more texture patches between frames all reach the GPU.
 - Native frames no longer wait for the GPU to copy pixels back unless something
   reads them, and a new color no longer compiles a new pipeline.

@@ -90,6 +90,8 @@ pub impl Show for Contact with fn output(self, logger) {
 pub(all) struct SolverConfig3D {
   substeps : Int32
   velocity_iterations : Int32
+  /// Stiffness of the contacts, 30 by default. At 0 they are rigid: they stop
+  /// bodies from moving further in, but do not push overlap out.
   contact_hertz : Double
   contact_damping_ratio : Double
   /// Relax passes per substep, run after the position integration with the

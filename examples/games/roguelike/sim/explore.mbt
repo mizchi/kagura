@@ -52,8 +52,7 @@ fn World::watched(self : World, act : () -> Bool) -> Pause? {
 /// berth when `quiet`; the vault is entered only on purpose.
 fn World::trodden(self : World, quiet~ : Bool) -> (Int32) -> Bool {
   let floor = self.floor()
-  let inside = floor.cells[self.at] == VaultDoor ||
-    (floor.vault is Some(room) && room.contains(self.at))
+  let inside = floor.cells[self.at] == VaultDoor || floor.in_vault(self.at)
   let shut = Array::make(floor.cells.length(), false)
   for monster in floor.monsters {
     if monster.marked && monster.mood is Asleep {
@@ -73,23 +72,14 @@ fn World::trodden(self : World, quiet~ : Bool) -> (Int32) -> Bool {
 /// known map.
 fn World::goal(self : World, reach : Array[Int32]) -> Int32? {
   let floor = self.floor()
-  let mut best : Int32? = None
-  let mut nearest = 10000
-  for at, far in reach {
-    // Stairs, light and the way in are never stepped on by accident.
-    if far <= 0 || far >= nearest || floor.cells[at] == Light {
-      continue
-    }
+  nearest(reach, at => {
     let treasure = floor.loot_at(at) is Some(loot) &&
       loot.marked &&
       !loot.passed
     let edge = steps.iter().any(step => !floor.known[at + step])
-    if treasure || edge {
-      best = Some(at)
-      nearest = far
-    }
-  }
-  best
+    // The light ends the game, so it is never stepped on by accident.
+    floor.cells[at] != Light && (treasure || edge)
+  })
 }
 
 ///|
@@ -140,8 +130,7 @@ fn World::way(self : World, to : Int32) -> Array[Int32]? {
   }
   for quiet in [true, false] {
     let open = self.trodden(quiet~)
-    let vault_ok = floor.cells[to] == VaultDoor ||
-      (floor.vault is Some(room) && room.contains(to))
+    let vault_ok = floor.cells[to] == VaultDoor || floor.in_vault(to)
     let reach = floor.distances(self.at, at => {
       open(at) ||
       at == to ||
@@ -157,10 +146,7 @@ fn World::way(self : World, to : Int32) -> Array[Int32]? {
 ///|
 /// Known number of steps to a cell.
 pub fn World::steps_to(self : World, to : Int32) -> Int32? {
-  match self.way(to) {
-    Some(reach) => Some(reach[to])
-    None => None
-  }
+  self.way(to).map(reach => reach[to])
 }
 
 ///|

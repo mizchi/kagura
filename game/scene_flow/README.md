@@ -27,6 +27,14 @@ assert_eq(flow.current(), "play")
 現在のシーンと有効なチケットを変更しない。取り消したチケットや古いチケットでは確定できない。
 
 `send(event)` は現在のシーンでイベントを解決する。`request(target)` も宣言された辺だけを許可する。
+ロードを待たずに切り替えるゲームは、ゲームの enum をそのまま持つ `SceneState` を使える。
+
+```moonbit
+let screen = @scene_flow.SceneState::new(definition, Title, Screen::id)
+screen.show(Play) // 宣言に無い遷移は abort。続けたいときは `change` で例外を受ける
+assert_eq(screen.id(), "play")
+```
+
 既存の enum・Signal・保存データで状態を持つゲームでは `Definition::require_transition(from, to)` で
 遷移を検証できる。状態を `Flow` と二重管理せず、検証に成功した後でゲーム側の状態を更新する。
 従来の `Flow::new(ids, entry)` は互換用で、登録済みシーン間の移動を制限しない。

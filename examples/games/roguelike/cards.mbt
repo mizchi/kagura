@@ -5,25 +5,22 @@ fn Rogue::draw_cards(
   canvas : @kit.Canvas,
   hovering : Bool,
 ) -> Unit {
-  let world = self.world
   let (x, y) = canvas.pointer()
   if hovering && self.auto == Still {
     self.draw_cell_card(canvas, self.cell_under(x, y))
   } else {
-    let spot = canvas.spot_at(x, y)
-    for monster in world.visible() {
-      let under = spot is Some(spot) && spot.id == "foe\{monster.id}"
-      if under || monster.id == self.watched {
-        self.draw_monster_card(canvas, monster)
-        break
-      }
+    let under = canvas.spot_at(x, y).map_or("", spot => spot.id)
+    let foe = self.world
+      .visible()
+      .iter()
+      .find_first(monster => {
+        under == "foe\{monster.id}" || monster.id == self.watched
+      })
+    if foe is Some(monster) {
+      self.draw_monster_card(canvas, monster)
     }
-    if self.picked < 0 && spot is Some(spot) {
-      for slot in 0..<world.pack.length() {
-        if spot.id == "item\{slot}" {
-          self.draw_item_card(canvas, slot)
-        }
-      }
+    if self.picked < 0 && @kit.spot_numbers(under, "item") is [slot] {
+      self.draw_item_card(canvas, slot)
     }
   }
   if self.picked >= 0 {
@@ -40,11 +37,7 @@ fn Rogue::draw_monster_card(
   let world = self.world
   let kind = monster.kind
   let duel = world.duel(monster)
-  let how = if world.knowledge.record(kind).trait_seen || kind == Rat {
-    monster_trait(kind)
-  } else {
-    "戦い方はまだ分かりません。"
-  }
+  let how = known_trait(world, kind).unwrap_or(trait_unknown)
   let first = if monster.mood is Asleep {
     "寝ているので、最初の一打は2倍です。"
   } else {
@@ -73,10 +66,8 @@ fn Rogue::draw_cell_card(
   canvas : @kit.Canvas,
   at : Int32,
 ) -> Unit {
-  let world = self.world
-  let floor = world.floor()
-  let target = world.visible().iter().find_first(monster => monster.at == at)
-  if target is Some(monster) {
+  let floor = self.world.floor()
+  if self.world.visible_at(at) is Some(monster) {
     self.draw_monster_card(canvas, monster)
     return
   }
@@ -85,43 +76,48 @@ fn Rogue::draw_cell_card(
   }
   let (x, y) = self.to_screen(cell_place(at))
   canvas.frame(x, y, tile, tile, @kit.gold, line=2.0)
-  let thing = if floor.loot_at(at) is Some(loot) && loot.marked {
-    match loot.item {
-      Dose(effect) => item_name(world, effect)
-      Arm(weapon) => {
-        let (low, high) = weapon.damage()
-        "\{weapon_name(weapon)} \{low}〜\{high}"
-      }
-      Plate => "防具"
-    }
-  } else {
-    match floor.cells[at] {
-      Down => "下り階段"
-      Up => "上り階段"
-      VaultDoor => "かぎ穴の扉"
-      Light => "地の底の灯"
-      _ => ""
-    }
-  }
-  let step = if world.foes().length() > 0 && @sim.gap(at, world.at) <= 1 {
-    let worst = world.threat(at)
-    if at == world.at {
-      "待つと 最大-\{worst}"
-    } else {
-      "動くと 最大-\{worst}"
-    }
-  } else {
-    ""
-  }
   let mut top = y - 24.0
-  for text in [thing, step] {
+  for text in [self.cell_label(at), self.cell_threat(at)] {
     if text != "" {
       let w = @kit.text_width(text) + 14.0
-      let left = (x + 16.0 - w / 2.0).max(board_x).min(708.0 - w)
+      let left = (x + 16.0 - w / 2.0).max(view.x).min(708.0 - w)
       canvas.panel(left, top, w, 22.0, fill=0x0f1522, border=@kit.gold)
       canvas.text(left + 7.0, top + 3.0, text)
       top -= 24.0
     }
+  }
+}
+
+///|
+/// What lies or stands on a cell, or "".
+fn Rogue::cell_label(self : Rogue, at : Int32) -> String {
+  let floor = self.world.floor()
+  if floor.loot_at(at) is Some({ marked: true, item, .. }) {
+    return match item {
+      Dose(effect) => item_name(self.world, effect)
+      Arm(weapon) => weapon_label(weapon)
+      Plate => "防具"
+    }
+  }
+  match floor.cells[at] {
+    Down => "下り階段"
+    Up => "上り階段"
+    VaultDoor => "かぎ穴の扉"
+    Light => "地の底の灯"
+    _ => ""
+  }
+}
+
+///|
+/// The worst that a turn spent on going to this cell may bring, or "".
+fn Rogue::cell_threat(self : Rogue, at : Int32) -> String {
+  let world = self.world
+  if world.foes().length() == 0 || @sim.gap(at, world.at) > 1 {
+    ""
+  } else if at == world.at {
+    "待つと 最大-\{world.threat(at)}"
+  } else {
+    "動くと 最大-\{world.threat(at)}"
   }
 }
 
@@ -176,18 +172,22 @@ fn Rogue::draw_item_card(
       hotkey=Enter,
       color=0x3c7a4e,
     )
-    |> ignore
     canvas.button("close", x + 204.0, top + 2.0, 112.0, 34.0, "やめる")
-    |> ignore
   }
 }
 
 ///|
 fn Rogue::draw_perks(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let world = self.world
-  canvas.modal(alpha=0.55)
-  let (x, y, w) = (170.0, 150.0, 620.0)
-  canvas.panel(x, y, w, 210.0, border=@kit.gold)
+  let w = 620.0
+  let (x, y) = @kit.open_box(
+    canvas,
+    w,
+    210.0,
+    y=150.0,
+    border=@kit.gold,
+    dim=0.55,
+  )
   canvas.text(
     480.0,
     y + 18.0,
@@ -229,6 +229,5 @@ fn Rogue::draw_perks(self : Rogue, canvas : @kit.Canvas) -> Unit {
       enabled=!full,
       color=0x3c7a4e,
     )
-    |> ignore
   }
 }

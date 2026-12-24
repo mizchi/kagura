@@ -65,7 +65,7 @@ test "a battle left alone is lost" {
 /// Take every decision at random. Wherever that leads, there is a next step.
 fn wander(seed : Int32) -> Voyage raise {
   let voyage = Voyage::new(seed)
-  let dice = Rng::new(seed * 77 + 5)
+  let dice = @random.Rng::new(seed * 77 + 5)
   let captain = sensible()
   for _ in 0..<200 {
     match voyage.stage {

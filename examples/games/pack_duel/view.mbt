@@ -2,115 +2,118 @@
 impl @kit.Game for PackDuel with fn draw(self, canvas) {
   canvas.rect(0.0, 0.0, 960.0, 540.0, 0x141a29)
   self.draw_status(canvas)
-  match self.screen {
+  match self.screen.current() {
     Fight | Report | Over if self.run.duel is Some(duel) =>
       self.draw_fight(canvas, duel)
     _ => self.draw_shop(canvas)
   }
-  let urgent = self.notice_ticks > 0
-  @kit.hint_bar(
+  self.notice.bar(
     canvas,
     8.0,
     488.0,
     944.0,
     46.0,
-    if urgent {
-      self.notice
-    } else {
-      self.hint()
-    },
-    color=if urgent || self.lesson { @kit.orange } else { @kit.sky },
+    hint=() => self.hint(),
+    color=if self.lesson { @kit.orange } else { @kit.sky },
   )
-  match self.screen {
-    Title =>
-      @kit.title_card(
-        canvas,
-        title="背負い袋の決闘",
-        goal="店で道具を買い、袋に並べて、相手の袋と自動で戦います。\{@sim.wins_needed}勝すれば優勝、\{@sim.losses_allowed}敗で終わりです。",
-        steps=[
-          {
-            icon: (47, 4),
-            color: 0xd9a66b,
-            text: "道具をクリックして持ち、袋のマスをクリックして置きます。ドラッグでも置けます。",
-          },
-          {
-            icon: kind_icon(Whetstone),
-            color: kind_color(Whetstone),
-            text: "上下左右に隣り合うと強くなる組み合わせがあります。つながると、矢印と数字が出ます。",
-          },
-          {
-            icon: kind_icon(Hammer),
-            color: @kit.bad,
-            text: "戦いは自動。相手の赤い道具の大技だけは、「構える」を合わせて止めます。1戦に2回までです。",
-          },
-        ],
-        controls="マウスかタッチ  /  R 回す   Space 構える   F 早送り   M 消音",
-      )
+  match self.screen.current() {
+    Title => draw_title(canvas)
     Report => self.draw_report(canvas)
-    Over =>
+    Over => {
+      let won = self.run.phase == Champion
       @kit.result_card(
         canvas,
-        won=self.run.phase == Champion,
-        title=if self.run.phase == Champion {
+        won~,
+        title=if won {
           "優勝しました"
         } else {
           "\{self.run.wins}勝で終わりました"
         },
         lines=self.review(),
       )
+    }
     _ => ()
   }
 }
 
 ///|
+fn draw_title(canvas : @kit.Canvas) -> Unit {
+  @kit.title_card(
+    canvas,
+    title="背負い袋の決闘",
+    goal="店で道具を買い、袋に並べて、相手の袋と自動で戦います。\{@sim.wins_needed}勝すれば優勝、\{@sim.losses_allowed}敗で終わりです。",
+    steps=[
+      {
+        icon: (47, 4),
+        color: 0xd9a66b,
+        text: "道具をクリックして持ち、袋のマスをクリックして置きます。ドラッグでも置けます。",
+      },
+      {
+        icon: kind_icon(Whetstone),
+        color: kind_color(Whetstone),
+        text: "上下左右に隣り合うと強くなる組み合わせがあります。つながると、矢印と数字が出ます。",
+      },
+      {
+        icon: kind_icon(Hammer),
+        color: @kit.bad,
+        text: "戦いは自動。相手の赤い道具の大技だけは、「構える」を合わせて止めます。1戦に2回までです。",
+      },
+    ],
+    controls="マウスかタッチ  /  R 回す   Space 構える   F 早送り   M 消音",
+  )
+}
+
+///|
+/// Wins or losses so far, out of as many as decide the run.
+fn draw_marks(
+  canvas : @kit.Canvas,
+  x : Double,
+  name : String,
+  icon : (Int32, Int32),
+  color : Int32,
+  count : Int32,
+  most : Int32,
+) -> Unit {
+  canvas.text(x, 12.0, name, color=@kit.dim)
+  for i in 0..<most {
+    let color = if i < count { color } else { 0x3a4460 }
+    canvas.tile(icon, x + 38.0 + i.to_double() * 20.0, 12.0, color, size=1.0)
+  }
+}
+
+///|
 fn PackDuel::draw_status(self : PackDuel, canvas : @kit.Canvas) -> Unit {
-  let run = self.run
-  canvas.text(12.0, 12.0, "第\{run.round}戦", color=@kit.ink)
-  canvas.text(100.0, 12.0, "勝ち", color=@kit.dim)
-  for i in 0..<@sim.wins_needed {
-    canvas.tile(
-      (40, 16),
-      138.0 + i.to_double() * 20.0,
-      12.0,
-      if i < run.wins {
-        @kit.gold
-      } else {
-        0x3a4460
-      },
-      size=1.0,
-    )
-  }
-  canvas.text(330.0, 12.0, "負け", color=@kit.dim)
-  for i in 0..<@sim.losses_allowed {
-    canvas.tile(
-      (38, 11),
-      368.0 + i.to_double() * 20.0,
-      12.0,
-      if i < run.losses {
-        @kit.bad
-      } else {
-        0x3a4460
-      },
-      size=1.0,
-    )
-  }
-  if run.losses < @sim.losses_allowed {
-    let last = run.losses + 1 == @sim.losses_allowed
+  let { round, wins, losses, gold, .. } = self.run
+  canvas.text(12.0, 12.0, "第\{round}戦", color=@kit.ink)
+  draw_marks(
+    canvas,
+    100.0,
+    "勝ち",
+    (40, 16),
+    @kit.gold,
+    wins,
+    @sim.wins_needed,
+  )
+  draw_marks(
+    canvas,
+    330.0,
+    "負け",
+    (38, 11),
+    @kit.bad,
+    losses,
+    @sim.losses_allowed,
+  )
+  let left = @sim.losses_allowed - losses
+  if left > 0 {
     canvas.text(
       436.0,
       12.0,
-      "あと\{@sim.losses_allowed - run.losses}敗で終わり",
-      color=if last { @kit.bad } else { @kit.dim },
+      "あと\{left}敗で終わり",
+      color=if left == 1 { @kit.bad } else { @kit.dim },
     )
   }
   canvas.tile((41, 4), 832.0, 4.0, @kit.gold)
-  canvas.text(
-    948.0,
-    12.0,
-    "\{run.gold} ゴールド",
-    align=Right,
-    color=@kit.gold,
-  )
+  canvas.text(948.0, 12.0, "\{gold} ゴールド", align=Right, color=@kit.gold)
 }
 
 ///|

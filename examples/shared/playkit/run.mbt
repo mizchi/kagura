@@ -132,9 +132,10 @@ fn[G : Game] Runner::move_focus(self : Runner[G]) -> Unit {
 }
 
 ///|
-fn[G : Game] Runner::step(self : Runner[G]) -> Unit {
-  let keys = self.fresh
-  let repeats = keys.copy()
+/// Keys that act on this step: the fresh ones, and those held long enough to
+/// repeat.
+fn[G] Runner::count_repeats(self : Runner[G]) -> Array[Key] {
+  let repeats = self.fresh.copy()
   for key in self.held {
     let steps = self.held_steps.get(key).unwrap_or(0) + 1
     self.held_steps[key] = steps
@@ -142,47 +143,53 @@ fn[G : Game] Runner::step(self : Runner[G]) -> Unit {
       repeats.push(key)
     }
   }
-  let let_go : Array[Key] = []
-  for key, _ in self.held_steps {
-    if !self.held.contains(key) {
-      let_go.push(key)
-    }
+  self.held_steps.retain((key, _) => self.held.contains(key))
+  repeats
+}
+
+///|
+/// The enabled spot this step presses: the one under the pointer, or else the
+/// one a key reaches through its hotkey or the focus. "" for none.
+fn[G] Runner::clicked(
+  self : Runner[G],
+  canvas : Canvas,
+  under : Spot?,
+) -> String {
+  if self.pressed && under is Some(spot) && spot.enabled {
+    return spot.id
   }
-  for key in let_go {
-    self.held_steps.remove(key)
+  let by_key = (spot : Spot) => {
+    spot.enabled &&
+    (
+      (spot.hotkey is Some(key) && self.fresh.contains(key)) ||
+      (spot.id == self.focus && self.fresh.contains(Enter))
+    )
   }
+  // What was drawn last lies on top.
+  canvas.spots().iter().filter(by_key).fold(init="", (_, spot) => spot.id)
+}
+
+///|
+fn[G : Game] Runner::step(self : Runner[G]) -> Unit {
+  let keys = self.fresh
+  let repeats = self.count_repeats()
   // The pointer may have moved since the canvas was drawn.
   self.canvas = None
   if keys.contains(Tab) {
     self.move_focus()
   }
-  let canvas = self.current()
-  let under = canvas.spot_at(self.x, self.y)
-  let mut click = match under {
-    Some(spot) if self.pressed && spot.enabled => spot.id
-    _ => ""
-  }
-  if self.pressed {
-    self.focus = ""
-  }
-  if keys.length() > 0 && click == "" {
-    for spot in canvas.spots() {
-      if spot.enabled &&
-        (
-          (spot.hotkey is Some(key) && keys.contains(key)) ||
-          (spot.id == self.focus && keys.contains(Enter))
-        ) {
-        click = spot.id
-      }
-    }
-  }
   if keys.contains(Char('M')) {
     toggle_mute()
   }
-  let hover = match under {
-    Some(spot) => spot.id
-    None => ""
+  let canvas = self.current()
+  let under = canvas.spot_at(self.x, self.y)
+  if self.pressed {
+    self.focus = ""
   }
+  let click = self.clicked(canvas, under)
+  let hover = under.map_or("", spot => spot.id)
+  // Enter that pressed the focused button is spent.
+  let spent = click != "" && click == self.focus
   self.game.step({
     tick: self.tick,
     x: self.x,
@@ -198,8 +205,7 @@ fn[G : Game] Runner::step(self : Runner[G]) -> Unit {
       ""
     },
     cancel: self.cancelled || keys.contains(Escape),
-    // Enter that pressed the focused button is spent.
-    keys: if click != "" && click == self.focus {
+    keys: if spent {
       keys.filter(key => key != Enter)
     } else {
       keys

@@ -1,0 +1,44 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_core/grid2d"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let eight : Array[(Int32, Int32)]
+
+pub let four : Array[(Int32, Int32)]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Grid {
+  columns : Int32
+  rows : Int32
+}
+pub fn Grid::cell(Self, Int32, Int32) -> Int32
+pub fn Grid::chebyshev(Self, Int32, Int32) -> Int32
+pub fn Grid::contains(Self, Int32, Int32) -> Bool
+pub fn Grid::each_beside(Self, Int32, (Int32) -> Unit, steps? : Array[(Int32, Int32)]) -> Unit
+pub fn Grid::manhattan(Self, Int32, Int32) -> Int32
+pub fn Grid::new(Int32, Int32) -> Self
+pub fn Grid::place(Self, Int32) -> (Int32, Int32)
+pub fn Grid::size(Self) -> Int32
+pub fn Grid::spread(Self, Int32, (Int32) -> Int32?, steps? : Array[(Int32, Int32)], budget? : Int32) -> Reach
+pub fn Grid::walk_line(Self, Int32, Int32, (Int32) -> Bool) -> Bool
+
+pub struct Reach {
+  start : Int32
+  cost : Array[Int32]
+  order : Array[Int32]
+  // private fields
+}
+pub fn Reach::contains(Self, Int32) -> Bool
+pub fn Reach::nearest(Self, (Int32) -> Bool) -> Int32?
+pub fn Reach::path(Self, Int32) -> Array[Int32]
+
+// Type aliases
+
+// Traits

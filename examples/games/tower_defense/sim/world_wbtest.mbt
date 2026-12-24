@@ -245,8 +245,8 @@ test "armor blunts arrows but not boulders" {
 ///|
 test "the road is one unbroken line of cells to the castle" {
   let mut road = 0
-  for row in 0..<rows {
-    for column in 0..<columns {
+  for row in 0..<grid.rows {
+    for column in 0..<grid.columns {
       if is_road(column, row) {
         road += 1
       }

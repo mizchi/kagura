@@ -1,25 +1,33 @@
 ///|
-/// Cells between two cells, diagonals counting one.
-pub fn steps_between(
-  a_column : Int32,
-  a_row : Int32,
-  b_column : Int32,
-  b_row : Int32,
-) -> Int32 {
-  (a_column - b_column).abs().max((a_row - b_row).abs())
+/// The cells at most this many steps away, diagonals counting one.
+pub fn cells_near(center : Int32, steps : Int32) -> Array[Int32] {
+  cells_where(cell => grid.chebyshev(center, cell) <= steps)
+}
+
+///|
+fn cells_where(wanted : (Int32) -> Bool) -> Array[Int32] {
+  Array::makei(grid.size(), cell => cell).filter(wanted)
 }
 
 ///|
 /// -1, 0 or 1: the direction from one coordinate to another.
 fn toward(from : Int32, to : Int32) -> Int32 {
-  (to - from).max(-1).min(1)
+  (to - from).clamp(min=-1, max=1)
 }
 
 ///|
-/// Squared distance, to rank fighters the same number of steps away.
+/// Whether a fighter gets at a cell without another step.
+fn Fighter::reaches(self : Fighter, cell : Int32) -> Bool {
+  grid.chebyshev(self.cell, cell) <= self.kind.stats().range
+}
+
+///|
+/// Steps first, then the straight distance, to rank fighters equally many
+/// steps away.
 fn apart(a : Fighter, b : Fighter) -> Int32 {
-  let (dx, dy) = (a.column - b.column, a.row - b.row)
-  steps_between(a.column, a.row, b.column, b.row) * 1000 + dx * dx + dy * dy
+  let ((ax, ay), (bx, by)) = (grid.place(a.cell), grid.place(b.cell))
+  let (dx, dy) = (ax - bx, ay - by)
+  grid.chebyshev(a.cell, b.cell) * 1000 + dx * dx + dy * dy
 }
 
 ///|
@@ -40,14 +48,8 @@ fn least(fighters : Array[Fighter], score : (Fighter) -> Int32) -> Fighter? {
 ///|
 /// Near enough to somebody to stay put while waiting for the next blow.
 fn Battle::stands(self : Battle, fighter : Fighter) -> Bool {
-  let range = fighter.kind.stats().range
-  range == everywhere ||
-  self
-  .goals(fighter)
-  .iter()
-  .any(goal => {
-    steps_between(fighter.column, fighter.row, goal.column, goal.row) <= range
-  })
+  fighter.kind.stats().range == everywhere ||
+  self.goals(fighter).iter().any(goal => fighter.reaches(goal.cell))
 }
 
 ///|
@@ -68,37 +70,23 @@ fn Battle::goals(self : Battle, fighter : Fighter) -> Array[Fighter] {
 /// Whom a fighter would strike from where it stands, or None when it has to
 /// walk first.
 fn Battle::choose(self : Battle, fighter : Fighter) -> Fighter? {
-  let stats = fighter.kind.stats()
   let foes = self.living(fighter.side.other())
-  let within = (other : Fighter, range : Int32) => {
-    steps_between(fighter.column, fighter.row, other.column, other.row) <= range
-  }
   match fighter.kind {
     Healer => {
       let hurt = self
         .living(fighter.side)
-        .filter(ally => ally.hp < ally.max_hp && within(ally, stats.range))
+        .filter(ally => ally.hp < ally.max_hp && fighter.reaches(ally.cell))
       if least(hurt, ally => ally.hp * 1000 / ally.max_hp) is Some(ally) {
         return Some(ally)
       }
     }
     Crossbow => return least(foes, foe => 0 - foe.hp)
-    Flame => {
-      // The most crowded spot, then the nearest.
-      let crowd = (foe : Fighter) => {
-        foes
-        .filter(other => {
-          (foe.column - other.column).abs() + (foe.row - other.row).abs() <= 1
-        })
-        .length()
+    Flame | Cannon => {
+      // Where most are caught, then the nearest.
+      let caught = (at : Fighter) => {
+        foes.filter(foe => fighter.kind.covers(at.cell, foe.cell)).length()
       }
-      return least(foes, foe => apart(fighter, foe) - crowd(foe) * 100000)
-    }
-    Cannon => {
-      let line = (foe : Fighter) => {
-        foes.filter(other => other.row == foe.row).length()
-      }
-      return least(foes, foe => apart(fighter, foe) - line(foe) * 100000)
+      return least(foes, foe => apart(fighter, foe) - caught(foe) * 100000)
     }
     Frost =>
       return least(foes, foe => {
@@ -107,7 +95,7 @@ fn Battle::choose(self : Battle, fighter : Fighter) -> Fighter? {
       })
     _ => ()
   }
-  let near = foes.filter(foe => within(foe, stats.range))
+  let near = foes.filter(foe => fighter.reaches(foe.cell))
   // Finish the one already being fought.
   if near.iter().find_first(foe => foe.id == fighter.target) is Some(foe) {
     return Some(foe)
@@ -130,26 +118,19 @@ pub fn Battle::first_target(self : Battle, fighter : Fighter) -> Fighter? {
 }
 
 ///|
-/// Cells one blow of this fighter covers when aimed at a cell.
-pub fn Kind::blast(
-  self : Kind,
-  target_column : Int32,
-  target_row : Int32,
-) -> Array[(Int32, Int32)] {
-  let cells : Array[(Int32, Int32)] = []
-  for row in 0..<rows {
-    for column in 0..<columns {
-      let covered = match self {
-        Flame => (column - target_column).abs() + (row - target_row).abs() <= 1
-        Cannon => row == target_row
-        _ => column == target_column && row == target_row
-      }
-      if covered {
-        cells.push((column, row))
-      }
-    }
+/// Whether one blow of this kind aimed at a cell also lands on another.
+pub fn Kind::covers(self : Kind, aim : Int32, cell : Int32) -> Bool {
+  match self {
+    Flame => grid.manhattan(aim, cell) <= 1
+    Cannon => grid.place(aim).1 == grid.place(cell).1
+    _ => aim == cell
   }
-  cells
+}
+
+///|
+/// Cells one blow of this kind covers when aimed at a cell.
+pub fn Kind::blast(self : Kind, aim : Int32) -> Array[Int32] {
+  cells_where(cell => self.covers(aim, cell))
 }
 
 ///|
@@ -158,30 +139,8 @@ fn Battle::farthest(self : Battle, fighter : Fighter) -> Fighter? {
 }
 
 ///|
-fn Battle::occupied(self : Battle, column : Int32, row : Int32) -> Bool {
-  self.fighters
-  .iter()
-  .any(other => other.alive() && other.column == column && other.row == row)
-}
-
-///|
-fn inside(column : Int32, row : Int32) -> Bool {
-  column >= 0 && column < columns && row >= 0 && row < rows
-}
-
-///|
-fn Fighter::walk_to(
-  self : Fighter,
-  column : Int32,
-  row : Int32,
-  ticks : Int32,
-) -> Unit {
-  self.from_column = self.column
-  self.from_row = self.row
-  self.column = column
-  self.row = row
-  self.walking = ticks
-  self.walk_ticks = ticks
+fn Battle::occupied(self : Battle, cell : Int32) -> Bool {
+  self.fighters.iter().any(other => other.alive() && other.cell == cell)
 }
 
 ///|
@@ -189,24 +148,21 @@ fn Fighter::walk_to(
 fn Battle::leap(self : Battle, fighter : Fighter) -> Unit {
   guard self.farthest(fighter) is Some(target) else { return }
   let behind = if fighter.side == Ours { 1 } else { -1 }
-  let mut best : (Int32, Int32)? = None
+  let (target_x, target_y) = grid.place(target.cell)
+  let mut best = -1
   let mut lowest = 0
-  for row in 0..<rows {
-    for column in 0..<columns {
-      if !self.occupied(column, row) {
-        let side = (column - target.column) * behind
-        let score = steps_between(column, row, target.column, target.row) * 100 +
-          (row - target.row).abs() * 10 -
-          side
-        if best is None || score < lowest {
-          best = Some((column, row))
-          lowest = score
-        }
-      }
+  for cell in cells_where(cell => !self.occupied(cell)) {
+    let (x, y) = grid.place(cell)
+    let score = grid.chebyshev(cell, target.cell) * 100 +
+      (y - target_y).abs() * 10 -
+      (x - target_x) * behind
+    if best < 0 || score < lowest {
+      best = cell
+      lowest = score
     }
   }
-  if best is Some((column, row)) {
-    fighter.walk_to(column, row, leap_ticks)
+  if best >= 0 {
+    fighter.walk_to(best, leap_ticks)
     fighter.leaping = true
     fighter.wait = 0
     fighter.target = target.id
@@ -215,63 +171,41 @@ fn Battle::leap(self : Battle, fighter : Fighter) -> Unit {
 }
 
 ///|
-/// One step along the shortest free path to a cell that reaches a goal.
+/// One step along the shortest free path to another cell that reaches a goal.
 fn Battle::advance(self : Battle, fighter : Fighter) -> Unit {
   let goals = self.goals(fighter)
-  let range = fighter.kind.stats().range
+  let stats = fighter.kind.stats()
   let ahead = if fighter.side == Ours { 1 } else { -1 }
-  let directions = [
-    (ahead, 0),
-    (ahead, -1),
-    (ahead, 1),
-    (0, -1),
-    (0, 1),
-    (0 - ahead, 0),
-    (0 - ahead, -1),
-    (0 - ahead, 1),
-  ]
-  // First step of the path that reached each cell, or None.
-  let first : Array[(Int32, Int32)?] = Array::make(columns * rows, None)
-  let queue = [(fighter.column, fighter.row)]
-  let mut next = 0
-  while next < queue.length() {
-    let (column, row) = queue[next]
-    let start = next == 0
-    next += 1
-    if !start &&
-      goals
-      .iter()
-      .any(goal => steps_between(column, row, goal.column, goal.row) <= range) {
-      if first[row * columns + column] is Some((to_column, to_row)) {
-        fighter.walk_to(to_column, to_row, fighter.kind.stats().stride)
-      }
+  let reach = grid.spread(
+    fighter.cell,
+    cell => if self.occupied(cell) { None } else { Some(1) },
+    steps=[
+      (ahead, 0),
+      (ahead, -1),
+      (ahead, 1),
+      (0, -1),
+      (0, 1),
+      (-ahead, 0),
+      (-ahead, -1),
+      (-ahead, 1),
+    ],
+  )
+  for cell in reach.order[1:] {
+    if goals.iter().any(goal => grid.chebyshev(cell, goal.cell) <= stats.range) {
+      fighter.walk_to(reach.path(cell)[0], stats.stride)
       return
-    }
-    for step in directions {
-      let (to_column, to_row) = (column + step.0, row + step.1)
-      if inside(to_column, to_row) &&
-        first[to_row * columns + to_column] is None &&
-        !self.occupied(to_column, to_row) {
-        first[to_row * columns + to_column] = if start {
-          Some((to_column, to_row))
-        } else {
-          first[row * columns + column]
-        }
-        queue.push((to_column, to_row))
-      }
     }
   }
 }
 
 ///|
 fn Battle::beside_banner(self : Battle, fighter : Fighter) -> Bool {
-  self.fighters
+  self
+  .living(fighter.side)
   .iter()
-  .any(other => {
-    other.alive() &&
-    other.kind == Banner &&
-    other.side == fighter.side &&
-    other.id != fighter.id &&
-    (other.column - fighter.column).abs() + (other.row - fighter.row).abs() == 1
+  .any(ally => {
+    ally.alive() &&
+    ally.kind == Banner &&
+    grid.manhattan(ally.cell, fighter.cell) == 1
   })
 }

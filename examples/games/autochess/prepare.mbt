@@ -3,16 +3,32 @@
 fn read_place(id : String) -> @sim.Place? {
   if read_cell(id) is Some((column, row)) {
     Some(Board(column, row))
-  } else if read_index(id, "bench_") is Some(index) {
-    Some(Bench(index))
+  } else if @kit.spot_numbers(id, "bench_") is [slot] {
+    Some(Bench(slot))
   } else {
     None
   }
 }
 
 ///|
+/// Center of a place on screen.
+fn place_center(place : @sim.Place) -> (Double, Double) {
+  match place {
+    Board(column, row) => board.center(column, row)
+    Bench(slot) => bench.center(slot, 0)
+  }
+}
+
+///|
 fn Autochess::held_unit(self : Autochess) -> @sim.Recruit? {
-  self.campaign.units.iter().find_first(unit => unit.id == self.held)
+  self.campaign.unit(self.held)
+}
+
+///|
+fn Autochess::put_down(self : Autochess) -> Unit {
+  self.held = -1
+  self.grab = ""
+  self.pin = Nothing
 }
 
 ///|
@@ -25,11 +41,8 @@ fn Autochess::prepare(self : Autochess, frame : @kit.Frame) -> Unit {
     return
   }
   if frame.cancel {
-    self.held = -1
-    self.grab = ""
-    self.pin = Nothing
+    self.put_down()
   }
-  let campaign = self.campaign
   if frame.pressed {
     self.grab = frame.click
     self.grab_x = frame.x
@@ -37,46 +50,7 @@ fn Autochess::prepare(self : Autochess, frame : @kit.Frame) -> Unit {
     self.fresh = false
     self.dragging = false
   }
-  match frame.click {
-    "" => ()
-    "reroll" =>
-      if campaign.reroll() {
-        @kit.play(Tick)
-      } else {
-        self.refuse(
-          "引き直しには\{@sim.reroll_cost}金が必要です。",
-        )
-      }
-    "slot" => self.grow()
-    "advance" => {
-      let problem = campaign.advance_problem()
-      if problem != "" {
-        self.refuse(problem + "。")
-      } else if campaign.advance() {
-        self.fx.pop(212.0, 32.0, "+\{@sim.advance_gold}金", @kit.gold)
-        self.say(
-          "\{@sim.advance_gold}金を前借りしました。次の収入から同じ額を引きます。",
-        )
-        @kit.play(Coin)
-      }
-    }
-    "sell" => self.sell_held()
-    "fight" => {
-      self.held = -1
-      self.grab = ""
-      self.pin = Nothing
-      self.notice_ticks = 0
-      self.fx.clear()
-      campaign.fight()
-      @kit.play(Start)
-    }
-    id =>
-      if read_index(id, "shop_") is Some(index) {
-        self.buy(index)
-      } else if self.held < 0 {
-        self.pick(id)
-      }
-  }
+  self.press(frame.click)
   if self.grab != "" &&
     (frame.x - self.grab_x).abs() + (frame.y - self.grab_y).abs() > 8.0 {
     self.dragging = true
@@ -89,6 +63,61 @@ fn Autochess::prepare(self : Autochess, frame : @kit.Frame) -> Unit {
 }
 
 ///|
+/// The pointer went down on a spot, or its key was pressed.
+fn Autochess::press(self : Autochess, id : String) -> Unit {
+  match id {
+    "" => ()
+    "reroll" =>
+      if self.campaign.reroll() {
+        @kit.play(Tick)
+      } else {
+        self.notice.refuse(
+          "引き直しには\{@sim.reroll_cost}金が必要です。",
+        )
+      }
+    "slot" => self.grow()
+    "advance" => self.take_advance()
+    "sell" => self.sell_held()
+    "fight" => {
+      self.put_down()
+      self.notice.clear()
+      self.fx.clear()
+      self.campaign.fight()
+      @kit.play(Start)
+    }
+    _ =>
+      if @kit.spot_numbers(id, "shop_") is [index] {
+        self.buy(index)
+      } else if self.held < 0 {
+        self.pick(id)
+      }
+  }
+}
+
+///|
+/// Take part of the next income now.
+fn Autochess::take_advance(self : Autochess) -> Unit {
+  let problem = self.campaign.advance_problem()
+  if problem != "" {
+    self.notice.refuse(problem + "。")
+  } else if self.campaign.advance() {
+    self.pop_gold(@sim.advance_gold)
+    self.notice.say(
+      "\{@sim.advance_gold}金を前借りしました。次の収入から同じ額を引きます。",
+    )
+    @kit.play(Coin)
+  }
+}
+
+///|
+/// Index of the enemy that starts on a cell.
+fn Autochess::foe_at(self : Autochess, column : Int32, row : Int32) -> Int32? {
+  self.campaign.enemy().posts.search_by(post => {
+    post.column == column && post.row == row
+  })
+}
+
+///|
 /// Pick up the unit on a spot, or read about the enemy there.
 fn Autochess::pick(self : Autochess, id : String) -> Unit {
   guard read_place(id) is Some(place) else { return }
@@ -96,15 +125,12 @@ fn Autochess::pick(self : Autochess, id : String) -> Unit {
   if self.campaign.at(place) is Some(unit) {
     self.held = unit.id
     self.fresh = true
-    self.notice_ticks = 0
+    self.notice.clear()
     @kit.play(Tick)
-  } else if place is Board(column, row) && column >= @sim.half {
-    for i, post in self.campaign.enemy().posts {
-      if post.column == column && post.row == row {
-        self.pin = Foe(i)
-        @kit.play(Tick)
-      }
-    }
+  } else if place is Board(column, row) &&
+    self.foe_at(column, row) is Some(index) {
+    self.pin = Foe(index)
+    @kit.play(Tick)
   }
 }
 
@@ -156,14 +182,14 @@ fn Autochess::put(self : Autochess, id : String) -> Unit {
   }
   let problem = self.campaign.move_problem(unit, place)
   if problem != "" {
-    self.refuse(problem + "。")
+    self.notice.refuse(problem + "。")
     return
   }
   self.campaign.move_unit(unit, place) |> ignore
   self.held = -1
   @kit.play(Place)
-  if place is Board(column, row) {
-    let (x, y) = to_screen((column.to_double(), row.to_double()))
+  if place is Board(_, _) {
+    let (x, y) = place_center(place)
     self.fx.burst(x, y + 12.0, kind_color(unit.kind), count=6)
   }
 }
@@ -173,24 +199,20 @@ fn Autochess::buy(self : Autochess, index : Int32) -> Unit {
   let campaign = self.campaign
   let problem = campaign.buy_problem(index)
   if problem != "" {
-    self.refuse(problem + "。")
+    self.notice.refuse(problem + "。")
     return
   }
   self.pin = Nothing
   guard campaign.buy(index) is Some(unit) else { return }
   @kit.play(Place)
   if unit.stars > 1 {
-    let (x, y) = match unit.place {
-      Board(column, row) => to_screen((column.to_double(), row.to_double()))
-      Bench(slot) => bench_center(slot)
-    }
+    let (x, y) = place_center(unit.place)
     self.fx.burst(x, y, @kit.gold, count=30, speed=4.0)
     self.fx.pop(x, y - 24.0, "★\{unit.stars}", @kit.gold, size=2.0)
-    self.say(
+    self.notice.say(
       "\{kind_name(unit.kind)}が3体そろい、★\{unit.stars}になりました。体力も攻撃も上がります。",
     )
     @kit.play(LevelUp)
-    self.held = -1
   }
   // With room on the board the new unit is ready to be placed.
   self.held = if unit.place is Bench(_) &&
@@ -207,7 +229,7 @@ fn Autochess::grow(self : Autochess) -> Unit {
   guard campaign.slot_cost() is Some(cost) else { return }
   if campaign.add_slot() {
     let waiting = campaign.units.length() > campaign.fielded().length()
-    self.say(
+    self.notice.say(
       "並べられる兵が\{campaign.slots}体になりました。" +
       (if waiting {
         "控えの兵を盤に置きます。"
@@ -217,22 +239,17 @@ fn Autochess::grow(self : Autochess) -> Unit {
     )
     @kit.play(LevelUp)
   } else {
-    self.refuse("枠を増やすには\{cost}金が必要です。")
+    self.notice.refuse("枠を増やすには\{cost}金が必要です。")
   }
 }
 
 ///|
 fn Autochess::sell_held(self : Autochess) -> Unit {
   guard self.held_unit() is Some(unit) else { return }
-  self.fx.pop(212.0, 32.0, "+\{unit.refund()}金", @kit.gold)
+  self.pop_gold(unit.refund())
   self.campaign.sell(unit)
   self.held = -1
   @kit.play(Coin)
-}
-
-///|
-fn bench_center(slot : Int32) -> (Double, Double) {
-  (bench_x + (slot.to_double() + 0.5) * bench_cell, bench_y + bench_cell / 2.0)
 }
 
 ///|

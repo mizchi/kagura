@@ -82,7 +82,7 @@ import {
 
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
-| [`mizchi/kagura_game/scene_flow`](../../game/scene_flow/) | 分岐、リトライ、出口のないマップを遷移表で検証する。ロード中の二重遷移も防ぐ。 | [解説](../../game/scene_flow/README.md) · [arena3d](../../examples/games/arena3d/flow/) |
+| [`mizchi/kagura_game/scene_flow`](../../game/scene_flow/) | 分岐、リトライ、出口のないマップを遷移表で検証する。ロード中の二重遷移も防ぐ。ゲームの enum のまま状態を持つなら `SceneState`。 | [解説](../../game/scene_flow/README.md) · [arena3d](../../examples/games/arena3d/flow/) |
 | [`mizchi/kagura_game/scene_document`](../../game/scene_document/) | 制作時のノード、アセット、アクションを読み、`compile_entities` で実行用の配置に変換する。 | [arena3d](../../examples/games/arena3d/scenes/) |
 | [`mizchi/kagura_game/scene_data`](../../game/scene_data/) | 実行時の物体配置、通行判定、ポータルの行き先を共有する。 | [arena3d](../../examples/games/arena3d/scenes/) |
 | [`mizchi/kagura_game/scene_manager`](../../game/scene_manager/) | 実験API。場面ごとに更新と描画を切り替え、フェードの進行率を得る。 | [terrain_demo](../../examples/demos-3d/terrain_demo/) |
@@ -96,6 +96,7 @@ import {
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
 | [`mizchi/kagura_core/terrain3d`](../../core/terrain3d/) | 実験API。シードから地形をプロシージャル生成し、高さや植生の配置候補を得る。グリッドもメッシュ化できる。 | [解説](../../core/terrain3d/README.md) · [terrain_demo](../../examples/demos-3d/terrain_demo/) |
+| [`mizchi/kagura_core/grid2d`](../../core/grid2d/) | マスの盤で、隣のマス、2マスの間の直線、行ける範囲と費用、最短の道を求める。マスに何があるかはゲーム側が関数で渡す。1点間の A* だけなら `pathfind`。 | [tactics](../../examples/games/tactics/sim/) · [テスト](../../core/grid2d/grid_test.mbt) |
 | [`mizchi/pathfind`](../../core/pathfind/) | 実験API。通行可能なタイルを指定し、グリッド上の経路を A* で探す。 | [terrain_demo](../../examples/demos-3d/terrain_demo/) |
 | [`mizchi/geom/vector`](../../core/geom/vector/) | 2D の位置・速度を `Vec2` で計算する。矩形の重なりやパスの塗りにも使う。 | [physics2d_demo](../../examples/demos-2d/physics2d_demo/) |
 | [`mizchi/geom/math3d`](../../core/geom/math3d/) | 3D の方向、行列、クォータニオンを計算する。 | [解説](../../core/geom/math3d/README.md) · [physics3d_demo](../../examples/demos-3d/physics3d_demo/) |
@@ -175,6 +176,7 @@ import {
 
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
+| [`mizchi/kagura_core/random`](../../core/random/) | 種から同じ列を返す乱数。範囲、確率、重み付きの抽選、並べ替え。js と native で同じ値になるので、種と操作の記録から遊びを再現できる。 | [roguelike](../../examples/games/roguelike/sim/) · [API](../../core/random/pkg.generated.mbti) |
 | [`mizchi/machinations`](../../game/machinations/) | 資源の供給・消費・変換を図にして、ゲーム画面を作る前にシミュレーションする。 | [machinations_demo](../../examples/demos-2d/machinations_demo/) |
 | [`mizchi/kagura_balance/src`](../../game/balance/src/) | 調整範囲を決めて CMA-ES でパラメーターを探索する。開発用。 | [解説](../../game/balance/README.md) |
 | [`mizchi/kagura_balance/host`](../../game/balance/host/) | JS から `ask` で候補を受け取り、自動プレイの評価値を `tell` で返す。開発用。 | [API](../../game/balance/host/pkg.generated.mbti) |

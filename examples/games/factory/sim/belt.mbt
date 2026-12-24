@@ -67,6 +67,12 @@ pub fn Belt::is_fork(self : Belt) -> Bool {
 }
 
 ///|
+/// The directions items may leave in; none for a crossing.
+pub fn Belt::ways(self : Belt) -> Array[Int32] {
+  [0, 1, 2, 3].filter(direction => self.leads(direction))
+}
+
+///|
 /// The only way out, or -1 for forks and crossings.
 pub fn Belt::direction(self : Belt) -> Int32 {
   if self.cross {
@@ -111,8 +117,7 @@ pub fn World::links(
   y : Int32,
   direction : Int32,
 ) -> Bool {
-  let (dx, dy) = steps[direction]
-  match self.cell(x + dx, y + dy) {
+  match self.beside(x, y, direction) {
     Line(belt) => !belt.leads(opposite(direction))
     Works(machine) => machine.kind != Miner
     Depot => true
@@ -129,9 +134,8 @@ fn World::accepts(
   direction : Int32,
   item : Item,
 ) -> Bool {
-  let (dx, dy) = steps[direction]
   let from = opposite(direction)
-  match self.cell(x + dx, y + dy) {
+  match self.beside(x, y, direction) {
     Line(belt) => !belt.leads(from) && belt.tail(from) >= gap
     Works(machine) => machine.has_room(item)
     Depot => true
@@ -149,8 +153,7 @@ fn World::refuses(
   direction : Int32,
   item : Item,
 ) -> Bool {
-  let (dx, dy) = steps[direction]
-  self.cell(x + dx, y + dy) is Works(machine) &&
+  self.beside(x, y, direction) is Works(machine) &&
   !machine.inputs().contains(item)
 }
 
@@ -163,71 +166,59 @@ fn World::offer(
   direction : Int32,
   item : Item,
 ) -> Bool {
-  let (dx, dy) = steps[direction]
   let from = opposite(direction)
-  let cell = self.cell(x + dx, y + dy)
   let accepted = self.accepts(x, y, direction, item)
-  if cell is Line(belt) {
-    // Whoever went last lets the other side go first.
-    let rival = belt.last_from == from &&
-      !belt.cross &&
-      [0, 1, 2, 3]
-      .iter()
-      .any(side => side != from && belt.refused[side] >= self.clock - 1)
-    if !accepted || rival {
-      belt.refused[from] = self.clock
-      return false
-    }
-    belt.last_from = from
-    belt.cargo.push({
-      item,
-      from,
-      out: if belt.cross {
-        direction
-      } else {
-        belt.direction()
-      },
-      at: 0.0,
-    })
-    return true
-  }
-  if cell is Works(machine) && self.refuses(x, y, direction, item) {
-    // Ore that slipped past before the furnace stood, or plates reaching a
-    // second furnace, would otherwise plug the line for good.
-    if machine.kind != Generator {
-      if machine.out.length() >= out_limit {
+  match self.beside(x, y, direction) {
+    Line(belt) => {
+      // Whoever went last lets the other side go first.
+      let rival = belt.last_from == from &&
+        !belt.cross &&
+        [0, 1, 2, 3]
+        .iter()
+        .any(side => side != from && belt.refused[side] >= self.clock - 1)
+      if !accepted || rival {
+        belt.refused[from] = self.clock
         return false
       }
-      machine.out.push(item)
+      belt.last_from = from
+      let out = if belt.cross { direction } else { belt.direction() }
+      belt.cargo.push({ item, from, out, at: 0.0, })
     }
-    self.stray = Some({ item, machine, clock: self.clock, })
-    return true
-  }
-  if !accepted {
-    return false
-  }
-  match cell {
-    Works(machine) => machine.stock[item.index()] += 1
+    Works(machine) if self.refuses(x, y, direction, item) =>
+      return self.pass_through(machine, item)
+    Works(machine) if accepted => machine.stock[item.index()] += 1
     Depot => self.deliver(item)
-    _ => ()
+    _ => return false
   }
   true
 }
 
 ///|
+/// Let something out of a machine that has no use for it. Ore that slipped past
+/// before the furnace stood, or plates reaching a second furnace, would
+/// otherwise plug the line for good.
+fn World::pass_through(self : World, machine : Machine, item : Item) -> Bool {
+  if machine.kind != Generator {
+    if machine.out.length() >= out_limit {
+      return false
+    }
+    machine.out.push(item)
+  }
+  self.stray = Some({ item, machine, clock: self.clock, })
+  true
+}
+
+///|
 fn World::choose_out(self : World, belt : Belt, cargo : Cargo) -> Int32 {
+  let ways = belt.ways().filter(way => way != cargo.from)
   for i in 0..<4 {
     let direction = (belt.turn + i) % 4
-    if belt.leads(direction) &&
-      direction != cargo.from &&
+    if ways.contains(direction) &&
       self.accepts(belt.x, belt.y, direction, cargo.item) {
       belt.turn = direction + 1
       return direction
     }
   }
-  let ways = [0, 1, 2, 3].filter(direction => {
-    belt.leads(direction) && direction != cargo.from
-  })
   if ways.length() > 0 &&
     ways.iter().all(way => self.refuses(belt.x, belt.y, way, cargo.item)) {
     ways[0]
@@ -252,11 +243,8 @@ fn World::move_belt(self : World, belt : Belt) -> Unit {
     }
     if cargo.out < 0 || !self.links(belt.x, belt.y, cargo.out) {
       limit = limit.min(0.5)
-    } else {
-      let (dx, dy) = steps[cargo.out]
-      if self.cell(belt.x + dx, belt.y + dy) is Line(next) {
-        limit = limit.min(1.0 + next.tail(opposite(cargo.out)) - gap)
-      }
+    } else if self.beside(belt.x, belt.y, cargo.out) is Line(next) {
+      limit = limit.min(1.0 + next.tail(opposite(cargo.out)) - gap)
     }
     if cargo.at < limit {
       cargo.at = (cargo.at + belt_speed).min(limit)

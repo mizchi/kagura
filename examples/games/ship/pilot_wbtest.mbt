@@ -12,35 +12,18 @@ priv struct Pilot {
 ///|
 /// Every string a state shows must be drawable, and the hint must fit its bar.
 fn check_text(game : ShipGame) -> Unit raise {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(game, canvas)
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
-  }
-  let hint = game.hint().0
-  assert_true(@kit.wrap(hint, 908.0).length() <= 2)
-}
-
-///|
-fn ShipGame::shows(self : ShipGame, id : String) -> Bool {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(self, canvas)
-  canvas.spots().iter().any(spot => spot.id == id)
+  @testing.look(game) |> ignore
+  @testing.fits(game.hint().0, 908.0)
 }
 
 ///|
 fn ShipGame::click(self : ShipGame, id : String) -> Unit raise {
-  if !self.shows(id) {
-    fail("nothing to press called \{id}: \{@kit.Game::snapshot(self)}")
-  }
-  @kit.Game::step(self, @kit.Frame::clicking(id))
+  @testing.press(self, id)
 }
 
 ///|
 fn ShipGame::wait(self : ShipGame, ticks : Int32) -> Unit {
-  for _ in 0..<ticks {
-    @kit.Game::step(self, @kit.Frame::idle())
-  }
+  @testing.wait(self, ticks)
 }
 
 ///|
@@ -133,7 +116,10 @@ fn Pilot::fight(self : Pilot, battle : @sim.Battle) -> Unit raise {
     ) {
     self.game.click("fire")
   }
-  if self.careful && battle.ship.hull <= 7 && battle.escape_problem() == "" {
+  if self.careful &&
+    self.game.knows_power() &&
+    battle.ship.hull <= 7 &&
+    battle.escape_problem() == "" {
     self.game.click("flee")
   }
 }
@@ -143,7 +129,7 @@ fn Pilot::fight(self : Pilot, battle : @sim.Battle) -> Unit raise {
 fn Pilot::act(self : Pilot) -> Unit raise {
   let game = self.game
   let voyage = game.voyage
-  match game.screen {
+  match game.screen.current() {
     Title => game.click("start")
     Teach => game.click("ready")
     Over => ()
@@ -154,55 +140,10 @@ fn Pilot::act(self : Pilot) -> Unit raise {
             self.fight(battle)
           }
         Chart => {
-          let ways = voyage.ways()
-          let hurt = voyage.ship.hull < 18
-          let wanted = ways
-            .iter()
-            .find_first(row => {
-              match voyage.map[voyage.column + 1][row].kind {
-                Inlet => hurt
-                Market => hurt || voyage.coins >= 40
-                Bounty(_) => !hurt && self.careful
-                Rescue | Wreck => !hurt
-                _ => false
-              }
-            })
-          let row = wanted.unwrap_or(ways[0])
-          game.click(way_id(row))
+          game.click(way_id(self.pick_way(voyage)))
           game.click("sail")
         }
-        Choose => {
-          let page = voyage.page.unwrap()
-          let last = page.deals.length() - 1
-          let hurt = voyage.ship.hull < 22
-          let wanted = Array::makei(page.deals.length(), i => i)
-            .iter()
-            .find_first(i => {
-              let deal = page.deals[i]
-              voyage.deal_problem(deal) == "" &&
-              deal.chances
-              .iter()
-              .all(chance => {
-                chance.gains
-                .iter()
-                .any(gain => {
-                  match gain {
-                    Hull(n) => n > 0 && hurt
-                    Weapon(_) | Hand | Reactor => true
-                    _ => false
-                  }
-                })
-              })
-            })
-          let pick = wanted.unwrap_or(
-            if voyage.deal_problem(page.deals[0]) == "" {
-              0
-            } else {
-              last
-            },
-          )
-          game.click(deal_id(pick))
-        }
+        Choose => game.click(deal_id(pick_deal(voyage)))
         News => game.click("depart")
         Trade => {
           let hurt = voyage.ship.hull < 24
@@ -221,10 +162,55 @@ fn Pilot::act(self : Pilot) -> Unit raise {
 }
 
 ///|
+fn Pilot::pick_way(self : Pilot, voyage : @sim.Voyage) -> Int32 {
+  let ways = voyage.ways()
+  let hurt = voyage.ship.hull < 18
+  let wanted = ways
+    .iter()
+    .find_first(row => {
+      match voyage.map[voyage.column + 1][row].kind {
+        Inlet => hurt
+        Market => hurt || voyage.coins >= 40
+        Bounty(_) => !hurt && self.careful
+        Rescue | Wreck => !hurt
+        _ => false
+      }
+    })
+  wanted.unwrap_or(ways[0])
+}
+
+///|
+/// The first deal that is sure to bring something useful, else the first one
+/// that can be paid.
+fn pick_deal(voyage : @sim.Voyage) -> Int32 {
+  let page = voyage.page.unwrap()
+  let hurt = voyage.ship.hull < 22
+  fn useful(gain : @sim.Gain) -> Bool {
+    match gain {
+      Hull(n) => n > 0 && hurt
+      Weapon(_) | Hand | Reactor => true
+      _ => false
+    }
+  }
+
+  for i, deal in page.deals {
+    if voyage.deal_problem(deal) == "" &&
+      deal.chances.iter().all(chance => chance.gains.iter().any(useful)) {
+      return i
+    }
+  }
+  if voyage.deal_problem(page.deals[0]) == "" {
+    0
+  } else {
+    page.deals.length() - 1
+  }
+}
+
+///|
 /// Play until the result card, looking at every screen on the way.
 fn Pilot::play(self : Pilot) -> Unit raise {
   for look in 0..<4000 {
-    if self.game.screen is Over {
+    if self.game.screen.current() is Over {
       return
     }
     if look % 3 == 0 {

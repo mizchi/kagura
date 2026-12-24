@@ -1,4 +1,29 @@
 ///|
+/// Ice, and whatever it holds still.
+let ice : Int32 = 0x9fe3ff
+
+///|
+/// The button that takes the game forward.
+let go_on : Int32 = 0x3c7a4e
+
+///|
+/// The mark on a rule that has not opened yet.
+let locked : (Int32, Int32) = (0, 10)
+
+///|
+fn feature_icon(feature : @sim.Feature) -> (Int32, Int32) {
+  match feature {
+    Orders => (30, 11)
+    Bonds => (43, 13)
+    Slots => (44, 16)
+    Interest => (42, 4)
+    Reroll => (45, 14)
+    Advance => (41, 4)
+    Ward => (37, 3)
+  }
+}
+
+///|
 /// Color says how a unit fights: blues up close, ambers from afar, violets by
 /// magic. The shade tells the kinds of one craft apart.
 fn kind_color(kind : @sim.Kind) -> Int32 {
@@ -103,7 +128,7 @@ fn draw_piece(
 fn gear_color(kind : @sim.Kind) -> Int32 {
   match kind {
     Flame => @kit.orange
-    Frost => 0x9fe3ff
+    Frost => ice
     Healer => @kit.good
     Banner => @kit.bad
     Archer | Crossbow => 0xf0dcb0
@@ -178,7 +203,8 @@ fn draw_stars(
 }
 
 ///|
-/// Offsets of the ten corners of a star of radius 1, tip first.
+/// Offsets of the ten corners of a star of radius 1, tip first. Its middle is
+/// slimmer than that of the kit's star, which would fill up at this size.
 let star_corners : Array[(Double, Double)] = [
   (0.0, -1.0),
   (0.24, -0.32),

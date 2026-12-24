@@ -50,10 +50,10 @@ just dev autochess
 
 ## 構成
 
-- `sim/` — 規則だけ。時間は1/60秒のステップ、距離はマス。乱数は種から決まります。`data` 兵と特性、`rounds` 敵の隊と規則の開く順、`fighter` `battle` `aim` 戦い、`campaign` `shop` 進行と買い物、`clue` 負けた理由。
+- `sim/` — 規則だけ。時間は1/60秒のステップ、距離はマス。乱数は種から決まります。`data` 兵と特性、`rounds` 敵の隊と規則の開く順、`fighter` `battle` `aim` 戦い、`campaign` `shop` 進行と買い物、`clue` 負けた理由。マスの計算と経路の探索は [`core/grid2d`](../../../core/grid2d/) を使います。
 - `game.mbt` 画面の状態、`prepare.mbt` 並べる操作、`hint.mbt` 「今やること」と結果の説明、`text.mbt` 文言。
-- `view.mbt` 盤、`panels.mbt` `money_view.mbt` 準備中の表示、`battle_view.mbt` 戦い中と結果、`look.mbt` 兵の絵。
-- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
+- `view.mbt` 盤と並べた兵、`fighters.mbt` 盤の上の戦い、`panels.mbt` `money_view.mbt` 準備中の表示、`battle_view.mbt` 戦い中の操作と働きの表、`report.mbt` 結果と新しい規則の説明、`look.mbt` 兵の絵と記号。
+- `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_playkit/testing"
+
+import {
+  "mizchi/kagura_playkit",
+}
+
+// Values
+pub fn[G : @kagura_playkit.Game] click(G, String, x? : Double, y? : Double) -> Unit
+
+pub fn fits(String, Double, lines? : Int32) -> Unit raise
+
+pub fn[G : @kagura_playkit.Game] look(G, pointer? : (Double, Double)) -> @kagura_playkit.Canvas raise
+
+pub fn[G : @kagura_playkit.Game] offers(G, String) -> Bool raise
+
+pub fn[G : @kagura_playkit.Game] press(G, String) -> Unit raise
+
+pub fn[G : @kagura_playkit.Game] wait(G, Int32) -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

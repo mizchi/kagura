@@ -86,18 +86,19 @@ fn Machine::has_room(self : Machine, item : Item) -> Bool {
 }
 
 ///|
-/// Items per minute when nothing holds it up.
-pub fn Machine::capacity(self : Machine) -> Int32 {
-  let pace = if self.kind == Generator {
+/// Items per minute at normal speed.
+fn Machine::rated_pace(self : Machine) -> Int32 {
+  if self.kind == Generator {
     coal_pace
   } else {
     self.product.recipe().pace
   }
-  if self.electric {
-    pace * electric_boost.to_int()
-  } else {
-    pace
-  }
+}
+
+///|
+/// Items per minute when nothing holds it up.
+pub fn Machine::capacity(self : Machine) -> Int32 {
+  self.rated_pace() * (if self.electric { electric_boost.to_int() } else { 1 })
 }
 
 ///|
@@ -124,7 +125,7 @@ pub fn World::mark(self : World, machine : Machine) -> Mark {
     Stuck
   } else if machine.hungry > 0.3 {
     Hungry
-  } else if machine.electric && self.power() < 0.98 {
+  } else if machine.electric && self.power() < enough_power {
     Dim
   } else {
     Working
@@ -189,12 +190,9 @@ fn World::run(self : World, machine : Machine) -> Unit {
     return
   }
   machine.used = true
-  let pace = if machine.kind == Generator {
-    coal_pace
-  } else {
-    machine.product.recipe().pace
-  }
-  let amount = pace.to_double() / 3600.0 * machine.speed(self.power())
+  let amount = machine.rated_pace().to_double() /
+    3600.0 *
+    machine.speed(self.power())
   machine.progress += amount
   machine.made.add(amount)
   if machine.progress > 0.9999 {

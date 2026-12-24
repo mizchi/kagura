@@ -60,18 +60,26 @@ pub fn Bag::find(self : Bag, id : Int32) -> Piece? {
 
 ///|
 pub fn Bag::holds(self : Bag, piece : Piece) -> Bool {
-  piece
-  .cells()
-  .iter()
-  .all(cell => {
-    cell.0 >= 0 && cell.0 < self.columns && cell.1 >= 0 && cell.1 < self.rows
-  })
+  let grid = @grid2d.Grid::new(self.columns, self.rows)
+  piece.cells().iter().all(cell => grid.contains(cell.0, cell.1))
 }
 
 ///|
 pub fn Bag::free_cells(self : Bag) -> Int32 {
   self.pieces.fold(init=self.columns * self.rows, (free, piece) => {
     free - piece.cells().length()
+  })
+}
+
+///|
+/// The numbers of every tool of a kind, added up.
+pub fn Bag::total(self : Bag, kind : Kind) -> Int32 {
+  self.pieces.fold(init=0, (sum, piece) => {
+    if piece.kind == kind {
+      sum + piece.value()
+    } else {
+      sum
+    }
   })
 }
 
@@ -159,6 +167,12 @@ pub(all) struct Power {
   thorn : Int32
   /// Ticks an enemy's tools stop.
   snare : Int32
+}
+
+///|
+/// It does something to the enemy, so a brace stops it.
+fn Power::harms(self : Power) -> Bool {
+  self.damage > 0 || self.venom > 0 || self.thorn > 0 || self.snare > 0
 }
 
 ///|

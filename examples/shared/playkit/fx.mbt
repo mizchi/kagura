@@ -25,13 +25,13 @@ priv struct Spark {
 struct Fx {
   pops : Array[Pop]
   sparks : Array[Spark]
-  rng : Rng
+  rng : @random.Rng
   mut shake : Double
 }
 
 ///|
 pub fn Fx::new() -> Fx {
-  { pops: [], sparks: [], rng: Rng::new(7), shake: 0.0, }
+  { pops: [], sparks: [], rng: @random.Rng::new(7), shake: 0.0, }
 }
 
 ///|
@@ -149,15 +149,5 @@ pub fn Fx::draw(self : Fx, canvas : Canvas) -> Unit {
     |> ignore
     canvas.write(pop.x, y, pop.text, pop.color, pop.size, Center, alpha)
     |> ignore
-  }
-}
-
-///|
-/// Move `from` toward `to` by a fraction each step.
-pub fn approach(from : Double, to : Double, amount : Double) -> Double {
-  if (to - from).abs() < 0.01 {
-    to
-  } else {
-    from + (to - from) * amount
   }
 }

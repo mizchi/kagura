@@ -9,6 +9,17 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Briefing => "briefing"
+    Over => "over"
+  }
+}
+
+///|
 /// What the player is looking at. Nothing here has happened in the rules yet,
 /// so every one of these can be backed out of.
 priv enum Focus {
@@ -26,14 +37,13 @@ priv enum Focus {
 priv struct Tactics {
   mut stage : Int32
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut focus : Focus
   mut first : @sim.Side
   /// Extra infantry taken after a loss on this map.
   mut aid : Int32
   mut fast : Bool
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// "End turn" was pressed once with units left to move.
   mut leaving : Bool
   mut ended : Int32
@@ -43,7 +53,7 @@ priv struct Tactics {
   mut aim : Int32
   /// What the enemy did in its last turn, in short lines.
   log : Array[String]
-  reel : Reel
+  mut reel : Reel
   fx : @kit.Fx
 }
 
@@ -53,13 +63,12 @@ fn Tactics::new() -> Tactics {
   {
     stage: 0,
     world,
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     focus: Nothing,
     first: Blue,
     aid: 0,
     fast: false,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=200),
     leaving: false,
     ended: 0,
     cursor: -1,
@@ -79,9 +88,9 @@ fn Tactics::set_up(self : Tactics) -> Unit {
     aid=self.aid,
     seed=@kit.host_seed(),
   )
-  self.reel.reset(self.world)
+  self.reel = Reel::new(self.world)
   self.focus = Nothing
-  self.notice_ticks = 0
+  self.notice.clear()
   self.leaving = false
   self.ended = 0
   self.cursor = -1
@@ -92,9 +101,9 @@ fn Tactics::set_up(self : Tactics) -> Unit {
 ///|
 fn Tactics::begin(self : Tactics) -> Unit {
   self.set_up()
-  self.show(Play)
+  self.screen.show(Play)
   if self.aid > 0 {
-    self.say(
+    self.notice.say(
       "助けの歩兵が\{self.aid}体、本陣のそばに加わりました。",
     )
   }
@@ -110,31 +119,16 @@ fn Tactics::go_to(self : Tactics, stage : Int32) -> Unit {
     self.begin()
   } else {
     self.set_up()
-    self.show(Briefing)
+    self.screen.show(Briefing)
     @kit.play(Tick)
   }
 }
 
 ///|
-/// Replace the hint for a few seconds, for refusals and one-time news.
-fn Tactics::say(self : Tactics, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 200
-}
-
-///|
-fn Tactics::refuse(self : Tactics, text : String) -> Unit {
-  self.say(text)
-  @kit.play(Deny)
-}
-
-///|
 impl @kit.Game for Tactics with fn step(self, frame) {
   self.fx.step()
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
-  match self.screen {
+  self.notice.step()
+  match self.screen.current() {
     Title =>
       match frame.click {
         "start" => self.go_to(0)
@@ -188,41 +182,55 @@ fn Tactics::play(self : Tactics, frame : @kit.Frame) -> Unit {
     self.fast = !self.fast
   }
   self.point(frame)
-  // The replay comes first. On the player's own turn it is only a flourish, so
-  // the next order cuts it short instead of being lost.
   if self.reel.busy() {
-    let hurried = self.world.turn == Blue &&
-      self.world.winner is None &&
-      (frame.cancel || (frame.click != "" && frame.click != "speed"))
-    let speed = if hurried { 1000 } else if self.fast { 3 } else { 1 }
-    for _ in 0..<speed {
-      self.advance_reel()
-    }
-    if self.reel.busy() {
-      return
-    }
+    self.replay(frame)
+  }
+  if self.reel.busy() {
+    return
   }
   if self.world.winner is Some(_) {
-    if self.ended == 0 {
-      @kit.play(if self.won() { Win } else { Lose })
-    }
-    self.ended += 1
-    if self.ended > 70 {
-      self.show(Over)
-    }
-    return
-  }
-  if self.world.turn == Blue {
+    self.wind_up()
+  } else if self.world.turn == Blue {
     self.act(frame)
-    self.reel.load(self.world)
-    return
+    self.reel.load()
+  } else {
+    self.move_enemy()
   }
-  // Go on to the next move worth showing: a unit that stays put is not.
+}
+
+///|
+/// Show more of what happened. On the player's own turn that is only a
+/// flourish, so the next order cuts it short instead of being lost.
+fn Tactics::replay(self : Tactics, frame : @kit.Frame) -> Unit {
+  let hurried = self.world.turn == Blue &&
+    self.world.winner is None &&
+    (frame.cancel || (frame.click != "" && frame.click != "speed"))
+  let speed = if hurried { 1000 } else if self.fast { 3 } else { 1 }
+  for _ in 0..<speed {
+    self.advance_reel()
+  }
+}
+
+///|
+/// Let the last moment be seen before the result covers it.
+fn Tactics::wind_up(self : Tactics) -> Unit {
+  if self.ended == 0 {
+    @kit.play(if self.won() { Win } else { Lose })
+  }
+  self.ended += 1
+  if self.ended > 70 {
+    self.screen.show(Over)
+  }
+}
+
+///|
+/// Go on to the next move worth showing: a unit that stays put is not.
+fn Tactics::move_enemy(self : Tactics) -> Unit {
   while self.world.turn == Red && self.world.winner is None && !self.reel.busy() {
     if !self.world.think(self.world.stage.foe) {
       self.world.end_turn()
     }
-    self.reel.load(self.world)
+    self.reel.load()
   }
 }
 
@@ -240,10 +248,10 @@ fn Tactics::point(self : Tactics, frame : @kit.Frame) -> Unit {
     ] {
     if frame.repeat(arrow.0) {
       let from = if self.cursor < 0 { world.base(Blue) } else { self.cursor }
-      let (x, y) = world.spot(from)
-      self.cursor = world.cell_at(
-        (x + arrow.1).max(0).min(world.width - 1),
-        (y + arrow.2).max(0).min(world.height - 1),
+      let (x, y) = world.grid.place(from)
+      self.cursor = world.grid.cell(
+        (x + arrow.1).clamp(min=0, max=world.grid.columns - 1),
+        (y + arrow.2).clamp(min=0, max=world.grid.rows - 1),
       )
     }
   }
@@ -279,12 +287,7 @@ impl @kit.Game for Tactics with fn snapshot(self) {
 
 ///|
 fn build_id(kind : @sim.UnitKind) -> String {
-  match kind {
-    Infantry => "build_infantry"
-    Rocketeer => "build_rocketeer"
-    Tank => "build_tank"
-    Cannon => "build_cannon"
-  }
+  "build_\{kind.name()}"
 }
 
 ///|
@@ -296,6 +299,8 @@ fn cell_id(cell : Int32) -> String {
 ///|
 /// Cell of a spot id, or -1 for anything that is not on the board.
 fn cell_of(id : String) -> Int32 {
-  guard id.strip_prefix("cell_") is Some(digits) else { return -1 }
-  digits.iter().fold(init=0, (value, ch) => value * 10 + (ch.to_int() - '0'))
+  match @kit.spot_numbers(id, "cell_") {
+    [cell] => cell
+    _ => -1
+  }
 }

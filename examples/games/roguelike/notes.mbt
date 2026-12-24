@@ -19,8 +19,7 @@ fn effect_note(effect : @sim.Effect) -> String {
 /// Everything observed so far, over all attempts.
 fn Rogue::draw_notes(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let known = self.world.knowledge
-  canvas.modal(alpha=0.86)
-  canvas.panel(20.0, 14.0, 920.0, 512.0, border=@kit.violet)
+  @kit.open_box(canvas, 920.0, 512.0, border=@kit.violet, dim=0.86) |> ignore
   canvas.text(40.0, 26.0, "分かったこと", size=1.5, color=@kit.gold)
   canvas.text(
     200.0,
@@ -29,59 +28,10 @@ fn Rogue::draw_notes(self : Rogue, canvas : @kit.Canvas) -> Unit {
     color=@kit.dim,
   )
   for i, kind in @sim.monster_kinds {
-    let y = 62.0 + i.to_double() * 45.0
-    let record = known.record(kind)
-    if record.met == 0 {
-      canvas.tile(monster_icon(kind), 36.0, y + 2.0, 0x2a3346)
-      canvas.text(80.0, y + 10.0, "まだ会っていません", color=@kit.dim)
-      continue
-    }
-    canvas.tile(monster_icon(kind), 36.0, y + 2.0, monster_color(kind))
-    canvas.text(80.0, y + 1.0, monster_name(kind), color=monster_color(kind))
-    let worst = if record.worst > 0 {
-      "一番の傷 \{record.worst}"
-    } else {
-      "傷はまだ受けていません"
-    }
-    let deaths = if record.deaths > 0 {
-      "  倒された \{record.deaths}回"
-    } else {
-      ""
-    }
-    canvas.text(
-      164.0,
-      y + 1.0,
-      "倒した \{record.killed}体  \{worst}\{deaths}",
-      color=@kit.dim,
-    )
-    canvas.text(
-      80.0,
-      y + 20.0,
-      if record.trait_seen || kind == Rat {
-        monster_trait(kind)
-      } else {
-        "戦い方はまだ分かりません。"
-      },
-      color=if record.trait_seen || kind == Rat { @kit.ink } else { @kit.dim },
-    )
+    self.draw_monster_note(canvas, kind, 62.0 + i.to_double() * 45.0)
   }
   for i, effect in @sim.effects {
-    let y = 62.0 + i.to_double() * 40.0
-    let count = known.seen(effect)
-    if count == 0 {
-      canvas.tile(item_icon(effect), 608.0, y + 2.0, 0x2a3346)
-      canvas.text(
-        652.0,
-        y + 9.0,
-        "まだ見ていない\{item_noun(effect)}",
-        color=@kit.dim,
-      )
-      continue
-    }
-    canvas.tile(item_icon(effect), 608.0, y + 2.0, @kit.violet)
-    canvas.text(652.0, y + 1.0, "\{effect_name(effect)}の\{item_noun(effect)}")
-    canvas.text(920.0, y + 1.0, "\{count}回", align=Right, color=@kit.dim)
-    canvas.text(652.0, y + 19.0, effect_note(effect), color=@kit.dim)
+    self.draw_effect_note(canvas, effect, 62.0 + i.to_double() * 40.0)
   }
   canvas.text(
     40.0,
@@ -98,5 +48,66 @@ fn Rogue::draw_notes(self : Rogue, canvas : @kit.Canvas) -> Unit {
     "閉じる  [K]",
     hotkey=Char('K'),
   )
-  |> ignore
+}
+
+///|
+/// Tint of what has not been met yet.
+let unmet : Int32 = 0x2a3346
+
+///|
+fn Rogue::draw_monster_note(
+  self : Rogue,
+  canvas : @kit.Canvas,
+  kind : @sim.MonsterKind,
+  y : Double,
+) -> Unit {
+  let record = self.world.knowledge.record(kind)
+  if record.met == 0 {
+    canvas.tile(monster_icon(kind), 36.0, y + 2.0, unmet)
+    canvas.text(80.0, y + 10.0, "まだ会っていません", color=@kit.dim)
+    return
+  }
+  let color = monster_color(kind)
+  canvas.tile(monster_icon(kind), 36.0, y + 2.0, color)
+  canvas.text(80.0, y + 1.0, monster_name(kind), color~)
+  let worst = if record.worst > 0 {
+    "一番の傷 \{record.worst}"
+  } else {
+    "傷はまだ受けていません"
+  }
+  let deaths = if record.deaths > 0 {
+    "  倒された \{record.deaths}回"
+  } else {
+    ""
+  }
+  canvas.text(
+    164.0,
+    y + 1.0,
+    "倒した \{record.killed}体  \{worst}\{deaths}",
+    color=@kit.dim,
+  )
+  match known_trait(self.world, kind) {
+    Some(text) => canvas.text(80.0, y + 20.0, text)
+    None => canvas.text(80.0, y + 20.0, trait_unknown, color=@kit.dim)
+  }
+}
+
+///|
+fn Rogue::draw_effect_note(
+  self : Rogue,
+  canvas : @kit.Canvas,
+  effect : @sim.Effect,
+  y : Double,
+) -> Unit {
+  let count = self.world.knowledge.seen(effect)
+  let noun = item_noun(effect)
+  if count == 0 {
+    canvas.tile(item_icon(effect), 608.0, y + 2.0, unmet)
+    canvas.text(652.0, y + 9.0, "まだ見ていない\{noun}", color=@kit.dim)
+    return
+  }
+  canvas.tile(item_icon(effect), 608.0, y + 2.0, @kit.violet)
+  canvas.text(652.0, y + 1.0, "\{effect_name(effect)}の\{noun}")
+  canvas.text(920.0, y + 1.0, "\{count}回", align=Right, color=@kit.dim)
+  canvas.text(652.0, y + 19.0, effect_note(effect), color=@kit.dim)
 }

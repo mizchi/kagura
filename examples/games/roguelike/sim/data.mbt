@@ -95,7 +95,7 @@ pub fn Effect::is_potion(self : Effect) -> Bool {
 
 ///|
 /// Gets the player out of a fight, whatever the enemy is.
-pub fn Effect::is_escape(self : Effect) -> Bool {
+fn Effect::is_escape(self : Effect) -> Bool {
   self is (Teleport | Fear)
 }
 
@@ -174,67 +174,50 @@ pub fn level_cost(level : Int32) -> Int32 {
 }
 
 ///|
-/// One group of monsters, placed together.
-priv struct Band {
-  kinds : Array[MonsterKind]
-}
-
-///|
-fn band(kinds : Array[MonsterKind]) -> Band {
-  { kinds, }
-}
-
-///|
 pub let depth_count : Int32 = 5
 
 ///|
-/// Each floor shows one or two new enemies and repeats the ones before it. The
+/// The groups of each floor, placed together. Each floor shows one or two new
+/// enemies and repeats the ones before it. The
 /// set is fixed and only the rooms are random, so no seed is a gift or a trap.
-fn bands(depth : Int32) -> Array[Band] {
+fn bands(depth : Int32) -> Array[Array[MonsterKind]] {
   match depth {
-    1 =>
-      [
-        band([Rat]),
-        band([Rat, Rat]),
-        band([Bat]),
-        band([Goblin]),
-        band([Rat, Rat]),
-      ]
+    1 => [[Rat], [Rat, Rat], [Bat], [Goblin], [Rat, Rat]]
     2 =>
       [
-        band([Goblin, Goblin]),
-        band([Goblin, Goblin, Goblin]),
-        band([Hound]),
-        band([Bat, Bat]),
-        band([Rat, Rat, Rat]),
-        band([Goblin, Goblin]),
+        [Goblin, Goblin],
+        [Goblin, Goblin, Goblin],
+        [Hound],
+        [Bat, Bat],
+        [Rat, Rat, Rat],
+        [Goblin, Goblin],
       ]
     3 =>
       [
-        band([Archer]),
-        band([Hound, Hound]),
-        band([Goblin, Goblin, Goblin, Archer]),
-        band([Ogre]),
-        band([Spider, Spider]),
-        band([Bat, Bat, Bat]),
+        [Archer],
+        [Hound, Hound],
+        [Goblin, Goblin, Goblin, Archer],
+        [Ogre],
+        [Spider, Spider],
+        [Bat, Bat, Bat],
       ]
     4 =>
       [
-        band([Skeleton]),
-        band([Spider, Spider, Spider]),
-        band([Ogre, Goblin, Goblin]),
-        band([Archer, Archer]),
-        band([Hound, Hound, Hound]),
-        band([Goblin, Goblin, Goblin, Goblin]),
+        [Skeleton],
+        [Spider, Spider, Spider],
+        [Ogre, Goblin, Goblin],
+        [Archer, Archer],
+        [Hound, Hound, Hound],
+        [Goblin, Goblin, Goblin, Goblin],
       ]
     _ =>
       [
-        band([Skeleton, Archer]),
-        band([Ogre, Spider]),
-        band([Spider, Spider, Spider]),
-        band([Hound, Hound, Hound]),
-        band([Archer, Archer, Goblin, Goblin]),
-        band([Ogre]),
+        [Skeleton, Archer],
+        [Ogre, Spider],
+        [Spider, Spider, Spider],
+        [Hound, Hound, Hound],
+        [Archer, Archer, Goblin, Goblin],
+        [Ogre],
       ]
   }
 }

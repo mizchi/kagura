@@ -1,0 +1,23 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_core/random"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Rng
+pub fn Rng::below(Self, Int32) -> Int32
+pub fn Rng::between(Self, Double, Double) -> Double
+pub fn Rng::chance(Self, Double) -> Bool
+pub fn Rng::new(Int32) -> Self
+pub fn Rng::percent(Self, Int32) -> Bool
+pub fn[T] Rng::pick(Self, Array[T]) -> T
+pub fn Rng::range(Self, Int32, Int32) -> Int32
+pub fn[T] Rng::shuffle(Self, Array[T]) -> Unit
+pub fn Rng::unit(Self) -> Double
+pub fn Rng::weighted(Self, Array[Int32]) -> Int32
+
+// Type aliases
+
+// Traits

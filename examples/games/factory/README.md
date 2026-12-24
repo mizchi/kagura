@@ -44,9 +44,10 @@ just dev factory
   - `data.mbt` 品物・設備・注文の数値、`terrain.mbt` 土地
   - `trace.mbt` なぞった道、`build.mbt` 設置と撤去、`belt.mbt` ベルトの流れ、`machine.mbt` 設備の動き
   - `world.mbt` 注文と期限、`diagnose.mbt` 遅い所の特定、`meter.mbt` 1分あたりの計測
-- `game.mbt` — 画面の状態と操作、`text.mbt` — 文言と「今やること」
-- `view.mbt` 盤面、`pointer.mbt` 置く前の表示、`panel.mbt` 注文と札、`inspector.mbt` 選んだ設備、`cards.mbt` 注文の説明、`shapes.mbt` 品物と設備の絵
-- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
+- `game.mbt` — 画面の状態と進行、`input.mbt` — クリックとなぞる操作
+- `text.mbt` — 名前と文言、`hints.mbt` — 「今やること」と結果の振り返り
+- 描画は、盤面が `view.mbt` 地面と設備、`belts.mbt` ベルト、`power.mbt` 電力、`pointer.mbt` 置く前の表示、`shapes.mbt` 品物と設備の絵。盤面のまわりが `panel.mbt` 注文と助言、`palette.mbt` 設備の札、`inspector.mbt` 選んだ設備、`cards.mbt` 注文の説明と結果です。
+- `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

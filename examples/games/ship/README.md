@@ -47,11 +47,14 @@ just dev ship
 
 ## 構成
 
-- `sim/` — 規則だけ。時間は1/60秒の刻み、乱数は種から。`ship.mbt` と `foe.mbt` が両方の船、`battle.mbt` が撃ち合いと予測、`crisis.mbt` が火・水・敵の乗りこみと乗員、`chart.mbt` が航路、`deals.mbt` が品と店、`voyage.mbt` が全体の進行です。
-- `game.mbt` — 画面の状態と航路の操作、`battle.mbt` — 戦いの操作と音・効果。
+- `sim/` — 規則だけ。時間は1/60秒の刻み、乱数は種から。
+  - `data.mbt` 砲・敵・弾の数値、`ship.mbt` こちらの船、`room.mbt` 部屋と水の盾、`crew.mbt` 乗員、`foe.mbt` 敵の船
+  - `battle.mbt` 撃ち合い、`forecast.mbt` 撃つ前の予測、`crisis.mbt` 火・水・敵の乗りこみと乗員の仕事
+  - `chart.mbt` 航路、`deals.mbt` 品と店、`voyage.mbt` 全体の進行
+- `game.mbt` — 画面の状態と、航路・選択・店の操作、`battle.mbt` — 戦いの操作、`effects.mbt` — 戦いの音と効果。
 - `text.mbt` — 名前と説明、`lessons.mbt` — 新しい要素の説明、`hints.mbt` — 「今やること」と結果の振り返り。
-- `view.mbt`、`battle_view.mbt`、`ships_view.mbt`、`panel_view.mbt`、`voyage_view.mbt` — 描画。
-- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
+- 描画は、`view.mbt` 全体と上の帯、`battle_view.mbt` 戦いの画面、`ships_view.mbt` 海と船体と盾、`rooms_view.mbt` 部屋と乗員、`shots_view.mbt` 弾、`panel_view.mbt` 動力・大砲・発射の操作盤、`chart_view.mbt` 海図、`places_view.mbt` 選択と店。
+- `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

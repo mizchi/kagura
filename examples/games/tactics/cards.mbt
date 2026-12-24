@@ -1,5 +1,5 @@
 ///|
-fn Tactics::draw_title(_self : Tactics, canvas : @kit.Canvas) -> Unit {
+fn draw_title(canvas : @kit.Canvas) -> Unit {
   @kit.title_card(
     canvas,
     title="二つの本陣",
@@ -23,141 +23,122 @@ fn Tactics::draw_title(_self : Tactics, canvas : @kit.Canvas) -> Unit {
     ],
     controls="マウスかタッチ  /  N 次の部隊   Space ターン終了   F 早送り   M 消音",
   )
-  canvas.button(
-    "map2",
-    330.0,
-    482.0,
-    140.0,
-    30.0,
-    "地図2から始める",
-    size=1.0,
-  )
-  |> ignore
-  canvas.button(
-    "map3",
-    490.0,
-    482.0,
-    140.0,
-    30.0,
-    "地図3から始める",
-    size=1.0,
-  )
-  |> ignore
+  canvas.button("map2", 330.0, 482.0, 140.0, 30.0, "地図2から始める")
+  canvas.button("map3", 490.0, 482.0, 140.0, 30.0, "地図3から始める")
 }
 
 ///|
 /// What is new on this map, and the choice of who moves first.
 fn Tactics::draw_briefing(self : Tactics, canvas : @kit.Canvas) -> Unit {
-  canvas.modal()
-  let (x, y, w, h) = (150.0, 54.0, 660.0, 432.0)
-  canvas.panel(x, y, w, h)
-  canvas.text(
-    480.0,
-    y + 22.0,
+  let w = 660.0
+  let (x, y) = @kit.window(
+    canvas,
+    w,
+    432.0,
     map_title(self.stage),
-    size=2.0,
-    align=Center,
-    color=@kit.gold,
+    border=@kit.panel_border,
   )
-  let limit = self.world.stage.limit
   canvas.paragraph(
     x + 30.0,
     y + 70.0,
     w - 60.0,
-    "敵の本陣の占領か、敵の全滅で勝ち。\{limit}ターンで決まらなければ、家の多い方が勝ちです。",
+    "敵の本陣の占領か、敵の全滅で勝ち。\{self.world.stage.limit}ターンで決まらなければ、家の多い方が勝ちです。",
   )
   |> ignore
-  fn row(index : Int32, name : String, text : String) {
-    let top = y + 124.0 + index.to_double() * 46.0
-    canvas.text(x + 84.0, top - 1.0, name, color=@kit.gold)
-    canvas.text(x + 84.0, top + 18.0, text)
+  draw_lessons(canvas, self.stage, x + 34.0, y + 124.0)
+  draw_sides(canvas, x + 40.0, y + 274.0)
+}
+
+///|
+/// The three things a map introduces, one below the other.
+fn draw_lessons(
+  canvas : @kit.Canvas,
+  stage : Int32,
+  x : Double,
+  y : Double,
+) -> Unit {
+  let pitch = 46.0
+  fn lesson(index : Int32, name : String, text : String) {
+    let top = y + index.to_double() * pitch
+    canvas.text(x + 50.0, top - 1.0, name, color=@kit.gold)
+    canvas.text(x + 50.0, top + 18.0, text)
   }
 
-  fn picture(index : Int32, kind : @sim.UnitKind) {
-    draw_symbol(
-      canvas,
-      kind,
-      x + 34.0,
-      y + 124.0 + index.to_double() * 46.0,
-      2.0,
-      team_color(Blue),
-    )
+  fn unit(index : Int32, kind : @sim.UnitKind) {
+    let top = y + index.to_double() * pitch
+    draw_symbol(canvas, kind, x, top, 2.0, team_color(Blue))
   }
 
-  if self.stage == 1 {
-    canvas.tile((0, 19), x + 34.0, y + 124.0, 0xe9e6da)
-    row(
+  if stage == 1 {
+    canvas.tile((0, 19), x, y, unowned)
+    lesson(
       0,
       "家と資金",
       "家1つにつき、毎ターン \{@sim.income} の資金が入ります。",
     )
-    draw_factory(canvas, x + 34.0, y + 170.0, 2.0, team_color(Blue))
-    row(
+    draw_factory(canvas, x, y + pitch, 2.0, team_color(Blue))
+    lesson(
       1, "工場", "青い工場をクリックすると、資金で部隊を作れます。",
     )
-    picture(2, Tank)
-    row(
+    unit(2, Tank)
+    lesson(
       2, "戦車", "歩兵に強く、足も速い。建物の占領はできません。",
     )
   } else {
-    picture(0, Rocketeer)
-    row(
+    unit(0, Rocketeer)
+    lesson(
       0, "対戦車兵", "戦車と砲に強く、歩兵に弱い。占領もできます。",
     )
-    picture(1, Cannon)
-    row(
+    unit(1, Cannon)
+    lesson(
       1, "砲", "2〜3マス先を撃ち、反撃されません。動いた番は撃てません。",
     )
+    let (right, top) = (x + 28.0, y + pitch * 2.0 + 4.0)
     canvas.polygon(
-      [(x + 62.0, y + 220.0), (x + 62.0, y + 244.0), (x + 38.0, y + 220.0)],
+      [(right, top), (right, top + 24.0), (right - 24.0, top)],
       @kit.bad,
     )
-    row(
+    lesson(
       2, "赤い三角", "次の番に、敵の攻撃が届くマスです。砲は外に置きましょう。",
     )
   }
+}
+
+///|
+/// The choice of who moves first, with what each side of it brings.
+fn draw_sides(canvas : @kit.Canvas, x : Double, y : Double) -> Unit {
   canvas.text(
     480.0,
-    y + 274.0,
+    y,
     "どちらで始めますか",
     align=Center,
     color=@kit.dim,
   )
-  canvas.button(
-    "first",
-    x + 40.0,
-    y + 302.0,
-    270.0,
-    46.0,
-    "先に動く  [1]",
-    hotkey=Char('1'),
-    color=0x3c7a4e,
+  fn side(id : String, left : Double, key : Char, label : String) {
+    canvas.button(
+      id,
+      left,
+      y + 28.0,
+      270.0,
+      46.0,
+      "\{label}  [\{key}]",
+      hotkey=Char(key),
+      color=0x3c7a4e,
+    )
+  }
+
+  fn note(left : Double, text : String) {
+    canvas.text(left + 135.0, y + 88.0, text, align=Center, color=soft)
+  }
+
+  let right = x + 310.0
+  side("first", x, '1', "先に動く")
+  side("second", right, '2', "後に動く・歩兵 +1")
+  note(
+    x, "家も攻撃も、あなたが先です。\n敵の前線に歩兵が1体増えます。",
   )
-  |> ignore
-  canvas.button(
-    "second",
-    x + 350.0,
-    y + 302.0,
-    270.0,
-    46.0,
-    "後に動く・歩兵 +1  [2]",
-    hotkey=Char('2'),
-    color=0x3c7a4e,
-  )
-  |> ignore
-  canvas.text(
-    x + 175.0,
-    y + 362.0,
-    "家も攻撃も、あなたが先です。\n敵の前線に歩兵が1体増えます。",
-    align=Center,
-    color=0xc5d0ea,
-  )
-  canvas.text(
-    x + 485.0,
-    y + 362.0,
-    "家も攻撃も、敵が先です。\n前線に歩兵が1体増えます。",
-    align=Center,
-    color=0xc5d0ea,
+  note(
+    right, "家も攻撃も、敵が先です。\n前線に歩兵が1体増えます。",
   )
 }
 

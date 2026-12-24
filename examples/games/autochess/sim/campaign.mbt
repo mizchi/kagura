@@ -44,7 +44,7 @@ pub fn Income::total(self : Income) -> Int32 {
 
 ///|
 pub struct Campaign {
-  priv shop_rng : Rng
+  priv shop_rng : @random.Rng
   priv enemies : Array[Lineup]
   mut phase : Phase
   mut round : Int32
@@ -106,8 +106,8 @@ pub let advance_gold : Int32 = 3
 
 ///|
 pub fn Campaign::new(seed : Int32) -> Campaign {
-  let enemy_rng = Rng::new(seed + 7919)
-  let shop_rng = Rng::new(seed)
+  let enemy_rng = @random.Rng::new(seed + 7919)
+  let shop_rng = @random.Rng::new(seed)
   // The first shop is one that can form a front and a back.
   let first = [Blade, Blade, Shield, Archer, Spear]
   shop_rng.shuffle(first)
@@ -139,6 +139,11 @@ pub fn Campaign::enemy(self : Campaign) -> Lineup {
 ///|
 pub fn Campaign::open(self : Campaign, feature : Feature) -> Bool {
   feature.open(self.round)
+}
+
+///|
+pub fn Campaign::unit(self : Campaign, id : Int32) -> Recruit? {
+  self.units.iter().find_first(unit => unit.id == id)
 }
 
 ///|
@@ -187,12 +192,7 @@ pub fn Campaign::move_unit(
 
 ///|
 /// Income after this battle if `gold` is what is held when it starts.
-pub fn Campaign::income(
-  self : Campaign,
-  won : Bool,
-  gold : Int32,
-  advanced~ : Bool = self.advanced,
-) -> Income {
+pub fn Campaign::income(self : Campaign, won : Bool, gold : Int32) -> Income {
   {
     base: base_income,
     outcome: if won {
@@ -200,12 +200,12 @@ pub fn Campaign::income(
     } else {
       loss_bonus + (self.losing > 0).to_int()
     },
-    interest: if self.open(Interest) && !advanced {
+    interest: if self.open(Interest) && !self.advanced {
       (gold / interest_step).min(interest_cap)
     } else {
       0
     },
-    repay: if advanced {
+    repay: if self.advanced {
       advance_gold
     } else {
       0
@@ -259,13 +259,7 @@ pub fn Campaign::muster(self : Campaign) -> Battle {
 /// Whether a battle can start. With nobody to field and nothing to buy, the
 /// round can still be given up, so a run never gets stuck.
 pub fn Campaign::can_fight(self : Campaign) -> Bool {
-  self.fielded().length() > 0 ||
-  (
-    self.units.length() == 0 &&
-    !Array::makei(shop_size, i => self.buy_problem(i))
-    .iter()
-    .any(problem => problem == "")
-  )
+  self.fielded().length() > 0 || (self.units.length() == 0 && !self.can_buy())
 }
 
 ///|

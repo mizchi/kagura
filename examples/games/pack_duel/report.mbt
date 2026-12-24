@@ -46,68 +46,27 @@ fn PackDuel::draw_report(self : PackDuel, canvas : @kit.Canvas) -> Unit {
   guard self.run.duel is Some(duel) else { return }
   let run = self.run
   let won = duel.winner is Some(Mine)
-  canvas.modal()
-  let (x, y, w) = (130.0, 44.0, 700.0)
-  let tone = if won { @kit.gold } else { @kit.bad }
-  canvas.panel(x, y, w, 440.0, border=tone)
-  canvas.text(
-    480.0,
-    y + 16.0,
+  let w = 700.0
+  let (x, y) = @kit.window(
+    canvas,
+    w,
+    440.0,
     if won {
       "勝ち"
     } else {
       "負け"
     },
-    size=2.0,
-    align=Center,
-    color=tone,
+    y=44.0,
+    color=if won { @kit.gold } else { @kit.bad },
+    head=16.0,
   )
   let rival = face(run.ladder[self.fought()].id)
-  for
-    side in [
-      (x + 24.0, "あなたの道具", deeds(duel.mine, duel.theirs)),
-      (x + 362.0, "\{rival.name}の道具", deeds(duel.theirs, duel.mine)),
-    ] {
-    let (left, title, list) = side
-    canvas.text(left, y + 62.0, title, color=@kit.dim)
-    let most = match list {
-      [first, ..] => first.amount.to_double()
-      [] => 1.0
-    }
-    for i, deed in list {
-      if i == 7 {
-        break
-      }
-      let top = y + 88.0 + i.to_double() * 28.0
-      canvas.rect(left, top - 3.0, 314.0, 24.0, 0x10151f)
-      canvas.rect(
-        left,
-        top - 3.0,
-        314.0 * deed.amount.to_double() / most,
-        24.0,
-        deed.color,
-        alpha=0.22,
-      )
-      canvas.tile(
-        kind_icon(deed.kind),
-        left + 6.0,
-        top,
-        kind_color(deed.kind),
-        size=1.0,
-      )
-      canvas.text(left + 28.0, top, deed.name)
-      canvas.text(
-        left + 306.0,
-        top,
-        deed.amount.to_string(),
-        align=Right,
-        color=deed.color,
-      )
-      canvas.text(left + 264.0, top, deed.text, align=Right, color=0xc5d0ea)
-    }
-  }
-  canvas.paragraph(x + 24.0, y + 292.0, w - 48.0, self.lesson_of(duel))
-  |> ignore
+  let mine = deeds(duel.mine, duel.theirs)
+  let theirs = deeds(duel.theirs, duel.mine)
+  draw_deeds(canvas, x + 24.0, y + 62.0, "あなたの道具", mine)
+  draw_deeds(canvas, x + 362.0, y + 62.0, "\{rival.name}の道具", theirs)
+  let lesson = self.lesson_of(duel)
+  canvas.paragraph(x + 24.0, y + 292.0, w - 48.0, lesson) |> ignore
   let pay = if won {
     "賞金 \{run.earned} ゴールド。"
   } else if run.phase == Beaten {
@@ -131,7 +90,37 @@ fn PackDuel::draw_report(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
+}
+
+///|
+/// The largest deeds of a side, each with a bar behind it.
+fn draw_deeds(
+  canvas : @kit.Canvas,
+  x : Double,
+  y : Double,
+  title : String,
+  list : Array[Deed],
+) -> Unit {
+  canvas.text(x, y, title, color=@kit.dim)
+  let w = 314.0
+  let most = list.get(0).map_or(1.0, first => first.amount.to_double())
+  for i, deed in list.iter().take(7) {
+    let top = y + 26.0 + i.to_double() * 28.0
+    let part = w * deed.amount.to_double() / most
+    canvas.rect(x, top - 3.0, w, 24.0, 0x10151f)
+    canvas.rect(x, top - 3.0, part, 24.0, deed.color, alpha=0.22)
+    let color = kind_color(deed.kind)
+    canvas.tile(kind_icon(deed.kind), x + 6.0, top, color, size=1.0)
+    canvas.text(x + 28.0, top, deed.name)
+    canvas.text(
+      x + 306.0,
+      top,
+      deed.amount.to_string(),
+      align=Right,
+      color=deed.color,
+    )
+    canvas.text(x + 264.0, top, deed.text, align=Right, color=0xc5d0ea)
+  }
 }
 
 ///|

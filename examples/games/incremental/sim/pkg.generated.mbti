@@ -214,6 +214,7 @@ pub fn World::sail(Self, Port) -> Bool
 pub fn World::salvage_dust(Self) -> Double
 pub fn World::save(Self) -> String
 pub fn World::snapshot(Self) -> String
+pub fn World::speed(Self) -> Double
 pub fn World::star_value(Self) -> Double
 pub fn World::step(Self) -> Unit
 pub fn World::throw_net(Self, Double, Double) -> Bool

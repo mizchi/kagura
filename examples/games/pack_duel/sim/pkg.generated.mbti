@@ -65,6 +65,7 @@ pub fn Bag::free_cells(Self) -> Int32
 pub fn Bag::holds(Self, Piece) -> Bool
 pub fn Bag::links(Self) -> Array[Link]
 pub fn Bag::rates(Self) -> Rates
+pub fn Bag::total(Self, Kind) -> Int32
 pub fn Bag::weapons_beside(Self, Piece) -> Int32
 
 #derive(Eq, @debug.Debug)
@@ -84,6 +85,7 @@ pub struct Duel {
   events : Array[Event]
 }
 pub fn Duel::brace(Self) -> Bool
+pub fn Duel::fighter(Self, Side) -> Fighter
 pub fn Duel::new(Bag, Int32, Bag, Int32) -> Self
 pub fn Duel::step(Self) -> Unit
 pub fn Duel::threat(Self) -> (Int32, Int32)?
@@ -236,8 +238,6 @@ pub(all) struct Rival {
   bag : Bag
 }
 
-type Rng
-
 pub(all) struct Rules {
   partner_card : Bool
   rematch : Bool
@@ -284,13 +284,13 @@ pub fn Run::store(Self, Source, Int32) -> String
 pub fn Run::widen(Self) -> Bool
 pub fn Run::widen_cost(Self) -> Int32?
 pub fn Run::widen_problem(Self) -> String
-pub fn Run::widened(Self) -> (Int32, Int32)
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Side {
   Mine
   Theirs
 }
+pub fn Side::other(Self) -> Self
 
 pub struct Slot {
   piece : Piece

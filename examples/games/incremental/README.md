@@ -47,9 +47,9 @@ just dev incremental
 ## 構成
 
 - `sim/` — 規則だけ。`data.mbt` が数値、`sky.mbt` が星と網、`world.mbt` が仕組みと買い物、`night.mbt` が灯台・遠征・夜明け、`save.mbt` が保存。乱数は種から決まります。
-- `game.mbt` — 画面の状態と操作、`events.mbt` — 出来事を音と演出に変える、`text.mbt` — 文言、`advice.mbt` — 「今やること」と結果の手がかり。
-- `view.mbt` — 画面全体、`scene.mbt` / `lighthouse.mbt` — 空と工房と灯台、`counter.mbt` — 右の札、`windows.mbt` — 選択と確認の画面。
-- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
+- `game.mbt` — 画面の状態と進行、`play.mbt` — 網・買い物・建築の操作、`events.mbt` — 出来事を音と演出に変える、`text.mbt` — 文言、`advice.mbt` — 「今やること」と結果の手がかり。
+- `view.mbt` — 画面全体、`scene.mbt` / `lighthouse.mbt` — 空と工房と灯台、`counter.mbt` — 右の札、`choices.mbt` — 流儀とレンズの選択、`windows.mbt` — 遠征・夜明け・休憩の画面。
+- `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 ## 検証

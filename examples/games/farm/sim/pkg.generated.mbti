@@ -2,6 +2,7 @@
 package "mizchi/farm/sim"
 
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/debug",
 }
 
@@ -12,11 +13,9 @@ pub let cave_exit : (Int32, Int32)
 
 pub let cave_floors : Int32
 
-pub fn cave_ores(Int32) -> (Int32, Int32, Int32)
+pub fn cave_ores(Int32) -> Array[(Good, Int32)]
 
 pub let chores : Array[Chore]
-
-pub let columns : Int32
 
 pub let crops : Array[Crop]
 
@@ -28,9 +27,9 @@ pub let goal : Int32
 
 pub let goods : Array[Good]
 
-pub fn ground(Int32, Int32) -> Ground
+pub let grid : @grid2d.Grid
 
-pub fn inside(Int32, Int32) -> Bool
+pub fn ground(Int32, Int32) -> Ground
 
 pub let last_day : Int32
 
@@ -40,17 +39,11 @@ pub let max_stamina : Int32
 
 pub let mine_opens : Int32
 
-pub fn rock_cost(Int32) -> Int32
-
-pub let rows : Int32
-
 pub let shop_opens : Int32
 
 pub let tired_stamina : Int32
 
 pub let trades : Array[Trade]
-
-pub let walk_minutes : Int32
 
 pub let wares : Array[Ware]
 
@@ -280,7 +273,6 @@ pub fn World::seed_count(Self, Crop) -> Int32
 pub fn World::seed_problem(Self, Crop, Int32) -> String
 pub fn World::sell_basket(Self) -> Int32
 pub fn World::sell_copper(Self) -> Int32
-pub fn World::sellable(Self, Good) -> Int32
 pub fn World::shop_open(Self) -> Bool
 pub fn World::sleep(Self) -> Report
 pub fn World::snapshot(Self) -> String

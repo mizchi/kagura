@@ -11,40 +11,7 @@ fn PackDuel::draw_shelf(
     color=@kit.dim,
   )
   for index, slot in self.run.shelf {
-    let x = 328.0 + index.to_double() * 50.0
-    let y = 322.0
-    let over = canvas.area("shelf_\{index}", x, y, 48.0, 50.0)
-    canvas.rect(x, y, 48.0, 50.0, 0x10151f)
-    canvas.frame(
-      x,
-      y,
-      48.0,
-      50.0,
-      if over && held is Some(_) {
-        @kit.good
-      } else {
-        @kit.panel_border
-      },
-    )
-    if slot is Some(piece) {
-      let alpha = if held is Some(own) && own.id == piece.id {
-        0.3
-      } else {
-        1.0
-      }
-      canvas.tile(
-        kind_icon(piece.kind),
-        x + 8.0,
-        y + 4.0,
-        kind_color(piece.kind),
-        alpha~,
-      )
-      if piece.level > 1 {
-        canvas.text(x + 12.0, y + 33.0, "★\{piece.level}", color=@kit.gold)
-      } else {
-        draw_shape(canvas, piece.kind, x + 24.0, y + 42.0)
-      }
-    }
+    draw_slot(canvas, index, slot, held)
   }
   let refund = match (self.held, held) {
     (Some({ source: Own(_), .. }), Some(piece)) => piece.refund()
@@ -65,7 +32,37 @@ fn PackDuel::draw_shelf(
     hotkey=Char('X'),
     color=0x7a6426,
   )
-  |> ignore
+}
+
+///|
+fn draw_slot(
+  canvas : @kit.Canvas,
+  index : Int32,
+  slot : @sim.Piece?,
+  held : @sim.Piece?,
+) -> Unit {
+  let (x, y) = (328.0 + index.to_double() * 50.0, 322.0)
+  let over = canvas.area("shelf_\{index}", x, y, 48.0, 50.0)
+  canvas.rect(x, y, 48.0, 50.0, 0x10151f)
+  let border = if over && held is Some(_) {
+    @kit.good
+  } else {
+    @kit.panel_border
+  }
+  canvas.frame(x, y, 48.0, 50.0, border)
+  guard slot is Some(piece) else { return }
+  canvas.tile(
+    kind_icon(piece.kind),
+    x + 8.0,
+    y + 4.0,
+    kind_color(piece.kind),
+    alpha=if held is Some(own) && own.id == piece.id { 0.3 } else { 1.0 },
+  )
+  if piece.level > 1 {
+    canvas.text(x + 12.0, y + 33.0, "★\{piece.level}", color=@kit.gold)
+  } else {
+    draw_shape(canvas, piece.kind, x + 24.0, y + 42.0)
+  }
 }
 
 ///|
@@ -112,7 +109,6 @@ fn PackDuel::draw_offer(
     hotkey=Char("12345"[index].unsafe_to_char()),
     color=@kit.mix(kind_color(offer.kind), 0x1c2740, 0.8),
   )
-  |> ignore
   if offer.sold {
     canvas.text(
       x + 62.0,
@@ -168,7 +164,6 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     },
     hotkey=Char('Q'),
   )
-  |> ignore
   canvas.button(
     "widen",
     808.0,
@@ -184,7 +179,6 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     enabled=run.widen_cost() is Some(_) && run.round >= @sim.widen_since,
     hotkey=Char('E'),
   )
-  |> ignore
   canvas.button(
     "fight",
     656.0,
@@ -195,5 +189,4 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }

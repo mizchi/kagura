@@ -18,6 +18,16 @@ fn kind_name(kind : @sim.Kind) -> String {
 }
 
 ///|
+/// The name, with the stars of a unit that was merged.
+fn unit_name(kind : @sim.Kind, stars : Int32) -> String {
+  if stars > 1 {
+    "\{kind_name(kind)} ★\{stars}"
+  } else {
+    kind_name(kind)
+  }
+}
+
+///|
 /// What it does, short enough for a shop card.
 fn kind_role(kind : @sim.Kind) -> String {
   match kind {
@@ -202,8 +212,7 @@ fn clue_text(clue : @sim.Clue) -> String {
 }
 
 ///|
-/// Tenths of a number of ticks in seconds, as text.
+/// A number of ticks in seconds, to one decimal.
 fn seconds(ticks : Int32) -> String {
-  let tenths = ticks / 6
-  "\{tenths / 10}.\{tenths % 10}秒"
+  "\{@kit.tenths(ticks / 6)}秒"
 }

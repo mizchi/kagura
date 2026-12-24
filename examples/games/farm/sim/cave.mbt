@@ -21,74 +21,81 @@ pub struct Cave {
 pub let cave_exit : (Int32, Int32) = (1, 5)
 
 ///|
-/// Copper, crystals and gold on each floor.
-pub fn cave_ores(floor : Int32) -> (Int32, Int32, Int32) {
+/// The cells around the ladder, which are always open.
+fn on_landing(x : Int32, y : Int32) -> Bool {
+  x <= 3 && (y - cave_exit.1).abs() <= 1
+}
+
+///|
+/// What each floor holds, and how many of each.
+pub fn cave_ores(floor : Int32) -> Array[(Good, Int32)] {
   match floor {
-    1 => (5, 1, 0)
-    2 => (3, 3, 0)
-    _ => (1, 2, 2)
+    1 => [(Copper, 5), (Crystal, 1)]
+    2 => [(Copper, 3), (Crystal, 3)]
+    _ => [(Copper, 1), (Crystal, 2), (Gold, 2)]
   }
 }
 
 ///|
 /// Stamina to break one rock without the better pickaxe.
-pub fn rock_cost(floor : Int32) -> Int32 {
+fn rock_cost(floor : Int32) -> Int32 {
   2 + floor * 2
 }
 
 ///|
 /// Everything is visible from the start: the puzzle is which way to dig, not
 /// what is hidden.
-fn Cave::new(rng : Rng, floor : Int32) -> Cave {
-  let cells : Array[CaveCell] = []
-  for y in 0..<rows {
-    for x in 0..<columns {
-      let edge = x == 0 || y == 0 || x == columns - 1 || y == rows - 1
-      let landing = x <= 3 && (y - cave_exit.1).abs() <= 1
-      cells.push(
-        if edge {
-          Wall
-        } else if landing || rng.chance(26) {
-          Open
-        } else {
-          Rock
-        },
-      )
+fn Cave::new(rng : @random.Rng, floor : Int32) -> Cave {
+  let cells : Array[CaveCell] = Array::makei(grid.size(), cell => {
+    let (x, y) = grid.place(cell)
+    if x == 0 || y == 0 || x == grid.columns - 1 || y == grid.rows - 1 {
+      Wall
+    } else if on_landing(x, y) || rng.percent(26) {
+      Open
+    } else {
+      Rock
     }
-  }
+  })
   let cave = { floor, cells, }
-  fn put(cell : CaveCell, from : Int32, to : Int32) {
-    for ;; {
-      let x = from + rng.below(to - from + 1)
-      let y = 1 + rng.below(rows - 2)
-      if cave.at(x, y) is (Open | Rock) && !(x <= 3 && y >= 4 && y <= 6) {
-        cave.cells[index(x, y)] = cell
-        break
-      }
-    }
-  }
-
-  cave.cells[index(cave_exit.0, cave_exit.1)] = Exit
+  cells[grid.cell(cave_exit.0, cave_exit.1)] = Exit
   if floor < cave_floors {
-    put(Stairs, 13, 16)
+    cave.hide(rng, Stairs, from=13)
   }
-  let (copper, crystal, gold) = cave_ores(floor)
-  for _ in 0..<copper {
-    put(Ore(Copper), 4, 16)
-  }
-  for _ in 0..<crystal {
-    put(Ore(Crystal), 6, 16)
-  }
-  for _ in 0..<gold {
-    put(Ore(Gold), 9, 16)
+  for ore in cave_ores(floor) {
+    let from = match ore.0 {
+      Copper => 4
+      Crystal => 6
+      _ => 9
+    }
+    for _ in 0..<ore.1 {
+      cave.hide(rng, Ore(ore.0), from~)
+    }
   }
   cave
 }
 
 ///|
+/// Put something on a free cell, at least `from` columns into the mine.
+fn Cave::hide(
+  self : Cave,
+  rng : @random.Rng,
+  thing : CaveCell,
+  from~ : Int32,
+) -> Unit {
+  for ;; {
+    let x = rng.range(from, grid.columns - 2)
+    let y = rng.range(1, grid.rows - 2)
+    if self.at(x, y) is (Open | Rock) && !on_landing(x, y) {
+      self.cells[grid.cell(x, y)] = thing
+      break
+    }
+  }
+}
+
+///|
 pub fn Cave::at(self : Cave, x : Int32, y : Int32) -> CaveCell {
-  if inside(x, y) {
-    self.cells[index(x, y)]
+  if grid.contains(x, y) {
+    self.cells[grid.cell(x, y)]
   } else {
     Wall
   }

@@ -2,43 +2,50 @@
 let tile : Double = 32.0
 
 ///|
-let board_x : Double = 8.0
-
-///|
-let board_y : Double = 40.0
-
-///|
-let view_columns : Int32 = 22
-
-///|
-let view_rows : Int32 = 13
+/// The window onto the map. The camera says which part of the map is behind it.
+let view : @kit.Board = { x: 8.0, y: 40.0, cell: tile, columns: 22, rows: 13, }
 
 ///|
 fn cell_place(at : Int32) -> (Double, Double) {
-  ((at % @sim.columns).to_double(), (at / @sim.columns).to_double())
+  let (x, y) = @sim.grid.place(at)
+  (x.to_double(), y.to_double())
+}
+
+///|
+/// The cell a point of the map is in, measured in cells, or the closest one when
+/// it is off the map.
+fn closest_cell(x : Double, y : Double) -> Int32 {
+  @sim.grid.cell(
+    x.floor().to_int().max(0).min(@sim.grid.columns - 1),
+    y.floor().to_int().max(0).min(@sim.grid.rows - 1),
+  )
 }
 
 ///|
 /// Top left of the view, in cells: the player in the middle, except at the
 /// edges of the map.
 fn Rogue::camera_target(self : Rogue) -> (Double, Double) {
+  fn aim(at : Double, shown : Int32, all : Int32) -> Double {
+    (at - (shown / 2).to_double()).max(0.0).min((all - shown).to_double())
+  }
+
   let (x, y) = cell_place(self.world.at)
-  (
-    (x - (view_columns / 2).to_double())
-    .max(0.0)
-    .min((@sim.columns - view_columns).to_double()),
-    (y - (view_rows / 2).to_double())
-    .max(0.0)
-    .min((@sim.rows - view_rows).to_double()),
-  )
+  (aim(x, view.columns, @sim.grid.columns), aim(y, view.rows, @sim.grid.rows))
+}
+
+///|
+/// Show the player where they are now, without gliding there.
+fn Rogue::jump_to_player(self : Rogue) -> Unit {
+  self.place = cell_place(self.world.at)
+  self.camera = self.camera_target()
 }
 
 ///|
 /// Where a place on the map is drawn now. Whole pixels, so cells leave no gaps.
 fn Rogue::to_screen(self : Rogue, place : (Double, Double)) -> (Double, Double) {
   (
-    board_x + ((place.0 - self.camera.0) * tile).round(),
-    board_y + ((place.1 - self.camera.1) * tile).round(),
+    view.x + ((place.0 - self.camera.0) * tile).round(),
+    view.y + ((place.1 - self.camera.1) * tile).round(),
   )
 }
 
@@ -50,18 +57,8 @@ fn Rogue::center_of(self : Rogue, at : Int32) -> (Double, Double) {
 
 ///|
 fn Rogue::cell_under(self : Rogue, x : Double, y : Double) -> Int32 {
-  @sim.cell_at(
-    ((x - board_x) / tile + self.camera.0)
-    .floor()
-    .to_int()
-    .max(0)
-    .min(@sim.columns - 1),
-    ((y - board_y) / tile + self.camera.1)
-    .floor()
-    .to_int()
-    .max(0)
-    .min(@sim.rows - 1),
-  )
+  let (column, row) = view.place(x, y)
+  closest_cell(column + self.camera.0, row + self.camera.1)
 }
 
 ///|
@@ -81,10 +78,7 @@ fn Rogue::glide(self : Rogue) -> Unit {
   if self.hurt_ticks > 0 {
     self.hurt_ticks -= 1
   }
-  for mark in self.marks {
-    mark.age += 1
-  }
-  self.marks.retain(mark => mark.age < 16)
+  self.marks.step()
   for monster in self.world.floor().monsters {
     let to = cell_place(monster.at)
     let from = self.places.get(monster.id).unwrap_or(to)
@@ -127,12 +121,7 @@ fn Rogue::shade_of(self : Rogue, at : Int32) -> Int32 {
   if !world.lit[at] {
     return memory
   }
-  let columns = @sim.columns
-  let (dx, dy) = (
-    at % columns - world.at % columns,
-    at / columns - world.at / columns,
-  )
-  let far = dx * dx + dy * dy
+  let far = @sim.square_gap(at, world.at)
   if world.torch == 0 {
     3
   } else if far <= 5 {
@@ -147,18 +136,17 @@ fn Rogue::shade_of(self : Rogue, at : Int32) -> Int32 {
 }
 
 ///|
-fn Rogue::draw_board(self : Rogue, canvas : @kit.Canvas) -> Unit {
+/// Cells behind the window: the known ones by how bright they are, and those
+/// nobody has seen.
+fn Rogue::cells_in_view(self : Rogue) -> (Array[Array[Int32]], Array[Int32]) {
   let floor = self.world.floor()
-  let (ground, face, top) = themes[floor.depth - 1]
   let rings : Array[Array[Int32]] = Array::makei(shades.length(), _ => [])
   let unseen : Array[Int32] = []
-  let (left, up) = (
-    self.camera.0.floor().to_int(),
-    self.camera.1.floor().to_int(),
-  )
-  for y in up..<(up + view_rows + 1).min(@sim.rows) {
-    for x in left..<(left + view_columns + 1).min(@sim.columns) {
-      let at = @sim.cell_at(x, y)
+  let left = self.camera.0.floor().to_int()
+  let top = self.camera.1.floor().to_int()
+  for y in top..<(top + view.rows + 1).min(@sim.grid.rows) {
+    for x in left..<(left + view.columns + 1).min(@sim.grid.columns) {
+      let at = @sim.grid.cell(x, y)
       if floor.known[at] {
         rings[self.shade_of(at)].push(at)
       } else {
@@ -166,68 +154,71 @@ fn Rogue::draw_board(self : Rogue, canvas : @kit.Canvas) -> Unit {
       }
     }
   }
+  (rings, unseen)
+}
+
+///|
+fn Rogue::draw_board(self : Rogue, canvas : @kit.Canvas) -> Unit {
+  let (_, _, top) = themes[self.world.depth - 1]
+  let (rings, unseen) = self.cells_in_view()
   // Solid ground nobody has looked into yet.
   let earth = @kit.mix(@kit.night, top, 0.42)
-  canvas.rect(
-    board_x,
-    board_y,
-    view_columns.to_double() * tile,
-    view_rows.to_double() * tile,
-    earth,
-  )
+  canvas.rect(view.x, view.y, view.width(), view.height(), earth)
   for at in unseen {
     if at * 13 % 7 < 2 {
       let (x, y) = self.to_screen(cell_place(at))
-      canvas.tile(
-        (if at % 3 == 0 { 2 } else { 1 }, 0),
-        x,
-        y,
-        @kit.lighten(earth, 0.05),
-      )
+      let icon = (if at % 3 == 0 { 2 } else { 1 }, 0)
+      canvas.tile(icon, x, y, @kit.lighten(earth, 0.05))
+    }
+  }
+  for shade, cells in rings {
+    self.draw_cells(canvas, cells, shades[shade])
+  }
+  self.draw_loot(canvas)
+}
+
+///|
+/// Known cells that share one brightness.
+fn Rogue::draw_cells(
+  self : Rogue,
+  canvas : @kit.Canvas,
+  cells : Array[Int32],
+  light : Double,
+) -> Unit {
+  let floor = self.world.floor()
+  let (ground, face, top) = themes[floor.depth - 1]
+  let tone = (color : Int32) => @kit.mix(@kit.night, color, light)
+  let open = cells.filter(at => floor.cells[at] != Rock)
+  let rock = cells.filter(at => floor.cells[at] == Rock)
+  let walls = rock.filter(at => {
+    // A wall seen from below shows its bricks, others only their top.
+    at + @sim.grid.columns < floor.cells.length() &&
+    floor.cells[at + @sim.grid.columns] != Rock
+  })
+  let fill = (cells : Array[Int32], color : Int32) => {
+    for at in cells {
+      let (x, y) = self.to_screen(cell_place(at))
+      canvas.rect(x, y, tile, tile, color)
     }
   }
   // One color at a time: every change of color starts a new draw command.
-  for shade, cells in rings {
-    let tone = (color : Int32) => @kit.mix(@kit.night, color, shades[shade])
-    let open = cells.filter(at => floor.cells[at] != Rock)
-    let rock = cells.filter(at => floor.cells[at] == Rock)
-    let walls = rock.filter(at => {
-      // A wall seen from below shows its bricks, others only their top.
-      at + @sim.columns < floor.cells.length() &&
-      floor.cells[at + @sim.columns] != Rock
-    })
-    for at in open {
+  fill(open, tone(ground))
+  for at in open {
+    if at * 7 % 11 < 3 {
       let (x, y) = self.to_screen(cell_place(at))
-      canvas.rect(x, y, tile, tile, tone(ground))
-    }
-    for at in open {
-      if at * 7 % 11 < 3 {
-        let (x, y) = self.to_screen(cell_place(at))
-        canvas.tile(
-          (if at % 2 == 0 { 1 } else { 5 }, 0),
-          x,
-          y,
-          tone(@kit.lighten(ground, 0.14)),
-        )
-      }
-    }
-    for at in rock {
-      let (x, y) = self.to_screen(cell_place(at))
-      canvas.rect(x, y, tile, tile, tone(top))
-    }
-    for at in walls {
-      let (x, y) = self.to_screen(cell_place(at))
-      canvas.rect(x, y, tile, tile, tone(@kit.darken(face, 0.45)))
-    }
-    for at in walls {
-      let (x, y) = self.to_screen(cell_place(at))
-      canvas.tile((6, 13), x, y, tone(face))
-    }
-    for at in open {
-      self.draw_fixture(canvas, at, tone, face)
+      let icon = (if at % 2 == 0 { 1 } else { 5 }, 0)
+      canvas.tile(icon, x, y, tone(@kit.lighten(ground, 0.14)))
     }
   }
-  self.draw_loot(canvas)
+  fill(rock, tone(top))
+  fill(walls, tone(@kit.darken(face, 0.45)))
+  for at in walls {
+    let (x, y) = self.to_screen(cell_place(at))
+    canvas.tile((6, 13), x, y, tone(face))
+  }
+  for at in open {
+    self.draw_fixture(canvas, at, tone, face)
+  }
 }
 
 ///|
@@ -291,25 +282,35 @@ fn Rogue::draw_loot(self : Rogue, canvas : @kit.Canvas) -> Unit {
 fn Rogue::in_view(self : Rogue, at : Int32) -> Bool {
   let (x, y) = cell_place(at)
   x > self.camera.0 - 1.0 &&
-  x < self.camera.0 + view_columns.to_double() &&
+  x < self.camera.0 + view.columns.to_double() &&
   y > self.camera.1 - 1.0 &&
-  y < self.camera.1 + view_rows.to_double()
+  y < self.camera.1 + view.rows.to_double()
+}
+
+///|
+/// Tint a cell that something may happen to.
+fn Rogue::mark_cell(
+  self : Rogue,
+  canvas : @kit.Canvas,
+  at : Int32,
+  color : Int32,
+  alpha : Double,
+) -> Unit {
+  if self.world.floor().walkable(at) && self.in_view(at) {
+    let (x, y) = self.to_screen(cell_place(at))
+    canvas.rect(x + 1.0, y + 1.0, 30.0, 30.0, color, alpha~)
+  }
 }
 
 ///|
 /// Cells about to be struck, and the cell the advice points at.
 fn Rogue::draw_marks(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let world = self.world
-  let floor = world.floor()
   let pulse = 0.25 + wave(canvas.tick, 40) * 0.5
   for monster in world.visible() {
     if monster.ready && monster.kind.is_brute() {
       for step in @sim.steps {
-        let at = monster.at + step
-        if floor.walkable(at) && self.in_view(at) {
-          let (x, y) = self.to_screen(cell_place(at))
-          canvas.rect(x + 1.0, y + 1.0, 30.0, 30.0, @kit.bad, alpha=pulse * 0.5)
-        }
+        self.mark_cell(canvas, monster.at + step, @kit.bad, pulse * 0.5)
       }
     }
     if monster.ready && monster.kind == Archer {
@@ -318,22 +319,17 @@ fn Rogue::draw_marks(self : Rogue, canvas : @kit.Canvas) -> Unit {
       canvas.line(x, y, px, py, @kit.bad, width=2.0, alpha=pulse)
     }
   }
-  if self.picked >= 0 &&
-    world.pack[self.picked].effect == Fire &&
+  if world.pack.get(self.picked) is Some({ effect: Fire, .. }) &&
     world.knows(Fire) {
-    for at in 0..<floor.cells.length() {
-      if self.burns(at) && floor.walkable(at) && self.in_view(at) {
-        let (x, y) = self.to_screen(cell_place(at))
-        canvas.rect(x + 1.0, y + 1.0, 30.0, 30.0, @kit.orange, alpha=0.28)
+    for at in 0..<@sim.grid.size() {
+      if self.burns(at) {
+        self.mark_cell(canvas, at, @kit.orange, 0.28)
       }
     }
   }
-  let goal = match self.advice {
-    Dodge(at) | Lane(at, _) | Flee(at, _) | Outwalk(at) => at
-    _ => return
-  }
-  if self.in_view(goal) {
-    let (x, y) = self.to_screen(cell_place(goal))
+  if self.advice is (Dodge(at) | Lane(at, _) | Flee(at, _) | Outwalk(at)) &&
+    self.in_view(at) {
+    let (x, y) = self.to_screen(cell_place(at))
     canvas.rect(x, y, tile, tile, @kit.good, alpha=pulse * 0.6)
     canvas.frame(x + 1.0, y + 1.0, 30.0, 30.0, @kit.good, line=2.0)
   }
@@ -341,64 +337,57 @@ fn Rogue::draw_marks(self : Rogue, canvas : @kit.Canvas) -> Unit {
 
 ///|
 fn Rogue::draw_people(self : Rogue, canvas : @kit.Canvas) -> Unit {
-  let world = self.world
-  for monster in world.floor().monsters {
-    let lit = world.lit[monster.at]
+  for monster in self.world.floor().monsters {
+    let lit = self.world.lit[monster.at]
     // Sleepers stay where they were seen; anyone awake may have moved.
-    if !self.in_view(monster.at) ||
-      !(lit || (monster.marked && monster.mood is Asleep)) {
-      continue
-    }
-    let place = self.places.get(monster.id).unwrap_or(cell_place(monster.at))
-    let (x, y) = self.to_screen(place)
-    let color = monster_color(monster.kind)
-    let asleep = monster.mood is Asleep
-    let alpha = if !lit { 0.35 } else if asleep { 0.7 } else { 1.0 }
-    canvas.circle(x + 16.0, y + 28.0, 11.0, @kit.night, alpha=0.35)
-    canvas.tile(monster_icon(monster.kind), x, y - 2.0, color, alpha~)
-    if !lit {
-      continue
-    }
-    let full = monster.kind.stats().hp
-    if monster.hp < full {
-      canvas.bar(
-        x + 3.0,
-        y + 29.0,
-        26.0,
-        4.0,
-        monster.hp.to_double() / full.to_double(),
-        @kit.bad,
-      )
-    }
-    if asleep {
-      canvas.text(x + 22.0, y - 6.0, "z", color=@kit.sky)
-    } else if monster.mood is Afraid(_) {
-      canvas.text(x + 24.0, y - 6.0, "逃", color=@kit.good)
-    } else if monster.ready {
-      canvas.tile((35, 13), x + 20.0, y - 12.0, @kit.bad, size=1.0)
-    }
-    if monster.id == self.watched {
-      canvas.frame(x, y - 1.0, tile, tile, @kit.gold, line=2.0)
+    if self.in_view(monster.at) &&
+      (lit || (monster.marked && monster.mood is Asleep)) {
+      self.draw_monster(canvas, monster, lit)
     }
   }
-  for mark in self.marks {
-    let (x, y) = self.to_screen(cell_place(mark.at))
-    let fade = 1.0 - mark.age.to_double() / 16.0
-    if mark.fell || mark.age < 8 {
-      canvas.tile(
-        monster_icon(mark.kind),
-        x,
-        y - 2.0,
-        if mark.fell {
-          @kit.bad
-        } else {
-          0xffffff
-        },
-        alpha=fade,
-      )
+  self.marks.each((mark, age) => {
+    if mark.fell || age < 0.5 {
+      let (x, y) = self.to_screen(cell_place(mark.at))
+      let color = if mark.fell { @kit.bad } else { 0xffffff }
+      canvas.tile(monster_icon(mark.kind), x, y - 2.0, color, alpha=1.0 - age)
     }
-  }
+  })
   self.draw_player(canvas)
+}
+
+///|
+/// One that is not lit is only remembered.
+fn Rogue::draw_monster(
+  self : Rogue,
+  canvas : @kit.Canvas,
+  monster : @sim.Monster,
+  lit : Bool,
+) -> Unit {
+  let place = self.places.get(monster.id).unwrap_or(cell_place(monster.at))
+  let (x, y) = self.to_screen(place)
+  let color = monster_color(monster.kind)
+  let asleep = monster.mood is Asleep
+  let alpha = if !lit { 0.35 } else if asleep { 0.7 } else { 1.0 }
+  canvas.circle(x + 16.0, y + 28.0, 11.0, @kit.night, alpha=0.35)
+  canvas.tile(monster_icon(monster.kind), x, y - 2.0, color, alpha~)
+  if !lit {
+    return
+  }
+  let full = monster.kind.stats().hp
+  if monster.hp < full {
+    let left = monster.hp.to_double() / full.to_double()
+    canvas.bar(x + 3.0, y + 29.0, 26.0, 4.0, left, @kit.bad)
+  }
+  if asleep {
+    canvas.text(x + 22.0, y - 6.0, "z", color=@kit.sky)
+  } else if monster.mood is Afraid(_) {
+    canvas.text(x + 24.0, y - 6.0, "逃", color=@kit.good)
+  } else if monster.ready {
+    canvas.tile((35, 13), x + 20.0, y - 12.0, @kit.bad, size=1.0)
+  }
+  if monster.id == self.watched {
+    canvas.frame(x, y - 1.0, tile, tile, @kit.gold, line=2.0)
+  }
 }
 
 ///|

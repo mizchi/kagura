@@ -14,12 +14,12 @@ priv enum Move {
 fn World::mirrored(self : World, at : (Int32, Int32)) -> (Int32, Int32) {
   (
     if self.site.flip_x {
-      columns - 1 - at.0
+      grid.columns - 1 - at.0
     } else {
       at.0
     },
     if self.site.flip_y {
-      rows - 1 - at.1
+      grid.rows - 1 - at.1
     } else {
       at.1
     },

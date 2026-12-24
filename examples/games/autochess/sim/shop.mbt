@@ -29,6 +29,17 @@ pub fn Campaign::buy_problem(self : Campaign, index : Int32) -> String {
 }
 
 ///|
+/// Whether anything in the shop can be bought.
+pub fn Campaign::can_buy(self : Campaign) -> Bool {
+  for i in 0..<shop_size {
+    if self.buy_problem(i) == "" {
+      return true
+    }
+  }
+  false
+}
+
+///|
 /// Buy an offer. Returns the unit it became, which has more stars when it was
 /// the third copy.
 pub fn Campaign::buy(self : Campaign, index : Int32) -> Recruit? {
@@ -92,7 +103,7 @@ pub fn Campaign::sell(self : Campaign, unit : Recruit) -> Unit {
 
 ///|
 /// Weights of the 1, 2 and 3 gold recruits in a round's shop.
-pub fn shop_odds(round : Int32) -> Array[Int32] {
+fn shop_odds(round : Int32) -> Array[Int32] {
   if round <= 2 {
     [100, 0, 0]
   } else if round <= 5 {
@@ -115,17 +126,8 @@ fn Campaign::restock(self : Campaign) -> Unit {
 }
 
 ///|
-pub fn Campaign::reroll_problem(self : Campaign) -> String {
-  if self.gold < reroll_cost {
-    "金が足りません"
-  } else {
-    ""
-  }
-}
-
-///|
 pub fn Campaign::reroll(self : Campaign) -> Bool {
-  if !self.open(Reroll) || self.reroll_problem() != "" {
+  if !self.open(Reroll) || self.gold < reroll_cost {
     return false
   }
   self.gold -= reroll_cost

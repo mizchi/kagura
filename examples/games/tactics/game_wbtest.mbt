@@ -1,15 +1,9 @@
 ///|
-/// Every string a state shows must be drawable: a missing glyph is a blank.
+/// Every string can be drawn, and what the hint bar says fits it.
 fn check_text(game : Tactics) -> Unit raise {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(game, canvas)
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
-  }
-  assert_true(@kit.wrap(game.hint(), hint_width).length() <= 2)
-  if game.notice_ticks > 0 {
-    assert_true(@kit.wrap(game.notice, hint_width).length() <= 2)
-  }
+  @testing.look(game) |> ignore
+  @testing.fits(game.hint(), hint_width)
+  @testing.fits(game.notice.text(), hint_width)
 }
 
 ///|
@@ -18,7 +12,7 @@ let hint_width : Double = 684.0
 
 ///|
 fn Tactics::click(self : Tactics, id : String) -> Unit {
-  @kit.Game::step(self, @kit.Frame::clicking(id))
+  @testing.click(self, id)
 }
 
 ///|
@@ -30,14 +24,14 @@ fn Tactics::reseed(self : Tactics, seed : Int32) -> Unit {
     aid=self.aid,
     seed~,
   )
-  self.reel.reset(self.world)
+  self.reel = Reel::new(self.world)
 }
 
 ///|
 /// Let the replay run until the player can act or the battle is over.
 fn Tactics::settle(self : Tactics) -> Unit raise {
   for _ in 0..<20000 {
-    if self.screen != Play ||
+    if self.screen.current() != Play ||
       (
         self.world.turn == Blue &&
         !self.reel.busy() &&
@@ -45,10 +39,10 @@ fn Tactics::settle(self : Tactics) -> Unit raise {
       ) {
       return
     }
-    @kit.Game::step(self, @kit.Frame::idle())
+    @testing.wait(self, 1)
     // The enemy's turn has no blank moments: something is always being shown.
     assert_true(
-      self.screen != Play ||
+      self.screen.current() != Play ||
       self.world.turn == Blue ||
       self.world.winner is Some(_) ||
       self.reel.busy(),
@@ -63,7 +57,7 @@ fn Tactics::settle(self : Tactics) -> Unit raise {
 fn Tactics::play_turn(self : Tactics) -> Unit raise {
   for unit in self.ready() {
     self.settle()
-    if self.screen != Play || self.world.winner is Some(_) {
+    if self.screen.current() != Play || self.world.winner is Some(_) {
       return
     }
     self.click(cell_id(unit.cell))
@@ -88,7 +82,8 @@ fn Tactics::play_turn(self : Tactics) -> Unit raise {
       let goal = self.world.army(Red)[0].cell
       let mut best = unit.cell
       for cell in reach.cells {
-        if self.world.distance(cell, goal) < self.world.distance(best, goal) {
+        let grid = self.world.grid
+        if grid.manhattan(cell, goal) < grid.manhattan(best, goal) {
           best = cell
         }
       }
@@ -112,22 +107,22 @@ test "from the title to a win and the next map with the mouse alone" {
   for _ in 0..<10 {
     game.play_turn()
     game.settle()
-    if game.screen == Over {
+    if game.screen.current() == Over {
       break
     }
     game.click("end")
     game.settle()
   }
-  assert_true(game.screen == Over)
+  assert_true(game.screen.current() == Over)
   assert_true(game.won())
   check_text(game)
   game.click("next")
-  assert_true(game.screen == Briefing)
+  assert_true(game.screen.current() == Briefing)
   assert_eq(game.stage, 1)
   check_text(game)
   game.click("second")
   game.settle()
-  assert_true(game.screen == Play)
+  assert_true(game.screen.current() == Play)
   // Moving second comes with the extra infantry.
   assert_eq(game.world.army(Blue).length(), @sim.stages[1].blue.length() + 1)
 }
@@ -137,7 +132,7 @@ test "from the title to a win and the next map with the mouse alone" {
 fn Tactics::idle_away(self : Tactics) -> Unit raise {
   for _ in 0..<12 {
     self.settle()
-    if self.screen == Over {
+    if self.screen.current() == Over {
       break
     }
     check_text(self)
@@ -147,7 +142,7 @@ fn Tactics::idle_away(self : Tactics) -> Unit raise {
     check_text(self)
     self.click("end")
   }
-  assert_true(self.screen == Over)
+  assert_true(self.screen.current() == Over)
   assert_false(self.won())
   check_text(self)
 }
@@ -193,8 +188,7 @@ test "a tried move can be taken back" {
   assert_true(game.focus is Picked(_, _))
   assert_eq((unit.cell, unit.done), (from, false))
   assert_true(
-    game.reel.find(unit.id) is Some(actor) &&
-    game.world.cell_at(actor.x.to_int(), actor.y.to_int()) == from,
+    game.reel.find(unit.id) is Some(actor) && game.reel.cell(actor) == from,
   )
   @kit.Game::step(game, { ..@kit.Frame::idle(), cancel: true, })
   assert_true(game.focus is Nothing)
@@ -213,7 +207,7 @@ test "a factory sells what the funds allow and says why not otherwise" {
   check_text(game)
   assert_true(game.focus is Shop(_))
   game.click("build_tank")
-  assert_true(game.notice.contains("資金が足りません"))
+  assert_true(game.notice.text().contains("資金が足りません"))
   check_text(game)
   game.click("build_infantry")
   assert_true(game.world.unit_at(factory) is Some(_))
@@ -230,13 +224,12 @@ test "the replay ends on the same board as the rules" {
     game.settle()
     game.play_turn()
     game.settle()
-    if game.screen != Play {
+    if game.screen.current() != Play {
       break
     }
     for unit in game.world.units {
       guard game.reel.find(unit.id) is Some(actor) else { fail("not drawn") }
-      let cell = game.world.cell_at(actor.x.to_int(), actor.y.to_int())
-      assert_eq((cell, actor.hp), (unit.cell, unit.hp))
+      assert_eq((game.reel.cell(actor), actor.hp), (unit.cell, unit.hp))
     }
     assert_eq(game.reel.actors.length(), game.world.units.length())
     assert_eq(game.reel.owners, game.world.owners)

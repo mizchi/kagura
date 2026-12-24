@@ -41,7 +41,7 @@ pub let raid_column : Int32 = 7
 ///|
 /// Lay out one voyage: battles and quiet places in turn, two or three ways
 /// through, and never all of them from one place.
-fn chart(rng : Rng) -> Array[Array[Place]] {
+fn chart(rng : @random.Rng) -> Array[Array[Place]] {
   let first = [Market, Rescue, Wreck]
   let second = [Inlet, Market, Sea(rng.pick([Ironclad, Brander]))]
   let third = [Toll, Inlet, rng.pick([Rescue, Wreck])]

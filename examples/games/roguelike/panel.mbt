@@ -5,14 +5,13 @@ let side_x : Double = 718.0
 let side_w : Double = 236.0
 
 ///|
-/// Corner of the small map, and the size of a cell in it.
-let map_x : Double = side_x
-
-///|
-let map_y : Double = 8.0
-
-///|
-let map_cell : Double = 4.0
+let small_map : @kit.Board = {
+  x: side_x,
+  y: 8.0,
+  cell: 4.0,
+  columns: @sim.grid.columns,
+  rows: @sim.grid.rows,
+}
 
 ///|
 fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
@@ -39,7 +38,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     selected=busy,
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.button(
     "rest",
     right,
@@ -54,7 +52,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('R'),
     selected=resting,
   )
-  |> ignore
   canvas.button(
     "stairs",
     left,
@@ -68,7 +65,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     },
     hotkey=Char('V'),
   )
-  |> ignore
   canvas.button(
     "wait",
     right,
@@ -78,7 +74,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     "待つ [F]",
     hotkey=Char('F'),
   )
-  |> ignore
 }
 
 ///|
@@ -86,26 +81,18 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
 fn Rogue::draw_map(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let floor = world.floor()
-  let (x0, y0) = (map_x, map_y)
-  let (w, h) = (
-    @sim.columns.to_double() * map_cell,
-    @sim.rows.to_double() * map_cell,
-  )
-  let hovered = canvas.area("map", x0, y0, w, h)
-  canvas.rect(x0, y0, w, h, if hovered { 0x162033 } else { 0x0c111b })
+  let (left, top) = (small_map.x, small_map.y)
+  let hovered = small_map.area(canvas, "map")
+  let back = if hovered { 0x162033 } else { 0x0c111b }
+  canvas.rect(left, top, small_map.width(), small_map.height(), back)
   let dot = (at : Int32, color : Int32, size : Double) => {
-    let (x, y) = cell_place(at)
-    canvas.rect(
-      x0 + (x + 0.5) * map_cell - size / 2.0,
-      y0 + (y + 0.5) * map_cell - size / 2.0,
-      size,
-      size,
-      color,
-    )
+    let (column, row) = @sim.grid.place(at)
+    let (x, y) = small_map.center(column, row)
+    canvas.rect(x - size / 2.0, y - size / 2.0, size, size, color)
   }
   for at in 0..<floor.cells.length() {
     if floor.known[at] && floor.walkable(at) {
-      dot(at, 0x4c586e, map_cell)
+      dot(at, 0x4c586e, small_map.cell)
     }
   }
   for at, cell in floor.cells {
@@ -130,18 +117,17 @@ fn Rogue::draw_map(self : Rogue, canvas : @kit.Canvas) -> Unit {
     dot(at, @kit.gold, 7.0 + grow)
   }
   dot(world.at, 0xffffff, 6.0)
-  canvas.text(x0 + 168.0, 10.0, floor_name(world.depth), color=@kit.gold)
-  canvas.text(x0 + 168.0, 32.0, "\{floor.explored()}%見た")
+  canvas.text(left + 168.0, 10.0, floor_name(world.depth), color=@kit.gold)
+  canvas.text(left + 168.0, 32.0, "\{floor.explored()}%見た")
   canvas.button(
     "notes",
-    x0 + 166.0,
+    left + 166.0,
     62.0,
     70.0,
     36.0,
     "手帳[K]",
     hotkey=Char('K'),
   )
-  |> ignore
 }
 
 ///|
@@ -193,86 +179,16 @@ fn Rogue::draw_foes(self : Rogue, canvas : @kit.Canvas) -> Unit {
     return
   }
   for i, monster in seen {
-    if i == 4 {
-      break
+    if i < 4 {
+      self.draw_foe(canvas, monster, top + 5.0 + i.to_double() * 42.0)
     }
-    let y = top + 5.0 + i.to_double() * 42.0
-    let hovered = canvas.area(
-      "foe\{monster.id}",
-      side_x + 3.0,
-      y,
-      side_w - 6.0,
-      41.0,
-    )
-    if hovered || monster.id == self.watched {
-      canvas.rect(side_x + 3.0, y, side_w - 6.0, 41.0, 0x2c3850)
-    }
-    canvas.tile(
-      monster_icon(monster.kind),
-      side_x + 6.0,
-      y + 6.0,
-      monster_color(monster.kind),
-      size=1.5,
-    )
-    canvas.text(
-      side_x + 34.0,
-      y + 3.0,
-      monster_name(monster.kind),
-      color=monster_color(monster.kind),
-    )
-    canvas.bar(
-      side_x + 112.0,
-      y + 8.0,
-      40.0,
-      6.0,
-      monster.hp.to_double() / monster.kind.stats().hp.to_double(),
-      @kit.bad,
-    )
-    let (state, color) = state_text(monster, @sim.gap(monster.at, world.at))
-    canvas.text(side_x + side_w - 8.0, y + 3.0, state, color~, align=Right)
-    let duel = world.duel(monster)
-    canvas.text(
-      side_x + 34.0,
-      y + 22.0,
-      "倒す \{range_text(duel.fewest, duel.most)}回",
-    )
-    canvas.text(
-      side_x + side_w - 8.0,
-      y + 22.0,
-      if duel.blows < 10 {
-        "倒される \{duel.blows}回"
-      } else {
-        "倒される\{duel.blows}回"
-      },
-      color=if duel.blows <= 2 { @kit.bad } else { @kit.ink },
-      align=Right,
-    )
   }
-  let y = top + 178.0
   if world.foes().length() > 0 {
-    let left = world.outlook()
-    let foes = world.foes()
-    let way = if foes.length() > 1 {
-      "全部と戦うと"
-    } else if foes[0].kind.is_brute() {
-      "よけて戦うと"
-    } else {
-      "戦うと"
-    }
-    canvas.text(
-      side_x + 10.0,
-      y,
-      if left > 0 {
-        "\{way} HP \{world.hp}→約\{left}"
-      } else {
-        "\{way} 倒れる見込み"
-      },
-      color=if left > 0 { @kit.gold } else { @kit.bad },
-    )
+    self.draw_prospect(canvas, top + 178.0)
   } else if seen.length() > 4 {
     canvas.text(
       side_x + 10.0,
-      y,
+      top + 178.0,
       "ほか\{seen.length() - 4}体",
       color=@kit.dim,
     )
@@ -280,24 +196,83 @@ fn Rogue::draw_foes(self : Rogue, canvas : @kit.Canvas) -> Unit {
 }
 
 ///|
+fn Rogue::draw_foe(
+  self : Rogue,
+  canvas : @kit.Canvas,
+  monster : @sim.Monster,
+  y : Double,
+) -> Unit {
+  let world = self.world
+  let id = "foe\{monster.id}"
+  let hovered = canvas.area(id, side_x + 3.0, y, side_w - 6.0, 41.0)
+  if hovered || monster.id == self.watched {
+    canvas.rect(side_x + 3.0, y, side_w - 6.0, 41.0, 0x2c3850)
+  }
+  let color = monster_color(monster.kind)
+  let icon = monster_icon(monster.kind)
+  canvas.tile(icon, side_x + 6.0, y + 6.0, color, size=1.5)
+  canvas.text(side_x + 34.0, y + 3.0, monster_name(monster.kind), color~)
+  let health = monster.hp.to_double() / monster.kind.stats().hp.to_double()
+  canvas.bar(side_x + 112.0, y + 8.0, 40.0, 6.0, health, @kit.bad)
+  let right = side_x + side_w - 8.0
+  let (state, color) = state_text(monster, @sim.gap(monster.at, world.at))
+  canvas.text(right, y + 3.0, state, color~, align=Right)
+  let duel = world.duel(monster)
+  let hits = range_text(duel.fewest, duel.most)
+  canvas.text(side_x + 34.0, y + 22.0, "倒す \{hits}回")
+  canvas.text(
+    right,
+    y + 22.0,
+    if duel.blows < 10 {
+      "倒される \{duel.blows}回"
+    } else {
+      "倒される\{duel.blows}回"
+    },
+    color=if duel.blows <= 2 { @kit.bad } else { @kit.ink },
+    align=Right,
+  )
+}
+
+///|
+/// What fighting everyone in view would leave.
+fn Rogue::draw_prospect(self : Rogue, canvas : @kit.Canvas, y : Double) -> Unit {
+  let foes = self.world.foes()
+  let left = self.world.outlook()
+  let way = if foes.length() > 1 {
+    "全部と戦うと"
+  } else if foes[0].kind.is_brute() {
+    "よけて戦うと"
+  } else {
+    "戦うと"
+  }
+  canvas.text(
+    side_x + 10.0,
+    y,
+    if left > 0 {
+      "\{way} HP \{self.world.hp}→約\{left}"
+    } else {
+      "\{way} 倒れる見込み"
+    },
+    color=if left > 0 { @kit.gold } else { @kit.bad },
+  )
+}
+
+///|
 /// The weapon in hand, or the choice between it and the one underfoot.
 fn Rogue::draw_weapon(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   match world.weapon_here() {
-    Some(weapon) => {
-      let (low, high) = weapon.damage()
+    Some(weapon) =>
       canvas.button(
         "swap",
         side_x,
         314.0,
         side_w,
         24.0,
-        "\{weapon_name(weapon)} \{low}〜\{high} に持ちかえる[T]",
+        "\{weapon_label(weapon)} に持ちかえる[T]",
         hotkey=Char('T'),
         color=0x6a5426,
       )
-      |> ignore
-    }
     None => {
       canvas.tile(
         weapon_icon(world.weapon.kind),

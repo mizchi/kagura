@@ -9,17 +9,18 @@ fn Autochess::draw_money(self : Autochess, canvas : @kit.Canvas) -> Unit {
   let gold = campaign.gold - cost
   let income = campaign.income(true, gold)
   let loss = campaign.income(false, gold)
-  let parts = StringBuilder()
-  parts.write_string("\{income.base}")
-  if campaign.open(Interest) {
-    parts.write_string(" +利子\{income.interest}")
+  let interest = if campaign.open(Interest) {
+    " +利子\{income.interest}"
+  } else {
+    ""
   }
-  parts.write_string(" +勝ち\{income.outcome}")
-  if income.repay > 0 {
-    parts.write_string(" -返済\{income.repay}")
-  }
+  let repay = if income.repay > 0 { " -返済\{income.repay}" } else { "" }
   canvas.text(x + 10.0, y + 10.0, "次の収入", color=@kit.dim)
-  canvas.text(x + 82.0, y + 10.0, parts.to_string())
+  canvas.text(
+    x + 82.0,
+    y + 10.0,
+    "\{income.base}\{interest} +勝ち\{income.outcome}\{repay}",
+  )
   canvas.text(x + 300.0, y + 10.0, "= \{income.total()}金", color=@kit.gold)
   canvas.text(
     x + w - 10.0,
@@ -43,45 +44,46 @@ fn Autochess::draw_money(self : Autochess, canvas : @kit.Canvas) -> Unit {
     )
     return
   }
-  let bar_w = 240.0
-  let top = @sim.interest_step * @sim.interest_cap
-  canvas.bar(
-    x + 10.0,
-    y + 36.0,
-    bar_w,
-    14.0,
-    gold.to_double() / top.to_double(),
-    if campaign.advanced {
-      0x5a6378
-    } else {
-      @kit.gold
-    },
-  )
-  for i in 1..<=@sim.interest_cap {
-    let at = x + 10.0 + bar_w * i.to_double() / @sim.interest_cap.to_double()
-    canvas.rect(at - 2.0, y + 34.0, 2.0, 18.0, @kit.ink)
-    canvas.text(
-      at,
-      y + 54.0,
-      "\{i * @sim.interest_step}金 +\{i}",
-      align=Right,
-      color=if gold >= i * @sim.interest_step && !campaign.advanced {
-        @kit.gold
-      } else {
-        @kit.dim
-      },
-    )
-  }
+  draw_interest(canvas, x + 10.0, y + 34.0, gold, campaign.advanced)
   let (first, second) = self.money_advice(cost, gold)
   canvas.text(x + 10.0, y + 78.0, first, color=0xc5d0ea)
   canvas.text(x + 10.0, y + 98.0, second, color=@kit.dim)
 }
 
 ///|
+/// Gold kept, against the steps that pay interest. It pays nothing in a round
+/// whose income was drawn on.
+fn draw_interest(
+  canvas : @kit.Canvas,
+  x : Double,
+  y : Double,
+  gold : Int32,
+  advanced : Bool,
+) -> Unit {
+  let w = 240.0
+  let top = @sim.interest_step * @sim.interest_cap
+  let share = gold.to_double() / top.to_double()
+  let color = if advanced { 0x5a6378 } else { @kit.gold }
+  canvas.bar(x, y + 2.0, w, 14.0, share, color)
+  for i in 1..<=@sim.interest_cap {
+    let at = x + w * i.to_double() / @sim.interest_cap.to_double()
+    canvas.rect(at - 2.0, y, 2.0, 18.0, @kit.ink)
+    let need = i * @sim.interest_step
+    canvas.text(
+      at,
+      y + 20.0,
+      "\{need}金 +\{i}",
+      align=Right,
+      color=if gold >= need && !advanced { @kit.gold } else { @kit.dim },
+    )
+  }
+}
+
+///|
 /// Price of whatever the pointer is over.
 fn Autochess::pointed_cost(self : Autochess) -> Int32 {
   let campaign = self.campaign
-  let cost = if read_index(self.hover, "shop_") is Some(index) &&
+  let cost = if @kit.spot_numbers(self.hover, "shop_") is [index] &&
     campaign.shop[index] is Some(kind) {
     kind.stats().cost
   } else {

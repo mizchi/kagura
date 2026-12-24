@@ -1,0 +1,5 @@
+import {
+  "mizchi/kagura_playkit" @kit,
+}
+
+supported_targets = "js+native"

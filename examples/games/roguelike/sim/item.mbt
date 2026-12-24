@@ -1,5 +1,5 @@
 ///|
-pub let might_bonus : Int32 = 4
+let might_bonus : Int32 = 4
 
 ///|
 let might_turns : Int32 = 25
@@ -42,7 +42,6 @@ pub fn World::use_item(self : World, slot : Int32) -> Bool {
   if stack.count == 0 {
     self.pack.remove(slot) |> ignore
   }
-  let floor = self.floor()
   let fresh = !self.knows(effect)
   self.named[index_of(effect)] = true
   self.events.push(Drank(effect))
@@ -50,6 +49,15 @@ pub fn World::use_item(self : World, slot : Int32) -> Bool {
     self.knowledge.outcomes[effect] = self.knowledge.seen(effect) + 1
     self.events.push(LearnedEffect(effect))
   }
+  self.undergo(effect)
+  if self.status == Playing {
+    self.spend()
+  }
+  true
+}
+
+///|
+fn World::undergo(self : World, effect : Effect) -> Unit {
   match effect {
     Heal => {
       let amount = self.cure_amount()
@@ -74,39 +82,49 @@ pub fn World::use_item(self : World, slot : Int32) -> Bool {
           monster.ready = false
         }
       }
-    Fire =>
-      for monster in self.visible() {
-        if gap(monster.at, self.at) <= fire_radius {
-          self.events.push(Burned(monster.at))
-          self.hurt(monster, self.fire_damage())
-          if monster.hp > 0 {
-            self.rouse(monster, patience)
-          }
-        }
-      }
-    Map =>
-      for at in 0..<floor.cells.length() {
-        if floor.walkable(at) {
-          floor.known[at] = true
-          for step in steps {
-            floor.known[at + step] = true
-          }
-        }
-      }
-    Alarm =>
-      for monster in floor.monsters {
-        if floor.vault is Some(room) && room.contains(monster.at) {
-          // The closed room keeps the noise out.
-          continue
-        }
-        monster.mood = Hunt(60)
-        self.events.push(Noticed(monster.kind, monster.at))
-      }
+    Fire => self.burn()
+    Map => self.floor().reveal()
+    Alarm => self.wake_floor()
   }
-  if self.status == Playing {
-    self.spend()
+}
+
+///|
+/// Wound everyone in view and near.
+fn World::burn(self : World) -> Unit {
+  for monster in self.visible() {
+    if gap(monster.at, self.at) <= fire_radius {
+      self.events.push(Burned(monster.at))
+      self.hurt(monster, self.fire_damage())
+      if monster.hp > 0 {
+        self.rouse(monster, patience)
+      }
+    }
   }
-  true
+}
+
+///|
+/// Everything that can be walked on, and the walls around it, becomes known.
+fn Floor::reveal(self : Floor) -> Unit {
+  for at in 0..<self.cells.length() {
+    if self.walkable(at) {
+      self.known[at] = true
+      for step in steps {
+        self.known[at + step] = true
+      }
+    }
+  }
+}
+
+///|
+/// Send everyone after the player. The closed room keeps the noise out.
+fn World::wake_floor(self : World) -> Unit {
+  let floor = self.floor()
+  for monster in floor.monsters {
+    if !floor.in_vault(monster.at) {
+      monster.mood = Hunt(60)
+      self.events.push(Noticed(monster.kind, monster.at))
+    }
+  }
 }
 
 ///|
@@ -120,7 +138,7 @@ fn World::jump(self : World) -> Unit {
     for at, far in reach {
       if far >= need &&
         floor.cells[at] == Ground &&
-        !(floor.vault is Some(room) && room.contains(at)) &&
+        !floor.in_vault(at) &&
         !floor.monsters.iter().any(monster => gap(monster.at, at) <= 5) {
         spots.push(at)
       }
@@ -134,8 +152,7 @@ fn World::jump(self : World) -> Unit {
   self.at = self.rng.pick(spots)
   for monster in floor.monsters {
     if monster.mood is Hunt(_) {
-      monster.mood = Roam(self.rng.pick(steps))
-      monster.ready = false
+      self.shake_off(monster)
     }
   }
   self.events.push(Jumped(from, self.at))

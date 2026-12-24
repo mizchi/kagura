@@ -18,45 +18,36 @@ fn Guest::new(seed : Int32) -> Guest raise {
 
 ///|
 /// Every string on screen must have its letters, and hints must fit the bar.
-fn Guest::look(self : Guest) -> @kit.Canvas raise {
-  let canvas = @kit.Canvas::new(pointer=(300.0, 250.0))
-  @kit.Game::draw(self.farm, canvas)
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
-  }
-  if self.farm.screen == Play {
+/// The pointer is over the valley, so what is said there is read too.
+fn Guest::look(self : Guest) -> Unit raise {
+  @testing.look(self.farm, pointer=(300.0, 250.0)) |> ignore
+  if self.farm.screen.current() == Play {
     let hint = self.farm.hint()
     if !self.hints.contains(hint) {
       self.hints.push(hint)
-      assert_true(@kit.wrap(hint, 690.0).length() <= 2)
+      @testing.fits(hint, 690.0)
     }
   }
-  canvas
 }
 
 ///|
 fn Guest::press(self : Guest, id : String) -> Unit raise {
-  let canvas = self.look()
-  guard canvas.spots().iter().find_first(spot => spot.id == id) is Some(spot) else {
-    fail("no \{id} on screen")
-  }
-  assert_true(spot.enabled)
-  let (x, y) = (spot.x + spot.w / 2.0, spot.y + spot.h / 2.0)
-  assert_eq(canvas.spot_at(x, y).unwrap().id, id)
-  @kit.Game::step(self.farm, { ..@kit.Frame::clicking(id), x, y, })
+  self.look()
+  @testing.press(self.farm, id)
   self.rest()
 }
 
 ///|
 /// Whether a button can be pressed now.
 fn Guest::offers(self : Guest, id : String) -> Bool raise {
-  self.look().spots().iter().any(spot => spot.id == id && spot.enabled)
+  self.look()
+  @testing.offers(self.farm, id)
 }
 
 ///|
 fn Guest::touch(self : Guest, x : Int32, y : Int32) -> Unit {
-  let (px, py) = to_screen(x, y)
-  @kit.Game::step(self.farm, { ..@kit.Frame::clicking("board"), x: px, y: py, })
+  let (x, y) = board.center(x, y)
+  @testing.click(self.farm, "board", x~, y~)
   self.rest()
 }
 
@@ -71,16 +62,16 @@ fn Guest::rest(self : Guest) -> Unit {
       farm.wait == 0 {
       break
     }
-    @kit.Game::step(farm, @kit.Frame::idle())
+    @testing.wait(farm, 1)
   }
 }
 
 ///|
 fn Guest::touch_all(self : Guest, want : (Int32, Int32) -> Bool) -> Unit {
-  for y in 0..<@sim.rows {
-    for i in 0..<@sim.columns {
+  for y in 0..<@sim.grid.rows {
+    for i in 0..<@sim.grid.columns {
       // Back and forth, as a hand would go.
-      let x = if y % 2 == 0 { i } else { @sim.columns - 1 - i }
+      let x = if y % 2 == 0 { i } else { @sim.grid.columns - 1 - i }
       if want(x, y) && self.farm.window is Closed {
         self.touch(x, y)
       }
@@ -200,8 +191,8 @@ fn Guest::mine(self : Guest) -> Unit raise {
   for ;; {
     let mut best = (-1, -1)
     let mut least = world.stamina + 1
-    for y in 0..<@sim.rows {
-      for x in 0..<@sim.columns {
+    for y in 0..<@sim.grid.rows {
+      for x in 0..<@sim.grid.columns {
         if world.cave().unwrap().at(x, y) is Ore(_) &&
           world.dig_plan(x, y) is Some((_, cost)) &&
           cost < least {
@@ -252,14 +243,14 @@ test "a guest who follows the hints buys the valley by clicks alone" {
     guest.day()
     assert_true(guest.farm.window is Evening(_))
     guest.press("next")
-    if guest.farm.screen == Over {
+    if guest.farm.screen.current() == Over {
       break
     }
     if guest.farm.window is News {
       guest.press("ok")
     }
   }
-  guest.look() |> ignore
+  guest.look()
   assert_true(guest.farm.world.status == Won)
   // The run went through all that the valley offers.
   assert_true(guest.farm.world.books.any(book => book.earned[2] > 0))
@@ -270,7 +261,7 @@ test "a guest who follows the hints buys the valley by clicks alone" {
 ///|
 /// Sleep through the days that are left.
 fn Guest::doze(self : Guest) -> Unit raise {
-  while self.farm.screen == Play {
+  while self.farm.screen.current() == Play {
     if self.farm.window is News {
       self.press("ok")
     }
@@ -292,7 +283,7 @@ test "doing nothing loses, the result says why, and it can be retried" {
     farm.review().any(line => line.contains("使わずに寝た体力")),
   )
   guest.press("retry")
-  assert_true(farm.screen == Play && farm.world.day == 1)
+  assert_true(farm.screen.current() == Play && farm.world.day == 1)
 }
 
 ///|
@@ -314,7 +305,7 @@ test "the first plants are sown and watered from the keyboard" {
   tap(Left)
   assert_eq(farm.key_target(), (2, 4))
   assert_true(farm.faces_left)
-  guest.look() |> ignore
+  guest.look()
 }
 
 ///|
@@ -322,7 +313,7 @@ test "a drag repeats the first job over tilled soil only" {
   let guest = Guest::new(1)
   let farm = guest.farm
   for i, spot in [(2, 4), (3, 4), (4, 4), (5, 4)] {
-    let (x, y) = to_screen(spot.0, spot.1)
+    let (x, y) = board.center(spot.0, spot.1)
     let click = if i == 0 { "board" } else { "" }
     @kit.Game::step(farm, {
       ..@kit.Frame::clicking(click),
@@ -347,7 +338,7 @@ test "closed places say when they open" {
       (7, 1, "6日目"),
     ] {
     guest.touch(place.0, place.1)
-    assert_true(guest.farm.notice.contains(place.2))
+    assert_true(guest.farm.notice.text().contains(place.2))
   }
 }
 
@@ -373,5 +364,5 @@ test "running out of daylight ends the day outside" {
   }
   assert_true(farm.window is Evening({ late: true, .. }))
   assert_eq(farm.world.stamina, @sim.tired_stamina)
-  guest.look() |> ignore
+  guest.look()
 }

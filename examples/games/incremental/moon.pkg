@@ -1,10 +1,15 @@
 import {
+  "mizchi/kagura_game/scene_flow",
   "mizchi/incremental/flow",
   "mizchi/incremental/sim",
   "mizchi/kagura_playkit" @kit,
   "moonbitlang/core/math",
   "moonbitlang/core/string",
 }
+
+import {
+  "mizchi/kagura_playkit/testing",
+} for "wbtest"
 
 supported_targets = "js+native"
 

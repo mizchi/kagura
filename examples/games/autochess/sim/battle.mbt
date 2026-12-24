@@ -6,9 +6,9 @@ pub(all) enum Event {
   Struck(Int32, Int32, Kind)
   Mended(Int32, Int32)
   Fell(Int32)
-  Landed(Kind, Int32, Int32)
+  Landed(Kind, Int32)
   Leapt(Int32)
-  Ordered(Order, Int32, Int32)
+  Ordered(Order, Int32)
 }
 
 ///|
@@ -43,7 +43,7 @@ pub struct Battle {
 
 ///|
 /// A battle nobody has won by now is lost: the enemy holds the field.
-pub let time_limit : Int32 = 60 * 60
+let time_limit : Int32 = 60 * 60
 
 ///|
 /// Nobody walks before the jumpers leave, so they go for whoever the board
@@ -77,63 +77,24 @@ pub fn Battle::new(
   } else {
     bonds.map(_ => 0)
   }
-  let gain = (bond : Bond) => {
-    let mut amount = 0
-    for i, other in bonds {
-      if other == bond {
-        amount = bond.amount(levels[i])
-      }
-    }
-    amount
-  }
-  let fighters : Array[Fighter] = []
+  let gain = (bond : Bond) => bond.amount(levels[bonds.search(bond).unwrap()])
   let drill = drill(round)
-  let enlist = (side : Side, post : Post) => {
-    let (hp, attack, armor) = match side {
-      Ours => (gain(Mountain), gain(Shot), gain(Steel))
-      Theirs => (drill, drill, 0)
-    }
-    let max_hp = post.kind.hp(post.stars) * (100 + hp) / 100
-    fighters.push({
-      id: fighters.length(),
-      side,
-      kind: post.kind,
-      stars: post.stars,
-      max_hp,
-      hp: max_hp,
-      attack: post.kind.attack(post.stars) * (100 + attack) / 100,
-      armor: post.kind.stats().armor + armor,
-      column: post.column,
-      row: post.row,
-      from_column: post.column,
-      from_row: post.row,
-      walking: 0,
-      walk_ticks: 1,
-      leaping: false,
-      wait: 20,
-      target: -1,
-      charging: 0,
-      aim_column: 0,
-      aim_row: 0,
-      stunned: 0,
-      guarded: 0,
-      swung_at: -100,
-      hurt_at: -100,
-      dealt: 0,
-      taken: 0,
-      healed: 0,
-      fell_at: -1,
-      slain_by: None,
-    })
-  }
-  for post in ours {
-    enlist(Ours, post)
-  }
-  for post in theirs {
-    enlist(Theirs, post)
-  }
+  let ours = ours.mapi((i, post) => {
+    Fighter::new(
+      i,
+      Ours,
+      post,
+      hp=gain(Mountain),
+      attack=gain(Shot),
+      armor=gain(Steel),
+    )
+  })
+  let theirs = theirs.mapi((i, post) => {
+    let id = ours.length() + i
+    Fighter::new(id, Theirs, post, hp=drill, attack=drill, armor=0)
+  })
   {
-    fighters,
+    fighters: [..ours, ..theirs],
     flights: [],
     events: [],
     tick: 0,
@@ -146,9 +107,15 @@ pub fn Battle::new(
     regrowth: gain(Forest),
     haste: gain(Harbor),
     widest: Map([]),
-    ours: fighters.filter(fighter => fighter.side == Ours),
-    theirs: fighters.filter(fighter => fighter.side == Theirs),
+    ours,
+    theirs,
   }
+}
+
+///|
+/// Everyone who started on one side, the fallen included.
+pub fn Battle::team(self : Battle, side : Side) -> Array[Fighter] {
+  self.fighters.filter(fighter => fighter.side == side)
 }
 
 ///|
@@ -180,6 +147,12 @@ fn Battle::bury(self : Battle) -> Unit {
 /// Hit points left on one side.
 pub fn Battle::strength(self : Battle, side : Side) -> Int32 {
   self.living(side).fold(init=0, (sum, fighter) => sum + fighter.hp)
+}
+
+///|
+/// Hit points one side started with.
+pub fn Battle::full_strength(self : Battle, side : Side) -> Int32 {
+  self.team(side).fold(init=0, (sum, fighter) => sum + fighter.max_hp)
 }
 
 ///|
@@ -258,8 +231,7 @@ fn Battle::act(self : Battle, fighter : Fighter) -> Unit {
         let charge = fighter.kind.stats().charge
         if charge > 0 {
           fighter.charging = charge
-          fighter.aim_column = target.column
-          fighter.aim_row = target.row
+          fighter.aim = target.cell
         } else {
           self.loose(fighter, target.id)
         }
@@ -277,13 +249,8 @@ fn Battle::loose(self : Battle, fighter : Fighter, target : Int32) -> Unit {
   fighter.wait = (stats.period * pace / (100 + haste)).max(1)
   fighter.swung_at = self.tick
   let aimed = stats.charge > 0
-  let at = if aimed {
-    (fighter.aim_column, fighter.aim_row)
-  } else {
-    let target = self.fighters[target]
-    (target.column, target.row)
-  }
-  let far = steps_between(fighter.column, fighter.row, at.0, at.1)
+  let cell = if aimed { fighter.aim } else { self.fighters[target].cell }
+  let far = grid.chebyshev(fighter.cell, cell)
   let delay = match fighter.kind {
     Archer | Banner | Healer => 5 + far * 3
     Crossbow => 3 + far
@@ -301,8 +268,7 @@ fn Battle::loose(self : Battle, fighter : Fighter, target : Int32) -> Unit {
       target
     },
     from: fighter.position(),
-    column: at.0,
-    row: at.1,
+    cell,
     born: self.tick,
     lands: self.tick + delay,
   })
@@ -311,68 +277,23 @@ fn Battle::loose(self : Battle, fighter : Fighter, target : Int32) -> Unit {
 ///|
 fn Battle::land(self : Battle, flight : Flight) -> Unit {
   let source = self.fighters[flight.source]
-  let foes = self.living(flight.side.other())
+  let target = self.fighters[flight.target]
+  if flight.kind == Healer && target.side == flight.side {
+    self.mend(source, target)
+    return
+  }
   let mut caught = 0
-  let strike = (fighter : Fighter, pierce : Bool) => {
+  for fighter in self.under(flight, source, target) {
     if fighter.alive() {
       caught += 1
+      let pierce = source.kind == Crossbow
       source.dealt += self.wound(fighter, source.attack, pierce, source.kind)
     }
   }
-  match flight.kind {
-    Healer if self.fighters[flight.target].side == flight.side => {
-      let ally = self.fighters[flight.target]
-      if ally.alive() {
-        let gain = source.attack.min(ally.max_hp - ally.hp)
-        ally.hp += gain
-        source.healed += gain
-        self.events.push(Mended(ally.id, gain))
-      }
-      return
-    }
-    Flame =>
-      for foe in foes {
-        if (foe.column - flight.column).abs() + (foe.row - flight.row).abs() <=
-          1 {
-          strike(foe, false)
-        }
-      }
-    Cannon =>
-      for foe in foes {
-        if foe.row == flight.row {
-          strike(foe, false)
-        }
-      }
-    Hammer | Warlord => {
-      let reach = source.kind.stats().range
-      for foe in foes {
-        if steps_between(foe.column, foe.row, source.column, source.row) <=
-          reach {
-          strike(foe, false)
-        }
-      }
-    }
-    Spear => {
-      let target = self.fighters[flight.target]
-      // The same cell further along the thrust.
-      let behind_column = target.column + toward(source.column, target.column)
-      let behind_row = target.row + toward(source.row, target.row)
-      for foe in foes {
-        if foe.id == target.id ||
-          (foe.column == behind_column && foe.row == behind_row) {
-          strike(foe, false)
-        }
-      }
-    }
-    kind => {
-      let target = self.fighters[flight.target]
-      strike(target, kind == Crossbow)
-      if kind == Frost {
-        self.stun(target, frost_stun)
-      }
-    }
+  if flight.kind == Frost {
+    target.stun(frost_stun)
   }
-  self.events.push(Landed(flight.kind, flight.column, flight.row))
+  self.events.push(Landed(flight.kind, flight.cell))
   if flight.side == Theirs {
     let widest = self.widest.get(flight.kind).unwrap_or(0)
     self.widest[flight.kind] = widest.max(caught)
@@ -380,11 +301,38 @@ fn Battle::land(self : Battle, flight : Flight) -> Unit {
 }
 
 ///|
-fn Battle::stun(_self : Battle, fighter : Fighter, ticks : Int32) -> Unit {
-  fighter.stunned = fighter.stunned.max(ticks)
-  if fighter.charging > 0 {
-    fighter.charging = 0
-    fighter.wait = fighter.kind.stats().period / 2
+/// Whom a blow lands on.
+fn Battle::under(
+  self : Battle,
+  flight : Flight,
+  source : Fighter,
+  target : Fighter,
+) -> Array[Fighter] {
+  let foes = self.living(flight.side.other())
+  match flight.kind {
+    Flame | Cannon =>
+      foes.filter(foe => flight.kind.covers(flight.cell, foe.cell))
+    Hammer | Warlord => foes.filter(foe => source.reaches(foe.cell))
+    Spear => {
+      // The next cell along the thrust, which may lie off the board.
+      let ((x, y), (to_x, to_y)) = (
+        grid.place(source.cell),
+        grid.place(target.cell),
+      )
+      let behind = (to_x + toward(x, to_x), to_y + toward(y, to_y))
+      foes.filter(foe => foe.id == target.id || grid.place(foe.cell) == behind)
+    }
+    _ => [target]
+  }
+}
+
+///|
+fn Battle::mend(self : Battle, healer : Fighter, ally : Fighter) -> Unit {
+  if ally.alive() {
+    let gain = healer.attack.min(ally.max_hp - ally.hp)
+    ally.hp += gain
+    healer.healed += gain
+    self.events.push(Mended(ally.id, gain))
   }
 }
 
@@ -418,29 +366,19 @@ fn Battle::wound(
 pub fn Battle::order_targets(
   self : Battle,
   order : Order,
-  column : Int32,
-  row : Int32,
+  cell : Int32,
 ) -> Array[Fighter] {
   let side : Side = match order {
     Bolt => Theirs
     Ward => Ours
   }
-  self
-  .living(side)
-  .filter(fighter => {
-    steps_between(fighter.column, fighter.row, column, row) <= 1
-  })
+  self.living(side).filter(fighter => grid.chebyshev(fighter.cell, cell) <= 1)
 }
 
 ///|
 /// Give the one order of this battle. Refused when it would reach nobody.
-pub fn Battle::command(
-  self : Battle,
-  order : Order,
-  column : Int32,
-  row : Int32,
-) -> Bool {
-  let reached = self.order_targets(order, column, row)
+pub fn Battle::command(self : Battle, order : Order, cell : Int32) -> Bool {
+  let reached = self.order_targets(order, cell)
   if self.order is Some(_) || self.outcome is Some(_) || reached.length() == 0 {
     return false
   }
@@ -449,7 +387,7 @@ pub fn Battle::command(
   for fighter in reached {
     match order {
       Bolt => {
-        self.stun(fighter, bolt_stun)
+        fighter.stun(bolt_stun)
         self.wound(fighter, self.bolt_damage, true, Flame) |> ignore
       }
       Ward => {
@@ -462,7 +400,7 @@ pub fn Battle::command(
       }
     }
   }
-  self.events.push(Ordered(order, column, row))
+  self.events.push(Ordered(order, cell))
   self.bury()
   true
 }

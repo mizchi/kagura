@@ -1,8 +1,6 @@
 ///|
-pub let columns : Int32 = 18
-
-///|
-pub let rows : Int32 = 11
+/// The cells of the valley, and of every floor of the mine.
+pub let grid : @grid2d.Grid = @grid2d.Grid::new(18, 11)
 
 ///|
 #derive(Eq, Debug)
@@ -28,19 +26,9 @@ let layout : Array[String] = [
 ]
 
 ///|
-pub fn inside(x : Int32, y : Int32) -> Bool {
-  x >= 0 && x < columns && y >= 0 && y < rows
-}
-
-///|
-fn index(x : Int32, y : Int32) -> Int32 {
-  y * columns + x
-}
-
-///|
 /// The valley's fixed ground. Outside it is all trees.
 pub fn ground(x : Int32, y : Int32) -> Ground {
-  if !inside(x, y) {
+  if !grid.contains(x, y) {
     return Tree
   }
   match layout[y][x].unsafe_to_char() {

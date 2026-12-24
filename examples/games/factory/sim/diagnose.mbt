@@ -15,6 +15,17 @@ pub(all) enum Cause {
 }
 
 ///|
+/// The machines of one kind that make this item. A furnace has no product
+/// before its first ore.
+fn World::makers(self : World, kind : Kind, item : Item) -> Array[Machine] {
+  self.machines.filter(machine => {
+    machine.kind == kind &&
+    machine.product == item &&
+    (kind != Furnace || machine.used)
+  })
+}
+
+///|
 /// Follow the shortage from the item that is wanted back to where it starts.
 ///
 /// A machine that waits is not the slow place: the slow place is further up. A
@@ -22,11 +33,7 @@ pub(all) enum Cause {
 /// rests is.
 pub fn World::diagnose(self : World, item : Item) -> Cause {
   let recipe = item.recipe()
-  let makers = self.machines.filter(machine => {
-    machine.kind == recipe.kind &&
-    machine.product == item &&
-    (machine.kind != Furnace || machine.used)
-  })
+  let makers = self.makers(recipe.kind, item)
   if makers.length() == 0 {
     let empty = recipe.kind == Furnace &&
       self.machines
@@ -40,17 +47,13 @@ pub fn World::diagnose(self : World, item : Item) -> Cause {
       _ => Unlinked(recipe.inputs[0])
     }
   }
-  let mut hungry = 0.0
-  let mut stuck = 0.0
-  let mut electric = false
-  for machine in makers {
-    hungry += machine.hungry
-    stuck += machine.stuck
-    electric = electric || machine.electric
+  fn average(share : (Machine) -> Double) -> Double {
+    makers.fold(init=0.0, (sum, machine) => sum + share(machine)) /
+    makers.length().to_double()
   }
-  let count = makers.length().to_double()
-  hungry /= count
-  stuck /= count
+
+  let hungry = average(machine => machine.hungry)
+  let stuck = average(machine => machine.stuck)
   if stuck > 0.15 && stuck > hungry {
     return Unlinked(item)
   }
@@ -68,7 +71,8 @@ pub fn World::diagnose(self : World, item : Item) -> Cause {
     }
     return self.diagnose(scarce)
   }
-  if electric && self.power() < 0.98 {
+  if makers.iter().any(machine => machine.electric) &&
+    self.power() < enough_power {
     let idle = self.machines
       .iter()
       .any(machine => machine.kind == Generator && machine.hungry > 0.15)
@@ -91,11 +95,7 @@ pub(all) struct Workload {
 pub fn World::workload(self : World, kind : Kind) -> Array[Workload] {
   let loads : Array[Workload] = []
   for item in items {
-    let makers = self.machines.filter(machine => {
-      machine.kind == kind &&
-      machine.product == item &&
-      (kind != Furnace || machine.used)
-    })
+    let makers = self.makers(kind, item)
     if makers.length() > 0 {
       let pace = makers.fold(init=0.0, (sum, machine) => sum + machine.pace())
       let most = makers.fold(init=0, (sum, machine) => sum + machine.capacity())
@@ -162,8 +162,8 @@ fn World::find_clog(self : World) -> Clog? {
       is Some(missing) else {
       continue
     }
-    for direction, step in steps {
-      guard self.cell(machine.x + step.0, machine.y + step.1) is Line(belt) &&
+    for direction in 0..<4 {
+      guard self.beside(machine.x, machine.y, direction) is Line(belt) &&
         belt.leads(opposite(direction)) &&
         belt.cargo.length() > 0 &&
         belt.cargo[0].at >= 1.0 &&

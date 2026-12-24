@@ -1,6 +1,8 @@
 ///|
-/// Seeded random numbers. The same seed gives the same run on every target, so
-/// a test can replay what a player saw.
+/// Seeded random numbers for game rules. The same seed gives the same numbers
+/// on every target, so a run can be replayed from its seed and its inputs.
+///
+/// A 32-bit xorshift: small and fast, not for secrets.
 struct Rng {
   mut state : UInt32
 }
@@ -8,9 +10,11 @@ struct Rng {
 ///|
 pub fn Rng::new(seed : Int32) -> Rng {
   let rng = { state: seed.reinterpret_as_uint() * 2654435761U + 0x9e3779b9U, }
+  // Zero is the one state xorshift never leaves.
   if rng.state == 0U {
     rng.state = 1U
   }
+  // Seeds next to each other start alike; a few steps pull them apart.
   for _ in 0..<4 {
     rng.next() |> ignore
   }
@@ -28,7 +32,8 @@ fn Rng::next(self : Rng) -> UInt32 {
 }
 
 ///|
-/// 0 to `limit - 1`; 0 when `limit` is 0 or less.
+/// 0 to `limit - 1`. With nothing to choose from (`limit` of 0 or less) it is 0
+/// and no number is used up.
 pub fn Rng::below(self : Rng, limit : Int32) -> Int32 {
   if limit <= 0 {
     return 0
@@ -43,14 +48,28 @@ pub fn Rng::range(self : Rng, low : Int32, high : Int32) -> Int32 {
 }
 
 ///|
-/// 0.0 up to but not including 1.0.
+/// 0.0 up to but not including 1.0, in steps of 2^-24.
 pub fn Rng::unit(self : Rng) -> Double {
   self.below(1 << 24).to_double() / (1 << 24).to_double()
 }
 
 ///|
+/// `low` up to but not including `high`.
+pub fn Rng::between(self : Rng, low : Double, high : Double) -> Double {
+  low + (high - low) * self.below(1 << 24).to_double() / (1 << 24).to_double()
+}
+
+///|
+/// True with this probability, 0.0 to 1.0.
 pub fn Rng::chance(self : Rng, probability : Double) -> Bool {
   self.unit() < probability
+}
+
+///|
+/// True this many times out of a hundred. A number is used up even at 0 and
+/// 100, so changing a percentage does not shift the numbers after it.
+pub fn Rng::percent(self : Rng, percent : Int32) -> Bool {
+  self.below(100) < percent
 }
 
 ///|
@@ -60,7 +79,8 @@ pub fn[T] Rng::pick(self : Rng, items : Array[T]) -> T {
 }
 
 ///|
-/// Index drawn in proportion to its weight.
+/// An index, each as likely as its weight. Weights are 0 or more, and at least
+/// one is positive.
 pub fn Rng::weighted(self : Rng, weights : Array[Int32]) -> Int32 {
   let mut roll = self.below(weights.fold(init=0, (sum, w) => sum + w))
   for index, weight in weights {

@@ -6,6 +6,14 @@ pub(all) enum Side {
 }
 
 ///|
+pub fn Side::other(self : Side) -> Side {
+  match self {
+    Mine => Theirs
+    Theirs => Mine
+  }
+}
+
+///|
 /// What happened in the last steps, for sound, effects and numbers. `Int32`s
 /// are the index of the tool in `Fighter.slots`, then the amount.
 #derive(Debug)
@@ -119,21 +127,12 @@ fn Fighter::new(bag : Bag, max_hp : Int32, braces : Int32) -> Fighter {
       helped: 0,
     }
   })
-  let mut armor = 0
-  let mut charms = 0
-  for piece in bag.pieces {
-    match piece.kind {
-      Mail => armor += piece.value()
-      Charm => charms += piece.value()
-      _ => ()
-    }
-  }
   {
     max_hp,
     hp: max_hp,
     shield: 0,
-    armor,
-    braces: braces + charms,
+    armor: bag.total(Mail),
+    braces: braces + bag.total(Charm),
     braced: 0,
     stopped: 0,
     slots,
@@ -159,6 +158,14 @@ pub fn Duel::new(
     clock: 0,
     winner: None,
     events: [],
+  }
+}
+
+///|
+pub fn Duel::fighter(self : Duel, side : Side) -> Fighter {
+  match side {
+    Mine => self.mine
+    Theirs => self.theirs
   }
 }
 
@@ -201,15 +208,14 @@ fn Fighter::hurt(self : Fighter, damage : Int32, pierce~ : Bool) -> Int32 {
 }
 
 ///|
+/// One use of a tool: against the other side first, then for its own.
 fn Duel::use_slot(self : Duel, side : Side, index : Int32) -> Unit {
-  let (me, foe) = match side {
-    Mine => (self.mine, self.theirs)
-    Theirs => (self.theirs, self.mine)
-  }
+  let me = self.fighter(side)
+  let foe = self.fighter(side.other())
   let slot = me.slots[index]
-  let { damage, shield, heal, venom, thorn, snare, .. } = slot.power
+  let power = slot.power
   let mighty = slot.piece.kind.mighty()
-  if foe.braced > 0 && (damage > 0 || venom > 0 || snare > 0 || thorn > 0) {
+  if foe.braced > 0 && power.harms() {
     if mighty {
       foe.parried += 1
       me.stopped = stumble_ticks
@@ -221,42 +227,19 @@ fn Duel::use_slot(self : Duel, side : Side, index : Int32) -> Unit {
     foe.smashed += 1
     self.events.push(Smashed(index))
   }
-  if damage > 0 {
-    let before = foe.hp
-    let cost = foe.hurt(damage, pierce=slot.piece.kind == Spear)
-    slot.dealt += cost
-    if mighty {
-      foe.smash_taken += cost
-    }
-    self.events.push(Hit(side, index, cost, foe.hp == before))
-  }
-  if venom > 0 {
-    for second in 0..<venom_seconds {
-      foe.venom[second] += venom
-    }
-    if mighty {
-      foe.smash_taken += venom * venom_seconds
-    }
-    self.events.push(Poisoned(side, index, venom))
-  }
-  if snare > 0 {
-    foe.stopped = foe.stopped.max(snare)
-  }
-  if shield > 0 {
+  self.attack(side, index)
+  if power.shield > 0 {
     // Shields past half of the health would make fights endless.
-    let gained = shield.min(me.max_hp / 2 - me.shield).max(0)
+    let gained = power.shield.min(me.max_hp / 2 - me.shield).max(0)
     me.shield += gained
     slot.guarded += gained
     self.events.push(Guarded(side, index, gained))
-    if thorn > 0 {
-      let before = foe.hp
-      let cost = foe.hurt(thorn, pierce=false)
-      slot.dealt += cost
-      self.events.push(Hit(side, index, cost, foe.hp == before))
+    if power.thorn > 0 {
+      self.strike(side, index, power.thorn, pierce=false) |> ignore
     }
   }
-  if heal > 0 {
-    let gained = heal.min(me.max_hp - me.hp).max(0)
+  if power.heal > 0 {
+    let gained = power.heal.min(me.max_hp - me.hp).max(0)
     me.hp += gained
     slot.healed += gained
     self.events.push(Healed(side, index, gained))
@@ -267,11 +250,49 @@ fn Duel::use_slot(self : Duel, side : Side, index : Int32) -> Unit {
 }
 
 ///|
-fn Duel::act(self : Duel, side : Side) -> Unit {
-  let me = match side {
-    Mine => self.mine
-    Theirs => self.theirs
+/// The damage, venom and snare of a tool.
+fn Duel::attack(self : Duel, side : Side, index : Int32) -> Unit {
+  let foe = self.fighter(side.other())
+  let { piece, power, .. } = self.fighter(side).slots[index]
+  let mut cost = 0
+  if power.damage > 0 {
+    cost += self.strike(side, index, power.damage, pierce=piece.kind == Spear)
   }
+  if power.venom > 0 {
+    for second in 0..<venom_seconds {
+      foe.venom[second] += power.venom
+    }
+    cost += power.venom * venom_seconds
+    self.events.push(Poisoned(side, index, power.venom))
+  }
+  if piece.kind.mighty() {
+    foe.smash_taken += cost
+  }
+  if power.snare > 0 {
+    foe.stopped = foe.stopped.max(power.snare)
+  }
+}
+
+///|
+/// Hit the other side, and return what it cost them.
+fn Duel::strike(
+  self : Duel,
+  side : Side,
+  index : Int32,
+  damage : Int32,
+  pierce~ : Bool,
+) -> Int32 {
+  let foe = self.fighter(side.other())
+  let before = foe.hp
+  let cost = foe.hurt(damage, pierce~)
+  self.fighter(side).slots[index].dealt += cost
+  self.events.push(Hit(side, index, cost, foe.hp == before))
+  cost
+}
+
+///|
+fn Duel::act(self : Duel, side : Side) -> Unit {
+  let me = self.fighter(side)
   if me.stopped > 0 {
     me.stopped -= 1
     return
@@ -292,10 +313,7 @@ fn Duel::act(self : Duel, side : Side) -> Unit {
 /// Once a second: venom, then tiredness. Neither shield nor brace helps.
 fn Duel::second(self : Duel) -> Unit {
   for side in [Mine, Theirs] {
-    let fighter = match side {
-      Mine => self.mine
-      Theirs => self.theirs
-    }
+    let fighter = self.fighter(side)
     let due = fighter.venom.remove(0)
     fighter.venom.push(0)
     if due > 0 {

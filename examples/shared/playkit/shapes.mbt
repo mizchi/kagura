@@ -392,7 +392,8 @@ pub fn Canvas::text(
     return
   }
   let (left, top, w, h) = self.write(x, y, text, color, size, align, alpha)
-  let index = self.notes.length()
+  // Areas do not count, so a board coming up does not rename the labels.
+  let index = self.notes.length() - self.areas
   self.notes.push({
     id: "text_\{index}",
     path: "canvas>text[\{index}]",
@@ -403,7 +404,7 @@ pub fn Canvas::text(
     text,
     text_w: w,
     text_h: h,
-    button: false,
+    role: Label,
     focused: false,
     enabled: true,
   })

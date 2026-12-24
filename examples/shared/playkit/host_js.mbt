@@ -17,17 +17,18 @@ extern "js" fn publish_probe(
   tick : () -> Int32,
 ) -> Unit =
   #| (snapshot, spots, tick) => {
-  #|   globalThis.playkit = {
-  #|     state: () => JSON.parse(snapshot()), spots: () => JSON.parse(spots()), tick,
-  #|   };
+  #|   const state = () => JSON.parse(snapshot());
+  #|   globalThis.playkit = { state, spots: () => JSON.parse(spots()), tick };
+  #|   // Studio and `kagura play` read this one.
+  #|   globalThis.kaguraGame = { snapshot: state };
   #| }
 
 ///|
-/// The page's `?seed=`, or a different number every visit. Headless runs always
-/// get 1 so a capture is reproducible.
+/// The page's `?seed=`, or a different number every visit. Headless runs get 1
+/// unless the request names a seed, so a capture is reproducible.
 pub extern "js" fn host_seed() -> Int32 =
   #| () => {
-  #|   if (globalThis.__kaguraHeadless) return Number(globalThis.__playkitSeed ?? 1) | 0;
+  #|   if (globalThis.__kaguraHeadless) return Number(globalThis.__playkitSeed ?? globalThis.__kaguraHeadless.seed ?? 1) | 0;
   #|   const asked = Number(new URLSearchParams(globalThis.location?.search ?? "").get("seed"));
   #|   return Number.isInteger(asked) && asked > 0 ? asked | 0 : 1 + Math.floor(Math.random() * 1e6);
   #| }

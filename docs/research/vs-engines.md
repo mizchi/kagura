@@ -38,6 +38,8 @@ Unity / Godot で当たり前の機能を kagura の preview-first 戦略で段�
 | Scene preview | preview-shell canvas + WebGPU |
 | Pause / Step | preview-shell pause/step controls |
 | Input debug | `@debugutil.build_input_debug_overlay()` |
+| Input record/replay | `kagura play --save` / `--file`（[説明](../../cmd/kagura/README.md#ゲームを操作して確かめる)） |
+| AI エージェント用の MCP サーバー | `kagura mcp`（[他エンジンとの比較](ai-engine-tools.md)） |
 
 ### 次のステップ (preview-first で対応可能)
 
@@ -45,7 +47,6 @@ Unity / Godot で当たり前の機能を kagura の preview-first 戦略で段�
 |------|--------|----------|
 | Draw call viewer | High | preview-shell に draw command 一覧パネル追加 |
 | Asset viewer | High | ロード済み asset のサムネイル + metadata |
-| Input record/replay | Medium | input snapshot 列を JSON で保存・再生 |
 | Animation preview | Medium | animation state machine の状態遷移を可視化 |
 | Build/export workflow | Low | `moon build` + wasm-opt で十分 |
 

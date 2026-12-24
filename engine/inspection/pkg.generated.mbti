@@ -25,6 +25,8 @@ pub fn number(String, Double, label? : String, unit? : String, editable? : Bool)
 
 pub fn[S] number_field(String, get~ : (S) -> Double, set? : (S, Double) -> S raise, label? : String, unit? : String) -> Property[S]
 
+pub fn publish_state(() -> @json.Json) -> Unit
+
 pub fn[S] text_field(String, get~ : (S) -> String, set? : (S, String) -> S raise, label? : String) -> Property[S]
 
 // Errors

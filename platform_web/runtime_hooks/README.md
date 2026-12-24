@@ -12,6 +12,17 @@
 
 画面そのもの（id 0 と最後のコマンドの描画先）には効かない。
 
+# カーソルの座標
+
+ブラウザの `InputSnapshot.cursor_x` / `cursor_y` は Canvas の CSS ピクセルで届く。ページが Canvas を縮めて表示すると、ゲームの座標とずれる。
+
+```moonbit
+// ゲームの座標に直したカーソル位置。native では値をそのまま返す。
+let (x, y) = @hooks.cursor_in_viewport(input, width=640.0, height=480.0)
+// ページ上の Canvas の大きさ。native では None。
+let size = @hooks.canvas_css_size()
+```
+
 # Webポインター入力
 
 JS用の`WebPointerInput`はCanvasごとにマウス・タッチ・ペンの入力を保持し、共通UIの`UIPointerFrame`へ変換する。

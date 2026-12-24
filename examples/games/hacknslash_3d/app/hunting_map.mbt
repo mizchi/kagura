@@ -341,13 +341,7 @@ fn build_hunting_chunk(
       } else {
         Floor
       },
-      dst_region: @gfx.new_dst_region(
-        0,
-        0,
-        screen_w,
-        screen_h,
-        mesh.indices.length(),
-      ),
+      index_count: mesh.indices.length(),
     })
     merge_mesh_at(all_v, all_i, mesh, 0.0, 0.0, 0.0)
   }
@@ -397,13 +391,7 @@ fn build_visible_hunting_mesh_cache(
       } else {
         Floor
       },
-      dst_region: @gfx.new_dst_region(
-        0,
-        0,
-        screen_w,
-        screen_h,
-        accum[i].indices.length(),
-      ),
+      index_count: accum[i].indices.length(),
     })
   }
   let all_mesh = @mesh3d.Mesh3D::new(all.vertices, all.indices)
@@ -425,7 +413,7 @@ fn GameState::push_hunting_ground_commands(
     cmds.push(
       self.scenery_draw(
         dst,
-        group.dst_region,
+        group.dst_region(dst),
         group.mesh,
         @math3d.Mat4::identity(),
         vp,
@@ -449,7 +437,7 @@ fn GameState::push_hunting_ground_commands(
     @draw3d.new_lit_colored_mesh_draw_command(
       dst,
       self.shader3d_colored,
-      @gfx.new_dst_region(0, 0, screen_w, screen_h, shadow.indices.length()),
+      @gfx.new_dst_region(0, 0, dst.width, dst.height, shadow.indices.length()),
       0,
       0,
       0,

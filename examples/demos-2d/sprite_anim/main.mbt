@@ -75,7 +75,7 @@ fn main {
         player,
         ctx.dst,
         ctx.shader,
-        @gfx.new_dst_region(0, 0, screen_w, screen_h, 6),
+        @gfx.new_dst_region(0, 0, ctx.screen_w, ctx.screen_h, 6),
         @gfx.BlendMode::from_int(1),
         -1.0,
         -1.0,

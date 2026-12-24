@@ -39,7 +39,7 @@ MoonBit の配列のアドレスと参照数、ファイルとフォントの読
 - 2D の結果は CPU ラスタライザ（`engine/raster`）に合わせます。sRGB 値のまま合成するため、
   サーフェスは非 sRGB 形式を優先します。sRGB 形式しか選べない環境では、テクスチャに描いてから
   画面へ写すので、結果は変わりません。未登録のテクスチャ id は白です。
-- 各フレームは GPU 内のバッファへコピーするだけで、CPU が待つのは `runtime_read_pixels` や
+- 各フレームは GPU 内のテクスチャへコピーするだけで、CPU が待つのは `runtime_read_pixels` や
   `save_screenshot` で読んだときだけです。
 - WGSL（`@vertex` を含むシェーダー）を持つコマンドは、ブラウザ（`platform_web/host/kagura-gfx.js`）と
   同じ規則で描きます。頂点は 4・8・16 要素、バインド 0 が uniform、続くテクスチャは `src_image_ids` の順です。
@@ -50,8 +50,15 @@ MoonBit の配列のアドレスと参照数、ファイルとフォントの読
   手放すと、GPU 側も解放します。登録していないメッシュは毎フレーム送ります。
 - 頂点の不整合やシェーダーのエラーがあるコマンドは、描かずに `skipped_draw_command_count()` で数え、
   理由を出力します。
-- `dst_regions` のシザー、`clear_enabled=false`、MSAA、HDR の描画先、シェーダーごとの深度やカリングの
-  上書き（ブラウザの `setShaderRasterState` など）には対応していません。
+- `dst_regions` の範囲だけに描きます。座標は `dst` のピクセルで、描画先の実寸が違えば比率で合わせます。
+  画面全体に描くなら `dst.width` と `dst.height` を渡してください。固定の寸法を渡すと、ウィンドウを
+  広げたときに端が欠けます。ブラウザは範囲を無視するので、そちらでは気付けません。
+- `clear_enabled=false` のフレームは、直前のフレームの色を残して描き始めます。深度は毎フレーム初期化します。
+  最初のフレームと、サイズが変わった直後は残す絵がないので、`clear_color` で塗ります。
+  ブラウザは対応しておらず、常に塗ります。
+- `web_runtime_hooks` の `set_render_target_format`（`Rgba16Float` で HDR）、`set_render_target_msaa`、
+  `set_shader_raster_state`（カリング、深度の比較と書き込み）で、描画先とシェーダーの設定を変えられます。
+  ブラウザと共通で、ウィンドウを作る前に呼べます。画面自体は常に 8 ビット、MSAA なしです。
 - Linux は X11 だけに対応します。Wayland では XWayland 経由で GLFW が X11 を使う必要があります。
 
 ## ライブラリの取得とリンク
@@ -71,7 +78,7 @@ Windows の静的ライブラリは Vulkan SDK がないとリンクできない
 ## 確認
 
 ```bash
-just native-vrt                  # 非表示のウィンドウで 2D を CPU ラスタライザと比べ、3D の色を確かめる
+just native-vrt                  # 非表示のウィンドウで 2D を CPU ラスタライザと比べ、3D と描画設定の色を確かめる
 just native-bench                # フレーム時間。"--no-vsync" で画面の更新を待たない
 bash examples/smoke/native_vrt/verify-display.sh   # Linux: 表示したウィンドウと画面そのものも確かめる
 ```

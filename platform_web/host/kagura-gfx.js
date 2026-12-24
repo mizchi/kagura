@@ -620,7 +620,7 @@ function getOrCreateCustomPipeline(gpu, device, cmd, format) {
   const vertexStride = supportedVertexStride(cmd);
   if (gpu._customPipelines == null) gpu._customPipelines = new Map();
   const samples = targetSampleCount(gpu, cmd.dstImageId);
-  const raster = gpu._shaderRasterStates?.get(cmd.shaderId) ?? {};
+  const raster = gpu._shaderRasterStates?.get(cmd.shaderId) ?? renderSetting("rasters", cmd.shaderId) ?? {};
   const key = `${cmd.shaderId}_${format}_${cmd.blendMode}_${samples}_${raster.cullMode}_${raster.depthCompare}_${raster.depthWriteEnabled}_${vertexStride}`;
   const cached = gpu._customPipelines.get(key);
   if (cached != null) return cached;
@@ -733,6 +733,12 @@ function getOrCreateCustomPipeline(gpu, device, cmd, format) {
 
 // --- Render target management ---
 
+// What games set through `web_runtime_hooks`, maybe before the GPU state exists.
+// The functions below set the same for one GPU state and win.
+function renderSetting(kind, id) {
+  return globalThis.__kaguraRenderSettings?.[kind]?.get(id);
+}
+
 /** Select a format for an off-screen image before its next render pass.
  * Existing callers stay on rgba8unorm. Use rgba16float for HDR lighting or
  * higher-precision display-color composition; only the selected image changes.
@@ -752,7 +758,7 @@ export function setRenderTargetSampleCount(gpu, imageId, count) {
 }
 
 function targetSampleCount(gpu, imageId) {
-  return imageId === 0 || imageId === gpu._screenTargetId ? 1 : gpu._renderTargetSamples?.get(imageId) ?? 1;
+  return imageId === 0 || imageId === gpu._screenTargetId ? 1 : gpu._renderTargetSamples?.get(imageId) ?? renderSetting("samples", imageId) ?? 1;
 }
 
 /** Override raster state for a shader without changing the legacy 3D defaults. */
@@ -766,7 +772,7 @@ export function setShaderRasterState(gpu, shaderId, state) {
 }
 
 function renderTargetFormat(gpu, imageId) {
-  return gpu._renderTargetFormats?.get(imageId) ?? "rgba8unorm";
+  return gpu._renderTargetFormats?.get(imageId) ?? renderSetting("formats", imageId) ?? "rgba8unorm";
 }
 
 function ensureRenderTarget(gpu, device, imageId, width, height) {

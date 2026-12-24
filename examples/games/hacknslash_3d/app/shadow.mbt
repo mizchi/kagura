@@ -170,13 +170,7 @@ fn build_single_chunk(
         color,
         index_offset: 0,
         surface_kind,
-        dst_region: @gfx.new_dst_region(
-          0,
-          0,
-          screen_w,
-          screen_h,
-          indices.length(),
-        ),
+        index_count: indices.length(),
       })
     }
   }

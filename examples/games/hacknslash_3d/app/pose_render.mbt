@@ -82,8 +82,8 @@ fn GameState::push_baked_enemy_commands(
         self.shader3d_skinned,
         self.shader3d_skinned_instanced,
         self.shader3d_skinned_instanced_monochrome,
-        screen_w,
-        screen_h,
+        dst.width,
+        dst.height,
         cmds,
       )
     }

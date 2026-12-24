@@ -331,7 +331,10 @@ fn bridge_gfx_try_initialize(width : Int32, height : Int32) -> Bool {
 ///|
 fn bridge_gfx_on_begin(active : Bool, pass : @gfx.RenderPassDesc) -> Unit {
   if active {
-    @wgpu_native.runtime_begin_frame(pass.clear_color)
+    @wgpu_native.runtime_begin_frame(
+      pass.clear_color,
+      clear_enabled=pass.clear_enabled,
+    )
   }
 }
 

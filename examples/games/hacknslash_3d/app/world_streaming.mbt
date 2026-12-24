@@ -315,7 +315,9 @@ fn GameState::push_neighbor_region_commands(
         group.mesh.vertex_data,
         group.mesh.indices,
       )
-      cmds.push(self.scenery_draw(dst, group.dst_region, group.mesh, model, vp))
+      cmds.push(
+        self.scenery_draw(dst, group.dst_region(dst), group.mesh, model, vp),
+      )
     }
   }
 }

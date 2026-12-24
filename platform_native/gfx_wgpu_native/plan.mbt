@@ -3,9 +3,55 @@
 priv struct Batch {
   target : @gfx.ImageHandle
   blend : @gfx.BlendEquation
+  /// `None` draws anywhere in the target.
+  clip : Clip?
   first_index : Int32
   mut count : Int32
   source : BatchSource
+}
+
+///|
+/// The part of the target to draw into, in pixels of the command's `dst`. The
+/// target can have another size, as when a window was resized.
+#derive(Eq)
+priv struct Clip {
+  left : Int32
+  top : Int32
+  right : Int32
+  bottom : Int32
+}
+
+///|
+/// Call `f` with the first index, the number of indices and the clip of each
+/// region. Each region takes the next indices, as in the CPU rasterizer. Regions
+/// that lie outside of the target are left out.
+fn each_region(
+  command : @gfx.DrawTrianglesCommand,
+  f : (Int32, Int32, Clip?) -> Unit,
+) -> Unit {
+  let mut next = command.index_offset
+  if command.dst_regions.is_empty() {
+    f(next, command.indices.length() - next, None)
+    return
+  }
+  let { width, height, .. } = command.dst
+  for region in command.dst_regions {
+    let first = next
+    let count = @cmp.maximum(region.index_count, 0)
+    next += count
+    let left = @cmp.maximum(region.x, 0)
+    let top = @cmp.maximum(region.y, 0)
+    let right = @cmp.minimum(region.x + region.width, width)
+    let bottom = @cmp.minimum(region.y + region.height, height)
+    if width <= 0 || height <= 0 {
+      // Without a size there is nothing to compare the region to.
+      f(first, count, None)
+    } else if left == 0 && top == 0 && right == width && bottom == height {
+      f(first, count, None)
+    } else if left < right && top < bottom {
+      f(first, count, Some({ left, top, right, bottom, }))
+    }
+  }
 }
 
 ///|
@@ -64,6 +110,8 @@ priv struct DrawPlan {
   mut vertex_count : Int32
   mut index_count : Int32
   batches : Array[Batch]
+  /// What the last command draws into is the frame.
+  mut screen : Int32
   programs : Programs
   static_geometry : StaticGeometry
   /// Commands that could not be drawn since the renderer was created: broken
@@ -84,6 +132,7 @@ fn DrawPlan::new(
     vertex_count: 0,
     index_count: 0,
     batches: [],
+    screen: 0,
     programs: Programs::new(),
     static_geometry,
     skipped: 0,
@@ -100,6 +149,7 @@ fn DrawPlan::clear(self : DrawPlan) -> Unit {
   self.vertex_count = 0
   self.index_count = 0
   self.batches.clear()
+  self.screen = 0
 }
 
 ///|
@@ -138,6 +188,9 @@ fn DrawPlan::record(
   self : DrawPlan,
   command : @gfx.DrawTrianglesCommand,
 ) -> Unit {
+  if !command.indices.is_empty() {
+    self.screen = command.dst.id
+  }
   let program = self.programs.find(command.shader)
   let hint = command.vertex_stride_hint
   if program.is_wgsl {
@@ -175,7 +228,9 @@ fn DrawPlan::record_shaded(
   let count = if command.dst_regions.is_empty() {
     command.indices.length() - first
   } else {
-    command.estimated_total_index_count()
+    command.dst_regions
+    .iter()
+    .fold(init=0, (sum, region) => sum + @cmp.maximum(region.index_count, 0))
   }
   guard (stride == 4 || stride == 8 || stride == 16) &&
     first >= 0 &&
@@ -219,20 +274,27 @@ fn DrawPlan::record_shaded(
         self.uniforms.length() % 16 != 0 {
     self.uniforms.write_int_le(0)
   }
-  self.batches.push({
-    target: command.dst,
-    blend: command.blend.to_equation(),
-    first_index,
-    count,
-    source: Shaded({
-      program,
-      stride,
-      geometry,
-      uniform_offset,
-      uniform_size: self.uniforms.length() - uniform_offset,
-      images: command.src_image_ids,
-      instances: @cmp.maximum(command.instance_count, 1),
-    }),
+  let source = Shaded({
+    program,
+    stride,
+    geometry,
+    uniform_offset,
+    uniform_size: self.uniforms.length() - uniform_offset,
+    images: command.src_image_ids,
+    instances: @cmp.maximum(command.instance_count, 1),
+  })
+  let blend = command.blend.to_equation()
+  each_region(command, (start, count, clip) => {
+    if count > 0 {
+      self.batches.push({
+        target: command.dst,
+        blend,
+        clip,
+        first_index: first_index + start - first,
+        count,
+        source,
+      })
+    }
   })
   true
 }
@@ -266,21 +328,25 @@ fn DrawPlan::record_flat(
   }
   let vertex_count = data.length() / 4
   let first_index = self.index_count
-  for triangle in 0..<(indices.length() / 3) {
-    let a = indices[triangle * 3]
-    let b = indices[triangle * 3 + 1]
-    let c = indices[triangle * 3 + 2]
-    if @cmp.minimum(a, @cmp.minimum(b, c)) < 0 ||
-      @cmp.maximum(a, @cmp.maximum(b, c)) >= vertex_count {
-      continue
+  each_region(command, (start, count, clip) => {
+    let first_index = self.index_count
+    let end = @cmp.minimum(start + count, indices.length())
+    for i = @cmp.maximum(start, 0); i + 2 < end; i = i + 3 {
+      let a = indices[i]
+      let b = indices[i + 1]
+      let c = indices[i + 2]
+      if @cmp.minimum(a, @cmp.minimum(b, c)) < 0 ||
+        @cmp.maximum(a, @cmp.maximum(b, c)) >= vertex_count {
+        continue
+      }
+      self.indices.write_int_le(self.vertex_count + a)
+      self.indices.write_int_le(self.vertex_count + b)
+      self.indices.write_int_le(self.vertex_count + c)
+      self.index_count += 3
     }
-    self.indices.write_int_le(self.vertex_count + a)
-    self.indices.write_int_le(self.vertex_count + b)
-    self.indices.write_int_le(self.vertex_count + c)
-    self.index_count += 3
-  }
-  let count = self.index_count - first_index
-  if count == 0 {
+    self.push_flat(command, clip, first_index)
+  })
+  if self.index_count == first_index {
     return
   }
   let r = color_channel(command.uniform_dwords, 0)
@@ -297,6 +363,21 @@ fn DrawPlan::record_flat(
     self.vertices.write_float_le(a)
   }
   self.vertex_count += vertex_count
+}
+
+///|
+/// Draw the indices written since `first_index`, with the last batch if that
+/// has the same state.
+fn DrawPlan::push_flat(
+  self : DrawPlan,
+  command : @gfx.DrawTrianglesCommand,
+  clip : Clip?,
+  first_index : Int32,
+) -> Unit {
+  let count = self.index_count - first_index
+  if count == 0 {
+    return
+  }
   let blend = command.blend.to_equation()
   let image = match command.src_image_ids {
     [id, ..] => id
@@ -305,11 +386,13 @@ fn DrawPlan::record_flat(
   match self.batches.last() {
     Some({ source: Flat(last_image), .. } as last) if last_image == image &&
       last.target.id == command.dst.id &&
+      last.clip == clip &&
       blend_key(last.blend) == blend_key(blend) => last.count += count
     _ =>
       self.batches.push({
         target: command.dst,
         blend,
+        clip,
         first_index,
         count,
         source: Flat(image),

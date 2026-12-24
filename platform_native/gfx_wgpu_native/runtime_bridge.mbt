@@ -21,6 +21,9 @@ let runtime_clear_color : Ref[@gfx.Color] = Ref(
 )
 
 ///|
+let runtime_clear_enabled : Ref[Bool] = Ref(true)
+
+///|
 let runtime_vsync_enabled : Ref[Bool] = Ref(true)
 
 ///|
@@ -572,8 +575,13 @@ pub fn runtime_source_image_pixel(
 }
 
 ///|
-pub fn runtime_begin_frame(clear_color : @gfx.Color) -> Unit {
+/// Without `clear_enabled`, the frame starts with what the last one showed.
+pub fn runtime_begin_frame(
+  clear_color : @gfx.Color,
+  clear_enabled~ : Bool = true,
+) -> Unit {
   runtime_clear_color.val = clear_color
+  runtime_clear_enabled.val = clear_enabled
   if runtime_context.val is Some(ctx) {
     ctx.renderer.begin()
   }
@@ -603,7 +611,10 @@ pub fn runtime_present_frame(follow_window~ : Bool = true) -> Bool {
       let size = @glfw.get_window_size(ctx.window)
       resize_surface(ctx, clamp_runtime_render_size(size.width, size.height))
     }
-    ctx.renderer.present(runtime_clear_color.val)
+    ctx.renderer.present(
+      runtime_clear_color.val,
+      clear_enabled=runtime_clear_enabled.val,
+    )
     last_reported_failure.val = ""
     true
   } catch {

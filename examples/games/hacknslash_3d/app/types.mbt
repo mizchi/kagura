@@ -40,7 +40,16 @@ struct DungeonMeshGroup {
   color : @math3d.Vec4
   surface_kind : DungeonSurfaceKind
   index_offset : Int32
-  dst_region : @gfx.DstRegion
+  index_count : Int32
+}
+
+///|
+/// Draw anywhere in `dst`, whatever its size is.
+fn DungeonMeshGroup::dst_region(
+  self : DungeonMeshGroup,
+  dst : @gfx.ImageHandle,
+) -> @gfx.DstRegion {
+  @gfx.new_dst_region(0, 0, dst.width, dst.height, self.index_count)
 }
 
 ///|

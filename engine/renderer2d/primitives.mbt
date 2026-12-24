@@ -34,8 +34,8 @@ fn new_primitive_command(
       @gfx.new_dst_region(
         0,
         0,
-        frame.screen_w,
-        frame.screen_h,
+        frame.dst.width,
+        frame.dst.height,
         indices.length(),
       ),
     ],

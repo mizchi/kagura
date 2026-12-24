@@ -3,6 +3,7 @@ package "mizchi/web_runtime_hooks"
 
 import {
   "mizchi/atlas",
+  "mizchi/kagura_platform/services",
   "mizchi/kagura_ui",
 }
 
@@ -26,6 +27,12 @@ pub fn register_source_image_solid_color(Int32, @atlas.Rgba) -> Unit
 pub fn register_static_geometry(Array[Double], Array[Int32]) -> Unit
 
 pub fn request_animation_frame(() -> Unit) -> Unit
+
+pub fn set_render_target_format(Int32, @services.RenderTargetFormat) -> Unit
+
+pub fn set_render_target_msaa(Int32, Bool) -> Unit
+
+pub fn set_shader_raster_state(Int32, cull? : @services.CullMode, depth_compare? : @services.DepthCompare, depth_write? : Bool) -> Unit
 
 pub fn shutdown() -> Unit
 

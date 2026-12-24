@@ -254,6 +254,9 @@ test "new_simple_draw_command" {
     indices,
     color_green(),
   )
+  // The region clips, so it has to cover the image.
+  assert_eq(cmd.dst_regions[0].width, 320)
+  assert_eq(cmd.dst_regions[0].height, 240)
   assert_eq(cmd.vertex_data.length(), 12)
   assert_eq(cmd.indices.length(), 3)
   assert_eq(cmd.uniform_dwords[0], 0) // R

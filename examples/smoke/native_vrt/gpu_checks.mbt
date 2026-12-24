@@ -89,8 +89,11 @@ let white : Array[Int32] = [255, 255, 255, 255]
 let frame_size : Ref[(Int32, Int32)] = Ref((grid_width, grid_height))
 
 ///|
-fn try_render(commands : Array[@gfx.DrawTrianglesCommand]) -> Bool {
-  @wgpu_native.runtime_begin_frame(clear)
+fn try_render(
+  commands : Array[@gfx.DrawTrianglesCommand],
+  clear_enabled? : Bool,
+) -> Bool {
+  @wgpu_native.runtime_begin_frame(clear, clear_enabled?)
   for command in commands {
     @wgpu_native.runtime_record_draw(command)
   }
@@ -98,8 +101,13 @@ fn try_render(commands : Array[@gfx.DrawTrianglesCommand]) -> Bool {
 }
 
 ///|
-fn render(commands : Array[@gfx.DrawTrianglesCommand]) -> Unit raise {
-  guard try_render(commands) else { fail("the frame was not drawn") }
+fn render(
+  commands : Array[@gfx.DrawTrianglesCommand],
+  clear_enabled? : Bool,
+) -> Unit raise {
+  guard try_render(commands, clear_enabled?) else {
+    fail("the frame was not drawn")
+  }
 }
 
 ///|
@@ -419,6 +427,13 @@ fn run_checks(title : String) -> Int32 {
     ("instances", check_instances),
     ("static_mesh", check_static_mesh),
     ("broken_shader", check_broken_shader),
+    ("clipped_2d", check_clipped_2d),
+    ("clipped_mesh", check_clipped_mesh),
+    ("kept_frame", check_kept_frame),
+    ("kept_target", check_kept_target),
+    ("hdr_target", check_hdr_target),
+    ("msaa_target", check_msaa_target),
+    ("raster_state", check_raster_state),
   ]
   let mut failed = 0
   for check in checks {

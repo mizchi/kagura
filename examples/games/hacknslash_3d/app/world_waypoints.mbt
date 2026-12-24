@@ -331,8 +331,8 @@ fn GameState::push_return_anchor(
       @gfx.new_dst_region(
         0,
         0,
-        screen_w,
-        screen_h,
+        dst.width,
+        dst.height,
         world_waypoint_ring.indices.length(),
       ),
       0,

@@ -19,7 +19,7 @@ priv struct Program {
   /// Sorted by binding.
   resources : Array[(Int32, Resource)]
   /// `None` for a shader that does not compile.
-  pipelines : Map[Int32, ProgramPipeline?]
+  pipelines : Map[Int64, ProgramPipeline?]
 }
 
 ///|
@@ -171,6 +171,8 @@ fn create_program_pipeline(
   format : @wgpu.TextureFormat,
   blend : @gfx.BlendEquation,
   stride : Int32,
+  msaa~ : Bool,
+  raster~ : @services.RasterState?,
 ) -> @wgpu.RenderPipeline raise {
   let shader = device.create_shader_module_wgsl(source)
   defer shader.release()
@@ -196,13 +198,64 @@ fn create_program_pipeline(
     builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X4, 48UL, 4U)
   }
   set_blend(builder, blend)
+  if msaa {
+    builder.set_multisample(MSAA_SAMPLES)
+  }
+  let cull = match raster {
+    Some({ cull: Some(cull), .. }) => cull
+    _ => if uses_depth(stride) { CullBack } else { CullNone }
+  }
+  builder.set_cull_mode_u32(
+    match cull {
+      CullNone => @wgpu.CULL_MODE_NONE
+      CullFront => @wgpu.CULL_MODE_FRONT
+      CullBack => @wgpu.CULL_MODE_BACK
+    },
+  )
   if uses_depth(stride) {
-    builder.set_cull_mode_u32(@wgpu.CULL_MODE_BACK)
+    let compare = match raster {
+      Some({ depth_compare: Some(compare), .. }) => compare
+      _ => Less
+    }
+    let write = match raster {
+      Some({ depth_write: Some(write), .. }) => write
+      _ => true
+    }
     builder.set_depth_stencil(
       @wgpu.TextureFormat::from_u32(@wgpu.TEXTURE_FORMAT_DEPTH24_PLUS),
+      depth_write_enabled=write,
+      depth_compare_u32=match compare {
+        Less => @wgpu.COMPARE_FUNCTION_LESS
+        LessEqual => @wgpu.COMPARE_FUNCTION_LESS_EQUAL
+        Always => @wgpu.COMPARE_FUNCTION_ALWAYS
+      },
     )
   }
   builder.create_pipeline(device)
+}
+
+///|
+/// A number below 64 for each state.
+fn raster_key(state : @services.RasterState?) -> Int32 {
+  guard state is Some({ cull, depth_compare, depth_write, }) else { return 0 }
+  let cull = match cull {
+    None => 0
+    Some(CullNone) => 1
+    Some(CullFront) => 2
+    Some(CullBack) => 3
+  }
+  let compare = match depth_compare {
+    None => 0
+    Some(Less) => 1
+    Some(LessEqual) => 2
+    Some(Always) => 3
+  }
+  let write = match depth_write {
+    None => 0
+    Some(false) => 1
+    Some(true) => 2
+  }
+  cull | (compare << 2) | (write << 4)
 }
 
 ///|
@@ -211,10 +264,13 @@ fn Renderer::program_pipeline(
   self : Renderer,
   draw : ShadedDraw,
   blend : @gfx.BlendEquation,
-  offscreen~ : Bool,
+  output : Output,
 ) -> ProgramPipeline? raise {
   let program = draw.program
-  let key = pipeline_key(blend, offscreen~) | ((draw.stride / 8) << 26)
+  let raster = @services.shader_raster_state(program.id)
+  let key = pipeline_key(blend, output) |
+    ((draw.stride / 8).to_int64() << 27) |
+    (raster_key(raster).to_int64() << 29)
   if program.pipelines.get(key) is Some(pipeline) {
     return pipeline
   }
@@ -223,9 +279,11 @@ fn Renderer::program_pipeline(
   let pipeline = create_program_pipeline(
     self.device,
     program.source,
-    self.target_format(offscreen~),
+    self.output_format(output),
     blend,
     draw.stride,
+    msaa=output.msaa,
+    raster~,
   )
   let result = self.device.pop_error_scope_sync_result(self.instance)
   let created = if result.error_type == @wgpu.ERROR_TYPE_NO_ERROR {

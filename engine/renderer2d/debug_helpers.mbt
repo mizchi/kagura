@@ -362,7 +362,7 @@ pub fn new_ndc_rect_fill_command(
   @gfx.new_draw_triangles_command(
     dst,
     shader,
-    [@gfx.new_dst_region(0, 0, screen_w.to_int(), screen_h.to_int(), 6)],
+    [@gfx.new_dst_region(0, 0, dst.width, dst.height, 6)],
     0,
     pipeline_id,
     0,
@@ -582,7 +582,7 @@ pub fn new_simple_draw_command(
   @gfx.new_draw_triangles_command(
     dst,
     shader,
-    [@gfx.new_dst_region(0, 0, 0, 0, indices.length())],
+    [@gfx.new_dst_region(0, 0, dst.width, dst.height, indices.length())],
     0,
     0,
     0,

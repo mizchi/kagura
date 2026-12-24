@@ -1,10 +1,16 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "mizchi/kagura_platform/services"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 pub fn capture_clock() -> () -> Double
 
 pub fn capture_frame_host() -> FrameHost?
+
+pub fn is_render_target_msaa(Int32) -> Bool
 
 pub fn now_ms() -> Double
 
@@ -13,6 +19,8 @@ pub fn on_exit(() -> Unit) -> () -> Unit
 pub fn publish_frame_phases(Double, Double, Double) -> Unit
 
 pub fn read_file(String, override_env? : String?) -> Bytes?
+
+pub fn render_target_format(Int32) -> RenderTargetFormat
 
 pub fn request_frame(() -> Unit) -> () -> Unit
 
@@ -28,7 +36,15 @@ pub fn set_file_access(FileAccess) -> Unit
 
 pub fn set_frame_host(FrameHost) -> Unit
 
+pub fn set_render_target_format(Int32, RenderTargetFormat) -> Unit
+
+pub fn set_render_target_msaa(Int32, Bool) -> Unit
+
+pub fn set_shader_raster_state(Int32, cull? : CullMode, depth_compare? : DepthCompare, depth_write? : Bool) -> Unit
+
 pub fn set_skipped_draw_counter(() -> Int32) -> Unit
+
+pub fn shader_raster_state(Int32) -> RasterState?
 
 pub fn skipped_draw_count() -> Int32
 
@@ -37,6 +53,20 @@ pub fn write_file(String, Bytes) -> Bool
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum CullMode {
+  CullNone
+  CullFront
+  CullBack
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DepthCompare {
+  Less
+  LessEqual
+  Always
+}
+
 pub(all) struct FileAccess {
   read : (String, String?) -> Bytes?
   write : (String, Bytes) -> Bool
@@ -46,6 +76,19 @@ pub(all) struct FrameHost {
   request_frame : (() -> Unit) -> () -> Unit
   on_exit : (() -> Unit) -> () -> Unit
   publish_phases : (Double, Double, Double) -> Unit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RasterState {
+  cull : CullMode?
+  depth_compare : DepthCompare?
+  depth_write : Bool?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RenderTargetFormat {
+  Rgba8Unorm
+  Rgba16Float
 }
 
 // Type aliases

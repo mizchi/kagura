@@ -24,5 +24,5 @@ pub fn RenderFrame2D::new(
 
 ///|
 pub fn RenderFrame2D::dst_region(self : RenderFrame2D) -> @gfx.DstRegion {
-  @gfx.new_dst_region(0, 0, self.screen_w, self.screen_h, 6)
+  @gfx.new_dst_region(0, 0, self.dst.width, self.dst.height, 6)
 }

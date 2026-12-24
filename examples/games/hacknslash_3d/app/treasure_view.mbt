@@ -222,8 +222,8 @@ fn GameState::push_treasure_commands(
         self.shader3d_colored,
         self.shader3d_instanced,
         self.shader3d_instanced_monochrome,
-        screen_w,
-        screen_h,
+        dst.width,
+        dst.height,
         cmds,
       )
     }
@@ -237,8 +237,8 @@ fn GameState::push_treasure_commands(
     self.shader3d_colored,
     self.shader3d_instanced,
     self.shader3d_instanced_monochrome,
-    screen_w,
-    screen_h,
+    dst.width,
+    dst.height,
     cmds,
   )
 }

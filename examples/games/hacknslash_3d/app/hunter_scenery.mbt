@@ -149,8 +149,8 @@ fn GameState::push_hunter_lanterns(
       self.shader3d_colored,
       self.shader3d_instanced,
       self.shader3d_instanced_monochrome,
-      screen_w,
-      screen_h,
+      dst.width,
+      dst.height,
       cmds,
     )
   }
@@ -230,7 +230,13 @@ fn GameState::push_hunter_slash(
     @draw3d.new_lit_colored_mesh_draw_command(
       dst,
       self.shader3d_colored,
-      @gfx.new_dst_region(0, 0, screen_w, screen_h, slash_mesh.indices.length()),
+      @gfx.new_dst_region(
+        0,
+        0,
+        dst.width,
+        dst.height,
+        slash_mesh.indices.length(),
+      ),
       0,
       0,
       0,

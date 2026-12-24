@@ -70,15 +70,28 @@ priv struct GrowingBuffer {
 }
 
 ///|
-/// The last frame, copied on the GPU. Nothing waits for it until it is read.
-priv struct Readback {
-  buffer : @wgpu.Buffer
+/// The last frame, copied on the GPU: a shown frame cannot be read any more.
+priv struct LastFrame {
   width : Int32
   height : Int32
-  /// The copy is newer than `pixels`.
-  mut pending : Bool
-  /// Rows as the surface stores them, each padded to 256 bytes.
+  texture : @wgpu.Texture
+  view : @wgpu.TextureView
+  /// To start a frame with it.
+  bind_group : @wgpu.BindGroup
+  /// It holds a frame.
+  mut drawn : Bool
+  /// That frame can be read. False once the next one begins.
+  mut readable : Bool
+  /// Rows as the surface stores them, each padded to 256 bytes. `None` until
+  /// they are read.
   mut pixels : Bytes?
+}
+
+///|
+fn LastFrame::release(self : LastFrame) -> Unit {
+  self.bind_group.release()
+  self.view.release()
+  self.texture.release()
 }
 
 ///|
@@ -100,14 +113,14 @@ priv struct Renderer {
   linear : @wgpu.Sampler
   images : Images
   plan : DrawPlan
-  pipelines : Map[Int32, @wgpu.RenderPipeline]
+  pipelines : Map[Int64, @wgpu.RenderPipeline]
   textures : Map[Int32, Texture]
   /// Drawn for commands without an image and for images nobody registered.
   white : Texture
   /// By image id. `SCREEN_ID` is the frame itself on an sRGB surface.
   targets : Map[Int32, Target]
   depths : Map[Int32, Depth]
-  /// Copies the frame to an sRGB surface.
+  /// See `copy_to_surface`.
   mut copy_pipeline : @wgpu.RenderPipeline?
   vertices : GrowingBuffer
   mesh_vertices : GrowingBuffer
@@ -116,7 +129,7 @@ priv struct Renderer {
   mut frames : Int32
   /// What to release once the frame is submitted.
   replaced : Array[() -> Unit]
-  mut readback : Readback?
+  mut last : LastFrame?
   /// How often a read had to wait for the GPU.
   mut readback_waits : Int32
 }
@@ -285,7 +298,7 @@ fn Renderer::new(
     indices: GrowingBuffer::new(device, @wgpu.BUFFER_USAGE_INDEX),
     frames: 0,
     replaced: [],
-    readback: None,
+    last: None,
     readback_waits: 0,
   }
   renderer.resize(width, height)
@@ -317,8 +330,8 @@ fn Renderer::release(self : Renderer) -> Unit {
   for _, pipeline in self.pipelines {
     pipeline.release()
   }
-  if self.readback is Some(readback) {
-    readback.buffer.release()
+  if self.last is Some(last) {
+    last.release()
   }
   self.white.release()
   self.vertices.buffer.release()
@@ -584,32 +597,25 @@ fn set_blend(
 }
 
 ///|
-/// Everything is drawn into formats that store colors as they are, so an sRGB
-/// surface gets a finished frame.
-fn Renderer::target_format(
-  self : Renderer,
-  offscreen~ : Bool,
-) -> @wgpu.TextureFormat {
-  if offscreen || is_srgb(self.format) {
-    @wgpu.TextureFormat::from_u32(@wgpu.TEXTURE_FORMAT_RGBA8_UNORM)
-  } else {
-    self.format
+/// Pipelines depend on the blend state and on what they draw into. Uses the
+/// lowest 27 bits.
+fn pipeline_key(blend : @gfx.BlendEquation, output : Output) -> Int64 {
+  let format = match output.format {
+    Frame => 0
+    Rgba8 => 1
+    Rgba16Float => 2
   }
-}
-
-///|
-/// Pipelines depend on the blend state and on what they draw into.
-fn pipeline_key(blend : @gfx.BlendEquation, offscreen~ : Bool) -> Int32 {
-  blend_key(blend) | (if offscreen { 1 << 24 } else { 0 })
+  let samples = if output.msaa { 1 } else { 0 }
+  (blend_key(blend) | (format << 24) | (samples << 26)).to_int64()
 }
 
 ///|
 fn Renderer::pipeline(
   self : Renderer,
   blend : @gfx.BlendEquation,
-  offscreen~ : Bool,
+  output : Output,
 ) -> @wgpu.RenderPipeline raise {
-  let key = pipeline_key(blend, offscreen~)
+  let key = pipeline_key(blend, output)
   if self.pipelines.get(key) is Some(pipeline) {
     return pipeline
   }
@@ -618,7 +624,10 @@ fn Renderer::pipeline(
     layout=self.layout,
   )
   builder.set_entry_points("vs_main", "fs_main")
-  builder.set_color_target_format(self.target_format(offscreen~))
+  builder.set_color_target_format(self.output_format(output))
+  if output.msaa {
+    builder.set_multisample(MSAA_SAMPLES)
+  }
   builder.set_vertex_buffer_layout(32UL, @wgpu.VERTEX_STEP_MODE_VERTEX)
   builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 0UL, 0U)
   builder.add_vertex_attribute(@wgpu.VERTEX_FORMAT_FLOAT32X2, 8UL, 1U)
@@ -631,11 +640,12 @@ fn Renderer::pipeline(
 }
 
 ///|
-/// Show the finished frame on an sRGB surface.
+/// Cover the surface with a texture of the same size: a finished frame on an
+/// sRGB surface, or else the last frame to draw over.
 fn Renderer::copy_to_surface(
   self : Renderer,
   encoder : @wgpu.CommandEncoder,
-  frame : Target,
+  source : @wgpu.BindGroup,
   surface : @wgpu.TextureView,
 ) -> Unit raise {
   let pipeline = match self.copy_pipeline {
@@ -645,7 +655,12 @@ fn Renderer::copy_to_surface(
         self.shader,
         layout=self.layout,
       )
-      builder.set_entry_points("vs_copy", "fs_copy_to_srgb")
+      let fragment = if is_srgb(self.format) {
+        "fs_copy_to_srgb"
+      } else {
+        "fs_main"
+      }
+      builder.set_entry_points("vs_copy", fragment)
       builder.set_color_target_format(self.format)
       let pipeline = builder.create_pipeline(self.device)
       builder.free()
@@ -655,7 +670,7 @@ fn Renderer::copy_to_surface(
   }
   let pass = encoder.begin_render_pass_color(surface)
   pass.set_pipeline(pipeline)
-  pass.set_bind_group0(frame.bind_group)
+  pass.set_bind_group0(source)
   pass.draw(3U, 1U, 0U, 0U)
   pass.end()
   pass.release()
@@ -674,9 +689,9 @@ fn Renderer::begin(self : Renderer) -> Unit {
   if self.frames % SWEEP_FRAMES == 0 {
     self.plan.static_geometry.sweep()
   }
-  if self.readback is Some(readback) {
-    readback.pending = false
-    readback.pixels = None
+  if self.last is Some(last) {
+    last.readable = false
+    last.pixels = None
   }
 }
 
@@ -709,8 +724,10 @@ priv struct BufferPart {
 /// Consecutive draws into the same target.
 priv struct Pass {
   target : Int32
-  /// `None` draws into the frame.
-  view : @wgpu.TextureView?
+  width : Int32
+  height : Int32
+  /// `None` draws into the surface.
+  into : Target?
   depth : @wgpu.TextureView?
   draws : Array[Draw]
 }
@@ -726,8 +743,9 @@ const SCREEN_ID = -1
 fn Renderer::prepare(self : Renderer) -> Array[Pass] raise {
   let plan = self.plan
   let passes : Array[Pass] = []
-  guard plan.batches.last() is Some(last) else { return passes }
-  let screen = last.target.id
+  if plan.batches.is_empty() {
+    return passes
+  }
   if plan.vertex_count > 0 {
     self.vertices.write(self.device, self.queue, plan.vertices.to_bytes())
   }
@@ -757,25 +775,30 @@ fn Renderer::prepare(self : Renderer) -> Array[Pass] raise {
   }
   for batch in plan.batches {
     let id = batch.target.id
-    let offscreen = id != 0 && id != screen
+    let offscreen = id != 0 && id != plan.screen
+    let output = if offscreen { image_output(id) } else { screen_output }
     let target = if offscreen { id } else { SCREEN_ID }
     let with_depth = batch.source is Shaded(draw) && uses_depth(draw.stride)
     let pass = match passes.last() {
       Some(pass) if pass.target == target &&
         (pass.depth is Some(_)) == with_depth => pass
       _ => {
-        let (view, width, height) = if offscreen {
-          let texture = self.target(id, batch.target.width, batch.target.height)
-          (Some(texture.view), texture.width, texture.height)
+        let into = if offscreen {
+          let { width, height, .. } = batch.target
+          Some(self.target(id, width, height, output))
         } else {
-          (None, self.width, self.height)
+          self.frame_target()
+        }
+        let (width, height) = match into {
+          Some({ width, height, .. }) => (width, height)
+          None => (self.width, self.height)
         }
         let depth = if with_depth {
-          Some(self.depth(target, width, height).view)
+          Some(self.depth(target, width, height, output).view)
         } else {
           None
         }
-        let pass = { target, view, depth, draws: [], }
+        let pass = { target, width, height, into, depth, draws: [], }
         passes.push(pass)
         pass
       }
@@ -784,13 +807,13 @@ fn Renderer::prepare(self : Renderer) -> Array[Pass] raise {
       Flat(image) =>
         pass.draws.push({
           batch,
-          pipeline: self.pipeline(batch.blend, offscreen~),
+          pipeline: self.pipeline(batch.blend, output),
           bind_group: self.bind_group(image),
           vertices: flat_vertices,
           indices: recorded_indices,
         })
       Shaded(draw) =>
-        if self.program_pipeline(draw, batch.blend, offscreen~)
+        if self.program_pipeline(draw, batch.blend, output)
           is Some({ pipeline, layout, }) {
           let bind_group = self.program_bind_group(draw, layout)
           self.replaced.push(() => bind_group.release())
@@ -816,41 +839,95 @@ fn Renderer::prepare(self : Renderer) -> Array[Pass] raise {
 }
 
 ///|
-/// `first` and `first_depth` clear the target before drawing.
+/// The pixels of a pass whose centers are inside of a clip, as x, y, width and
+/// height. `None` when there are none.
+fn Pass::scissor(
+  self : Pass,
+  target : @gfx.ImageHandle,
+  clip : Clip,
+) -> (UInt32, UInt32, UInt32, UInt32)? {
+  let scale = (value, from, to) => {
+    if from == to {
+      value
+    } else {
+      (value * to * 2 + from - 1) / (from * 2)
+    }
+  }
+  let left = scale(clip.left, target.width, self.width)
+  let top = scale(clip.top, target.height, self.height)
+  let right = scale(clip.right, target.width, self.width)
+  let bottom = scale(clip.bottom, target.height, self.height)
+  guard left < right && top < bottom else { return None }
+  Some(
+    (
+      left.reinterpret_as_uint(),
+      top.reinterpret_as_uint(),
+      (right - left).reinterpret_as_uint(),
+      (bottom - top).reinterpret_as_uint(),
+    ),
+  )
+}
+
+///|
+/// `clear_color` and `clear_depth` clear the target before drawing.
 fn encode(
   encoder : @wgpu.CommandEncoder,
   pass : Pass,
-  view : @wgpu.TextureView,
+  surface : @wgpu.TextureView,
   clear : @gfx.Color,
-  first~ : Bool,
-  first_depth~ : Bool,
+  clear_color~ : Bool,
+  clear_depth~ : Bool,
 ) -> Unit raise {
-  let load_op = first => {
-    if first {
+  let load_op = clear => {
+    if clear {
       @wgpu.LOAD_OP_CLEAR
     } else {
       @wgpu.LOAD_OP_LOAD
     }
   }
+  let (view, resolved) = match pass.into {
+    None => (surface, None)
+    Some({ samples: Some((_, samples)), view, .. }) => (samples, Some(view))
+    Some({ view, .. }) => (view, None)
+  }
   let builder = @wgpu.RenderPassDescBuilder::new(1U)
   builder.set_color_attachment(
     0U,
     view,
-    load_op_u32=load_op(first),
+    load_op_u32=load_op(clear_color),
     clear_r_f32=Float::from_double(clear.r),
     clear_g_f32=Float::from_double(clear.g),
     clear_b_f32=Float::from_double(clear.b),
     clear_a_f32=Float::from_double(clear.a),
   )
+  if resolved is Some(view) {
+    builder.set_color_attachment_resolve_target(0U, view)
+  }
   if pass.depth is Some(depth) {
     builder.set_depth_stencil_attachment(
       depth,
-      depth_load_op_u32=load_op(first_depth),
+      depth_load_op_u32=load_op(clear_depth),
     )
   }
   let encoded = builder.begin(encoder)
+  let mut clipped = false
   for draw in pass.draws {
     let { batch, pipeline, bind_group, vertices, indices, } = draw
+    if batch.clip is Some(clip) {
+      guard pass.scissor(batch.target, clip) is Some((x, y, width, height)) else {
+        continue
+      }
+      encoded.set_scissor_rect(x, y, width, height)
+      clipped = true
+    } else if clipped {
+      encoded.set_scissor_rect(
+        0U,
+        0U,
+        pass.width.reinterpret_as_uint(),
+        pass.height.reinterpret_as_uint(),
+      )
+      clipped = false
+    }
     encoded.set_pipeline(pipeline)
     encoded.set_bind_group0(bind_group)
     encoded.set_vertex_buffer(
@@ -877,47 +954,63 @@ fn encode(
 }
 
 ///|
-/// Draw what was recorded since `begin` and show it. When it raises, nothing
-/// is shown and there are no pixels to read.
-fn Renderer::present(self : Renderer, clear : @gfx.Color) -> Unit raise {
+/// Draw what was recorded since `begin` and show it. Without `clear_enabled`,
+/// targets keep the colors of the last frame, unless there are none of that
+/// size; depth always starts anew. When it raises, nothing is shown and there
+/// are no pixels to read.
+fn Renderer::present(
+  self : Renderer,
+  clear : @gfx.Color,
+  clear_enabled~ : Bool = true,
+) -> Unit raise {
   // Everything that can fail comes before the frame is acquired.
   self.release_unused_textures()
   let passes = self.prepare()
   if !passes.any(pass => pass.target == SCREEN_ID) {
-    passes.push({ target: SCREEN_ID, view: None, depth: None, draws: [], })
+    passes.push({
+      target: SCREEN_ID,
+      width: self.width,
+      height: self.height,
+      into: self.frame_target(),
+      depth: None,
+      draws: [],
+    })
   }
-  let frame = if is_srgb(self.format) {
-    Some(self.target(SCREEN_ID, self.width, self.height))
-  } else {
-    None
-  }
+  let last = self.last_frame()
   let texture = self.acquire()
   let view = texture.create_view()
   let encoder = self.device.create_command_encoder()
-  let cleared = Set([])
-  let cleared_depth = Set([])
+  let started = Set([])
+  let started_depth = Set([])
+  let frame = self.frame_target()
+  if !clear_enabled && frame is None && last.drawn {
+    self.copy_to_surface(encoder, last.bind_group, view)
+    started.insert(SCREEN_ID)
+  }
   for pass in passes {
+    let keeps = !clear_enabled && pass.into is Some({ drawn: true, .. })
     encode(
       encoder,
       pass,
-      pass.view.unwrap_or(frame.map_or(view, frame => frame.view)),
+      view,
       clear,
-      first=!cleared.contains(pass.target),
-      first_depth=!cleared_depth.contains(pass.target),
+      clear_color=!keeps && !started.contains(pass.target),
+      clear_depth=!started_depth.contains(pass.target),
     )
-    cleared.insert(pass.target)
+    started.insert(pass.target)
+    if pass.into is Some(target) {
+      target.drawn = true
+    }
     if pass.depth is Some(_) {
-      cleared_depth.insert(pass.target)
+      started_depth.insert(pass.target)
     }
   }
   if frame is Some(frame) {
-    self.copy_to_surface(encoder, frame, view)
+    self.copy_to_surface(encoder, frame.bind_group, view)
   }
-  // A shown frame cannot be read any more, so copy it now.
-  let readback = self.readback_target()
-  encoder.copy_texture_to_buffer_rgba8(
+  encoder.copy_texture_to_texture_rgba8(
     texture,
-    readback.buffer,
+    last.texture,
     self.width.reinterpret_as_uint(),
     self.height.reinterpret_as_uint(),
   )
@@ -926,10 +1019,21 @@ fn Renderer::present(self : Renderer, clear : @gfx.Color) -> Unit raise {
   commands.release()
   encoder.release()
   view.release()
+  last.drawn = true
   self.surface.present_or_raise()
-  readback.pending = true
+  last.readable = true
   texture.release()
   self.release_replaced()
+}
+
+///|
+/// Where the frame is drawn when the surface cannot store it as it is.
+fn Renderer::frame_target(self : Renderer) -> Target? raise {
+  if is_srgb(self.format) {
+    Some(self.target(SCREEN_ID, self.width, self.height, screen_output))
+  } else {
+    None
+  }
 }
 
 ///|
@@ -938,30 +1042,65 @@ fn row_bytes(width : Int32) -> Int32 {
 }
 
 ///|
-fn Renderer::readback_target(self : Renderer) -> Readback {
-  match self.readback {
-    Some(readback) if readback.width == self.width &&
-      readback.height == self.height => readback
-    previous => {
-      if previous is Some(readback) {
-        readback.buffer.release()
-      }
-      let readback : Readback = {
-        buffer: self.device.create_buffer(
-          size=(row_bytes(self.width) * self.height).to_uint64(),
-          usage=@wgpu.BufferUsage::from_u64(
-            @wgpu.BUFFER_USAGE_MAP_READ | @wgpu.BUFFER_USAGE_COPY_DST,
-          ),
-        ),
-        width: self.width,
-        height: self.height,
-        pending: false,
-        pixels: None,
-      }
-      self.readback = Some(readback)
-      readback
-    }
+/// The copy of the last frame, or an empty one after a resize.
+fn Renderer::last_frame(self : Renderer) -> LastFrame {
+  if self.last is Some(last) &&
+    last.width == self.width &&
+    last.height == self.height {
+    return last
   }
+  if self.last is Some(last) {
+    last.release()
+  }
+  let texture = self.create_target_texture(
+    self.width,
+    self.height,
+    self.format,
+    @wgpu.TEXTURE_USAGE_TEXTURE_BINDING |
+    @wgpu.TEXTURE_USAGE_COPY_SRC |
+    @wgpu.TEXTURE_USAGE_COPY_DST,
+  )
+  let view = texture.create_view()
+  let last = {
+    width: self.width,
+    height: self.height,
+    texture,
+    view,
+    bind_group: self.device.create_bind_group_sampler_texture_2d(
+      self.texture_layout,
+      self.nearest,
+      view,
+    ),
+    drawn: false,
+    readable: false,
+    pixels: None,
+  }
+  self.last = Some(last)
+  last
+}
+
+///|
+/// Wait for the GPU to hand over the last frame.
+fn Renderer::download(self : Renderer, last : LastFrame) -> Bytes raise {
+  let buffer = self.device.create_buffer(
+    size=(row_bytes(last.width) * last.height).to_uint64(),
+    usage=@wgpu.BufferUsage::from_u64(
+      @wgpu.BUFFER_USAGE_MAP_READ | @wgpu.BUFFER_USAGE_COPY_DST,
+    ),
+  )
+  defer buffer.release()
+  let encoder = self.device.create_command_encoder()
+  encoder.copy_texture_to_buffer_rgba8(
+    last.texture,
+    buffer,
+    last.width.reinterpret_as_uint(),
+    last.height.reinterpret_as_uint(),
+  )
+  let commands = encoder.finish()
+  self.queue.submit_one(commands)
+  commands.release()
+  encoder.release()
+  buffer.readback_or_raise(self.instance, 0UL, buffer.size())
 }
 
 ///|
@@ -975,25 +1114,17 @@ fn Renderer::read_pixels(
   width : Int32,
   height : Int32,
 ) -> Array[Int32]? {
-  guard self.readback is Some(readback) else { return None }
-  if readback.pending {
-    readback.pending = false
+  guard self.last is Some(last) else { return None }
+  if last.readable {
+    last.readable = false
     self.readback_waits += 1
-    readback.pixels = Some(
-      readback.buffer.readback_or_raise(
-        self.instance,
-        0UL,
-        readback.buffer.size(),
-      ),
-    ) catch {
-      _ => None
-    }
+    last.pixels = Some(self.download(last)) catch { _ => None }
   }
-  guard readback.pixels is Some(pixels) else { return None }
+  guard last.pixels is Some(pixels) else { return None }
   let left = @cmp.maximum(x, 0)
   let top = @cmp.maximum(y, 0)
-  let right = @cmp.minimum(left + width, readback.width)
-  let bottom = @cmp.minimum(top + height, readback.height)
+  let right = @cmp.minimum(left + width, last.width)
+  let bottom = @cmp.minimum(top + height, last.height)
   guard left < right && top < bottom else { return None }
   let (red, blue) = if is_format(self.format, [
       @wgpu.TEXTURE_FORMAT_BGRA8_UNORM,
@@ -1006,7 +1137,7 @@ fn Renderer::read_pixels(
   let result = Array(capacity=(right - left) * (bottom - top) * 4)
   for row in top..<bottom {
     for column in left..<right {
-      let base = row * row_bytes(readback.width) + column * 4
+      let base = row * row_bytes(last.width) + column * 4
       result.push(pixels[base + red].to_int())
       result.push(pixels[base + 1].to_int())
       result.push(pixels[base + blue].to_int())

@@ -116,7 +116,10 @@ fn Pilot::fight(self : Pilot, battle : @sim.Battle) -> Unit raise {
     ) {
     self.game.click("fire")
   }
-  if self.careful && battle.ship.hull <= 7 && battle.escape_problem() == "" {
+  if self.careful &&
+    self.game.knows_power() &&
+    battle.ship.hull <= 7 &&
+    battle.escape_problem() == "" {
     self.game.click("flee")
   }
 }

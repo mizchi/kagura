@@ -145,6 +145,25 @@ test "refusals say why" {
 }
 
 ///|
+test "fleeing is suggested only where its button is on screen" {
+  for column in [@sim.crew_column, @sim.power_column] {
+    let (game, battle) = in_battle(column)
+    let ship = battle.ship
+    // Take the hits without firing back, until there is reason and time to flee.
+    game.click("foe_guns")
+    while battle.outcome == Fighting &&
+          (ship.hull * 4 > ship.max_hull || battle.escape_problem() != "") {
+      game.wait(5)
+    }
+    assert_eq(battle.outcome, Fighting)
+    check_text(game)
+    let shown = @testing.offers(game, "flee")
+    assert_eq(shown, column == @sim.power_column)
+    assert_eq(game.hint().0.contains("「逃げる」"), shown)
+  }
+}
+
+///|
 test "every table of words can be drawn" {
   let game = ShipGame::new(1)
   let words : Array[String] = []

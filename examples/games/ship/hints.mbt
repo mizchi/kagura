@@ -187,12 +187,13 @@ fn ShipGame::aim_hint(
 }
 
 ///|
-/// A torpedo on its way, or a hull that calls for flight.
+/// A torpedo on its way, or a hull that calls for flight. The answer to both is
+/// on the power panel, so there is nothing to say before the player has it.
 fn ShipGame::danger_hint(self : ShipGame, battle : @sim.Battle) -> String? {
+  guard self.knows_power() else { return None }
   let ship = battle.ship
   let engine = ship.room(Engine)
-  if self.knows_power() &&
-    engine.power < engine.level &&
+  if engine.power < engine.level &&
     battle.foe.guns
     .iter()
     .any(gun => gun.aiming() && gun.stats.shell == Torpedo) {

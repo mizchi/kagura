@@ -105,6 +105,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- The CPU rasterizer (`kagura_engine/raster`) covers the same pixels as the GPU when
+  an edge runs exactly through pixel centers: those on the top and left edges. It
+  covered those on the bottom and right edges, so such shapes were drawn one pixel
+  off in headless frames.
 - `physics2d` and `physics3d`: a distance joint that names a missing body no longer
   gives the distance joints after it another joint's `rest_length`.
   `DistanceJointConstraint2D` and `DistanceJointConstraint3D` now hold the length, and

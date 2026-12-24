@@ -50,7 +50,8 @@ fn main {
     },
   }
   launch_node(
-    @utf8.encode(node_host), @utf8.encode(payload.stringify()),
+    @utf8.encode(node_host),
+    @utf8.encode(payload.stringify()),
     @utf8.encode(
       if command is Ok(NewStarter(_)) {
         starter_payload

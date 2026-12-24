@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import test from 'node:test';
 
-const main = resolve(import.meta.dirname, '../cmd/kagura/main.mjs');
+const main = resolve(import.meta.dirname, '../cmd/kagura/main.ts');
 const box = (center) => ({center, half_extents: [0.5, 0.5, 0.5], rotation: [0, 0, 0, 1]});
 const node = (path, subject, center) => ({
   path, name: path, kind: 'mesh', subject, position: center, rotation: [0, 0, 0, 1], scale: [1, 1, 1], box: box(center),

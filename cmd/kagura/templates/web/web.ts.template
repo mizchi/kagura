@@ -8,8 +8,9 @@ try {
   setupGlobalState(gpu.canvas, gpu.device, gpu.format, gpu.context);
   installAudioHelpers();
   installGfxHelpers();
+  // @ts-ignore: vite-plugin-moonbit serves this module.
   await import('mbt:username/__PROJECT_NAME__');
 } catch (error) {
-  showStartupError('#app', 'Unable to start the game', error.message);
+  showStartupError('#app', 'Unable to start the game', error instanceof Error ? error.message : String(error));
   throw error;
 }

@@ -22,26 +22,31 @@ session-e2e:
 [positional-arguments]
 [no-cd]
 kagura *args:
-    @node "{{justfile_directory()}}/cmd/kagura/main.mjs" "$@"
+    @node "{{justfile_directory()}}/cmd/kagura/main.ts" "$@"
 
 cli-build:
-    node cmd/kagura/build.mjs
+    node cmd/kagura/build.ts
 
 cli-check:
     moon check cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target js --deny-warn
     moon check cmd/kagura cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target native --deny-warn
-    node cmd/kagura/build.mjs --check
+    node cmd/kagura/build.ts --check
+    just typecheck
+
+# The hand-written TypeScript of the CLI and the tools that are checked with it.
+typecheck:
+    pnpm exec tsc -p cmd/kagura
 
 cli-test: cli-build
     moon test cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target js
-    node --test scripts/kagura-cli.test.mjs scripts/kagura-scaffold.test.mjs scripts/kagura-scene3d.test.mjs scripts/kagura-diagnostics.test.mjs scripts/profile-web.test.mjs scripts/web-demo-package.test.mjs
+    node --test scripts/kagura-cli.test.mjs scripts/kagura-scaffold.test.ts scripts/kagura-scene3d.test.mjs scripts/kagura-diagnostics.test.mjs scripts/profile-web.test.mjs scripts/web-demo-package.test.mjs
 
 cli-install: cli-build
     moon install ./cmd/kagura
 
 [positional-arguments]
 cli-e2e *args:
-    pnpm exec playwright test -c cmd/kagura/playwright.config.mjs "$@"
+    pnpm exec playwright test -c cmd/kagura/playwright.config.ts "$@"
 
 # ESM distribution is generated solely from platform_web/web_core.
 web-runtime-build:
@@ -113,7 +118,7 @@ platform-test:
 # FATHOM: turn-based six-hero dungeon expedition.
 dungeon-rpg-dev port="5198": dungeon-rpg-master-build
     node scripts/prepare-moon-deps.mjs examples/games/dungeon_rpg
-    node cmd/kagura/main.mjs dev dungeon_rpg --port {{port}}
+    node cmd/kagura/main.ts dev dungeon_rpg --port {{port}}
 
 dungeon-rpg-test: dungeon-rpg-master-build
     node --test examples/games/dungeon_rpg/tests/presentation.test.mjs
@@ -242,7 +247,7 @@ dungeon-rpg-ui url="http://localhost:5198":
 # AFTERSHIFT: belt-scrolling action with lane evasion and guard breaking.
 belt-action-dev port="5195":
     node scripts/prepare-moon-deps.mjs examples/games/belt_action
-    node cmd/kagura/main.mjs dev belt_action --port {{port}}
+    node cmd/kagura/main.ts dev belt_action --port {{port}}
 
 belt-action-test:
     node scripts/prepare-moon-deps.mjs examples/games/belt_action
@@ -265,7 +270,7 @@ vesper-e2e:
 
 # EMBERWING: dragon rail shooter with instanced kawaiko flocks.
 emberwing-dev:
-    node cmd/kagura/main.mjs dev emberwing --port 5194
+    node cmd/kagura/main.ts dev emberwing --port 5194
 
 emberwing-test:
     moon -C examples/games/emberwing test sim --target js
@@ -351,12 +356,12 @@ hunter-map-profile *args:
 # Any Kagura game URL; no game-specific input or query parameters are assumed.
 [positional-arguments]
 profile-web *args:
-    node cmd/kagura/main.mjs profile "$@"
+    node cmd/kagura/main.ts profile "$@"
 
 # Engine-owned browser capture: only the game surface, without page chrome.
 [positional-arguments]
 capture-web *args:
-    node cmd/kagura/main.mjs capture "$@"
+    node cmd/kagura/main.ts capture "$@"
 
 hunter-capture:
     node scripts/capture-web.mjs --url 'http://localhost:8080/?snapshot=playing&frames=0&mute=1' --output output/ashen-hunt.png
@@ -683,7 +688,7 @@ ui-check snapshot extra="":
 # 3D scene snapshot gate (`just render <example>` writes <example>.scene3d.json):
 #   just scene3d-check output/frames/arena3d/arena3d.scene3d.json "--allow outside_view@arena/physics"
 scene3d-check snapshot extra="":
-    node cmd/kagura/main.mjs scene3d check {{snapshot}} {{extra}}
+    node cmd/kagura/main.ts scene3d check {{snapshot}} {{extra}}
 
 # Expand snapshot strings (vlmkit stress i18n for canvas UI) and re-run integrity.
 # Default profile is German-style +35% word inflation. Pass
@@ -944,7 +949,7 @@ pages-thumbnails url="http://127.0.0.1:8082/kagura/":
     KAGURA_PAGES_URL="{{url}}" KAGURA_UPDATE_THUMBNAILS=1 pnpm exec playwright test -c playwright.pages.config.mjs e2e/pages-thumbnails.spec.ts
 
 check-release:
-    node --test scripts/*.test.mjs
+    node --test scripts/*.test.mjs scripts/*.test.ts
     node scripts/check-moon-release.mjs
     node scripts/check-moon-boundaries.mjs
     node scripts/prepare-moon-release.mjs --dry-run

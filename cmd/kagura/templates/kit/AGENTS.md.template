@@ -11,8 +11,8 @@ Everything you need for a first version is on this page. There are two starts,
 | `main.mbt` | Screens, input, drawing, effects. `moon.pkg` lists the packages it imports |
 | `game_wbtest.mbt` | Tests of the rules, and one that presses through the screens |
 
-`index.html`, `web.mjs`, `vite.config.mjs` and `runtime/` need no changes, except
-the title in `index.html`.
+`index.html`, `web.ts`, `vite.config.ts` and `runtime/` need no changes, except
+the title in `index.html`. Write new code in MoonBit; if the page itself needs a script, in TypeScript.
 
 ## Working fast
 

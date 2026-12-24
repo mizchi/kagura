@@ -11,6 +11,6 @@
   </head>
   <body>
     <canvas id="app" width="960" height="540" aria-label="Game"></canvas>
-    <script type="module" src="./web.mjs"></script>
+    <script type="module" src="./web.ts"></script>
   </body>
 </html>

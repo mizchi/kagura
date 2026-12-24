@@ -74,7 +74,7 @@ just studio-install                       # Studio の初回準備
 kagura studio
 ```
 
-`pnpm kagura ...`、`just kagura ...`、`node cmd/kagura/main.mjs ...` でも実行できます。
+`pnpm kagura ...`、`just kagura ...`、`node cmd/kagura/main.ts ...` でも実行できます。
 `pnpm link --global` でも `kagura` をリンクできます。
 `moon install` がインストールする実行ファイル名も `kagura` です。
 
@@ -178,18 +178,18 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 
 - `commands/`（`arguments.mbt` / `browser_arguments.mbt` / `scaffold.mbt`）: 型付きコマンド、引数検証、雛形の展開、JSON 境界
 - `../diagnostics/*.mbt`: フレーム統計、CDP 指標・トレース・CPU プロファイルの集計。JS backend で配布コードを生成
-- `browser.mjs` / `performance.mjs`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
+- `browser.ts` / `performance.ts`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
 - `templates/web/`: リリースパッケージを使う Web 雛形。`.template` を外して生成
 - `main_native.mbt` / `launcher_native.c`: `moon install` 用エントリと Node 起動の小さな FFI
-- `main.mjs` / `host.mjs` / `process.mjs`: Node のファイル・環境・プロセス操作
-- `generate.mjs`: esbuild でホストと生成済みの集計コードを束ね、雛形・ランタイムとともに native 用 MoonBit ソースに圧縮して埋め込み
+- `main.ts` / `host.ts` / `process.ts`: Node のファイル・環境・プロセス操作
+- `generate.ts`: esbuild でホストと生成済みの集計コードを束ね、雛形・ランタイムとともに native 用 MoonBit ソースに圧縮して埋め込み
 - `cli.generated.js` / `cli.generated.d.ts`: MoonBit JS backend の生成物と JSON 境界の型宣言
 - `scripts/{dev-server,build-game,web-project,web-demo-package}.mjs`: 既存ツールと共有するホスト処理
 
 ```sh
 just cli-build       # 埋め込みソースと配布 ESM を再生成
 just cli-install     # 再生成して moon install
-just cli-check       # JS/native の warning-free check と生成物の一致
+just cli-check       # JS/native の warning-free check、生成物の一致、TypeScript の型検査
 just cli-test        # 引数・雛形・パス解決・静的配布・エラー処理
 just cli-e2e         # Playwright: インストール、新規作成、dev、再読み込み、build、Studio
 ```
@@ -198,7 +198,7 @@ just cli-e2e         # Playwright: インストール、新規作成、dev、再
 レジストリの CLI と依存パッケージだけを使った動作を検証できます。
 
 ```sh
-pnpm exec playwright test --config cmd/kagura/playwright.config.mjs scaffold
+pnpm exec playwright test --config cmd/kagura/playwright.config.ts scaffold
 ```
 
 生成物も git に含めるため、利用者の `moon install` に事前の生成コマンドは不要です。

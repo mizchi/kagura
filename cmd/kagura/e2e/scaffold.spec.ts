@@ -1,9 +1,10 @@
 import {test, expect} from '@playwright/test';
-import {spawn, spawnSync} from 'node:child_process';
+import {spawn, spawnSync, type ChildProcess} from 'node:child_process';
 import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, extname} from 'node:path';
-import {createServer} from 'node:http';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
 import {PNG} from 'pngjs';
 
 const root = resolve(import.meta.dirname, '../../..');
@@ -14,8 +15,8 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
   const project = join(temporary, 'my-game');
   const executable = join(bin, process.platform === 'win32' ? 'kagura.exe' : 'kagura');
   const env = {...process.env, KAGURA_ROOT: join(temporary, 'no-checkout')};
-  let dev, devDone, staticServer;
-  const run = (command, args, cwd) => {
+  let dev: ChildProcess | undefined, devDone: Promise<number | null> | undefined, staticServer: Server | undefined;
+  const run = (command: string, args: string[], cwd: string) => {
     const result = spawnSync(command, args, {cwd, env, encoding: 'utf8'});
     expect(result.status, result.stdout + result.stderr).toBe(0);
     return result;
@@ -36,6 +37,7 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
 
     run('pnpm', ['install'], project);
     run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), project], project);
+    run(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', project], project);
     run('moon', ['check', '.', '--target', 'js', '--deny-warn'], project);
     run('moon', ['test', '.', '--target', 'js'], project);
     const script = ['shot title.png', 'click start', 'hold right 30', 'press', 'release', 'shot play.png', 'until 3000 もう一度', 'shot result.png'];
@@ -47,26 +49,27 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     expect(inBrowser).toBe(played); // The same steps give the same game with and without a GPU.
 
     const reserve = createServer();
-    await new Promise(resolve => reserve.listen(0, '127.0.0.1', resolve));
-    const port = reserve.address().port;
+    await new Promise<void>(resolve => reserve.listen(0, '127.0.0.1', resolve));
+    const {port} = reserve.address() as AddressInfo;
     await new Promise(resolve => reserve.close(resolve));
     let log = '';
-    dev = spawn(executable, ['dev', '--port', String(port)], {cwd: project, env, stdio: ['ignore', 'pipe', 'pipe']});
-    dev.stdout.on('data', chunk => { log += chunk; });
-    dev.stderr.on('data', chunk => { log += chunk; });
-    devDone = new Promise(resolve => dev.on('close', code => resolve(code)));
+    const watching = spawn(executable, ['dev', '--port', String(port)], {cwd: project, env, stdio: ['ignore', 'pipe', 'pipe']});
+    dev = watching;
+    watching.stdout.on('data', chunk => { log += chunk; });
+    watching.stderr.on('data', chunk => { log += chunk; });
+    devDone = new Promise(resolve => watching.on('close', code => resolve(code)));
     const url = `http://127.0.0.1:${port}/`;
     await expect.poll(async () => {
-      if (dev.exitCode != null) throw new Error(log);
+      if (watching.exitCode != null) throw new Error(log);
       try { return (await fetch(url)).status; } catch { return 0; }
     }, {timeout: 90_000}).toBe(200);
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
     await expect.poll(() => page.evaluate(() => typeof globalThis.__kaguraWebRuntime?.frameProfile?.renderCommandsMs), {timeout: 30_000}).toBe('number');
     expect(errors).toEqual([]);
     await page.keyboard.press('Enter', {delay: 100});
-    await expect.poll(() => page.evaluate(() => globalThis.playkit.spots().length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => globalThis.playkit!.spots().length)).toBe(0);
     const before = await page.locator('#app').screenshot();
     await page.keyboard.down('ArrowRight');
     await expect.poll(async () => (await page.locator('#app').screenshot()).equals(before)).toBe(false);
@@ -80,24 +83,26 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     await reloaded.catch(error => { throw new Error(`${error.message}\n${log}`); });
     await expect.poll(() => page.evaluate(() => typeof globalThis.__kaguraWebRuntime?.frameProfile?.renderCommandsMs)).toBe('number');
     await page.screenshot({path: test.info().outputPath('scaffold-dev.png')});
-    dev.kill('SIGTERM');
-    await expect.poll(() => dev.exitCode).not.toBeNull();
+    watching.kill('SIGTERM');
+    await expect.poll(() => watching.exitCode).not.toBeNull();
     expect(await devDone).toBe(143);
-    dev = null;
+    dev = undefined;
 
     run(executable, ['build'], project);
     const dist = join(project, 'dist');
     expect(existsSync(join(dist, 'index.html'))).toBe(true);
-    staticServer = createServer((req, res) => {
+    const files = staticServer = createServer((req, res) => {
       try {
-        const pathname = req.url.split('?')[0].replace(/^\/game\//, '/').replace(/\/$/, '/index.html');
+        const pathname = req.url!.split('?')[0].replace(/^\/game\//, '/').replace(/\/$/, '/index.html');
         const file = join(dist, pathname);
-        res.setHeader('Content-Type', {'.html': 'text/html', '.js': 'text/javascript'}[extname(file)] ?? 'application/octet-stream');
+        const types: Record<string, string> = {'.html': 'text/html', '.js': 'text/javascript'};
+        res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
         res.end(readFileSync(file));
       } catch { res.writeHead(404).end(); }
     });
-    await new Promise(resolve => staticServer.listen(0, '127.0.0.1', resolve));
-    await page.goto(`http://127.0.0.1:${staticServer.address().port}/game/`);
+    await new Promise<void>(resolve => files.listen(0, '127.0.0.1', resolve));
+    const {port: filesPort} = files.address() as AddressInfo;
+    await page.goto(`http://127.0.0.1:${filesPort}/game/`);
     await expect.poll(() => page.evaluate(() => typeof globalThis.__kaguraWebRuntime?.frameProfile?.renderCommandsMs)).toBe('number');
     expect(errors).toEqual([]);
     await page.screenshot({path: test.info().outputPath('scaffold-build.png')});
@@ -106,7 +111,7 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     // optional Playwright dependency; KAGURA_ROOT deliberately points nowhere.
     const playwrightVersion = JSON.parse(readFileSync(join(root, 'node_modules/@playwright/test/package.json'), 'utf8')).version;
     run('pnpm', ['add', '-D', `@playwright/test@${playwrightVersion}`], project);
-    const runBrowserTool = (command, args) => new Promise((resolve, reject) => {
+    const runBrowserTool = (command: string, args: string[]) => new Promise<string>((resolve, reject) => {
       const child = spawn(command, args, {cwd:project,env,stdio:['ignore','pipe','pipe']});
       let output = '';
       child.stdout.on('data', chunk => { output += chunk; });
@@ -115,14 +120,17 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
       child.on('error', error => { clearTimeout(timer); reject(error); });
       child.on('close', code => { clearTimeout(timer); code === 0 ? resolve(output) : reject(new Error(output)); });
     });
-    const gameUrl = `http://127.0.0.1:${staticServer.address().port}/game/`;
+    const gameUrl = `http://127.0.0.1:${filesPort}/game/`;
     await page.setViewportSize({width:390,height:844});
     await page.goto(gameUrl);
-    await page.waitForFunction(() => globalThis.__kaguraPresentation?.captureTarget().renderedFrames > 0);
-    const selector = await page.evaluate(() => globalThis.__kaguraPresentation.captureTarget().selector);
+    await page.waitForFunction(() => (globalThis.__kaguraPresentation?.captureTarget().renderedFrames ?? 0) > 0);
+    const selector = await page.evaluate(() => globalThis.__kaguraPresentation!.captureTarget().selector);
     // An element with a fractional origin can cover an extra physical pixel.
     const surface = PNG.sync.read(await page.locator(selector).screenshot());
-    for (const [label, command, prefix] of [['installed', executable, []], ['node', process.execPath, [join(root,'cmd/kagura/main.mjs')]]]) {
+    for (const {label, command, prefix} of [
+      {label: 'installed', command: executable, prefix: []},
+      {label: 'node', command: process.execPath, prefix: [join(root,'cmd/kagura/main.ts')]},
+    ]) {
       const png = join(project, `${label}.png`);
       await runBrowserTool(command, [...prefix, 'capture', gameUrl, '--output', png, '--width', '390', '--height', '844']);
       const captured = PNG.sync.read(readFileSync(png));
@@ -149,10 +157,8 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
       dev.kill('SIGTERM');
       await Promise.race([devDone, new Promise(resolve => setTimeout(resolve, 10_000))]);
     }
-    if (staticServer) await new Promise(resolve => {
-      staticServer.close(resolve);
-      staticServer.closeAllConnections();
-    });
+    staticServer?.closeAllConnections();
+    staticServer?.close();
     rmSync(temporary, {recursive: true, force: true});
   }
 });

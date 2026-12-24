@@ -1,19 +1,20 @@
 import {test, expect} from '@playwright/test';
 import {spawn} from 'node:child_process';
-import {createServer} from 'node:http';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
 import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, extname} from 'node:path';
 
 const root = resolve(import.meta.dirname, '../../..');
-const cli = join(root, 'cmd/kagura/main.mjs');
+const cli = join(root, 'cmd/kagura/main.ts');
 
-function launch(args, cwd = root) {
+function launch(args: string[], cwd = root) {
   const child = spawn(process.execPath, [cli, ...args], {cwd, stdio: ['ignore', 'pipe', 'pipe']});
   let log = '';
   child.stdout.on('data', chunk => { log += chunk; });
   child.stderr.on('data', chunk => { log += chunk; });
-  const done = new Promise((resolve, reject) => {
+  const done = new Promise<{code: number | null; signal: string | null}>((resolve, reject) => {
     child.on('error', reject);
     child.on('close', (code, signal) => resolve({code, signal}));
   });
@@ -26,13 +27,13 @@ function launch(args, cwd = root) {
 
 async function freePort() {
   const server = createServer();
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const port = server.address().port;
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address() as AddressInfo;
   await new Promise(resolve => server.close(resolve));
   return port;
 }
 
-async function ready(process, url) {
+async function ready(process: ReturnType<typeof launch>, url: string) {
   await expect.poll(async () => {
     if (process.child.exitCode !== null) throw new Error(process.log());
     try { return (await fetch(url)).status; } catch { return 0; }
@@ -45,7 +46,7 @@ test('dev serves the current game, reports an occupied port, and stops watchers'
   const server = launch(['dev', '--port', String(port)], join(root, 'examples/demos-2d/ui_demo'));
   try {
     await ready(server, url);
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
     await expect(page.locator('#app')).toBeVisible();
@@ -65,30 +66,30 @@ test('dev serves the current game, reports an occupied port, and stops watchers'
 for (const name of ['ui_demo', 'hacknslash_3d']) test(`build ${name} runs from a static subdirectory`, async ({page}) => {
   const temporary = mkdtempSync(join(tmpdir(), 'kagura-e2e-'));
   const output = join(temporary, 'game');
-  let server;
+  let server: Server | undefined;
   try {
     const build = launch(['build', name, '--out-dir', output]);
     try {
       await expect.poll(() => build.child.exitCode, {timeout: 90_000}).toBe(0);
       expect(build.log()).toContain(`Built ${name}`);
     } finally { await build.stop(); }
-    server = createServer((req, res) => {
+    const files = server = createServer((req, res) => {
       try {
-        const path = join(temporary, req.url.split('?')[0].replace(/\/$/, '/index.html'));
-        const types = {'.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf'};
+        const path = join(temporary, req.url!.split('?')[0].replace(/\/$/, '/index.html'));
+        const types: Record<string, string> = {'.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf'};
         res.setHeader('Content-Type', types[extname(path)] ?? 'application/octet-stream');
         res.end(readFileSync(path));
       } catch { res.writeHead(404).end(); }
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const errors = [];
+    await new Promise<void>(resolve => files.listen(0, '127.0.0.1', resolve));
+    const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/game/`);
+    await page.goto(`http://127.0.0.1:${(files.address() as AddressInfo).port}/game/`);
     await expect.poll(() => page.evaluate(() => typeof globalThis.__kaguraWebRuntime?.frameProfile?.renderCommandsMs === 'number'), {timeout: 30_000}).toBe(true);
     expect(errors).toEqual([]);
     await page.screenshot({path: test.info().outputPath('build.png')});
   } finally {
-    if (server) await new Promise(resolve => server.close(resolve));
+    await new Promise(resolve => server ? server.close(resolve) : resolve(null));
     rmSync(temporary, {recursive: true, force: true});
   }
 });

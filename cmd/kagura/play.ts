@@ -1,17 +1,30 @@
 // `kagura play`: play a playkit game from a script and look at the result.
 import {spawn, spawnSync} from 'node:child_process';
-import {createServer} from 'node:net';
+import {createServer, type AddressInfo} from 'node:net';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {basename, dirname, extname, join, relative, resolve} from 'node:path';
 import {renderHeadlessFrame} from '../../assets/web/kagura-headless-frame.js';
-import {captureGameFrame, openGamePage} from './browser.mjs';
+import {captureGameFrame, openGamePage} from './browser.ts';
+import type {Shot} from './globals.d.ts';
+
+export interface PlayOptions {
+  lines: string[];
+  seed: number;
+  /** The moment to begin at, by the name that the game knows. */
+  start: string | null;
+  /** A file with saved data to begin with and to write back. */
+  store: string | null;
+  browser: boolean;
+  url: string | null;
+  build: boolean;
+}
 
 /** Notices about dependencies, which say nothing about the game. */
 const NOISE = /^Warning: (Legacy stdin JSON|Dependency )|^\s*required through /;
 const DEFAULT_SHOT = 'shot output/play.png';
 
 /** Compile for JS and return the bundle that runs the game. */
-export function buildBundle(project, {build = true} = {}) {
+export function buildBundle(project: string, {build = true}: {build?: boolean} = {}): string {
   if (build) {
     const result = spawnSync('moon', ['build', '--target', 'js'], {cwd: project, encoding: 'utf8'});
     if (result.error) throw result.error;
@@ -31,13 +44,13 @@ export function buildBundle(project, {build = true} = {}) {
 }
 
 /** `Coin x3, Win` */
-function tally(names) {
-  const counts = new Map();
+function tally(names: string[]) {
+  const counts = new Map<string, number>();
   for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
   return [...counts].map(([name, count]) => count > 1 ? `${name} x${count}` : name).join(', ');
 }
 
-function report(shot, path) {
+function report(shot: Shot, path: string) {
   const {texts, spots, problems} = shot.look;
   const buttons = spots.filter(spot => spot.button).map(spot => spot.id + (spot.enabled ? '' : ' (disabled)'));
   const areas = spots.filter(spot => !spot.button).map(spot => spot.id);
@@ -52,7 +65,7 @@ function report(shot, path) {
   for (const problem of problems) console.log(`  problem: ${problem}`);
 }
 
-function writeShot(file, png, ui) {
+function writeShot(file: string, png: Uint8Array, ui?: string) {
   const path = resolve(file);
   mkdirSync(dirname(path), {recursive: true});
   writeFileSync(path, png);
@@ -61,13 +74,13 @@ function writeShot(file, png, ui) {
   return near.startsWith('..') ? path : near;
 }
 
-function finish(errors) {
+function finish(errors: string[]) {
   for (const message of errors) console.error(`script: ${message}`);
   return errors.length ? 1 : 0;
 }
 
 /** Without a browser: the CPU draws, and the clock runs as fast as it can. */
-async function playHeadless(project, {lines, seed, start, store, build}) {
+async function playHeadless(project: string, {lines, seed, start, store, build}: PlayOptions) {
   const bundle = buildBundle(project, {build});
   Object.assign(globalThis, {
     __playkitScript: lines, __playkitSeed: seed, __playkitStart: start ?? '', __playkitErrors: [], __playkitShots: [],
@@ -81,17 +94,17 @@ async function playHeadless(project, {lines, seed, start, store, build}) {
 }
 
 function freePort() {
-  return new Promise((done, failed) => {
+  return new Promise<number>((done, failed) => {
     const server = createServer().once('error', failed);
     server.listen(0, '127.0.0.1', () => {
-      const {port} = server.address();
+      const {port} = server.address() as AddressInfo;
       server.close(() => done(port));
     });
   });
 }
 
 /** Serve the project for as long as `use` runs. */
-async function withServer(project, use) {
+async function withServer<Result>(project: string, use: (url: string) => Promise<Result>): Promise<Result> {
   const vite = join(project, 'node_modules/vite/bin/vite.js');
   if (!existsSync(vite)) throw new Error(`Run pnpm install in ${project} first.`);
   const port = await freePort();
@@ -113,7 +126,7 @@ async function withServer(project, use) {
 }
 
 /** In Chromium: WebGPU draws, and the page's clock waits for the script. */
-async function playPage(url, project, {lines, seed, start, store}) {
+async function playPage(url: string, project: string, {lines, seed, start, store}: PlayOptions) {
   const target = new URL(url);
   target.searchParams.set('seed', String(seed));
   if (start) target.searchParams.set('start', start);
@@ -122,19 +135,19 @@ async function playPage(url, project, {lines, seed, start, store}) {
     await page.waitForFunction(() => globalThis.playkit != null);
     // Lines in a row run in one call, with no picture drawn between them. The
     // answer is the line that failed and why.
-    const play = lines => page.evaluate(lines => {
+    const play = (lines: string[]) => page.evaluate(lines => {
       for (const line of lines) {
-        const problem = globalThis.playkit.play(line);
+        const problem = globalThis.playkit!.play(line);
         if (problem) return `${line}: ${problem}`;
       }
       return '';
     }, lines);
     let error = '';
-    const shoot = async file => {
+    const shoot = async (file: string) => {
       await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
       const png = await captureGameFrame(page);
       report(await page.evaluate(() => {
-        const {state, tick, look, heard} = globalThis.playkit;
+        const {state, tick, look, heard} = globalThis.playkit!;
         return {state: state(), tick: tick(), look: look(), heard: heard()};
       }), writeShot(file, png));
     };
@@ -161,9 +174,11 @@ async function playPage(url, project, {lines, seed, start, store}) {
   });
 }
 
-export async function playGame(project, options) {
+/** Play the lines and report each picture. Without a project, `url` names the page. */
+export async function playGame(project: string | null, options: PlayOptions): Promise<number> {
   const lines = options.lines.some(line => line.startsWith('shot ')) ? options.lines : [...options.lines, DEFAULT_SHOT];
   if (options.url) return playPage(options.url, project ?? process.cwd(), {...options, lines});
+  if (!project) throw new Error('No project to play');
   if (options.browser) return withServer(project, url => playPage(url, project, {...options, lines}));
   return playHeadless(project, {...options, lines});
 }

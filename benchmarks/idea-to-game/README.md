@@ -8,7 +8,7 @@
 | `prompt.md` | 課題文。`{{idea}}` `{{project}}` `{{checkout}}` `{{env}}` `{{port}}` を置き換えて渡す |
 | `ideas/` | 5つのアイデア。2D のリアルタイムとターン制、札の戦い、3D の物理あり・なし |
 | `changes.md` | できたゲームへの変更の依頼。試行錯誤1回の時間を測る |
-| `measure.mjs` | エージェントの記録（JSON Lines）から時間を集計する |
+| `measure.ts` | エージェントの記録（JSON Lines）から時間を集計する |
 
 ## 測り方
 
@@ -23,7 +23,7 @@
 4. 記録を集計する。外から届いたメッセージごとに1行になる。
 
    ```bash
-   node benchmarks/idea-to-game/measure.mjs transcript.jsonl
+   node benchmarks/idea-to-game/measure.ts transcript.jsonl
    ```
 
 | 列 | 意味（秒は依頼を受けてから） |

@@ -19,7 +19,7 @@ kagura build                # dist/
 contents of `dist/` to a static HTTP host; subdirectories are fine.
 
 `username/__PROJECT_NAME__` is the starter module name. When changing it, update
-both `moon.mod` and the `mbt:` import in `web.mjs`.
+both `moon.mod` and the `mbt:` import in `web.ts`.
 
 The generated `runtime/` contains the matching browser host distribution
 (Apache-2.0), not the engine's MoonBit source. Keep it with this project.

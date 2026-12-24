@@ -4,36 +4,59 @@
 // change asked for after the first version is measured on its own.
 import {readFileSync} from 'node:fs';
 
-const text = content => typeof content === 'string' ? content
-  : (content ?? []).map(part => part.text ?? '').join(' ');
+/** One block of a message. Which fields it has depends on its type. */
+interface Block {
+  type: string;
+  text?: string;
+  id?: string;
+  name?: string;
+  input?: Record<string, unknown>;
+  tool_use_id?: string;
+  content?: Content;
+}
+type Content = string | Block[] | undefined;
 
-const isPicture = call => call.name === 'Read' && /\.(png|jpe?g)$/.test(call.input.file_path ?? '');
-const command = call => call.name === 'Bash' ? call.input.command ?? '' : '';
-const isCheck = call => /\bmoon (check|test|build)\b/.test(command(call));
-const failed = call => /^Error|error:|failed: [1-9]/m.test(call.result);
+/** One line of the transcript. */
+export interface Event {
+  type: string;
+  timestamp: string;
+  message?: {id?: string; content?: Content; usage?: {output_tokens?: number}};
+}
+
+interface Call {name: string; input: Record<string, unknown>; asked: number; done: number; result: string}
+interface Part {start: number; end: number; calls: Call[]; tokens: Map<string, number>}
+
+const text = (content: Content): string => typeof content === 'string' ? content
+  : (content ?? []).map(part => part.text ?? '').join(' ');
+const blocks = (content: Content, type: string) =>
+  Array.isArray(content) ? content.filter(block => block.type === type) : [];
+
+const isPicture = (call: Call) => call.name === 'Read' && /\.(png|jpe?g)$/.test(String(call.input.file_path ?? ''));
+const command = (call: Call) => call.name === 'Bash' ? String(call.input.command ?? '') : '';
+const isCheck = (call: Call) => /\bmoon (check|test|build)\b/.test(command(call));
+const failed = (call: Call) => /^Error|error:|failed: [1-9]/m.test(call.result);
 
 /** Whether the call put MoonBit source into a file. */
-const writesGame = call => /\.mbt/.test(JSON.stringify(call.input)) &&
+const writesGame = (call: Call) => /\.mbt/.test(JSON.stringify(call.input)) &&
   (call.name === 'Write' || call.name === 'Edit' || /<<|sed -i/.test(command(call)));
 
-function split(events) {
-  const parts = [];
-  const calls = new Map();
+function split(events: Event[]) {
+  const parts: Part[] = [];
+  const calls = new Map<string | undefined, Call>();
   for (const {type, timestamp, message} of events) {
     const at = Date.parse(timestamp) / 1000;
-    const results = Array.isArray(message?.content)
-      ? message.content.filter(part => part.type === 'tool_result') : [];
+    const results = blocks(message?.content, 'tool_result');
     if (type === 'user' && results.length === 0) {
       parts.push({start: at, end: at, calls: [], tokens: new Map()});
     }
     const part = parts.at(-1);
     if (!part) continue;
-    if (type === 'assistant') {
+    if (type === 'assistant' && message) {
       part.end = at;
       // One reply is logged once for each of its blocks, with a growing count.
-      part.tokens.set(message.id, message.usage?.output_tokens ?? 0);
-      for (const block of message.content.filter(block => block.type === 'tool_use')) {
-        const call = {name: block.name, input: block.input, asked: at, done: at, result: ''};
+      part.tokens.set(message.id ?? '', message.usage?.output_tokens ?? 0);
+      for (const block of blocks(message.content, 'tool_use')) {
+        const call: Call = {name: block.name ?? '', input: block.input ?? {}, asked: at, done: at, result: ''};
         calls.set(block.id, call);
         part.calls.push(call);
       }
@@ -47,9 +70,9 @@ function split(events) {
 }
 
 /** Seconds from the request until each step first succeeded. */
-export function measure(events) {
+export function measure(events: Event[]) {
   return split(events).filter(part => part.calls.length > 0).map(part => {
-    const since = call => call && Math.round(call.done - part.start);
+    const since = (call: Call | undefined) => call && Math.round(call.done - part.start);
     const written = part.calls.find(writesGame);
     return {
       total: Math.round(part.end - part.start),
@@ -70,7 +93,7 @@ export function measure(events) {
 if (import.meta.main) {
   const files = process.argv.slice(2);
   if (files.length === 0) {
-    console.error('Usage: node measure.mjs <transcript.jsonl>...');
+    console.error('Usage: node measure.ts <transcript.jsonl>...');
     process.exit(2);
   }
   for (const file of files) {

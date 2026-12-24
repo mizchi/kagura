@@ -12,7 +12,7 @@
 - `playkit/` - ゲームを作り始めるための土台 `mizchi/kagura_playkit`。`step` と `draw`、入力、日本語文字、音、効果、開始と結果の画面、`stage`（立体）、`icons`、`testing`。`kagura new --web` の雛形と9本のゲームが使う
 - `scripts/` - ビルド・開発スクリプト
 - `cmd/kagura/` - ルート module 内の開発 CLI（`mizchi/kagura/cmd/kagura`）。`moon install ./cmd/kagura` でインストール、`kagura new --web` で雛形を生成。引数・雛形契約は MoonBit、Node は I/O とプロセスのホスト。`just cli-build` で ESM と native 埋め込みソースを同期
-- `cmd/diagnostics/` - フレーム統計と Chrome 計測データの純粋な集計。`kagura capture` / `kagura profile` の Playwright 接続は `cmd/kagura/browser.mjs`。旧 scripts の入口も同じ実装へ委譲し、集計を JS に複製しない
+- `cmd/diagnostics/` - フレーム統計と Chrome 計測データの純粋な集計。`kagura capture` / `kagura profile` の Playwright 接続は `cmd/kagura/browser.ts`。旧 scripts の入口も同じ実装へ委譲し、集計を JS に複製しない
 - `justfile` - タスクランナー
 
 ### レイヤ
@@ -105,6 +105,15 @@ parquet 側が x 0.4.50 に追従したら font の天井を外せる。上げ�
 `@x/fs` を使う経路がそもそもコンパイルされず素通りする。
 
 ## ビルド・テスト
+
+### 実装言語
+
+新しく書くコードは MoonBit か TypeScript にする。手書きの `.mjs` / `.js` を増やさない。`kagura new` が生成するコードも同じ。
+
+- 計算・規則・引数の解釈は MoonBit。TypeScript はファイル、プロセス、ブラウザなどホストの接続に使う。
+- Node.js 24 が `.ts` をそのまま実行するので、変換の手順は要らない。enum など型を消すだけでは動かない構文は使わない（`erasableSyntaxOnly`）。
+- 型検査は `just typecheck`（CI の `js-scripts` job でも実行）。対象は `cmd/kagura/tsconfig.json` の `include` に足す。
+- 既存の `.mjs` は残っている。大きく直すときに TypeScript へ移す。
 
 ### Web ランタイムの実装言語
 
@@ -654,9 +663,9 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 ## 新しいゲームを始める
 
 - 入口は `kagura new <dir> --web [--template 2d|3d]`。雛形は遊べる小さなゲームで、`AGENTS.md` に作業手順、playkit の早見表、「やりたいこと→パッケージ」の表がある。
-- 公開前のエンジンで試すときは `--link <このチェックアウト>`。`moon.work` に必要な module を並べる（`scripts/link-project.mjs`）。
+- 公開前のエンジンで試すときは `--link <このチェックアウト>`。`moon.work` に必要な module を並べる（`scripts/link-project.ts`）。
 - 動作の確認は `kagura play "click start" "hold right 40" "shot a.png"`。ブラウザも GPU も使わず、3D（`playkit/stage`）も描く。`--browser` で同じ操作を WebGPU で行う。
-- 雛形の原本は `cmd/kagura/templates/{web,kit,game2d,game3d,bare}`。`bare` は `--factory` 用。変えたら `just cli-build`。`AGENTS.md` に書いた関数名とパッケージ名が実在するかは `scripts/kagura-scaffold.test.mjs` が確かめる。
+- 雛形の原本は `cmd/kagura/templates/{web,kit,game2d,game3d,bare}`。`bare` は `--factory` 用。変えたら `just cli-build`。`AGENTS.md` に書いた関数名とパッケージ名が実在するかは `scripts/kagura-scaffold.test.ts` が確かめる。
 - アイデアからゲームになるまでの時間を KPI とする。測り方と結果は `docs/reports/idea-to-game-2026-12-24.md`。
 
 ## 計算・ホストの分離

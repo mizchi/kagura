@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 
 - The project that `kagura new --web` makes is a finished small game on playkit, no
   longer a bare `@engine.run` loop. `--factory` projects keep the bare loop.
+- Projects made by `kagura new --web` use TypeScript: `web.ts` and `vite.config.ts`
+  instead of `web.mjs` and `vite.config.mjs`. A factory kit that replaces the page script
+  has to supply `web.ts`, or its own `index.html`. The CLI's host is TypeScript too: from a
+  checkout run `node cmd/kagura/main.ts`.
 - Remove `-lwgpu_native` and the `KAGURA_NATIVE_WGPU_*` variables from the
   `cc-link-flags` of native executables. Those variables are gone, and wgpu-native
   v27 cannot be linked next to v29. An executable that imports

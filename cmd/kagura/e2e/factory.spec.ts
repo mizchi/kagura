@@ -1,41 +1,48 @@
 import {test, expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
-import {createServer} from 'node:http';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
 import {PNG} from 'pngjs';
 import {chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 
+/** One turn in a saved review. */
+interface Decision {action: string; after: {ally: number}}
+/** One answer of the model that plays for the first time. */
+interface Prediction {id: string; prediction: string}
+
 test('guard factory produces a playable A/B game with the substituted motion', async ({page}) => {
   const root = resolve(import.meta.dirname, '../../..');
   const dir = mkdtempSync(join(tmpdir(), 'kagura-factory-e2e-'));
-  let server;
-  const run = (exe, args, cwd = dir) => execFileSync(exe, args, {cwd, encoding:'utf8', timeout:120_000});
+  let server: Server | undefined;
+  const run = (exe: string, args: string[], cwd = dir) => execFileSync(exe, args, {cwd, encoding:'utf8', timeout:120_000});
   try {
-    run(process.execPath,[join(root, 'cmd/kagura/main.mjs'), 'new', '--web', '--factory', 'guard']);
+    run(process.execPath,[join(root, 'cmd/kagura/main.ts'), 'new', '--web', '--factory', 'guard']);
     run('pnpm',['install']);
     run('pnpm',['factory','--use','motion=factory/pipelines/reduced-motion.json']);
     const bundle = JSON.parse(readFileSync(join(dir,'factory-output.json'),'utf8'));
     expect(bundle.artifacts.motion.distance).toBe(0);
     const evidence = JSON.parse(readFileSync(join(dir,'.factory-runs',bundle.run,'balance-2.json'),'utf8')).evidence;
     expect(evidence.cases).toHaveLength(8);
+    run(process.execPath,[join(root, 'node_modules/typescript/bin/tsc'),'-p',dir]);
     run('pnpm',['build']);
-    server = createServer((req,res) => {
-      const url = new URL(req.url, 'http://localhost');
+    const files = server = createServer((req,res) => {
+      const url = new URL(req.url!, 'http://localhost');
       const file = join(dir, 'dist', url.pathname === '/' ? 'index.html' : url.pathname);
       try {
         res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'text/html');
         res.end(readFileSync(file));
       } catch { res.writeHead(404).end(); }
     });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await new Promise<void>(resolve => files.listen(0, '127.0.0.1', resolve));
+    await page.goto(`http://127.0.0.1:${(files.address() as AddressInfo).port}/`);
     await expect.poll(async () => {
       const {data} = PNG.sync.read(await page.locator('#app').screenshot());
       const colors = new Set();
       for (let i = 0; i < data.length; i += 4) colors.add(data.readUInt32BE(i) >>> 8);
       return [bundle.artifacts.modeling.guardColor, bundle.artifacts.modeling.foeColor]
-        .every(color => colors.has(parseInt(color.slice(1), 16)));
+        .every((color: string) => colors.has(parseInt(color.slice(1), 16)));
     }).toBe(true);
     for (const variant of ['A','B']) {
       await page.selectOption('#variant',variant);
@@ -61,7 +68,7 @@ test('guard factory produces a playable A/B game with the substituted motion', a
     const status = page.locator('#status');
     const guard = page.locator('#guard');
     const strike = page.locator('#strike');
-    const watch = async name => {
+    const watch = async (name: string) => {
       await page.selectOption('#situation', {label:name});
       await expect(status).toHaveText('Ally HP 3 · Enemy HP 7');
       await expect(cue).toHaveText('Enemy aims at your ally');
@@ -91,11 +98,12 @@ test('guard factory produces a playable A/B game with the substituted motion', a
     const review = JSON.parse(readFileSync(await (await download).path(),'utf8'));
     expect(review.run).toBe(bundle.run);
     expect(review.trials).toHaveLength(9);
-    expect(review.trials[0].decisions.map(d => d.action)).toEqual(['guard','strike']);
-    expect(review.trials.slice(-3).map(trial => trial.decisions.at(-1).after.ally)).toEqual([0,3,3]);
+    expect(review.trials[0].decisions.map((d: Decision) => d.action)).toEqual(['guard','strike']);
+    expect(review.trials.slice(-3).map((trial: {decisions: Decision[]}) => trial.decisions.at(-1)?.after.ally)).toEqual([0,3,3]);
     expect(review.preferred).toBe(evidence.candidate);
   } finally {
-    if (server) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+    server?.closeAllConnections();
+    server?.close();
     rmSync(dir,{recursive:true,force:true});
   }
 });
@@ -110,18 +118,18 @@ test('AI pipeline retries one rejected design and verifies the independent edito
     copyFileSync(join(import.meta.dirname,'fixtures','factory-agent.cjs'),agent);
     chmodSync(agent,0o755);
     const env = {...process.env, PATH:join(dir,'bin') + delimiter + process.env.PATH};
-    execFileSync(process.execPath,[resolve(import.meta.dirname,'../main.mjs'),'new',game,'--web','--factory','guard']);
+    execFileSync(process.execPath,[resolve(import.meta.dirname,'../main.ts'),'new',game,'--web','--factory','guard']);
     const args = ['factory/run.mjs','--use','balance=factory/pipelines/balance-ai.json'];
     execFileSync(process.execPath,args,{cwd:game,env});
-    const json = path => JSON.parse(readFileSync(join(game,path),'utf8'));
+    const json = (path: string) => JSON.parse(readFileSync(join(game,path),'utf8'));
     const published = json('factory-output.json');
-    const evidence = name => json(`.factory-runs/${published.run}/${name}.json`);
+    const evidence = (name: string) => json(`.factory-runs/${published.run}/${name}.json`);
     expect(evidence('balance-3').needsEdit).toContain('counterattack');
     expect(evidence('balance-2-revision').value.counterBonus).toBe(3);
     const {decisions,review} = evidence('balance-4-revision').evidence;
-    expect(decisions.find(d => d.id === review.id)?.prediction).toBe(review.prediction);
+    expect(decisions.find((d: Prediction) => d.id === review.id)?.prediction).toBe(review.prediction);
     const candidate = evidence('balance-3-revision').evidence.candidate;
-    const secondDecision = index => decisions.find(d => d.id === `${candidate}/${index}/2`);
+    const secondDecision = (index: number) => decisions.find((d: Prediction) => d.id === `${candidate}/${index}/2`);
     expect(secondDecision(3)).toMatchObject({action:'guard', result:{ally:3, foe:7}, observation:{
       cue:expect.stringMatching(/^Enemy aims at your ally · Strike damage 5 \/ Enemy HP 7/),
     }});

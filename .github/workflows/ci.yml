@@ -102,8 +102,10 @@ jobs:
           cache: "pnpm"
       - name: Install JS deps
         run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm exec tsc -p cmd/kagura
       - name: Test JS scripts
-        run: node --test scripts/*.test.mjs
+        run: node --test scripts/*.test.mjs scripts/*.test.ts
       - name: Test web libs
         run: node --test platform_web/host/*.test.mjs
       - name: Release manifest check

@@ -1,49 +1,48 @@
 import {gzipSync} from 'node:zlib';
 import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
-import {pathToFileURL} from 'node:url';
 import {buildSync} from 'esbuild';
 import {WEB_RUNTIME_FILES} from '../../scripts/web-runtime-assets.mjs';
 
 const directory = import.meta.dirname;
 
-function compress(source) {
+function compress(source: string) {
   const compressed = gzipSync(source, {level: 9});
   // RFC 1952: OS = 255 (unknown) keeps generated sources identical on macOS and Linux.
   compressed[9] = 255;
   return compressed.toString('base64');
 }
 
-function templateEntry([path, content]) {
+function templateEntry([path, content]: [path: string, content: string]) {
   const pair = `${JSON.stringify(path)}, ${JSON.stringify(content)}`;
   const line = `  (${pair}),`;
   return line.length <= 80 ? line : `  (\n    ${pair},\n  ),`;
 }
 
-function stringBinding(name, value) {
+function stringBinding(name: string, value: string) {
   const chunks = [];
   for (let offset = 0; offset < value.length; offset += 4096) chunks.push(JSON.stringify(value.slice(offset, offset + 4096)));
   return `let ${name} : String = ${chunks.join(' +\n  ')}\n`;
 }
 
-export function runtimeFiles() {
+export function runtimeFiles(): Record<string, string> {
   return Object.fromEntries([
     ...WEB_RUNTIME_FILES.map(name => [`runtime/${name}`, readFileSync(resolve(directory, '../../assets/web', name), 'utf8')]),
     ['runtime/NOTICE', 'Kagura browser runtime\nhttps://github.com/mizchi/kagura\nSPDX-License-Identifier: Apache-2.0\nhttps://www.apache.org/licenses/LICENSE-2.0\n'],
   ]);
 }
-export function generatedSources() {
-  function table(kit) {
+export function generatedSources(): Record<string, string> {
+  function table(kit: string) {
     const templates = resolve(directory, 'templates', kit);
-    const names = readdirSync(templates, {recursive: true}).map(name => name.replaceAll('\\', '/'));
+    const names = readdirSync(templates, {recursive: true, encoding: 'utf8'}).map(name => name.replaceAll('\\', '/'));
     const entries = names.filter(name => name.endsWith('.template')).sort()
-      .map(name => [name.slice(0, -9), readFileSync(join(templates, name), 'utf8')]);
+      .map((name): [string, string] => [name.slice(0, -9), readFileSync(join(templates, name), 'utf8')]);
     if (kit === 'guard') entries.push(['factory/prepare-moon-deps.mjs', readFileSync(resolve(directory, '../../scripts/prepare-moon-deps.mjs'), 'utf8')]);
     return '///|\nlet ' + kit + '_template_files : Array[(String, String)] = [\n' +
       entries.map(templateEntry).join('\n') + '\n]\n';
   }
   const entry = `
-import {executeRequest} from './host.mjs';
+import {executeRequest} from './host.ts';
 import {resolve, dirname} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 const payload = JSON.parse(process.argv[1]);
@@ -57,7 +56,7 @@ try {
 `;
   // Bundle only our host and generated MoonBit logic. Playwright is optional and
   // resolved from the caller at runtime. Compression keeps native argv bounded.
-  const bundle = buildSync({stdin: {contents: entry, resolveDir: directory, sourcefile: 'installed-host.mjs'},
+  const bundle = buildSync({stdin: {contents: entry, resolveDir: directory, sourcefile: 'installed-host.ts'},
     absWorkingDir: resolve(directory, '../..'), bundle: true, platform: 'node', target: 'node24',
     format: 'esm', write: false, minify: true, legalComments: 'none', charset: 'utf8'}).outputFiles[0].text;
   const host = `import {gunzipSync} from 'node:zlib';\nawait import('data:text/javascript;base64,' + gunzipSync(Buffer.from(${JSON.stringify(compress(bundle))}, 'base64')).toString('base64'));\n`;
@@ -75,4 +74,4 @@ export function generateSources({check = false} = {}) {
     writeFileSync(file, text);
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) generateSources({check: process.argv.includes('--check')});
+if (import.meta.main) generateSources({check: process.argv.includes('--check')});

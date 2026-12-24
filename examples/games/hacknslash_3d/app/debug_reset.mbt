@@ -160,8 +160,7 @@ fn GameState::reset_save_and_restart(self : GameState) -> Unit {
   self.combat_feedback.look_y = 0.0
   self.damage_popups.clear()
   self.particle_manager.emitters.clear()
-  self.particle_manager.vertex_scratch.clear()
-  self.particle_manager.index_scratch.clear()
+  self.particle_manager.instance_scratch.clear()
   self.entity_instance_scratch.item_instances.clear()
   self.entity_instance_scratch.enemy_projectile_instances.clear()
   self.entity_instance_scratch.arrow_instances.clear()

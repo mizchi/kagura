@@ -42,6 +42,10 @@ pub fn new_mesh_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, @gfx.DstRegion
 
 pub fn new_particle_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, @gfx.DstRegion, Int32, Int32, Int32, @gfx.BlendMode, Array[Double], Array[Int32], @math3d.Mat4, Array[Int32]) -> @gfx.DrawTrianglesCommand
 
+pub fn new_particle_instance_dwords() -> Array[Int32]
+
+pub fn new_particle_instanced_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, Int32, Int32, Int32, @gfx.BlendMode, Array[Int32], Int32) -> @gfx.DrawTrianglesCommand
+
 pub fn new_pbr_mesh_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, @gfx.DstRegion, Int32, Int32, Int32, @gfx.BlendMode, @mesh3d.Mesh3D, @math3d.Mat4, @math3d.Mat4, @light3d.LightingEnvironment, Double, Double, @math3d.Vec4, @math3d.Vec3, @math3d.Vec3, Array[Int32], environment? : PbrEnvironment?, shadow? : PbrShadow?, viewport_height? : Double, receive_shadow? : Bool, storage? : Array[Int32]?) -> @gfx.DrawTrianglesCommand
 
 pub fn new_skinned_instanced_lit_mesh_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, @gfx.DstRegion, @gfx.BlendMode, Array[Double], Array[Int32], @math3d.Mat4, @light3d.LightingEnvironment, Array[@math3d.Mat4], Array[@math3d.Mat4], Array[@math3d.Vec4], src_image_ids? : Array[Int32]) -> @gfx.DrawTrianglesCommand
@@ -53,6 +57,8 @@ pub fn new_skinned_lit_mesh_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, @g
 pub fn new_skinned_lit_mesh_draw_command_from_skin(@gfx.ImageHandle, @gfx.ShaderHandle, @gfx.DstRegion, Int32, Int32, Int32, @gfx.BlendMode, @mesh3d.Mesh3D, @skeleton3d.SkinData, @math3d.Mat4, @math3d.Mat4, @light3d.LightingEnvironment, Array[@math3d.Mat4], Array[Int32]) -> @gfx.DrawTrianglesCommand
 
 pub fn new_sky_draw_command(@gfx.ImageHandle, @gfx.ShaderHandle, @mesh3d.Mesh3D, @math3d.Mat4, @math3d.Vec3, SkySettings) -> @gfx.DrawTrianglesCommand
+
+pub fn particle_max_instances() -> Int32
 
 pub fn particle_uniform_dwords(@math3d.Mat4) -> Array[Int32]
 
@@ -75,6 +81,8 @@ pub fn shader3d_lit_skinned_wgsl() -> String
 pub fn shader3d_lit_untextured_wgsl() -> String
 
 pub fn shader3d_lit_wgsl() -> String
+
+pub fn shader3d_particle_instanced_wgsl() -> String
 
 pub fn shader3d_particle_wgsl() -> String
 
@@ -101,6 +109,10 @@ pub fn skinned_instanced_monochrome_lit_uniform_dwords(@math3d.Mat4, @light3d.Li
 pub fn skinned_lit_uniform_dwords() -> Int32
 
 pub fn sky_mesh() -> @mesh3d.Mesh3D
+
+pub fn write_particle_instance(Array[Int32], Int32, @math3d.Vec3, Double, Double, Double, Double, Double) -> Unit
+
+pub fn write_particle_view(Array[Int32], @math3d.Mat4, @math3d.Vec3, @math3d.Vec3) -> Unit
 
 // Errors
 

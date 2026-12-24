@@ -26,6 +26,11 @@ All notable changes to this project will be documented in this file.
   rasterizer; the browser still ignores them. A command for the whole screen has to
   pass `dst.width` and `dst.height`. With a fixed size, a larger window is cut off.
 
+- `particle3d.ParticleManager` draws billboards as instances, up to 1,024 per command,
+  instead of one mesh. `vertex_scratch` and `index_scratch` are replaced by
+  `instance_scratch`. Submit its commands before the next call to
+  `append_draw_commands`, which writes over their uniforms.
+
 ### Added
 
 - `mizchi/kagura_playkit`: a base for making a game as one `step` and one `draw`, with

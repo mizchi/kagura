@@ -112,6 +112,8 @@ fn GameState::new_with_params(
   )
   let character = CharacterModel::new(species~)
   character.equip_outfit(CharacterOutfit::from_equipment(world.equipment))
+  // Trails and glows add up; one must not hide another or the particles behind.
+  @web_hooks.set_shader_raster_state(ember_shader.id, depth_write=false)
   {
     world,
     inspection: @inspection.new_field_control(),
@@ -825,8 +827,6 @@ fn GameState::update_playing(self : GameState) -> Unit {
       @game.BeamFire(x0, y0, x1, y1, _is_player) => {
         // Yellow lightning beam effect
         self.play_sound_for_event(@game.ChainLightningArc(x0, y0, x1, y1))
-        self.queue_beam_lightning_effect(x0, y0, x1, y1)
-        self.queue_beam_lightning_effect(x0, y0, x1, y1)
         self.queue_beam_lightning_effect(x0, y0, x1, y1)
         // Sparks along the beam path
         let steps = 6

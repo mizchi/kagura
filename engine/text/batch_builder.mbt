@@ -116,10 +116,10 @@ pub impl TextBatchBuilder for SimpleTextBatchBuilder with fn build_draw_commands
     let top = glyph.dst_y
     let right = glyph.dst_x + glyph.dst_w
     let bottom = glyph.dst_y + glyph.dst_h
-    let left_i = left.to_int()
-    let top_i = top.to_int()
-    let right_i = right.to_int()
-    let bottom_i = bottom.to_int()
+    let left_i = left.floor().to_int()
+    let top_i = top.floor().to_int()
+    let right_i = right.ceil().to_int()
+    let bottom_i = bottom.ceil().to_int()
     if !has_region {
       min_x = left_i
       min_y = top_i

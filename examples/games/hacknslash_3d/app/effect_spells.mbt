@@ -8,6 +8,23 @@ fn game_to_effect_world_position(
 }
 
 ///|
+fn same_placement(
+  a : @effect.EffectPlacement,
+  b : @effect.EffectPlacement,
+) -> Bool {
+  fn same(p : @math3d.Vec3, q : @math3d.Vec3) -> Bool {
+    p.x == q.x && p.y == q.y && p.z == q.z
+  }
+  a.scale == b.scale &&
+  same(a.origin, b.origin) &&
+  (match (a.target, b.target) {
+    (Some(p), Some(q)) => same(p, q)
+    (None, None) => true
+    _ => false
+  })
+}
+
+///|
 fn queue_active_effect(
   state : GameState,
   label : String,
@@ -31,6 +48,14 @@ fn queue_active_effect(
     placement.target.map(lift),
     placement.scale,
   )
+  // Particles write depth and only nearer ones are drawn, so a second effect
+  // that starts in the same place at the same time never shows.
+  for effect in state.active_effects.rev_iter() {
+    guard effect.elapsed == 0.0 else { break }
+    if effect.label == label && same_placement(effect.placement, placement) {
+      return
+    }
+  }
   state.active_effects.push({ label, doc, placement, elapsed: 0.0, })
 }
 

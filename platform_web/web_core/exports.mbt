@@ -132,6 +132,12 @@ pub fn register_static_geometry(
 }
 
 ///|
+#export_name("scaleClipEdge")
+pub fn scale_clip_edge(a0 : Int32, a1 : Int32, a2 : Int32) -> Int32 {
+  @regions.scale_edge(a0, a1, a2)
+}
+
+///|
 #export_name("snapshotDrawGeometry")
 pub fn snapshot_draw_geometry(
   a0 : @core.Any,

@@ -4,54 +4,10 @@ priv struct Batch {
   target : @gfx.ImageHandle
   blend : @gfx.BlendEquation
   /// `None` draws anywhere in the target.
-  clip : Clip?
+  clip : @regions.Clip?
   first_index : Int32
   mut count : Int32
   source : BatchSource
-}
-
-///|
-/// The part of the target to draw into, in pixels of the command's `dst`. The
-/// target can have another size, as when a window was resized.
-#derive(Eq)
-priv struct Clip {
-  left : Int32
-  top : Int32
-  right : Int32
-  bottom : Int32
-}
-
-///|
-/// Call `f` with the first index, the number of indices and the clip of each
-/// region. Each region takes the next indices, as in the CPU rasterizer. Regions
-/// that lie outside of the target are left out.
-fn each_region(
-  command : @gfx.DrawTrianglesCommand,
-  f : (Int32, Int32, Clip?) -> Unit,
-) -> Unit {
-  let mut next = command.index_offset
-  if command.dst_regions.is_empty() {
-    f(next, command.indices.length() - next, None)
-    return
-  }
-  let { width, height, .. } = command.dst
-  for region in command.dst_regions {
-    let first = next
-    let count = @cmp.maximum(region.index_count, 0)
-    next += count
-    let left = @cmp.maximum(region.x, 0)
-    let top = @cmp.maximum(region.y, 0)
-    let right = @cmp.minimum(region.x + region.width, width)
-    let bottom = @cmp.minimum(region.y + region.height, height)
-    if width <= 0 || height <= 0 {
-      // Without a size there is nothing to compare the region to.
-      f(first, count, None)
-    } else if left == 0 && top == 0 && right == width && bottom == height {
-      f(first, count, None)
-    } else if left < right && top < bottom {
-      f(first, count, Some({ left, top, right, bottom, }))
-    }
-  }
 }
 
 ///|
@@ -277,7 +233,7 @@ fn DrawPlan::record_shaded(
     instances: @cmp.maximum(command.instance_count, 1),
   })
   let blend = command.blend.to_equation()
-  each_region(command, (start, count, clip) => {
+  @regions.each_region(command, (start, count, clip) => {
     if count > 0 {
       self.batches.push({
         target: command.dst,
@@ -344,7 +300,7 @@ fn DrawPlan::record_flat(
   }
   let vertex_count = data.length() / 4
   let first_index = self.index_count
-  each_region(command, (start, count, clip) => {
+  @regions.each_region(command, (start, count, clip) => {
     let first_index = self.index_count
     let end = @cmp.minimum(start + count, indices.length())
     let recorded = self.indices.reserve(@cmp.maximum(count, 0), 0)
@@ -395,7 +351,7 @@ fn DrawPlan::record_flat(
 fn DrawPlan::push_flat(
   self : DrawPlan,
   command : @gfx.DrawTrianglesCommand,
-  clip : Clip?,
+  clip : @regions.Clip?,
   first_index : Int32,
 ) -> Unit {
   let count = self.index_count - first_index

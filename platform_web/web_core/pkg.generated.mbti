@@ -46,6 +46,8 @@ pub fn register_geometry(@js_core.Any, @js_core.Any, @js_core.Any, @js_core.Any,
 
 pub fn register_static_geometry(@js_core.Any, @js_core.Any, @js_core.Any) -> @js_core.Any
 
+pub fn scale_clip_edge(Int32, Int32, Int32) -> Int32
+
 pub fn snapshot_draw_geometry(@js_core.Any, @js_core.Any, @js_core.Any) -> @js_core.Any
 
 pub fn stick_vector(@js_core.Any, @js_core.Any, @js_core.Any, @js_core.Any) -> @js_core.Any

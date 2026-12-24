@@ -19,6 +19,7 @@ export const MOTIONS = {
 };
 
 export const USAGE = `usage: just motion <name> "<options>"
+       just motion <name> --video "a path with spaces.mp4" <options>
 
   --url <url>          video to download with yt-dlp
   --video <path>       local video instead of --url
@@ -47,7 +48,12 @@ function parseCrop(text) {
   return parts;
 }
 
-export function parseMotionArgs(argv) {
+/** `just motion name "--a b --c d"` passes all options as one argument. */
+const splitOptions = (argv) =>
+  argv.flatMap((part) => (/^--\S+\s/.test(part) ? part.trim().split(/\s+/) : [part]));
+
+export function parseMotionArgs(input) {
+  const argv = splitOptions(input);
   const options = {
     name: "", url: "", video: "", character: "", as: "",
     from: 0, to: null, ranged: false, crop: null, speed: 1, loop: true, game: DEFAULT_GAME, fresh: false,

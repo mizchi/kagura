@@ -15,7 +15,7 @@ import sharp from "sharp";
 
 import { replaceFile, withLock, writeJson } from "./character-files.mjs";
 import { withPage } from "./motion-browser.mjs";
-import { addMotion, readSkeleton } from "./motion-glb.mjs";
+import { addMotion, modelHeight, readSkeleton } from "./motion-glb.mjs";
 import {
   airHeights,
   closeLoop,
@@ -216,6 +216,8 @@ async function main() {
     await writeJson(paths.info, info);
     log("fetch", `${info.title}${info.author ? ` (${info.author})` : ""}`);
   });
+  // The same content may have moved to another path.
+  if (options.video) await writeJson(paths.info, await fetchVideo(options, paths));
   const info = await readJson(paths.info);
   if (!existsSync(info.file)) throw new Error(`${here(info.file)} is gone; run again with --fresh`);
   if (options.url) {
@@ -284,25 +286,36 @@ async function main() {
     "motion",
     `${seconds.toFixed(2)} s${options.loop ? " cycle" : ""} from ${(sourceMs(0) / 1000).toFixed(2)}-${(sourceMs(seconds) / 1000).toFixed(2)} s of the video`,
   );
+  // The clip is scaled to the legs of the rig, so its pace is that of the rig.
   const pace = ["walk", "run"].includes(options.as)
-    ? Number(naturalPace(upright.slice(used.start, used.end + 1), FPS).toFixed(2))
+    ? Number((naturalPace(upright.slice(used.start, used.end + 1), FPS) * motion.scale
+        / await modelHeight(await readFile(paths.model))).toFixed(2))
     : 0;
   if (pace) log("motion", `made at ${pace} body heights per second`);
 
+  // Each use has its own clip, so one name can serve as a walk and as a run.
+  const clip = `${options.name}-${options.as}`;
   await withLock(paths.index, async () => {
     const index = await readJson(paths.index);
-    await replaceFile(paths.model, await addMotion(await readFile(paths.model), options.name, { fps: FPS, ...motion }));
-    await writeJson(paths.index, useMotion(index, {
-      character: options.character,
-      as: options.as,
-      clip: options.name,
-      pace,
-      source: sourceRecord(info, options, range),
-    }));
+    const before = await readFile(paths.model);
+    await replaceFile(paths.model, await addMotion(before, clip, { fps: FPS, ...motion }));
+    try {
+      await writeJson(paths.index, useMotion(index, {
+        character: options.character,
+        as: options.as,
+        clip,
+        pace,
+        source: sourceRecord(info, options, range),
+      }));
+    } catch (error) {
+      // An old pace must not stay next to a new clip.
+      await replaceFile(paths.model, before);
+      throw error;
+    }
   });
-  log("register", `${options.character} now uses ${options.name} to ${options.as}`);
+  log("register", `${options.character} now uses ${clip} to ${options.as}`);
   await drawCheck(paths, detections, {
-    model: paths.model, clip: options.name, seconds, heading, sourceMs, crop: options.crop,
+    model: paths.model, clip, seconds, heading, sourceMs, crop: options.crop,
   });
   log("check", `compare the video and the character in ${here(paths.check)}`);
   log("play", `just dev ${basename(resolve(options.game))}, then open http://127.0.0.1:8080/?character=${options.character}`);

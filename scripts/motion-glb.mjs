@@ -30,6 +30,16 @@ export async function readSkeleton(bytes) {
   return readJoints(await createIo().readBinary(new Uint8Array(bytes)));
 }
 
+/** Height of the model, which the game scales to the character's height. */
+export async function modelHeight(bytes) {
+  const document = await createIo().readBinary(new Uint8Array(bytes));
+  const positions = document.getRoot().listMeshes()
+    .flatMap((mesh) => mesh.listPrimitives())
+    .map((primitive) => primitive.getAttribute("POSITION"));
+  const low = Math.min(...positions.map((position) => position.getMin([])[1]));
+  return Math.max(...positions.map((position) => position.getMax([])[1])) - low;
+}
+
 /** Add the motion as animation `name`, replacing one of the same name. */
 export async function addMotion(bytes, name, { fps, tracks, hipsHeight }) {
   const io = createIo();

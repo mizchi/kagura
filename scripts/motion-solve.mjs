@@ -383,7 +383,8 @@ export function findLoop(frames, fps, { min = 0.4, max = 3 } = {}) {
   if (!best || best.seam > 0.45) return null;
   // Two strides close about as well as one; keep one.
   const close = candidates.filter(({ seam }) => seam <= best.seam + 0.08);
-  const shortest = Math.min(...close.map(({ start, end }) => end - start));
+  // A still person gives more candidates than a call can take as arguments.
+  const shortest = close.reduce((least, { start, end }) => Math.min(least, end - start), Infinity);
   return close
     .filter(({ start, end }) => end - start <= shortest * 1.15)
     .reduce((a, b) => (a.seam <= b.seam ? a : b));
@@ -411,15 +412,8 @@ export function closeLoop({ tracks, hipsHeight, ...rest }, { start, end }) {
   };
 }
 
-/**
- * Ground speed the motion was made at, in body heights per second: how fast the
- * standing foot slides back under the hips.
- */
+/** Metres per second the standing foot slides back under the hips. */
 export function naturalPace(frames, fps) {
-  const height = frames.reduce((sum, { points }) => {
-    const legs = points[HIP[0]].distanceTo(points[KNEE[0]]) + points[KNEE[0]].distanceTo(points[ANKLE[0]]);
-    return sum + legs;
-  }, 0) / frames.length / 0.47;
   const speeds = [];
   for (let i = 1; i < frames.length - 1; i += 1) {
     const low = [0, 1].map((side) => (frames[i].points[HEEL[side]].y + frames[i].points[TOE[side]].y) / 2);
@@ -427,7 +421,7 @@ export function naturalPace(frames, fps) {
     // With both feet near the ground neither is sure to be the standing one.
     if (Math.abs(low[0] - low[1]) < 0.02) continue;
     const foot = (frame) => middle(frame.points[HEEL[side]], frame.points[TOE[side]]);
-    speeds.push((-(foot(frames[i + 1]).z - foot(frames[i - 1]).z) * fps) / 2 / height);
+    speeds.push((-(foot(frames[i + 1]).z - foot(frames[i - 1]).z) * fps) / 2);
   }
   if (speeds.length === 0) return 0;
   speeds.sort((a, b) => a - b);

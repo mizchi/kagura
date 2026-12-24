@@ -843,8 +843,9 @@ character name="" options="":
 # YouTube or local video -> motion of a character made by `just character`.
 #   just motion stroll "--url https://www.youtube.com/watch?v=... --from 1 --to 6 --character knight --as walk"
 # Guide: docs/tools/motion-capture.md
-motion name="" options="":
-    node scripts/motion-pipeline.mjs {{name}} {{options}}
+[positional-arguments]
+motion *args:
+    @node scripts/motion-pipeline.mjs "$@"
 
 fal-trellis-demo-generate image="" extra="":
     test -n "{{image}}"

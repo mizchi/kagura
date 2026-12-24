@@ -160,6 +160,11 @@ test("a movement that never returns has no loop", () => {
   assert.equal(findLoop(frames, 30), null);
 });
 
+test("a person who stands still for the whole range has a loop", () => {
+  const still = Array.from({ length: 900 }, () => frame());
+  assert.ok(findLoop(still, 30, { max: 10 }));
+});
+
 test("the pace is the speed of the standing foot under the hips", () => {
   // The low foot moves back 0.02 a frame while the other hangs higher.
   const frames = Array.from({ length: 10 }, (_, i) => {
@@ -167,7 +172,7 @@ test("the pace is the speed of the standing foot under the hips", () => {
     for (const k of [29, 31]) one.points[k].z -= i * 0.02;
     return one;
   });
-  near(naturalPace(frames, 30), (0.02 * 30) / (0.9 / 0.47), 0.01);
+  near(naturalPace(frames, 30), 0.02 * 30, 1e-6);
 });
 
 test("a jump is read from the picture and small lifts are ignored", () => {
@@ -265,6 +270,15 @@ test("options are read and mistakes are named", () => {
   ]) {
     assert.throws(() => parseMotionArgs([...base, ...extra]), message);
   }
+});
+
+test("options in one argument keep a URL with & whole", () => {
+  const url = "https://www.youtube.com/watch?v=abc&t=2";
+  const together = parseMotionArgs(["stroll", `--url ${url} --character knight --as walk`]);
+  assert.equal(together.url, url);
+  assert.deepEqual(parseMotionArgs(["stroll", "--url", url, "--character", "knight", "--as", "walk"]), together);
+  const spaced = parseMotionArgs(["stroll", "--video", "my walk.mp4", "--character", "knight", "--as", "walk"]);
+  assert.equal(spaced.video, "my walk.mp4");
 });
 
 test("a long video needs a range and a long range is refused", () => {

@@ -115,6 +115,9 @@ All notable changes to this project will be documented in this file.
 - `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
   their unlit inside. Code that reversed the indices to work around this has to
   stop doing so.
+- `physics3d`: `angular_velocity` turns bodies around the axes of the world, as the
+  contact and joint solvers assume. `step` used the axes of the body, so a body that
+  turned around more than one axis moved wrongly.
 - `kagura_engine/gltf.skinned_scene_from_gltf`: rigged GLBs from auto-rigging services
   load without distortion. Nodes above the root joint become extra bones after the
   skin's joints, joints may be listed before their parents, vertices with more than

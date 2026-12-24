@@ -51,6 +51,7 @@ pub(all) struct RigidBody {
   velocity : @math3d.Vec3
   force : @math3d.Vec3
   rotation : @math3d.Quaternion
+  /// Radians per second around the axes of the world, not those of the body.
   angular_velocity : @math3d.Vec3
   torque : @math3d.Vec3
   mass : Double

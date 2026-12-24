@@ -14,6 +14,7 @@ pub fn PhysicsWorld2D::new(
     body_index: BodyIndex2D::new(),
     joints_distance: [],
     joints_revolute: [],
+    last_gravity: gravity,
   }
 }
 
@@ -244,6 +245,8 @@ fn PhysicsWorld2D::phase_contact_constraints(
               ba.velocity.x + ix * ima,
               ba.velocity.y + iy * ima,
             ),
+            angular_velocity: ba.angular_velocity +
+            (constraint.r_a.x * iy - constraint.r_a.y * ix) * body_a.inv_inertia,
           }
           let bb = self.bodies[idx_b]
           let imb = body_b.inv_mass
@@ -253,6 +256,8 @@ fn PhysicsWorld2D::phase_contact_constraints(
               bb.velocity.x - ix * imb,
               bb.velocity.y - iy * imb,
             ),
+            angular_velocity: bb.angular_velocity -
+            (constraint.r_b.x * iy - constraint.r_b.y * ix) * body_b.inv_inertia,
           }
         }
       }
@@ -455,6 +460,22 @@ fn PhysicsWorld2D::phase_clear_forces(self : PhysicsWorld2D) -> Unit {
 }
 
 ///|
+/// `{ ..world, gravity }` is how a game turns gravity, and says nothing to the
+/// bodies that fell asleep under the old one.
+fn PhysicsWorld2D::wake_on_new_gravity(self : PhysicsWorld2D) -> Unit {
+  let (gravity, last) = (self.gravity, self.last_gravity)
+  if gravity.x == last.x && gravity.y == last.y {
+    return
+  }
+  self.last_gravity = gravity
+  for i, body in self.bodies {
+    if body.is_dynamic() {
+      self.bodies[i] = body.wake()
+    }
+  }
+}
+
+///|
 /// Phase 7: advance sleep timers, then sleep or wake whole contact islands.
 /// The union-find pass is skipped entirely when no body is asleep and none has
 /// been at rest long enough to fall asleep -- the 3D shape, and the same
@@ -553,6 +574,7 @@ pub fn PhysicsWorld2D::step(self : PhysicsWorld2D, dt : Double) -> Unit {
   let config = self.solver_config
   let substeps = config.substeps
   let sub_dt = dt / substeps.to_double()
+  self.wake_on_new_gravity()
   let pairs = self.phase_broadphase_pairs()
   let raw_contacts = self.phase_narrowphase(pairs)
   let constraints = self.phase_contact_constraints(raw_contacts, sub_dt)

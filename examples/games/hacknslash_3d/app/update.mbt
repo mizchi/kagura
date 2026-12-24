@@ -822,8 +822,6 @@ fn GameState::update_playing(self : GameState) -> Unit {
         // Yellow lightning beam effect
         self.play_sound_for_event(@game.ChainLightningArc(x0, y0, x1, y1))
         self.queue_beam_lightning_effect(x0, y0, x1, y1)
-        self.queue_beam_lightning_effect(x0, y0, x1, y1)
-        self.queue_beam_lightning_effect(x0, y0, x1, y1)
         // Sparks along the beam path
         let steps = 6
         for s = 0; s < steps; s = s + 1 {

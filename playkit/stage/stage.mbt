@@ -242,9 +242,9 @@ pub fn Stage::cylinder(
 }
 
 ///|
-/// A straight rod between two points: a laser, a rope, an aiming line. With
-/// another width at the `end` it is the cone of a searchlight; draw that with an
-/// `alpha` of about 0.3.
+/// A straight rod between two points, `width` across: a laser, a rope, an aiming
+/// line. When it is `end` across at the far point it is the cone of a searchlight;
+/// draw that with an `alpha` of about 0.3.
 pub fn Stage::line(
   self : Stage,
   from : @math3d.Vec3,

@@ -7,8 +7,9 @@
 - `<layer>/<name>/` - ライブラリ本体。各ディレクトリが独立した moon module で、
   `moon.work` のメンバー。`core/`、`platform/`、`platform_web/`、`platform_native/`、`engine/`、`game/` 自体も module
 - `examples/<category>/<name>/` - サンプルプロジェクト（各ディレクトリが独立した moon プロジェクト）
-  - カテゴリ: `games`（遊べるサンプル）, `demos-2d` / `demos-3d`（単機能デモ）, `assets`（MoonBit を持たないエディタ素材プロジェクト）, `smoke`（CI の最小確認）, `experimental`, `shared`（複数のゲームが使う土台。`playkit` は点で操作する2Dゲームの描画・入力・日本語文字・音で、カタログには載せない）
+  - カテゴリ: `games`（遊べるサンプル）, `demos-2d` / `demos-3d`（単機能デモ）, `assets`（MoonBit を持たないエディタ素材プロジェクト）, `smoke`（CI の最小確認）, `experimental`, `shared`（playkit のゲームを途中まで進める操作の列。画像テストとサムネイルが使う）
   - Studio の一覧と用途は `examples/catalog.json`、選び方と統合方針は `examples/README.md`
+- `playkit/` - ゲームを作り始めるための土台 `mizchi/kagura_playkit`。`step` と `draw`、入力、日本語文字、音、効果、開始と結果の画面、`stage`（立体）、`icons`、`testing`。`kagura new --web` の雛形と9本のゲームが使う
 - `scripts/` - ビルド・開発スクリプト
 - `cmd/kagura/` - ルート module 内の開発 CLI（`mizchi/kagura/cmd/kagura`）。`moon install ./cmd/kagura` でインストール、`kagura new --web` で雛形を生成。引数・雛形契約は MoonBit、Node は I/O とプロセスのホスト。`just cli-build` で ESM と native 埋め込みソースを同期
 - `cmd/diagnostics/` - フレーム統計と Chrome 計測データの純粋な集計。`kagura capture` / `kagura profile` の Playwright 接続は `cmd/kagura/browser.mjs`。旧 scripts の入口も同じ実装へ委譲し、集計を JS に複製しない
@@ -24,6 +25,7 @@
 | `platform_native/` | native host の既存統合 module。platform contract に従って注入 | `mizchi/native_runtime_hooks` |
 | `engine/` | 描画・アセット・ランタイム基盤 | ルートが `mizchi/kagura_engine`、`renderer2d`, `text`, `widget2d`, `ui`, `atlas`, `audio` は独立モジュール |
 | `game/` | ゲーム側のロジック（描画基盤に依存してよい） | ルートが `mizchi/kagura_game`、`machinations` は独立モジュール |
+| `playkit/` | ゲームの土台。全部の層を使ってよいが、`editor` と example 以外からは依存しない | `mizchi/kagura_playkit` |
 | `editor/` | 実行中のゲームの観察（`studio`）と素材の制作・確認ツール | `studio`, `model-viewer`, `effect-studio`, `modeling3d` |
 
 `platform_web/runtime_hooks` / `platform_native` は描画・音声も結線する
@@ -31,7 +33,7 @@
 contract とは別の独立 module で、contract の配布に含めない。JS の platform hook は
 `platform_web.install(WebCanvasHooks)`、native は `DesktopNativeHooks` で注入する。
 
-依存の向きは `core <- platform <- engine <- game` の一方通行。`editor/` はどれに依存しても
+依存の向きは `core <- platform <- engine <- game <- playkit` の一方通行。`editor/` はどれに依存しても
 よいが、**誰からも依存されない**（publish 対象外で、それぞれ自前の `moon.work` を持つ）。
 `just check-release` は `scripts/moon-layer-utils.mjs` で全 workspace member の層を検査し、
 `moon-boundary-utils.mjs` / `moon-release-utils.mjs` で公開 module の依存も検査する。
@@ -276,7 +278,7 @@ CPU ラスタライザで描くので GPU もブラウザも要らず、**同じ
 `scripts/frame-vrt-manifest.mjs`、baseline は `e2e/frame-vrt-snapshots/`。
 
 playkit のゲームは、実際にクリックして進めた中盤を固定する。操作の列は
-`examples/shared/playkit/scenes.mjs` にあり、Pages のサムネイルも同じ列で撮る。
+`examples/shared/playkit-scenes.mjs` にあり、Pages のサムネイルも同じ列で撮る。
 ゲームの規則を変えて途中の操作が通らなくなると、ここで落ちる。
 
 貼る前に 2 つ拒否する:
@@ -648,6 +650,14 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 - 3D の example を足すときは、描画の入口で `@devtools3d.view_camera(camera)` を通す。`update` 側の計算には戻り値を使わない。
 - 契約と制限は `docs/editor/runtime-inspection.md`。
 - 3D を起動する Studio e2e は SwiftShader では WebGPU の device が落ちる。Linux では `mesa-vulkan-drivers` を入れて `STUDIO_GPU=vulkan`、macOS では `STUDIO_GPU=metal` を付ける。
+
+## 新しいゲームを始める
+
+- 入口は `kagura new <dir> --web [--template 2d|3d]`。雛形は遊べる小さなゲームで、`AGENTS.md` に作業手順、playkit の早見表、「やりたいこと→パッケージ」の表がある。
+- 公開前のエンジンで試すときは `--link <このチェックアウト>`。`moon.work` に必要な module を並べる（`scripts/link-project.mjs`）。
+- 動作の確認は `kagura play "click start" "hold right 40" "shot a.png"`。ブラウザも GPU も使わず、3D（`playkit/stage`）も描く。`--browser` で同じ操作を WebGPU で行う。
+- 雛形の原本は `cmd/kagura/templates/{web,kit,game2d,game3d,bare}`。`bare` は `--factory` 用。変えたら `just cli-build`。`AGENTS.md` に書いた関数名とパッケージ名が実在するかは `scripts/kagura-scaffold.test.mjs` が確かめる。
+- アイデアからゲームになるまでの時間を KPI とする。測り方と結果は `docs/reports/idea-to-game-2026-12-24.md`。
 
 ## 計算・ホストの分離
 

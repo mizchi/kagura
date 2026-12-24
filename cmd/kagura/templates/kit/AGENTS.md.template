@@ -154,7 +154,7 @@ stage.floor(center, width, depth, color)               stage.box(center, size, c
 stage.ball(center, radius, color, band=0xffffff)       stage.line(from, to, color, width=0.1)
 stage.cylinder(center, radius, height, color, top=0)   // top=0: a cone
 stage.mesh(mesh, position, color, turn~, scale~)       stage.body(rigid_body, color)
-stage.line(from, to, color, width=0.3, end=4, alpha=0.3)    // a searchlight, wider at its end
+stage.line(from, to, color, width=0.3, end=4, alpha=0.3)    // a searchlight, 4 m across at its end
 // all take alpha~, glow=true (unlit) and name~
 stage.group(at, turn=@stage.facing(velocity), () => { stage.box(...) }) // a model of several parts:
                             // inside, positions count from `at`, and -Z is the front
@@ -214,7 +214,7 @@ the rules use them, a long script may end differently with `--browser`; `sqrt` a
 - `for i in 0..<n {}`, `for i, x in xs {}`, `while c {}`, `for ;; {}` without end, `x => x + 1`,
   `() => { ... }`.
 - `if value is Some(v) { ... }`, `guard value is Some(v) else { return }`, or `guard!` to stop the
-  program when it is not.
+  program when it is not. Arrays too: `guard xs is [a, b, c] else { return }`.
 - `xs.retain(x => ...)` removes in place. Do not add to or remove from an array while looping over it.
 - Doubles have `abs() sqrt() floor() round() min(x) max(x) clamp(min=, max=)`; powers: `@math.pow`.
 - A result you do not use needs `|> ignore`. Reserved words: `local use method module move ref static super

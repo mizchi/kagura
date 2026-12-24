@@ -8,8 +8,8 @@
 pub(all) struct ParticleManager {
   mut emitters : Array[BurstEmitter]
   particle_shader : @gfx.ShaderHandle
-  mut vertex_scratch : Array[Double]
-  mut index_scratch : Array[Int32]
+  /// Uniform storage, one entry per draw. The next frame writes over it.
+  instance_scratch : Array[Array[Int32]]
 }
 
 ///|
@@ -24,10 +24,9 @@ pub fn ParticleManager::new(shader_id : Int32) -> ParticleManager {
     emitters: [],
     particle_shader: @gfx.new_shader_handle(
       shader_id,
-      @draw3d.shader3d_particle_wgsl(),
+      @draw3d.shader3d_particle_instanced_wgsl(),
     ),
-    vertex_scratch: [],
-    index_scratch: [],
+    instance_scratch: [],
   }
 }
 
@@ -78,6 +77,7 @@ pub fn ParticleManager::draw(
 
 ///|
 /// Append particle draw commands into an existing command buffer.
+/// Submit them before the next call, which writes over their uniforms.
 pub fn ParticleManager::append_draw_commands(
   self : ParticleManager,
   cmds : Array[@gfx.DrawTrianglesCommand],
@@ -88,8 +88,9 @@ pub fn ParticleManager::append_draw_commands(
   frame_count : Int32,
 ) -> Unit {
   let count = self.total_particle_count()
-  self.vertex_scratch.resize(count * 4 * @mesh3d.vertex3d_stride, 0.0)
-  self.index_scratch.resize(count * 6, 0)
+  let capacity = @draw3d.particle_max_instances()
+  let draws = (count + capacity - 1) / capacity
+  self.instance_scratch.truncate(draws)
   if count == 0 {
     return
   }
@@ -105,39 +106,55 @@ pub fn ParticleManager::append_draw_commands(
     view.elements[5],
     view.elements[9],
   )
-  let mut offset = 0
-  for be in self.emitters {
-    write_billboard_vertices(
-      be.emitter,
-      cam_right,
-      cam_up,
-      self.vertex_scratch,
-      self.index_scratch,
-      offset,
-    )
-    offset += be.emitter.particle_count()
+  while self.instance_scratch.length() < draws {
+    self.instance_scratch.push(@draw3d.new_particle_instance_dwords())
   }
-  let region = @gfx.new_dst_region(
-    0,
-    0,
-    screen_w,
-    screen_h,
-    self.index_scratch.length(),
-  )
-  let cmd = @draw3d.new_particle_draw_command(
-    dst,
-    self.particle_shader,
-    region,
-    0,
-    self.particle_shader.id,
-    frame_count,
-    @gfx.BlendMode::from_int(2), // Additive blending
-    self.vertex_scratch,
-    self.index_scratch,
-    vp,
-    [],
-  )
-  cmds.push(cmd)
+  let mut first = 0
+  for be in self.emitters {
+    write_billboard_instances(be.emitter, self.instance_scratch, first)
+    first += be.emitter.particle_count()
+  }
+  for i, dwords in self.instance_scratch {
+    @draw3d.write_particle_view(dwords, vp, cam_right, cam_up)
+    cmds.push(
+      @draw3d.new_particle_instanced_draw_command(
+        dst,
+        self.particle_shader,
+        screen_w,
+        screen_h,
+        frame_count,
+        @gfx.BlendMode::from_int(2), // Additive blending
+        dwords,
+        (count - i * capacity).min(capacity),
+      ),
+    )
+  }
+}
+
+///|
+/// Write an emitter's particles from position `first`, across the draws.
+fn write_billboard_instances(
+  emitter : ParticleEmitter,
+  draws : Array[Array[Int32]],
+  first : Int32,
+) -> Unit {
+  let capacity = @draw3d.particle_max_instances()
+  let cs = emitter.config.color_start
+  let ce = emitter.config.color_end
+  for i, p in emitter.particles {
+    let at = first + i
+    let t = if p.max_age > 0.0 { p.age / p.max_age } else { 1.0 }
+    @draw3d.write_particle_instance(
+      draws[at / capacity],
+      at % capacity,
+      p.position,
+      p.size * 0.5,
+      cs.x + (ce.x - cs.x) * t,
+      cs.y + (ce.y - cs.y) * t,
+      cs.z + (ce.z - cs.z) * t,
+      cs.w + (ce.w - cs.w) * t,
+    )
+  }
 }
 
 ///|

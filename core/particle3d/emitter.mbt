@@ -87,30 +87,44 @@ fn hash_lerp(seed : Int32, min : Double, max : Double) -> Double {
 }
 
 ///|
-/// Update the emitter: age particles, remove dead ones, spawn new ones.
-pub fn ParticleEmitter::update(self : ParticleEmitter, dt : Double) -> Unit {
-  self.frame_count = self.frame_count + 1
-  let gravity = self.config.gravity
-  // Update existing particles
+/// Age and move every particle, and remove the expired ones by swapping in the
+/// last. The scalars keep the order of `velocity += gravity * dt` and
+/// `position += velocity * dt`, without the vectors in between.
+fn ParticleEmitter::step(self : ParticleEmitter, dt : Double) -> Unit {
+  let particles = self.particles
+  let gx = self.config.gravity.x * dt
+  let gy = self.config.gravity.y * dt
+  let gz = self.config.gravity.z * dt
   let mut i = 0
-  while i < self.particles.length() {
-    let p = self.particles[i]
+  while i < particles.length() {
+    let p = particles[i]
     p.age = p.age + dt
     if p.age >= p.max_age {
-      // Remove dead particle by swapping with last
-      let last = self.particles.length() - 1
-      if i < last {
-        self.particles[i] = self.particles[last]
-      }
-      let _ = self.particles.pop()
+      let last = particles.unsafe_pop()
       // Don't increment i - re-check the swapped particle
+      if i < particles.length() {
+        particles[i] = last
+      }
     } else {
-      // Apply gravity and move
-      p.velocity = p.velocity.add(gravity.scale(dt))
-      p.position = p.position.add(p.velocity.scale(dt))
+      let vx = p.velocity.x + gx
+      let vy = p.velocity.y + gy
+      let vz = p.velocity.z + gz
+      p.velocity = @math3d.Vec3::new(vx, vy, vz)
+      p.position = @math3d.Vec3::new(
+        p.position.x + vx * dt,
+        p.position.y + vy * dt,
+        p.position.z + vz * dt,
+      )
       i = i + 1
     }
   }
+}
+
+///|
+/// Update the emitter: age particles, remove dead ones, spawn new ones.
+pub fn ParticleEmitter::update(self : ParticleEmitter, dt : Double) -> Unit {
+  self.frame_count = self.frame_count + 1
+  self.step(dt)
   // Spawn new particles
   self.spawn_accumulator = self.spawn_accumulator + self.config.spawn_rate * dt
   let to_spawn = self.spawn_accumulator.to_int()
@@ -162,23 +176,7 @@ pub fn ParticleEmitter::update_physics_only(
   self : ParticleEmitter,
   dt : Double,
 ) -> Unit {
-  let gravity = self.config.gravity
-  let mut i = 0
-  while i < self.particles.length() {
-    let p = self.particles[i]
-    p.age = p.age + dt
-    if p.age >= p.max_age {
-      let last = self.particles.length() - 1
-      if i < last {
-        self.particles[i] = self.particles[last]
-      }
-      let _ = self.particles.pop()
-    } else {
-      p.velocity = p.velocity.add(gravity.scale(dt))
-      p.position = p.position.add(p.velocity.scale(dt))
-      i = i + 1
-    }
-  }
+  self.step(dt)
 }
 
 ///|

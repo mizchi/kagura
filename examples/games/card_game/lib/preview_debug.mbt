@@ -3,6 +3,9 @@
 pub fn Game::preview(name : String, width : Int32, height : Int32) -> Game {
   let game = Game::new()
   game.set_viewport(width, height)
+  // This seed opens against two enemies with Strike, Defend and Bash in hand.
+  // The browser tests play that hand.
+  game.run.set(RunState::new(seed=2000))
   let run = game.run.get()
   match name {
     "map"

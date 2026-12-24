@@ -306,12 +306,13 @@ pub fn Mesh3D::sphere(
     for seg in 0..<segments {
       let curr = ring * cols + seg
       let next = curr + cols
+      // CCW when viewed from outside.
       indices.push(curr)
-      indices.push(next)
-      indices.push(curr + 1)
       indices.push(curr + 1)
       indices.push(next)
+      indices.push(curr + 1)
       indices.push(next + 1)
+      indices.push(next)
     }
   }
   Mesh3D::new(data, indices)

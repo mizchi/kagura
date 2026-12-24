@@ -27,9 +27,10 @@ pub fn Spot::contains(self : Spot, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Geometry of one color. Fills and glyphs share the page, so color is the only
-/// reason to start another.
+/// Geometry of one color from one picture. Fills and glyphs share a page, so
+/// for them color is the only reason to start another.
 priv struct Batch {
+  page : Int32
   color : Int32
   alpha : Double
   vertices : Array[Double]
@@ -156,7 +157,7 @@ fn Canvas::commands(
       blend,
       batch.vertices,
       batch.indices,
-      [page_id],
+      [batch.page],
       @renderer2d.color_to_uniform_dwords(
         @renderer2d.color_from_hex_alpha(batch.color, batch.alpha),
       ),

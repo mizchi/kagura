@@ -3,6 +3,16 @@ extern "js" fn is_headless() -> Bool =
   #| () => globalThis.__kaguraHeadless != null
 
 ///|
+/// A file of the game, now. A headless render draws one frame and is done, so
+/// it cannot wait for a page's fetch. Empty when there is no such file.
+extern "js" fn read_now(path : String) -> Bytes =
+  #| path => {
+  #|   const root = globalThis.__kaguraHeadless?.asset_root;
+  #|   try { return new Uint8Array(process.getBuiltinModule("node:fs").readFileSync(`${root}/${path}`)); }
+  #|   catch { return new Uint8Array(0); }
+  #| }
+
+///|
 extern "js" fn headless_script() -> FixedArray[String] =
   #| () => globalThis.__kaguraHeadless ? [...(globalThis.__playkitScript ?? [])] : []
 
@@ -12,13 +22,15 @@ extern "js" fn report_script_error(message : String) -> Unit =
 
 ///|
 extern "js" fn publish_probe(
+  width : Int32,
+  height : Int32,
   snapshot : () -> String,
   spots : () -> String,
   tick : () -> Int32,
 ) -> Unit =
-  #| (snapshot, spots, tick) => {
+  #| (width, height, snapshot, spots, tick) => {
   #|   globalThis.playkit = {
-  #|     state: () => JSON.parse(snapshot()), spots: () => JSON.parse(spots()), tick,
+  #|     width, height, state: () => JSON.parse(snapshot()), spots: () => JSON.parse(spots()), tick,
   #|   };
   #| }
 

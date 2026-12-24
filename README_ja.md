@@ -133,6 +133,8 @@ kagura dev
 kagura build
 ```
 
+`--web` の代わりに `--3d` を付けると、素体を操作する 3D ゲームになります（[内容と条件](cmd/kagura/README.md#3d-の雛形)）。
+
 `kagura new --web` は空の現在地に生成します。雛形は公開済みの Kagura パッケージを使い、
 ローカルパス依存を使いません。共通ブラウザランタイムと Vite 設定を含みます。
 

@@ -8,6 +8,7 @@ pub enum Command {
   Build(String?, String?)
   Studio(Int32?, String)
   NewWeb(String)
+  NewStarter(String)
   NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
@@ -73,6 +74,7 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   let mut positional = false
   let mut factory : String? = None
   let mut web = false
+  let mut starter = false
   let mut index = 1
   while index < args.length() {
     let argument = args[index]
@@ -90,6 +92,13 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
           return Err("--web is only supported once by new")
         }
         web = true
+        continue
+      }
+      if argument == "--3d" {
+        if command != "new" || starter {
+          return Err("--3d is only supported once by new")
+        }
+        starter = true
         continue
       }
       if command == "new" && argument == "--factory" {
@@ -153,14 +162,20 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
     }
   }
   if command == "new" {
-    return if web {
-      let directory = project.unwrap_or(".")
+    let directory = project.unwrap_or(".")
+    return if starter {
+      if factory is Some(_) {
+        Err("--factory cannot be combined with --3d")
+      } else {
+        Ok(NewStarter(directory))
+      }
+    } else if web {
       match factory {
         Some(kit) => Ok(NewFactory(directory, kit))
         None => Ok(NewWeb(directory))
       }
     } else {
-      Err("Specify a template: kagura new [directory] --web")
+      Err("Specify a template: kagura new [directory] --web or --3d")
     }
   }
   Ok(
@@ -212,6 +227,13 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
       }
     Ok(NewWeb(directory)) =>
       { "ok": true, "command": "new", "directory": Json(directory) }
+    Ok(NewStarter(directory)) =>
+      {
+        "ok": true,
+        "command": "new",
+        "directory": Json(directory),
+        "starter": true,
+      }
     Ok(NewFactory(directory, factory)) =>
       {
         "ok": true,
@@ -234,6 +256,7 @@ pub fn help_text() -> String {
     #|
     #|Usage:
     #|  kagura new [directory] --web [--factory guard|kit-directory]
+    #|  kagura new [directory] --3d
     #|  kagura dev [project] [--port 8080] [--host 127.0.0.1]
     #|  kagura build [project] [--out-dir directory]
     #|  kagura studio [--port 5190] [--host 127.0.0.1]
@@ -249,6 +272,8 @@ pub fn help_text() -> String {
     #|new --web: generate a Web game in an empty directory (default: current directory).
     #|           --factory adds game-specific production pipelines. Run pnpm factory to build them.
     #|           Then: pnpm install, kagura dev.
+    #|new --3d: the same with a character that walks, jumps and fights, and with motions
+    #|          that other human models can use (CC0). See the README.md it writes.
     #|dev: watch MoonBit sources and serve the game with browser reload.
     #|build: compile a JS release and package a static website in <project>/dist.
     #|       --out-dir is relative to the calling directory.

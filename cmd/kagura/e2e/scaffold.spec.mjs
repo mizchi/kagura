@@ -33,12 +33,24 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     expect(readFileSync(join(project, 'moon.mod'), 'utf8')).not.toContain(root);
     expect(spawnSync(executable, ['new', '--web'], {cwd: project, env}).status).not.toBe(0);
 
-    if (!releaseVersion) {
+    const useCurrentSources = directory => {
       // Development CI uses current sources. Release verification resolves only
       // published dependencies, with no workspace or local path overrides.
+      if (releaseVersion) return;
       const members = readMoonWorkMembers(root).filter(dir => dir !== '.' && !/^(benchmarks|experiments)/.test(dir));
-      writeFileSync(join(project, 'moon.work'), 'members = ' + JSON.stringify(['.', ...members.map(dir => resolve(root, dir))], null, 2) + '\n');
-    }
+      writeFileSync(join(directory, 'moon.work'), 'members = ' + JSON.stringify(['.', ...members.map(dir => resolve(root, dir))], null, 2) + '\n');
+    };
+    // The 3D starter carries its models through the installed executable.
+    const starter = join(temporary, 'my-3d-game');
+    run(executable, ['new', starter, '--3d'], temporary);
+    expect(readFileSync(join(starter, 'public/assets/characters/motions.glb'))
+      .equals(readFileSync(join(root, 'examples/demos-3d/character_starter/assets/characters/motions.glb')))).toBe(true);
+    useCurrentSources(starter);
+    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), starter], starter);
+    run('moon', ['check', '--target', 'js', '--deny-warn'], starter);
+    run('moon', ['test', '--target', 'js', '.'], starter);
+
+    useCurrentSources(project);
     run('pnpm', ['install'], project);
     run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), project], project);
     run('moon', ['check', '--target', 'js', '--deny-warn'], project);

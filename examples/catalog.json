@@ -314,6 +314,22 @@
     "purpose": "2D 剛体の衝突応答と動的生成を確認する"
   },
   {
+    "id": "character_starter",
+    "title": "Character Starter",
+    "category": "demos-3d",
+    "kind": "demo",
+    "manifest": "character_starter.kgrprj",
+    "controls": [
+      "WASD / arrow keys: run (Shift: walk)",
+      "Space: jump, F: punch, R: roll, C: crouch",
+      "Drag or Q/E: look around"
+    ],
+    "width": 960,
+    "height": 600,
+    "preview": "webgpu",
+    "purpose": "素体と共通モーションで、3D キャラクターの操作を作り始める雛形（kagura new --3d と同じ内容）"
+  },
+  {
     "id": "physics3d_demo",
     "title": "Physics 3D",
     "category": "demos-3d",

@@ -685,12 +685,12 @@ fn edge_function(
 }
 
 ///|
-/// Top-left rule for a positive-area triangle in a y-down viewport: a
-/// horizontal edge running leftwards is a top edge, and an edge running
-/// downwards is a left edge. Samples exactly on those edges belong to this
+/// Top-left rule for a positive-area triangle in a y-down viewport, as GPUs
+/// apply it: a horizontal edge running rightwards is a top edge, and an edge
+/// running upwards is a left edge. Samples exactly on those edges belong to this
 /// triangle; samples on the others belong to the neighbour.
 fn is_top_left(ax : Double, ay : Double, bx : Double, by : Double) -> Bool {
-  (ay == by && bx < ax) || by > ay
+  (ay == by && bx > ax) || by < ay
 }
 
 ///|

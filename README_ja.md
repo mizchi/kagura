@@ -129,12 +129,19 @@ moon install ./cmd/kagura
 kagura new my-game --web
 cd my-game
 pnpm install
+kagura play                 # output/play.png。ブラウザなしで撮る
 kagura dev
 kagura build
 ```
 
-`kagura new --web` は空の現在地に生成します。雛形は公開済みの Kagura パッケージを使い、
-ローカルパス依存を使いません。共通ブラウザランタイムと Vite 設定を含みます。
+`kagura new --web` は空の現在地に生成します。雛形は [playkit](playkit/README.md) を使う遊べる小さなゲームで、
+規則と絵を書き換えて自分のゲームにします。同梱の `AGENTS.md` に、作業手順・関数の早見表・「やりたいこと→パッケージ」の表があり、
+人もコーディングエージェントも同じ手順で始められます。`--template 3d` は、物理で動く立体のゲームから始めます。
+雛形は公開済みの Kagura パッケージを使い、ローカルパス依存を使いません。
+`--link <チェックアウト>` を付けると、代わりにそのソースを使います。
+
+`kagura play "click start" "hold right 40" "shot play.png"` は、ブラウザも GPU も使わずに2〜3秒で操作して撮り、
+画像ごとに文字・ボタン・鳴らした音・状態・表示の問題を出します。`--browser` で同じ操作を Chromium で行います。
 
 0.6.0 から CLI はルートの `mizchi/kagura` モジュールとバージョンを共有します。
 `moon install mizchi/kagura/cmd/kagura@0.8.0` でインストールできます。

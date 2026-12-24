@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync, existsSync, statSync} from 'node:fs';
+import {globSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync, existsSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {gunzipSync} from 'node:zlib';
-import {parseCli, scaffoldFiles} from '../cmd/kagura/cli.generated.js';
+import {factoryFiles, parseCli, scaffoldFiles} from '../cmd/kagura/cli.generated.js';
+import {linkedWorkspace, moduleClosure} from './link-project.mjs';
 import {createWebProject} from '../cmd/kagura/host.mjs';
 import {generatedSources, runtimeFiles} from '../cmd/kagura/generate.mjs';
 import {readModuleManifest} from './moon-mod-manifest.mjs';
@@ -45,20 +46,20 @@ test('new --web writes a released-dependency project without a checkout referenc
   const temporary = mkdtempSync(join(tmpdir(), 'kagura-scaffold-'));
   t.after(() => rmSync(temporary, {recursive: true, force: true}));
   const destination = join(temporary, 'my-game');
-  assert.deepEqual(JSON.parse(parseCli(['new', '--web'])), {ok: true, command: 'new', directory: '.'});
-  createWebProject(destination, JSON.parse(scaffoldFiles('my-game')), runtime);
+  assert.deepEqual(JSON.parse(parseCli(['new', '--web'])), {ok: true, command: 'new', directory: '.', template: '2d', link: null});
+  createWebProject(destination, JSON.parse(scaffoldFiles('my-game', '2d')), runtime);
   const manifest = readFileSync(join(destination, 'moon.mod'), 'utf8');
   assert.match(manifest, /username\/my_game/);
   assert.ok(manifest.includes(`mizchi/kagura_engine@${readModuleManifest(join(root, 'engine')).version}`));
   assert.equal(existsSync(join(destination, 'moon.work')), false);
   assert.ok(existsSync(join(destination, 'runtime/kagura-runtime.generated.js')));
-  assert.match(readFileSync(join(destination, 'main.mbt'), 'utf8'), /@engine\.run/);
+  assert.match(readFileSync(join(destination, 'main.mbt'), 'utf8'), /@kit\.run/);
   assert.match(readFileSync(join(destination, 'vite.config.mjs'), 'utf8'), /vite-plugin-moonbit/);
   for (const file of ['moon.mod', 'package.json', 'justfile', 'vite.config.mjs', 'kagura.json']) {
     assert.ok(!readFileSync(join(destination, file), 'utf8').includes(root));
   }
   writeFileSync(join(destination, 'keep.txt'), 'keep');
-  assert.throws(() => createWebProject(destination, JSON.parse(scaffoldFiles('other')), runtime), /not empty/);
+  assert.throws(() => createWebProject(destination, JSON.parse(scaffoldFiles('other', '2d')), runtime), /not empty/);
   assert.equal(readFileSync(join(destination, 'keep.txt'), 'utf8'), 'keep');
 });
 
@@ -68,7 +69,7 @@ test('scaffolding accepts an empty current directory and rejects unsafe template
   assert.throws(() => createWebProject(temporary, {'../escape.txt': 'bad'}, {}), /path/);
   assert.deepEqual(readdirSync(temporary), []);
   const inode = statSync(temporary).ino;
-  createWebProject(temporary, JSON.parse(scaffoldFiles('game')), runtime);
+  createWebProject(temporary, JSON.parse(scaffoldFiles('game', '2d')), runtime);
   assert.equal(statSync(temporary).ino, inode, 'preserve the shell current directory');
   assert.ok(existsSync(join(temporary, 'moon.mod')));
 });
@@ -136,4 +137,83 @@ test('factory kit files stay in the kit and a failed import leaves the destinati
   assert.equal(r.status,1);
   assert.match(r.stderr,/Invalid kit path/);
   assert.equal(existsSync(game),false);
+});
+
+test('each start brings its own game and nothing of the others', () => {
+  const [flat, solid, factory] = [scaffoldFiles('game', '2d'), scaffoldFiles('game', '3d'), factoryFiles('game', 'guard')]
+    .map(files => JSON.parse(files));
+  const game = ['rules.mbt', 'main.mbt', 'game_wbtest.mbt', 'moon.pkg', 'AGENTS.md', 'CLAUDE.md'];
+  for (const file of game) assert.ok(flat[file] && solid[file], file);
+  assert.deepEqual(Object.keys(flat), Object.keys(solid));
+  assert.match(solid['moon.pkg'], /playkit\/stage/);
+  assert.doesNotMatch(flat['moon.pkg'], /playkit\/stage/);
+  assert.match(factory['main.mbt'], /@engine\.run/);
+  for (const file of ['rules.mbt', 'game_wbtest.mbt', 'AGENTS.md']) assert.equal(factory[file], undefined, file);
+  for (const files of [flat, solid, factory]) assert.doesNotMatch(JSON.stringify(files), /__[A-Z_]+__/);
+});
+
+test('--link lists every module of the checkout that the game needs', () => {
+  const manifest = JSON.parse(scaffoldFiles('game', '3d'))['moon.mod'];
+  const members = linkedWorkspace(manifest).match(/"[^"]+"/g).map(text => JSON.parse(text));
+  assert.equal(members[0], '.');
+  for (const module of ['playkit', 'core', 'engine', 'engine/ui', 'game', 'platform_web/runtime_hooks']) {
+    assert.ok(members.includes(join(root, module)), module);
+  }
+  // A member's own dependencies are members too, or the registry would answer.
+  const names = members.slice(1).flatMap(path => {
+    const {name, deps} = readModuleManifest(path);
+    return [name, ...Object.keys(deps ?? {})];
+  });
+  assert.deepEqual(new Set(moduleClosure(names)), new Set(members.slice(1)));
+});
+
+/** `package path -> its public interface`, for the modules a scaffold depends on. */
+function interfaces(manifest) {
+  const found = new Map();
+  for (const directory of moduleClosure([...manifest.matchAll(/"([^"@\s]+)@/g)].map(match => match[1]))) {
+    for (const file of globSync('**/pkg.generated.mbti', {cwd: directory})) {
+      const text = readFileSync(join(directory, file), 'utf8');
+      found.set(/^package "([^"]+)"/m.exec(text)[1], text);
+    }
+  }
+  return found;
+}
+
+test('AGENTS.md names only packages and functions that exist', () => {
+  const files = JSON.parse(scaffoldFiles('game', '3d'));
+  const guide = files['AGENTS.md'];
+  const packages = interfaces(files['moon.mod']);
+  const kit = packages.get('mizchi/kagura_playkit'), stage = packages.get('mizchi/kagura_playkit/stage');
+  const icons = packages.get('mizchi/kagura_playkit/icons');
+  const known = (text, pattern, exists) => {
+    const names = [...new Set([...text.matchAll(pattern)].map(match => match[1]))];
+    assert.ok(names.length > 0, String(pattern));
+    for (const name of names) assert.ok(exists(name), `${pattern}: ${name}`);
+  };
+  const member = (source, type) => name => new RegExp(`fn(\\[.*\\])? ${type}::${name}\\(`).test(source)
+    || new RegExp(`struct ${type} \\{[^}]*^  ${name} :`, 'm').test(source);
+  known(guide, /\bcanvas\.(\w+)/g, member(kit, 'Canvas'));
+  known(guide, /\bframe\.(\w+)/g, member(kit, 'Frame'));
+  known(guide, /\bfx\.(\w+)/g, member(kit, 'Fx'));
+  known(guide, /\bboard\.(\w+)/g, member(kit, 'Board'));
+  known(guide, /\breel\.(\w+)/g, member(kit, 'Reel'));
+  known(guide, /\btrails\.(\w+)/g, member(kit, 'Trails'));
+  known(guide, /\bnotice\.(\w+)/g, member(kit, 'Notice'));
+  known(guide, /\bplay\.(\w+)\(/g, member(kit, 'Rehearsal'));
+  known(guide, /@testing\.(\w+)/g, name => new RegExp(`fn(\\[.*\\])? ${name}\\(`).test(
+    packages.get('mizchi/kagura_playkit/testing')));
+  known(guide, /@kit\.([a-z]\w*)/g, name => new RegExp(`(fn|fn\\[.*\\]|let) ${name}\\b`).test(kit));
+  known(guide, /@kit\.([A-Z]\w*)/g, name => new RegExp(`(struct|type|enum|trait) ${name}\\b`).test(kit));
+  known(guide, /(?<![@\w])stage\.(?!mesh`)([a-z]\w*)\(/g, member(stage, 'Stage'));
+  known(guide, /\bview\.(\w+)/g, member(stage, 'View'));
+  known(guide, /@stage\.([a-z]\w*)/g, name => stage.includes(`fn ${name}(`));
+  const list = /`@icons\.<name>`:\n\n([a-z_\s]+)\n\n/.exec(guide)[1].trim().split(/\s+/);
+  assert.deepEqual(list, [...icons.matchAll(/pub let (\w+)/g)].map(match => match[1]).filter(name => name !== 'all'));
+  known(guide, /`(mizchi\/[\w/]+)`/g, name => packages.has(name));
+  for (const row of guide.matchAll(/^\| [^|]+ \| `(mizchi\/[\w/]+)` \| (.+) \|$/gm)) {
+    for (const [, type, method] of row[2].matchAll(/\b([A-Z]\w*)::(\w+)/g)) {
+      const shown = packages.get(row[1]);
+      assert.ok(shown.includes(`fn ${type}::${method}(`) || new RegExp(`fn\\[.*\\] ${type}::${method}\\(`).test(shown), `${row[1]}: ${type}::${method}`);
+    }
+  }
 });

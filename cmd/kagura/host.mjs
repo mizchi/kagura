@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {readFactoryKit} from './factory-kit.mjs';
 import {runProcess} from './process.mjs';
 import {captureWeb, profileWeb} from './browser.mjs';
+import {playGame} from './play.mjs';
 import {analyzeScene3d} from '../inspect3d/inspect3d.generated.js';
 
 export function createWebProject(destination, files, runtime) {
@@ -89,8 +90,14 @@ export async function executeRequest(request, {files = {}, runtime = {}, checkou
       files['package.json'] = JSON.stringify(projectPackage, null, 2) + '\n';
       files['.gitignore'] = (files['.gitignore'] ?? '') + '\n.factory-runs/\n';
     }
+    if (request.link) {
+      const {linkedWorkspace} = await import(pathToFileURL(join(resolve(request.link), 'scripts/link-project.mjs')));
+      files = {...files, 'moon.work': linkedWorkspace(files['moon.mod'])};
+    }
     const output = createWebProject(request.directory, files, runtime);
-    console.log(`Created ${output}\n\nNext: cd ${JSON.stringify(output)}\n      pnpm install${request.factory ? "\n      pnpm factory" : ""}\n      kagura dev`);
+    const next = request.factory ? ['pnpm install', 'pnpm factory', 'kagura dev']
+      : ['pnpm install', 'cat AGENTS.md', 'kagura play', 'kagura dev'];
+    console.log(`Created ${output}\n\nNext: cd ${JSON.stringify(output)}\n${next.map(step => `      ${step}`).join('\n')}`);
     return 0;
   }
   if (request.command === 'scene3d') {
@@ -105,6 +112,17 @@ export async function executeRequest(request, {files = {}, runtime = {}, checkou
     if (request.command === 'capture') await captureWeb(options);
     else await profileWeb({...options, outDir: request.output ?? undefined});
     return 0;
+  }
+  if (request.command === 'play') {
+    let project = scaffoldProject(request.project);
+    if (!project && request.project && existsSync(join(resolve(request.project), 'moon.mod'))) project = resolve(request.project);
+    const root = process.env.KAGURA_ROOT ?? checkoutRoot;
+    if (!project && request.project && root && existsSync(join(root, 'scripts/web-project.mjs'))) {
+      const {resolveWebProject} = await import(pathToFileURL(join(root, 'scripts/web-project.mjs')));
+      project = resolveWebProject(request.project).directory;
+    }
+    if (!project && !request.url) throw new Error('No Kagura project found. Run it in a project made by kagura new --web, or name one.');
+    return playGame(project, request);
   }
   const isServer = request.command === 'dev' || request.command === 'studio';
   const port = request.port ?? (process.env.PORT == null ? (request.command === 'studio' ? 5190 : 8080) : Number(process.env.PORT));

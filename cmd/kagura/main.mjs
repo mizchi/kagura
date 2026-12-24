@@ -13,7 +13,7 @@ try {
     if (request.ok && request.command === 'new') {
       const {runtimeFiles} = await import('./generate.mjs');
       const name = projectName(request.directory, process.cwd());
-      options.files = JSON.parse(request.factory ? factoryFiles(name, request.factory) : scaffoldFiles(name));
+      options.files = JSON.parse(request.factory ? factoryFiles(name, request.factory) : scaffoldFiles(name, request.template));
       options.runtime = runtimeFiles();
     }
     process.exitCode = await executeRequest(request, options);

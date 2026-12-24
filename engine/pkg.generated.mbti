@@ -22,6 +22,8 @@ pub fn default_headless_input() -> HeadlessInput
 
 pub fn headless_frame_png(HeadlessFrame) -> Bytes?
 
+pub fn headless_textures() -> Array[HeadlessTexture]
+
 pub fn is_native_gpu_capture() -> Bool
 
 pub fn parse_headless_keys(String) -> Array[Int32]

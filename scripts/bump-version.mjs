@@ -85,7 +85,7 @@ export function updateManifest(source, {version, publicNames, updateOwnVersion =
 }
 
 // Only source-owned trees: never traverse vendor copies, caches or build output.
-const SOURCE_DIRS = ['core', 'engine', 'game', 'platform', 'platform_web', 'platform_native',
+const SOURCE_DIRS = ['core', 'engine', 'game', 'platform', 'platform_web', 'platform_native', 'playkit',
   'cmd', 'editor', 'examples', 'benchmarks', 'experiments'];
 const SKIP_DIRS = new Set(['_build', '_site', 'node_modules', 'target', 'dist', 'public',
   'assets', 'vendor', 'fixtures', 'test-results', 'playwright-report']);

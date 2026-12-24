@@ -7,16 +7,18 @@ pub enum Command {
   Dev(String?, Int32?, String)
   Build(String?, String?)
   Studio(Int32?, String)
-  NewWeb(String)
+  NewWeb(String, template~ : String, link~ : String?)
   NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)
+  Play(PlayOptions)
 }
 
 ///|
 fn known_command(name : String) -> Bool {
   name == "dev" ||
+  name == "play" ||
   name == "build" ||
   name == "studio" ||
   name == "new" ||
@@ -66,12 +68,17 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   if command == "scene3d" {
     return parse_scene3d_args(args)
   }
+  if command == "play" {
+    return parse_play_args(args)
+  }
   let mut project : String? = None
   let mut port : Int32? = None
   let mut host : String? = None
   let mut out_dir : String? = None
   let mut positional = false
   let mut factory : String? = None
+  let mut template : String? = None
+  let mut link : String? = None
   let mut web = false
   let mut index = 1
   while index < args.length() {
@@ -101,6 +108,26 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
         }
         factory = Some(args[index])
         index += 1
+        continue
+      }
+      if command == "new" && (argument == "--template" || argument == "--link") {
+        if index >= args.length() ||
+          args[index].is_empty() ||
+          args[index].has_prefix("-") {
+          return Err("Missing value for \{argument}")
+        }
+        let value = args[index]
+        index += 1
+        if (if argument == "--link" { link } else { template }) is Some(_) {
+          return Err("Duplicate option: \{argument}")
+        }
+        if argument == "--link" {
+          link = Some(value)
+        } else if value == "2d" || value == "3d" {
+          template = Some(value)
+        } else {
+          return Err("--template must be 2d or 3d")
+        }
         continue
       }
       if command == "new" {
@@ -156,8 +183,10 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
     return if web {
       let directory = project.unwrap_or(".")
       match factory {
+        Some(_) if template is Some(_) || link is Some(_) =>
+          Err("--factory brings its own game; drop --template and --link")
         Some(kit) => Ok(NewFactory(directory, kit))
-        None => Ok(NewWeb(directory))
+        None => Ok(NewWeb(directory, template=template.unwrap_or("2d"), link~))
       }
     } else {
       Err("Specify a template: kagura new [directory] --web")
@@ -210,8 +239,14 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
         "port": optional_json(port),
         "host": Json(host),
       }
-    Ok(NewWeb(directory)) =>
-      { "ok": true, "command": "new", "directory": Json(directory) }
+    Ok(NewWeb(directory, template~, link~)) =>
+      {
+        "ok": true,
+        "command": "new",
+        "directory": Json(directory),
+        "template": Json(template),
+        "link": optional_json(link),
+      }
     Ok(NewFactory(directory, factory)) =>
       {
         "ok": true,
@@ -222,6 +257,7 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
     Ok(Capture(options)) => browser_request("capture", options)
     Ok(Profile(options)) => browser_request("profile", options)
     Ok(Scene3D(options)) => scene3d_request(options)
+    Ok(Play(options)) => play_request(options)
   }
   reply.stringify()
 }
@@ -233,7 +269,9 @@ pub fn help_text() -> String {
     #|Kagura development tools (Node.js 24+, pnpm, MoonBit)
     #|
     #|Usage:
-    #|  kagura new [directory] --web [--factory guard|kit-directory]
+    #|  kagura new [directory] --web [--template 2d|3d] [--link checkout] [--factory guard|kit-directory]
+    #|  kagura play [project] ["script line"]... [--seed 1] [--start name] [--store saves.json]
+    #|              [--browser | --url page]
     #|  kagura dev [project] [--port 8080] [--host 127.0.0.1]
     #|  kagura build [project] [--out-dir directory]
     #|  kagura studio [--port 5190] [--host 127.0.0.1]
@@ -243,12 +281,24 @@ pub fn help_text() -> String {
     #|  kagura scene3d distance <snapshot.json> <path-a> <path-b> [--json]
     #|  kagura scene3d overlaps <snapshot.json> [--tolerance 0.01] [--json]
     #|  kagura scene3d raycast <snapshot.json> --from x,y,z --direction x,y,z [--json]
-    #|  kagura help [new|dev|build|studio|capture|profile|scene3d]
+    #|  kagura help [new|play|dev|build|studio|capture|profile|scene3d]
     #|
     #|project: example name or MoonBit project directory; defaults to the current project.
-    #|new --web: generate a Web game in an empty directory (default: current directory).
+    #|new --web: generate a small finished Web game in an empty directory (default: current directory).
+    #|           Read its AGENTS.md first: how to turn it into another game, and which package does what.
+    #|           --template 3d starts from a 3D game with physics. --link uses the engine source of a
+    #|           Kagura checkout instead of the released packages.
     #|           --factory adds game-specific production pipelines. Run pnpm factory to build them.
     #|           Then: pnpm install, kagura dev.
+    #|play: build the game, play the script lines and write the pictures it asks for, in about a second
+    #|      and without a browser or a GPU. Prints what the screen says, the game's state and what
+    #|      looks broken. For games made with kagura_playkit. Lines, 60 steps to a second:
+    #|        click <id>, at <x> <y>, move <x> <y>, hover <id>, drag <id> <id>, drag <x> <y> <x> <y>,
+    #|        press, release,
+    #|        key <name>, hold <name[+name]> <steps>, wait <steps>, until <steps> <text>, shot <file.png>
+    #|      kagura play "shot title.png" "key enter" "hold right+up 40" "shot play.png"
+    #|      --start begins at a moment that the game knows by name, for a look at what comes late.
+    #|      --browser plays the same lines in Chromium with WebGPU. --url does so on a running page.
     #|dev: watch MoonBit sources and serve the game with browser reload.
     #|build: compile a JS release and package a static website in <project>/dist.
     #|       --out-dir is relative to the calling directory.

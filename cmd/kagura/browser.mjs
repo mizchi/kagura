@@ -70,6 +70,27 @@ export async function captureWeb({url = 'http://localhost:8080/', output = 'outp
   } finally { await browser.close(); }
 }
 
+/** Open a game page for `use(page, problems)`; page errors collect in `problems`. */
+export async function openGamePage({url, dependencyRoot = process.cwd(), storage = {}, timeout = 30000,
+  viewport = {width: 1280, height: 800}}, use) {
+  const browser = await launchBrowser({dependencyRoot});
+  try {
+    const page = await browser.newPage({viewport, deviceScaleFactor: 1});
+    const problems = [];
+    page.on('pageerror', error => problems.push(`page error: ${error.message}`));
+    page.on('console', message => {
+      if (message.type() !== 'error' || /favicon/.test(message.location().url)) return;
+      problems.push(`console: ${message.text()}`);
+    });
+    page.setDefaultTimeout(timeout);
+    await page.addInitScript(entries => {
+      for (const [key, value] of entries) localStorage.setItem(key, value);
+    }, Object.entries(storage));
+    await page.goto(url);
+    return await use(page, problems);
+  } finally { await browser.close(); }
+}
+
 /**
  * Capture only the surface declared by Kagura's presentation contract, including
  * the in-game HUD but excluding page chrome and letterboxing. Never falls back to

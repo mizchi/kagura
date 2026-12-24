@@ -4,6 +4,7 @@
 
 | やりたいこと | 最初に使うもの | 必要になったら |
 | --- | --- | --- |
+| 新しいゲームを作り始める | [playkit と雛形](#新しいゲームを作り始める) | 規則に使う部品は、この表の下の各節から足す |
 | 小さなゲームを動かす | [scene で画面を作る](#ゲームの起動と入力) | 入力の変化は `inputstate`、移動・決定は `inpututil` |
 | アクションの手応えを作る | [発生・先行入力・ヒットストップ](#行動のタイミングと先行入力) | [構えの慣性](#3d-モデルとモーション)と[軌跡や火花](#3d-描画と演出) |
 | 操作を教えてスキルを解放する | [tutorial で到達段階を持つ](#チュートリアルと装備) | 付け替えは `loadout`、荷物の形や配置は `inventory` |
@@ -39,9 +40,20 @@ import {
 
 **採用の目安**　[API Tiers](../architecture/api-tiers.md) の Tier C は「実験API」、Tier D は「内部実装」と記載した。前者は変更を見込んで取り入れ、後者は基盤の調査に使う。分類が未定のものもあるため、印のない項目の安定性は個別に確認する。
 
+## 新しいゲームを作り始める
+
+`kagura new my-game --web` で、遊べる小さなゲームができる。`--template 3d` なら物理で動く立体のゲーム。規則は `rules.mbt`、画面は `main.mbt` に分かれていて、書き換えて自分のゲームにする。同梱の `AGENTS.md` に、手順と関数の早見表がある。
+
+| パッケージ | 使いどころ | 作例・資料 |
+| --- | --- | --- |
+| [`mizchi/kagura_playkit`](../../playkit/) | 実験API。1手の `step` と1画面の `draw` を書いて `@kit.run` に渡す。ボタン、日本語の文字、音、浮き文字や揺れ、開始と結果の画面を含む。 | [解説](../../playkit/README.md) · [tower_defense](../../examples/games/tower_defense/) |
+| [`mizchi/kagura_playkit/stage`](../../playkit/stage/) | 実験API。箱・玉・柱・床を置くだけで、光と影のついた立体を描く。画面の点と床の上の点を互いに変換する。 | [雛形](../../cmd/kagura/templates/game3d/) |
+| [`mizchi/kagura_playkit/icons`](../../playkit/icons/) | 実験API。剣、幽霊、コインなどの1色の絵を名前で選ぶ。 | [雛形](../../cmd/kagura/templates/game2d/) |
+| [`mizchi/kagura_playkit/testing`](../../playkit/testing/) | 実験API。画面のボタンを、見えていて押せるときだけ押すテストを書く。 | [テスト](../../playkit/testing/testing_test.mbt) |
+
 ## ゲームの起動と入力
 
-まずは `scene` で画面を組む。自分で更新と描画を分けるなら `application`、既存のループに固定時間刻みだけ取り入れるなら `kagura` を使う。
+`playkit` を使わずに画面から組むなら `scene`。自分で更新と描画を分けるなら `application`、既存のループに固定時間刻みだけ取り入れるなら `kagura` を使う。
 
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |

@@ -12,17 +12,19 @@ fn main {
     return
   }
   let template = match command {
-    Ok(NewWeb(directory)) => Some((directory, None))
-    Ok(NewFactory(directory, kit)) => Some((directory, Some(kit)))
+    Ok(NewWeb(directory, template~, ..)) =>
+      Some((directory, @commands.Start::Game(template)))
+    Ok(NewFactory(directory, kit)) =>
+      Some((directory, @commands.Start::Factory(kit)))
     _ => None
   }
   let files = match template {
-    Some((directory, factory)) => {
+    Some((directory, start)) => {
       let name = @commands.project_name(
         directory,
         @env.current_dir().unwrap_or("game"),
       )
-      @json.parse(@commands.project_files(name, factory)) catch {
+      @json.parse(@commands.project_files(name, start)) catch {
         _ => Json::null()
       }
     }

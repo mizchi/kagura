@@ -5,7 +5,6 @@ import {tmpdir} from 'node:os';
 import {join, resolve, extname} from 'node:path';
 import {createServer} from 'node:http';
 import {PNG} from 'pngjs';
-import {readMoonWorkMembers} from '../../../scripts/moon-release-utils.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 
@@ -28,20 +27,24 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     run('moon', ['install', installSource, '--bin', bin], root);
     expect(run(executable, ['--help'], temporary).stdout).toContain('kagura new');
     mkdirSync(project);
-    run(executable, ['new', '--web'], project);
-    expect(existsSync(join(project, 'moon.work'))).toBe(false);
+    // Development CI uses current sources. Release verification resolves only
+    // published dependencies, with no workspace or local path overrides.
+    run(executable, ['new', '--web', ...(releaseVersion ? [] : ['--link', root])], project);
+    expect(existsSync(join(project, 'moon.work'))).toBe(!releaseVersion);
     expect(readFileSync(join(project, 'moon.mod'), 'utf8')).not.toContain(root);
     expect(spawnSync(executable, ['new', '--web'], {cwd: project, env}).status).not.toBe(0);
 
-    if (!releaseVersion) {
-      // Development CI uses current sources. Release verification resolves only
-      // published dependencies, with no workspace or local path overrides.
-      const members = readMoonWorkMembers(root).filter(dir => dir !== '.' && !/^(benchmarks|experiments)/.test(dir));
-      writeFileSync(join(project, 'moon.work'), 'members = ' + JSON.stringify(['.', ...members.map(dir => resolve(root, dir))], null, 2) + '\n');
-    }
     run('pnpm', ['install'], project);
     run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), project], project);
-    run('moon', ['check', '--target', 'js', '--deny-warn'], project);
+    run('moon', ['check', '.', '--target', 'js', '--deny-warn'], project);
+    run('moon', ['test', '.', '--target', 'js'], project);
+    const script = ['shot title.png', 'click start', 'hold right 30', 'press', 'release', 'shot play.png', 'until 3000 もう一度', 'shot result.png'];
+    const played = run(executable, ['play', ...script], project).stdout;
+    expect(played).toMatch(/title\.png[^]*buttons: start[^]*play\.png[^]*sounds: +Start[^]*result\.png[^]*buttons: retry/);
+    expect(played).not.toContain('problem:');
+    expect(run(executable, ['play', '--start', 'last'], project).stdout).toContain('"taken":7');
+    const inBrowser = run(executable, ['play', '--browser', ...script], project).stdout;
+    expect(inBrowser).toBe(played); // The same steps give the same game with and without a GPU.
 
     const reserve = createServer();
     await new Promise(resolve => reserve.listen(0, '127.0.0.1', resolve));
@@ -62,6 +65,8 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     await page.goto(url);
     await expect.poll(() => page.evaluate(() => typeof globalThis.__kaguraWebRuntime?.frameProfile?.renderCommandsMs), {timeout: 30_000}).toBe('number');
     expect(errors).toEqual([]);
+    await page.keyboard.press('Enter', {delay: 100});
+    await expect.poll(() => page.evaluate(() => globalThis.playkit.spots().length)).toBe(0);
     const before = await page.locator('#app').screenshot();
     await page.keyboard.down('ArrowRight');
     await expect.poll(async () => (await page.locator('#app').screenshot()).equals(before)).toBe(false);
@@ -71,7 +76,7 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     writeFileSync(source, original + '\nfn broken { unknown_function() }\n');
     await expect(page.locator('vite-error-overlay')).toBeVisible({timeout: 30_000});
     const reloaded = page.waitForEvent('load', {timeout: 30_000});
-    writeFileSync(source, original.replace('0x64E4C0', '0xE4A264'));
+    writeFileSync(source, original.replace('0x1b2433', '0x332433'));
     await reloaded.catch(error => { throw new Error(`${error.message}\n${log}`); });
     await expect.poll(() => page.evaluate(() => typeof globalThis.__kaguraWebRuntime?.frameProfile?.renderCommandsMs)).toBe('number');
     await page.screenshot({path: test.info().outputPath('scaffold-dev.png')});
@@ -122,7 +127,7 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
       await runBrowserTool(command, [...prefix, 'capture', gameUrl, '--output', png, '--width', '390', '--height', '844']);
       const captured = PNG.sync.read(readFileSync(png));
       expect([captured.width, captured.height]).toEqual([surface.width,surface.height]);
-      expect(captured.width).toBeLessThan(390); // Template's surrounding page padding is excluded.
+      expect(captured.height).toBeLessThan(300); // The page around the game is excluded.
       const colors = new Set();
       for (let i = 0; i < captured.data.length; i += 4) colors.add(captured.data.readUInt32BE(i));
       expect(colors.size).toBeGreaterThan(2);

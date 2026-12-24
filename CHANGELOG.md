@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Migration
 
+- The project that `kagura new --web` makes is a finished small game on playkit, no
+  longer a bare `@engine.run` loop. `--factory` projects keep the bare loop.
 - Remove `-lwgpu_native` and the `KAGURA_NATIVE_WGPU_*` variables from the
   `cc-link-flags` of native executables. Those variables are gone, and wgpu-native
   v27 cannot be linked next to v29. An executable that imports
@@ -26,6 +28,37 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `mizchi/kagura_playkit`: a base for making a game as one `step` and one `draw`, with
+  input, Japanese text, sounds, effects, title and result screens, and screen tests.
+  It was private to the examples. New in it: `stage` (3D shapes with light and shadows
+  in a few calls), `icons` (170 pictures by name), `Frame::direction`, `Canvas::picture`,
+  `Canvas::problems`, and `tone`.
+- `kagura new --web --template 2d|3d`: a finished small game with rules, screens, tests
+  and an `AGENTS.md` for coding agents. `--link <checkout>` builds it against the source
+  of a checkout.
+- `kagura play`: plays a playkit game from a list of inputs, writes pictures, and prints
+  the texts, buttons, sounds, state and layout problems of each. It needs neither a
+  browser nor a GPU, also for `stage` games. `--browser` does the same in Chromium.
+  `--start <name>` begins at a moment that the game knows, so that a late one can be
+  seen without playing up to it.
+- `Mesh3D::cylinder`: cylinders and cones.
+- `kagura_playkit`: `Reel` shows the moves of a turn one after another, `Rehearsal`
+  plays a game in a test with `kagura play` lines and gives the command that repeats
+  it, `Canvas::arrow`, and `Frame::toward` for walking to the pointer. `Canvas::polygon`
+  fills outlines with dents.
+- `kagura_playkit`: `Frame::refused` names the disabled button that was pressed,
+  `Canvas::area` takes a `hotkey`, and `lerp`. A bot that plays through `Rehearsal`
+  fails after ten minutes of game time instead of running for ever.
+- `kagura_playkit`: `Canvas::pixels` draws a picture of several colors from rows of
+  letters, and `paints` holds the colors.
+- The browser console says when the GPU device was lost. The game used to go on
+  behind a picture that stood still.
+- `kagura_playkit/stage`: `light` darkens a scene for a night, `line` can widen towards
+  its `end`, `facing` turns a model along a direction, and `group` moves several
+  solids as one.
+- `geom/vector`: `polygon_area`, `polygon_contains`, `segment_intersection` and
+  `triangulate`. `Vec2`, `Vec3` and `Quaternion` implement `Eq`.
+- `physics2d` and `physics3d`: `wake` and `with_velocity` of a rigid body.
 - `just character <name> "--image <picture>"`: turns a picture into a rigged,
   playable character. It generates the model, turns it to the front, rigs it and
   registers it in a game, and continues after an interruption without paying for a
@@ -99,6 +132,12 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `physics2d` and `physics3d`: round bodies roll at the right speed. Warm starting
+  pushed a body without turning it, so a ball on a slope gained 80% of the speed it
+  should, a disc 44%, and a floor made of tiles slowed a ball further. Rolling scenes
+  now move faster; games that made up for this with stronger gravity should undo it.
+- `physics2d` and `physics3d`: sleeping bodies wake when the gravity of the world
+  changes.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.

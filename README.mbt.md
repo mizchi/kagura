@@ -88,13 +88,21 @@ moon install ./cmd/kagura
 kagura new my-game --web
 cd my-game
 pnpm install
+kagura play                 # output/play.png, without a browser
 kagura dev
 kagura build
 ```
 
-`kagura new --web` uses the current empty directory. The template includes the
-browser runtime and Vite setup and depends on the published Kagura packages,
-without local path dependencies.
+`kagura new --web` uses the current empty directory. The template is a small
+finished game on [playkit](playkit/README.md): replace its rules and pictures. Its
+`AGENTS.md` explains the workflow, the API, and which package does what, for people
+and for coding agents. `--template 3d` starts from a 3D game with physics. The project
+depends on the published Kagura packages, without local path dependencies;
+`--link <checkout>` builds against the source of a checkout instead.
+
+`kagura play "click start" "hold right 40" "shot play.png"` plays the game without a
+browser or a GPU, in two or three seconds, and prints the texts, buttons, sounds, state
+and layout problems of each picture. `--browser` plays the same lines in Chromium.
 
 Starting with 0.6.0, the CLI shares the root `mizchi/kagura` module and release
 version. Install it with `moon install mizchi/kagura/cmd/kagura@0.8.0`.

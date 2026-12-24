@@ -5,7 +5,7 @@ export const PUBLISH_MODULE_DIRS = Object.freeze([
   'platform', 'engine/ui', 'engine/audio', 'engine/text', 'engine/atlas',
   'engine/renderer2d', 'engine', 'engine/widget2d',
   '.', 'platform_web', 'platform_native', 'platform_web/runtime_hooks',
-  'game/machinations', 'game',
+  'game/machinations', 'game', 'playkit',
 ]);
 
 
@@ -34,4 +34,7 @@ export const RELEASE_DEP_POLICY = Object.freeze({
   'mizchi/machinations': [],
   'mizchi/kagura_game': ['mizchi/kagura_core', 'mizchi/kagura_platform', 'mizchi/kagura_engine',
     'mizchi/kagura_ui', 'mizchi/kagura_audio', 'mizchi/geom', 'mizchi/anim3d'],
+  // The entry point for writing a game. Nothing below may depend on it.
+  'mizchi/kagura_playkit': ['mizchi/kagura_core', 'mizchi/kagura_engine', 'mizchi/kagura_ui', 'mizchi/renderer2d',
+    'mizchi/geom', 'mizchi/mesh3d', 'mizchi/anim3d', 'mizchi/web_runtime_hooks'],
 });

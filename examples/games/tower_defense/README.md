@@ -29,7 +29,7 @@ just dev tower_defense
 - `sim/` — 規則だけ。時間はステップ数、距離はマス。乱数はありません。
 - `game.mbt` — 画面の状態と操作、`text.mbt` — 文言と「今やること」、`view.mbt` — 盤の描画、`side.mbt` — 右の操作欄。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 `sim/world_wbtest.mbt` の自動操作は、塔を混ぜた2つの建て方で10波を守り切れること、1種類だけでは落ちることを確かめます。人が遊んだときの難しさは測っていません。
 

@@ -27,6 +27,12 @@ export async function initWebGPU(canvasSelector) {
         globalThis.GPUTextureUsage.RENDER_ATTACHMENT | globalThis.GPUTextureUsage.COPY_SRC;
     }
     context.configure(configure);
+    // The game goes on without a device, so nothing else would say why the
+    // picture stands still.
+    device.lost?.then(({ reason, message }) => {
+      if (reason === "destroyed") return;
+      console.error(`[kagura] The GPU device was lost, so nothing is drawn any more. Reload the page. ${message}`);
+    });
     device.__kaguraTimestampQueryEnabled = supportsTimestampQuery;
     return { canvas, device, format, context };
   } catch (e) {

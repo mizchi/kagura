@@ -1,0 +1,25 @@
+# __PROJECT_NAME__
+
+A MoonBit game for the browser, made with Kagura.
+
+Requires Node.js 24+, pnpm, MoonBit, and a WebGPU browser to play.
+
+```sh
+pnpm install
+kagura dev                  # http://127.0.0.1:8080, reloads when a file changes
+kagura play                 # a picture of the game without a browser: output/play.png
+moon test . --target js     # the rules and the screens
+kagura build                # dist/
+```
+
+`rules.mbt` holds the rules, `main.mbt` the screens, `game_wbtest.mbt` the tests.
+[AGENTS.md](AGENTS.md) explains how to turn this into another game and which package does what.
+
+`pnpm dev`, `pnpm build`, and the provided `justfile` also work. Publish the
+contents of `dist/` to a static HTTP host; subdirectories are fine.
+
+`username/__PROJECT_NAME__` is the starter module name. When changing it, update
+both `moon.mod` and the `mbt:` import in `web.mjs`.
+
+The generated `runtime/` contains the matching browser host distribution
+(Apache-2.0), not the engine's MoonBit source. Keep it with this project.

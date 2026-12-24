@@ -32,13 +32,18 @@ kagura build                      # dist/ に静的サイトを出力
 対応する共通ブラウザランタイムは CLI に同梱し、生成先の `runtime/` に展開します。
 生成先の `new` / `dev` / `build` は、元のチェックアウトなしで動作します。
 
-雛形には `main.mbt`、MoonBit manifest、Vite 設定、HTML、`justfile`、`kagura.json` を含みます。
-WASD / 矢印キーで四角を動かす小さなゲームを起点に開発できます。
+雛形は [playkit](../../playkit/README.md) を使う遊べる小さなゲームです。規則 `rules.mbt`、画面 `main.mbt`、
+テスト `game_wbtest.mbt` を書き換えて自分のゲームにします。作業手順と関数の早見表は、同梱の `AGENTS.md` にあります。
+既定は平面のゲーム、`--template 3d` は物理で動く立体のゲームです。
+
+`--link <チェックアウト>` を付けると、公開版の代わりにそのチェックアウトのソースを使います。
+必要な module を並べた `moon.work` を生成します。公開前のエンジンを試すときに使います。
 `pnpm dev` / `pnpm build` や `just dev` / `just build` でも実行できます。
 
 | コマンド | 動作 |
 | --- | --- |
-| `kagura new [directory] --web` | Web ゲームを生成。省略時は現在地 |
+| `kagura new [directory] --web [--template 2d\|3d] [--link checkout]` | Web ゲームを生成。省略時は現在地 |
+| `kagura play [project] ["操作"]...` | 操作して画像を撮り、画面の中身を文字で出す（ブラウザ不要） |
 | `kagura new [directory] --web --factory <guard またはキットのパス>` | ゲームと差し替え可能な制作パイプラインを生成。[レシピとキット](../../docs/design/game-factory.md) |
 | `kagura dev [project]` | MoonBit の変更監視とブラウザの再読み込み。既定ポート 8080 |
 | `kagura build [project]` | JS release と静的サイトを `<project>/dist/` に出力 |
@@ -78,6 +83,41 @@ kagura studio
 サンプル用ビルドは HTML・JS・素材・共通ランタイムを揃えて出力し、前回の出力を成功後に置き換えます。
 無関係なファイルがある出力先は拒否します。
 
+## 操作して撮る
+
+playkit で作ったゲームを、ブラウザも GPU も使わずに操作して撮ります。ビルドを含めて2〜3秒です。
+
+```sh
+kagura play "shot shots/title.png" "click start" "hold right+up 40" "shot shots/play.png"
+```
+
+```text
+shots/play.png  (step 43)
+  texts:   コイン 1/8 | 残り 0:39
+  sounds:  Start, Coin
+  state:   {"taken":1,"left":2358,"won":false}
+```
+
+空白を含む引数が操作、含まない引数がプロジェクトです。操作は1秒を60とする刻みで進みます。
+
+| 操作 | 動作 |
+| --- | --- |
+| `click <id>` / `hover <id>` | ボタンや範囲を押す・指す。プレイヤーが押せないものは失敗 |
+| `at <x> <y>` / `move <x> <y>` | 960×540 の座標を押す・指す |
+| `drag <id> <id>` / `drag <x> <y> <x> <y>` | 押したまま動かして離す |
+| `press` / `release` | ボタンを押したままにする・離す。間に `move` や `wait` や `shot` を挟める |
+| `key <名前>` / `hold <名前[+名前]> <刻み>` | 1回押す・押し続ける。`enter` `space` `escape` `left` `a` など |
+| `wait <刻み>` / `until <刻み> <文字>` | 待つ・画面にその文字が出るまで待つ |
+| `shot <file.png>` | 撮る。1つも無ければ、最後に `output/play.png` へ撮る |
+
+読めない文字、画面からはみ出した文字、重なった文字、ボタンより長い見出しを `problem:` で知らせます。
+操作が失敗すると、そこで止まり、その画面を `output/stopped.png` に撮って終了コード 1 を返します。
+`click` は2刻み、`hold` は指定した数に離す1刻みを足した時間が進みます。id には空白を使えます。
+`--seed`（既定 1）で乱数の種、`--store saves.json` で保存データを渡します。
+`--start <名前>` は、ゲームが `@kit.host_start()` で受け取る開始場面の名前です。後半の場面を、そこまで遊ばずに確かめられます（雛形の `Game::jump` が例）。
+`--browser` は同じ操作を Chromium の WebGPU で行い、開発サーバーの起動と停止も引き受けます。
+`--url` は起動済みのページに対して行います。どちらもプロジェクトの `@playwright/test` を使います（雛形には入っています）。
+
 ## 3D シーンの検査
 
 `just render <example>` が書く `<example>.scene3d.json` を読み、配置を数値で確かめます。
@@ -108,7 +148,7 @@ kagura profile http://localhost:8080/ --out-dir output/profile --samples 240 --p
 
 macOS はインストール済みの Google Chrome と Metal を使用し、その他では Chromium と SwiftShader を使用します。
 `KAGURA_PLAYWRIGHT_CHROMIUM_PATH` で実行ファイル、`KAGURA_PLAYWRIGHT_CHROMIUM_ARGS` で追加引数を指定できます。
-Playwright はこの 2 コマンドでのみ読み込み、`new` / `dev` / `build` / ヘルプでは不要です。
+Playwright はこの 2 コマンドと `play --browser` でのみ読み込み、`new` / `dev` / `build` / ヘルプでは不要です。
 
 両コマンドは `--url` でも URL を受け取り、省略時は `http://localhost:8080/` を使います。
 ブラウザの表示領域を指定する `--width` / `--height`、`--headed`、待機時間を指定する `--timeout`（既定 30000 ms）に対応します。

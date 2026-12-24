@@ -2,6 +2,19 @@
 
 [日本語](getting_started_ja.md)
 
+## Starting a New Game
+
+```bash
+moon install ./cmd/kagura
+kagura new my-game --web          # or --template 3d
+cd my-game && pnpm install
+kagura play                       # a picture without a browser: output/play.png
+kagura dev                        # http://127.0.0.1:8080
+```
+
+The project is a small finished game. Read its `AGENTS.md`, then replace `rules.mbt`
+and `main.mbt`. The rest of this page is about working inside this repository.
+
 ## Prerequisites
 
 - [MoonBit](https://www.moonbitlang.com/)

@@ -120,7 +120,9 @@ extern "js" fn js_headless_texture_pixels(index : Int32) -> Bytes =
   #| }
 
 ///|
-fn collect_headless_textures() -> Array[HeadlessTexture] {
+/// The images registered so far, for a caller that renders its own frame with
+/// `render_headless_frame`.
+pub fn headless_textures() -> Array[HeadlessTexture] {
   let textures : Array[HeadlessTexture] = []
   for index in 0..<js_headless_texture_count() {
     let width = js_headless_texture_field(index, "width")
@@ -129,10 +131,7 @@ fn collect_headless_textures() -> Array[HeadlessTexture] {
     if width <= 0 || height <= 0 || bytes.length() < width * height * 4 {
       continue
     }
-    let pixels : Array[Int32] = []
-    for i in 0..<bytes.length() {
-      pixels.push(bytes[i].to_int())
-    }
+    let pixels = Array::makei(bytes.length(), i => bytes[i].to_int())
     textures.push({
       id: js_headless_texture_field(index, "image_id"),
       width,
@@ -180,7 +179,7 @@ fn try_run_headless(
     frames~,
     input~,
     input_at=tick => headless_sequence_input(tick, input),
-    textures_at=collect_headless_textures,
+    textures_at=headless_textures,
   )
   match headless_frame_png(frame) {
     Some(png) =>

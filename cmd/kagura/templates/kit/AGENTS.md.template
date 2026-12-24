@@ -1,0 +1,222 @@
+# Making a game from this project
+
+This is a finished small game. Replace its rules and pictures with your idea and
+keep the rest: the loop, input, text, sound, screens, tests and build all work.
+Everything you need for a first version is on this page. There are two starts,
+`kagura new <dir> --web --template 2d` and `3d`; take the one your idea needs.
+
+| File | What to change |
+| --- | --- |
+| `rules.mbt` | The world, `World::step`, winning and losing. No drawing, no input, no sound |
+| `main.mbt` | Screens, input, drawing, effects. `moon.pkg` lists the packages it imports |
+| `game_wbtest.mbt` | Tests of the rules, and one that presses through the screens |
+
+`index.html`, `web.mjs`, `vite.config.mjs` and `runtime/` need no changes, except
+the title in `index.html`.
+
+## Working fast
+
+1. Rewrite the three files in one go, for the smallest version that can be won and lost.
+2. `moon test . --target js` compiles and tests in a second. Keep the `.`.
+3. `kagura play "click start" "hold right 40" "shot shots/play.png"` plays it without a
+   browser in two seconds, and prints each picture's texts, buttons, sounds, state and layout
+   problems. Look at the picture. Fix. Repeat.
+4. Tune the numbers with a test that plays many seeds with a simple bot, not by hand. To get
+   pictures of a win, let the bot play through `@kit.Rehearsal` with `shot` lines among its
+   steps, print `play.command(seed~)`, and run what it printed:
+   `moon test . --target js | grep "^kagura play" | sh`
+5. Before you finish: `moon check . --target js --deny-warn`, `pnpm build`, and the same lines
+   on the real WebGPU page with `kagura play --browser ...`, or the bot's with
+   `... | sed "s/play/play --browser/" | sh`. It starts and stops its own server.
+
+Script lines, 60 steps to a second. `click` needs a button that a player could press.
+
+```text
+click <id>          hover <id>        key <enter|space|left|a|...>      wait <steps>
+at <x> <y>          move <x> <y>      hold <right|up+space> <steps>     shot <file.png>
+drag <id> <id>      drag <x> <y> <x> <y>       until <at most steps> <text on the screen>
+press               release                    (hold the button down between the two)
+```
+
+Ids may have spaces. `click` takes 2 steps, and `hold` one more than its number, for letting go.
+The first line that fails ends the script with exit code 1 and a picture in `output/stopped.png`.
+Options: `--seed 7`, `--store saves.json`, `--browser`, and `--start <name>` to begin at a moment that
+`Game::jump` in `main.mbt` knows. Give a new enemy, stage or weather a name there, and look at it in
+two seconds instead of playing up to it: `kagura play --start boss "wait 60"`.
+
+## playkit (`@kit`): screen, input, sound
+
+`step` runs exactly 60 times a second on every display, so count steps instead of
+measuring time. `draw` must not change the state; it also runs for hit tests.
+The screen is 960 x 540, y down. Colors are `0xRRGGBB`.
+
+```moonbit
+// step(self, frame)
+frame.click                 // id of the button or area pressed, "" when none; hotkeys count
+frame.refused               // id of the disabled one pressed: say why not
+frame.hover  frame.drop     // id under the pointer; id where a drag from `click` ended
+frame.x  frame.y  frame.down  frame.pressed  frame.released  frame.cancel // right click, Escape
+frame.direction()           // held arrows or WASD as (x, y), length 0 or 1
+frame.toward(x, y)          // the same, from (x, y) to the pressed pointer
+frame.step_direction()      // Some((dx, dy)) on the step an arrow is pressed: grids and menus
+frame.key(Space)            // pressed this step; is_held(k) while down; repeat(k) as in typing
+// Key: Up Down Left Right Enter Escape Space Tab Backspace Char('Z')
+
+// draw(self, canvas): later drawing covers earlier drawing
+canvas.rect(x, y, w, h, color, alpha=0.5)       canvas.frame(x, y, w, h, color, line=2)
+canvas.circle(x, y, radius, color)              canvas.ring(x, y, radius, color, width=2)
+canvas.line(x0, y0, x1, y1, color, width=3)     canvas.arrow(x0, y0, x1, y1, color, width=4)
+canvas.polygon([(x, y), ...], color)            // dents are fine
+canvas.star(x, y, radius, color)                canvas.bar(x, y, w, h, ratio, color)
+canvas.tile(@icons.ghost, x, y, color, size=2, flip=true) // 16 px times size (2 if left out); x, y: top left
+canvas.pixels(["..rr..", ".rkkr.", "rrrrrr"], x, y, size=4, flash=@kit.ink) // your own picture in
+                            // several colors, 12 to 24 squares wide. It makes a hero or an enemy look
+                            // better than an icon, which suits lists, cards and buttons. Letters:
+                            // k black w white s silver a gray r red m dark red o orange y yellow g green
+                            // e dark green c cyan b blue n navy p purple t brown f skin . empty
+canvas.text(x, y, "文字", color=@kit.gold, size=2, align=Center)  // 16 px high times size, y: top
+canvas.paragraph(x, y, width, text) |> ignore   canvas.panel(x, y, w, h)
+canvas.button("buy", x, y, w, h, "買う", hotkey=Char('B'), enabled=true) // arrives in frame.click
+canvas.area("card 3", x, y, w, h, enabled=true, hotkey=Char('3')) |> ignore // the same without a
+                            // picture, for what you draw yourself; returns whether the pointer is on it
+@kit.spot_numbers(frame.click, "card")          // [3]; [] when it is something else
+canvas.modal()              // dims what is drawn so far and disables its buttons
+canvas.tick  canvas.pointer()  canvas.points_at("buy")
+
+// feedback: `fx : @kit.Fx`, call fx.step() each step
+fx.pop(x, y, "+5", color)   fx.burst(x, y, color, count=20)   fx.shake(10)   fx.draw(canvas)
+fx.shaken(canvas, () => { ... })                // what is drawn inside shakes
+@kit.play(Coin, pitch=1.2)  // Tick Place Coin Shoot Hit Hurt Deny Start LevelUp Win Lose
+@kit.tone(440, 880, 120, wave="square", delay=60, volume=0.04)   // Hz, Hz, milliseconds
+
+// screens: buttons are "start" and "retry"; `next="つぎの面"` adds a "next" button
+@kit.title_card(canvas, title~, goal~, steps=[{ icon, color, text }], controls~)
+@kit.result_card(canvas, won~, title~, lines=["..."])
+@kit.hint_bar(canvas, x, y, w, h, "いま何をするか")
+@kit.save(key, text)  @kit.load(key) // "" when absent
+```
+
+```moonbit
+// a grid on the screen
+let board : @kit.Board = { x: 40, y: 60, cell: 48, columns: 8, rows: 8 }
+board.corner(column, row)  board.center(column, row)       // pixels
+board.point((2.5, 0.5))    // places between cells, for moving pieces; +0.5 is the middle of a cell
+board.area(canvas, "board") |> ignore                       // one pressable spot, then in step:
+board.cell_at(frame.x, frame.y)                             // (column, row), also outside the board
+
+// show a turn's moves one after another: `reel : @kit.Reel[Move]`
+reel.add(move, 12)          // 12 steps after what was added before
+reel.step()                 // Some(move) when its time ended: play its sound. Call each step
+reel.now()                  // Some((move, t)) to draw, t from 0 to 1
+reel.is_empty()             // take the next input only then
+
+// a passing message in the hint bar: `notice : @kit.Notice`
+notice.say("届いた")  notice.refuse("足りない")  notice.step()     // refuse also plays Deny
+notice.bar(canvas, 0, 500, 960, 40, hint=() => "いま何をするか")
+
+// things that fade: `trails : @kit.Trails[T]` from `Trails::new(20)`, in steps
+trails.add(x)  trails.step()  trails.each((x, age) => { ... })    // age: from 0 to 1
+
+// tests: `game_wbtest.mbt`
+@testing.press(game, "start")   @testing.wait(game, 60)   @testing.look(game).texts()
+@testing.offers(game, "buy")    // whether the player could press it
+@kit.Game::step(game, @kit.Frame::holding([Right]))
+let play = @kit.Rehearsal::new(game)   play.play("hold right 40")   println(play.command(seed=1))
+```
+
+Also: `@kit.window`, `@kit.tooltip`, `@kit.clock(seconds)`, `@kit.lerp(from, to, t)`,
+`@kit.slide(value, goal, step)` at most `step` nearer, `@kit.approach(value, goal, share)` a share of
+the way, `@kit.mix/lighten/darken` for colors.
+Colors: `ink dim gold good bad sky violet orange night panel_fill panel_border`. Japanese and ASCII
+text needs no font file; kanji outside JIS level 1 are missing, and `kagura play` says so.
+
+Icons, one color each, `@icons.<name>`:
+
+adventurer alert angry apple archer armor arrow arrow_down arrow_left arrow_right arrow_up axe bag barn barrel
+bat bear beetle bishop boat bomb bone book boots bottle boulder bow bricks bubbles burst bush cactus campfire
+car carrot castle cat check_box cheese chess_knight chest chest_open circle coin coins cow crab crate critter
+crocodile cross crosshair crown d_pad dagger diamond dog door door_open duck egg farmer fence fire fish
+fishing_rod flag flame flowers gamepad gate gem ghost glove grass grave gun hammer heart heart_empty
+heart_half helmet hen home horse hourglass house hut imp key king king_piece knight ladder laugh lever
+lever_right lightning lock magnet meat mermaid minus mouse mouse_left mouse_right music oak octopus ogre palm
+pawn pear pebbles person pickaxe pig pine plus pointer portal potion queen question rat reeds ring ripple
+robber robot rocket rook round_tree sad scorpion scroll shield shovel sign skeleton skull smile snake sparkle
+speaker spear spider spikes stairs star sword tank target tent torch tower tree trees trophy turn_left
+turn_right turtle ufo villager wall watering_can web well wheat wizard
+
+## stage (`@stage`): 3D with light and shadows
+
+```moonbit
+let view = @stage.View::new(eye, target, fov=50)       // Vec3, Vec3, degrees
+let stage = @stage.Stage::new(canvas, view, sky=0x243247, light=1.0) // then draw; the canvas goes on top
+                                                       // light=0.3: a night, where only glow is bright
+stage.floor(center, width, depth, color)               stage.box(center, size, color, turn~)
+stage.ball(center, radius, color, band=0xffffff)       stage.line(from, to, color, width=0.1)
+stage.cylinder(center, radius, height, color, top=0)   // top=0: a cone
+stage.mesh(mesh, position, color, turn~, scale~)       stage.body(rigid_body, color)
+stage.line(from, to, color, width=0.3, end=4, alpha=0.3)    // a searchlight, wider at its end
+// all take alpha~, glow=true (unlit) and name~
+stage.group(at, turn=@stage.facing(velocity), () => { stage.box(...) }) // a model of several parts:
+                            // inside, positions count from `at`, and -Z is the front
+view.screen(point)          // Some((x, y)) for fx and labels
+view.ground(frame.x, frame.y, height=0)                // Some(point on the floor under the pointer)
+@stage.vec(x, y, z)  @stage.turn(yaw=0.5, pitch=0, roll=0) // radians
+@stage.facing(velocity)     // the turn that points a model's front, -Z, that way
+```
+
++X is right, +Y up, -Z away from the viewer. Positions are centers, box sizes are full lengths.
+Drawing order does not matter in 3D. Imports: `mizchi/kagura_playkit/stage`, and
+`mizchi/geom/math3d` for `Vec3` (`add sub scale(k) dot cross length normalize lerp`) and `Quaternion`.
+
+## Which package for what
+
+Add the package to `import` in `moon.pkg`; the modules are already in `moon.mod`. The name after the
+last `/` is its `@name`. Look up signatures with `moon ide doc "@random"` or
+`moon ide doc "@random.Rng"`. That tool does not know the name `@kit`: ask it for
+`@kagura_playkit.Trails`.
+
+| To | Import | Start with |
+| --- | --- | --- |
+| Draw lots, shuffle | `mizchi/kagura_core/random` | `Rng::new(seed)`, `below(n)` 0..n-1, `range(a, b)` both ends, `between(0.0, 1.0)`, `chance(0.3)`, `pick(xs)`, `shuffle(xs)`, `weighted([5, 1])` index |
+| Boards, moves, shortest paths | `mizchi/kagura_core/grid2d` | `Grid::new(columns, rows)`, `cell(x, y)`, `place(cell)`, `contains(x, y)`, `spread(start, cell => Some(cost)).path(goal)` |
+| 2D vectors, box overlap | `mizchi/geom/vector` | `Vec2::new(x, y)`, `add`, `scale`, `distance`, `normalize`, `rotate`, `aabb_overlap` |
+| Lines that cross, drawn shapes | `mizchi/geom/vector` | `segment_intersection(a, b, c, d)`, `polygon_contains(points, p)`, `polygon_area(points)` |
+| 2D rigid bodies | `mizchi/kagura_core/physics2d` | `PhysicsWorld2D::new(gravity, cell_size)`, `RigidBody2D::new_dynamic(id, position, mass, CircleShape(offset, radius))` |
+| 3D rigid bodies, joints | `mizchi/kagura_core/physics3d` | `PhysicsWorld::new(gravity, cell_size)`, `add_body`, `step(1.0 / 60)`, `bodies[i]` |
+| Rays, overlaps in 3D | `mizchi/kagura_core/collision3d` | `Ray`, `Sphere`, `AABB` |
+| A character on 3D ground | `mizchi/kagura_game/character3d` | `sphere_ground_contact`, `motor_acceleration` |
+| Attack timing, input buffering | `mizchi/kagura_game/action_timing` | `Timing::new(contact~, end~)`, `Buffer::new()` |
+| Hit stop | `mizchi/kagura_game/hitstop` | |
+| Levels, drops, rarity | `mizchi/kagura_game/progression` | |
+| Bags with shapes, skill slots | `mizchi/kagura_game/inventory`, `.../loadout` | |
+| Many screens and maps | `mizchi/kagura_game/scene_flow` | `SceneState` |
+| Teaching step by step | `mizchi/kagura_game/tutorial` | |
+| Hilly ground | `mizchi/kagura_core/terrain3d` | |
+| Shapes for `stage.mesh` | `mizchi/mesh3d` | `Mesh3D::new(vertices, indices)`, `cylinder` |
+| Sine and friends | `moonbitlang/core/math` | `@math.sin`, `cos`, `atan2`, `hypot`, `PI` |
+
+Physics: a body is an immutable struct, so write it back: `world.bodies[i] = body.with_velocity(v)`,
+or `{ ..body.wake(), position }`. A body at rest falls asleep; those two and a new gravity,
+`{ ..world, gravity }`, wake it.
+
+`sin`, `cos`, `atan2` and `exp` differ in the last digit between `kagura play` and a browser. Where
+the rules use them, a long script may end differently with `--browser`; `sqrt` and `+ - * /` do not.
+
+## MoonBit, where it differs from what you may expect
+
+- The first number decides the type: `30.0 + k * 2`, not `30 + k * 2`, when `k` is a Double.
+  Integer literals are fine where a Double is already expected: `canvas.rect(0, 0, 10, 10, color)`.
+  Convert with `n.to_double()`, `d.to_int()`. No implicit conversion.
+- `#derive(Eq, Debug)` goes on the line before `struct` or `enum`; `==` and `assert_eq` need it.
+- Fields and variables change only with `mut`: `mut x : Double`, `let mut n = 0`, but not inside
+  `let (a, b) = ...`. Copy: `{ ..a, x: 1 }`.
+  Two structs with the same fields need an annotation: `let p : Point = { x, y }`.
+- `for i in 0..<n {}`, `for i, x in xs {}`, `while c {}`, `for ;; {}` without end, `x => x + 1`,
+  `() => { ... }`.
+- `if value is Some(v) { ... }`, `guard value is Some(v) else { return }`, or `guard!` to stop the
+  program when it is not.
+- `xs.retain(x => ...)` removes in place. Do not add to or remove from an array while looping over it.
+- Doubles have `abs() sqrt() floor() round() min(x) max(x) clamp(min=, max=)`; powers: `@math.pow`.
+- A result you do not use needs `|> ignore`. Reserved words: `local use method module move ref static super
+  member final do yield`.
+- Unused code, imports and fields only fail under `--deny-warn`, so check that last.

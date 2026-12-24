@@ -3,8 +3,8 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {describeMoonProject, resolveProjectArtifact} from '../../../scripts/moon-project.mjs';
-import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.mjs';
+import {describeMoonProject, resolveProjectArtifact} from '../../../scripts/moon-project.ts';
+import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.ts';
 
 const MAX_OUTPUT = 8000;
 const isModule = (directory: string) => existsSync(join(directory, 'moon.mod')) || existsSync(join(directory, 'moon.mod.json'));
@@ -15,9 +15,9 @@ export type Game = NonNullable<ReturnType<typeof describeMoonProject>>;
 export async function resolveGame(selector: string | null = null,
   {cwd = process.cwd(), root = null}: {cwd?: string; root?: string | null} = {}): Promise<Game> {
   let directory = resolve(cwd, selector ?? '.');
-  if (!isModule(directory) && root && /^[\w-]+$/.test(selector ?? '') && existsSync(join(root, 'scripts/web-project.mjs'))) {
-    const {resolveWebProject}: typeof import('../../../scripts/web-project.mjs') =
-      await import(pathToFileURL(join(root, 'scripts/web-project.mjs')).href);
+  if (!isModule(directory) && root && /^[\w-]+$/.test(selector ?? '') && existsSync(join(root, 'scripts/web-project.ts'))) {
+    const {resolveWebProject}: typeof import('../../../scripts/web-project.ts') =
+      await import(pathToFileURL(join(root, 'scripts/web-project.ts')).href);
     return resolveWebProject(selector, cwd);
   }
   if (!selector) while (!isModule(directory) && dirname(directory) !== directory) directory = dirname(directory);

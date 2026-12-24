@@ -19,7 +19,7 @@ Kagura は MoonBit のゲームエンジンであり、ゲームを生成する�
 MoonBit 1.0.0-rc1 と Node.js 24 以上を使い、護衛の判断を試す小さなゲームを生成します。
 
 ```sh
-node scripts/prepare-moon-deps.mjs
+node scripts/prepare-moon-deps.ts
 moon install ./cmd/kagura
 kagura new guard-trial --web --factory guard
 cd guard-trial

@@ -32,7 +32,7 @@ SceneGame のラベルと hacknslash_3d の HUD/メニューは snapshot に乗�
 
 ## マトリクスを他ゲームへ広げて分かった不足
 
-`just ui-matrix --all` の対象は `scripts/ui-matrix-manifest.mjs`。
+`just ui-matrix --all` の対象は `scripts/ui-matrix-manifest.ts`。
 `editor/verification.json` を置いただけでは足りず、次が欠けている。
 
 | 不足 | 実測 | 次 |

@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {writeFileSync} from 'node:fs';
-import {captureGameFrame} from '../scripts/capture-web.mjs';
+import {captureGameFrame} from '../scripts/capture-web.ts';
 import {clickGamePoint, tapGameKey} from './helpers/frame-input';
 import {
   cardGameSnapshot, cardGameNode, cardGamePoint, clickCardGameNode,

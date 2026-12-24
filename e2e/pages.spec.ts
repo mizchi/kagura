@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {captureGameFrame} from '../scripts/capture-web.mjs';
+import {captureGameFrame} from '../scripts/capture-web.ts';
 
 test('published Studio opens and edits the shared kawaiko model', async ({page}, info) => {
   const errors: string[] = [];

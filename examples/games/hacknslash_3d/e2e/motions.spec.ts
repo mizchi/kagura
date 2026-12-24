@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 
 for(const viewport of [{width:1280,height:900},{width:390,height:844}]) {
  test(`HY attacks change all three enemy silhouettes and retain material colors at ${viewport.width}px`,async({page},info)=>{

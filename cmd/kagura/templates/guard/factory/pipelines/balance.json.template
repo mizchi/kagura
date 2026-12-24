@@ -5,7 +5,7 @@
       "read": "factory/balance.json"
     },
     {
-      "module": "factory/guard.mjs",
+      "module": "factory/guard.ts",
       "export": "playtest"
     }
   ]

@@ -1,11 +1,11 @@
 import {test, expect} from '@playwright/test';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {catalog} from '../scripts/example-catalog.mjs';
+import {catalog} from '../scripts/example-catalog.ts';
 import {startCardGameAdventure, clickCardGameNode, waitForCardGameState} from './helpers/card-game-pages';
-import {captureGameFrame} from '../scripts/capture-web.mjs';
+import {captureGameFrame} from '../scripts/capture-web.ts';
 import {PLAYKIT_SCENES} from '../examples/shared/playkit-scenes.mjs';
-import {installStore, playInPage, readGameFrame} from './helpers/playkit-page.mjs';
+import {installStore, playInPage, readGameFrame} from './helpers/playkit-page.ts';
 
 // Explicit maintenance task: never overwrite checked-in artwork in ordinary E2E runs.
 test.skip(process.env.KAGURA_UPDATE_THUMBNAILS !== '1', 'Run just pages-thumbnails to refresh gameplay captures');

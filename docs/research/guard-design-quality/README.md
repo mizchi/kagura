@@ -90,8 +90,8 @@
 ```sh
 guard_project="$(mktemp -d)/guard"
 node cmd/kagura/main.ts new "$guard_project" --web --factory guard
-(cd "$guard_project" && node factory/run.mjs)
+(cd "$guard_project" && node factory/run.ts)
 node docs/research/guard-design-quality/audit.mjs "$guard_project"
 node docs/research/guard-design-quality/cue-test.mjs "$guard_project"
-(cd "$guard_project" && node factory/run.mjs --use balance=factory/pipelines/balance-ai.json)
+(cd "$guard_project" && node factory/run.ts --use balance=factory/pipelines/balance-ai.json)
 ```

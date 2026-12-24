@@ -1,7 +1,7 @@
 import { errors, test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-import { EXAMPLE_ROOT, findExampleCategory } from "../scripts/example-dirs.mjs";
+import { EXAMPLE_ROOT, findExampleCategory } from "../scripts/example-dirs.ts";
 
 // Per-example readback coverage baselines (see vrt-readback-baselines.json).
 const READBACK_BASELINES = JSON.parse(

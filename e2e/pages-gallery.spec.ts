@@ -1,8 +1,8 @@
 import {test, expect} from '@playwright/test';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {catalog} from '../scripts/example-catalog.mjs';
-import {DEMO_PAGES} from '../scripts/web-demo-data.mjs';
+import {catalog} from '../scripts/example-catalog.ts';
+import {DEMO_PAGES} from '../scripts/web-demo-data.ts';
 
 for (const width of [1440, 768, 390]) {
   test(`top page has complete thumbnails and working routes at ${width}px`, async ({page, request}, info) => {

@@ -11,7 +11,7 @@ import {serveMcp} from './mcp.ts';
 import {playFile, saveSession} from './playtest-file.ts';
 import {pictureNote, type Session, startSession} from './session.ts';
 
-const checkoutOf = (root: string | null) => root && existsSync(join(root, 'scripts/web-project.mjs')) ? root : null;
+const checkoutOf = (root: string | null) => root && existsSync(join(root, 'scripts/web-project.ts')) ? root : null;
 
 const near = (file: string) => {
   const path = relative(process.cwd(), file);

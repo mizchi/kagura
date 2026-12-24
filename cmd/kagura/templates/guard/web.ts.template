@@ -2,7 +2,7 @@ import {initWebGPU, setupGlobalState, showStartupError} from './runtime/kagura-i
 import {installAudioHelpers} from './runtime/kagura-audio.js';
 import {installGfxHelpers} from './runtime/kagura-gfx.js';
 import bundle from './factory-output.json';
-import {describe, enemyThreat} from './observation.mjs';
+import {describe, enemyThreat} from './observation.ts';
 
 const {modeling, effects, motion, balance, feedback} = bundle.artifacts;
 type Observation = ReturnType<typeof describe>;

@@ -19,7 +19,7 @@ test.describe("offscreen worker frame clock", () => {
 
     await page.goto("/e2e/fixtures/offscreen-worker-probe.html");
 
-    // SharedArrayBuffer needs cross-origin isolation; serve-wasm-smoke.mjs sets
+    // SharedArrayBuffer needs cross-origin isolation; serve-wasm-smoke.ts sets
     // COOP/COEP for this fixture. Without it the probe cannot run at all.
     expect(await page.evaluate(() => globalThis.__crossOriginIsolated)).toBe(true);
 

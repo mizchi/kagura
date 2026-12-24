@@ -40,12 +40,12 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     run(executable, ['new', starter, '--3d', ...(releaseVersion ? [] : ['--link', root])], temporary);
     expect(readFileSync(join(starter, 'public/assets/characters/motions.glb'))
       .equals(readFileSync(join(root, 'examples/demos-3d/character_starter/assets/characters/motions.glb')))).toBe(true);
-    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), starter], starter);
+    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.ts'), starter], starter);
     run('moon', ['check', '.', '--target', 'js', '--deny-warn'], starter);
     run('moon', ['test', '.', '--target', 'js'], starter);
 
     run('pnpm', ['install'], project);
-    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.mjs'), project], project);
+    run(process.execPath, [join(root, 'scripts/prepare-moon-deps.ts'), project], project);
     run(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', project], project);
     run('moon', ['check', '.', '--target', 'js', '--deny-warn'], project);
     run('moon', ['test', '.', '--target', 'js'], project);

@@ -37,8 +37,8 @@ contract とは別の独立 module で、contract の配布に含めない。JS 
 
 依存の向きは `core <- platform <- engine <- game <- playkit` の一方通行。`editor/` はどれに依存しても
 よいが、**誰からも依存されない**（publish 対象外で、それぞれ自前の `moon.work` を持つ）。
-`just check-release` は `scripts/moon-layer-utils.mjs` で全 workspace member の層を検査し、
-`moon-boundary-utils.mjs` / `moon-release-utils.mjs` で公開 module の依存も検査する。
+`just check-release` は `scripts/moon-layer-utils.ts` で全 workspace member の層を検査し、
+`moon-boundary-utils.ts` / `moon-release-utils.ts` で公開 module の依存も検査する。
 core の host FFI、逆依存、入れ子の独立 module からの越境を禁止する。
 具体的な所属と import の移行表は `docs/architecture/module_boundaries.md`。
 物理は `core/{physics2d,physics3d,collision3d}` に統合。入力差分は `core/inputstate`、
@@ -61,7 +61,7 @@ import 名は引き続き `mizchi/native_runtime_hooks`。`DesktopNativeHooks` �
 
 `core/` と `engine/` の配布には、配下の独立した `moon.mod` を持つ module を
 混ぜない。workspace 参照・import 境界・release staging は入れ子の module を
-区別する。`scripts/repository-layout.test.mjs` が配布内容の分離を検証する。
+区別する。`scripts/repository-layout.test.ts` が配布内容の分離を検証する。
 配布内容の確認は `just release-stage` を使う。リポジトリ内で子 module に直接
 `moon package` すると、root facade 用 `.moonignore` の親ルールで空の ZIP に
 なることがある。子側で除外を打ち消すと root の配布に子 module が混入するため、
@@ -74,11 +74,11 @@ literal**（`resolve(cwd, "editor", "modeling3d")`）、**正規表現リテラ�
 
 - `moon.work` — ルート、各 example、各 editor tool とその example
 - `moon.mod` の `--moonbit-unstable-prebuild` — 階層が変わった分 `../` を増減する
-- `scripts/moon-release-utils.mjs` の `DEFAULT_RELEASE_MODULE_DIRS`
+- `scripts/moon-release-utils.ts` の `DEFAULT_RELEASE_MODULE_DIRS`
 - `scripts/publish.sh` の `MODULES`（publish 順。トポロジカル順を保つ）
 - `justfile` の example ループ
 - example の path 依存（`examples/experimental/crater_paint`, `examples/smoke/browser_headless`）
-- `scripts/{dev-server,build-pages,serve-wasm-smoke}.mjs` の example ルート
+- `scripts/{dev-server,build-pages,serve-wasm-smoke}.ts` の example ルート
 
 ## 依存パッケージ開発
 
@@ -141,7 +141,7 @@ Pages のビルドとギャラリーの導線は CI の `pages` job が PR ご�
 ゲームを操作する他の `e2e/pages*.spec.ts` は WebGPU が必要なので CI では回さない。
 
 整形は `just fmt`、確認は `just fmt-check`。ルートの `moon fmt` は example や editor に
-届かないので、`scripts/format-projects.mjs` が個別の module を回す（CI の `format` job）。
+届かないので、`scripts/format-projects.ts` が個別の module を回す（CI の `format` job）。
 生成される `.mbt` は、生成スクリプトの出力も整形済みの形にそろえる。
 
 `check` / `test` は 2 段に分かれている。workspace だけ回したいときはこちら:
@@ -159,10 +159,10 @@ just test-examples 2/4        # 同上
 並列化し、workspace の check/test は `js` / `native-macos` job に任せている（同じコマンドを
 2 回走らせていた）。
 
-どの example がどの shard に属するかは `scripts/example-projects.mjs` が決める。
+どの example がどの shard に属するかは `scripts/example-projects.ts` が決める。
 justfile 側にスキップ規則を書かないこと — 全 runner が同じ commit から同じ分割を
 導けないと、ビルドされない example や 2 回ビルドされる example が出る。規則は
-`scripts/example-projects-utils.mjs` にあり、`scripts/*.test.mjs` が CI で
+`scripts/example-projects-utils.ts` にあり、`scripts/*.test.ts` が CI で
 「shard の和集合が全体と一致し重複が無い」ことを固定している。
 
 | | check | test |
@@ -178,7 +178,7 @@ native では check のみになるから。だから native の shard 数を 4 
 **プロジェクトごとのコスト表は作らないこと** — 保守されなくなる。
 
 表の数は shard 化した時点のもの。今の一覧は
-`node scripts/example-projects.mjs --target js --mode test` で出る。
+`node scripts/example-projects.ts --target js --mode test` で出る。
 
 ### shard 化後の実測
 
@@ -301,7 +301,7 @@ just frame-vrt-update       # 意図した変更のあとに貼り直す
 
 CPU ラスタライザで描くので GPU もブラウザも要らず、**同じコマンド列から同じバイト列**が
 出る（プロセスをまたいで検証済み）。だから閾値ゼロで gate できる。対象は
-`scripts/frame-vrt-manifest.mjs`、baseline は `e2e/frame-vrt-snapshots/`。
+`scripts/frame-vrt-manifest.ts`、baseline は `e2e/frame-vrt-snapshots/`。
 
 playkit のゲームは、実際にクリックして進めた中盤を固定する。操作の列は
 `examples/shared/playkit-scenes.mjs` にあり、Pages のサムネイルも同じ列で撮る。
@@ -356,13 +356,13 @@ URL パラメータでゲームステートを制御し、目視確認と VRT �
 
 ### 新しい example に VRT を追加する手順
 
-1. `scripts/serve-wasm-smoke.mjs` の `VRT_EXAMPLES` に追加
+1. `scripts/serve-wasm-smoke.ts` の `VRT_EXAMPLES` に追加
 2. `e2e/vrt.spec.ts` の `VRT_EXAMPLES` に**名前だけ**追加（タイトル画面）。テスト名に
    出るカテゴリは `examples/<category>/` から導出されるので、書くところは無い
 3. スナップショットモードが必要なら `SNAPSHOT_TESTS` にも追加
 4. `just e2e-vrt-update` でベースライン生成
 
-example のディレクトリ探索は `scripts/example-dirs.mjs` に一本化してある
+example のディレクトリ探索は `scripts/example-dirs.ts` に一本化してある
 （`findExampleDir` / `findExampleCategory` / `listExampleNames`）。dev server、
 VRT server、spec がこれを共有するので、置き場所の規則はここだけ直せばよい。
 
@@ -482,7 +482,7 @@ whitebox bench については絶対値も倍率も引用してはいけない�
 - **bit 一致は 2 通りで確認する。** solver 出力の fingerprint と、2D では frame VRT の
   描画バイト。`physics2d_demo` は gating な frame VRT に入っているので、2D 側の
   最適化は double が 1 bit 変われば落ちる。`vlmkit` が無い環境では
-  `scripts/frame-vrt.mjs` は描画までして diff 段で落ちるので、描画された PNG を
+  `scripts/frame-vrt.ts` は描画までして diff 段で落ちるので、描画された PNG を
   `cmp` で baseline と比べれば代用になる（`--threshold 0` より厳しい）
 
 ## wasm ターゲットと moonbitlang/async
@@ -618,7 +618,7 @@ just bench-frame-clock --json   # 機械可読
 つまり **async 駆動のまま描画できる**ので、`kagura_frame` エクスポートを別途
 叩く必要はなく、ゲストは起床ウィンドウで描けばよい。
 
-`SharedArrayBuffer` には COOP/COEP が要る。`scripts/serve-wasm-smoke.mjs` は
+`SharedArrayBuffer` には COOP/COEP が要る。`scripts/serve-wasm-smoke.ts` は
 `/e2e/fixtures/offscreen-worker` 配下にだけこのヘッダを付ける（VRT や smoke の
 ページの挙動を変えないため）。
 
@@ -664,7 +664,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 - 3D の位置・回転・当たりを扱う前に `docs/architecture/coordinates.md` を読む（右手系・+Y 上・-Z 前、`a.multiply(b)` は b が先で `a.then(b)` は a が先、`Quaternion` は w が最後、`ColliderShape` はラベル付き）。規約を足すときは数値例を `core/geom/math3d/conventions_wbtest.mbt` に先に書く。凸形状の距離・最近接点・交差は手計算せず `@convex.distance`（`core/collision3d/convex`）で求める
 
 - `moon.pkg` の `cc-link-flags` は依存パッケージから伝播しないが、prebuild が返す `link_configs` は実行ファイルのリンクに伝わる。wgpu / GLFW / 音声のリンク設定は `mizchi/native_runtime_hooks` の prebuild が渡すので、それを import する example は `link` も prebuild も書かなくてよい（`examples/smoke/native_triangle`）。wgpu-native 自体は `Milky2018/wgpu_mbt`（v29）が最初の native ビルドで取得してリンクする。別の wgpu-native を一緒にリンクしない
-- `mizchi/native_runtime_hooks` は native 専用で、`moon.pkg` にはターゲット別の import が無い。js と native の両方に対応する example は import できないので、`just run-native` と `--backend gpu` は `scripts/native-entry.mjs` が `output/native-entry/<name>/` に hook を足した写しを作ってビルドする（hook を import する native パッケージが既にある `hacknslash_3d` などは、写しを作らずその場でビルドする）。`moon run . --target native` を直接使うとウィンドウは開かない
+- `mizchi/native_runtime_hooks` は native 専用で、`moon.pkg` にはターゲット別の import が無い。js と native の両方に対応する example は import できないので、`just run-native` と `--backend gpu` は `scripts/native-entry.ts` が `output/native-entry/<name>/` に hook を足した写しを作ってビルドする（hook を import する native パッケージが既にある `hacknslash_3d` などは、写しを作らずその場でビルドする）。`moon run . --target native` を直接使うとウィンドウは開かない
 - `extern "C"` を含む `.mbt` ファイルは `moon.pkg` の `targets` で native のみに制限する（`supported-targets` だけでは不十分）
 
 ## Studio の位置づけ

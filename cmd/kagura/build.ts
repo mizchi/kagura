@@ -2,8 +2,8 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {generateSources} from './generate.ts';
-import {readModuleManifest} from '../../scripts/moon-mod-manifest.mjs';
-import {webRuntimeSourceHash} from '../../scripts/web-runtime-source.mjs';
+import {readModuleManifest} from '../../scripts/moon-mod-manifest.ts';
+import {webRuntimeSourceHash} from '../../scripts/web-runtime-source.ts';
 
 const directory = import.meta.dirname;
 const root = resolve(directory, '../..');

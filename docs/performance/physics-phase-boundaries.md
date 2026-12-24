@@ -188,7 +188,7 @@ sleep 判定そのもの（`|v| < 0.5` と `|w| < 0.2` の 2 閾値）は**触�
 
 ## 7. bench-gate を中央値にした
 
-`scripts/bench-gate.mjs` は 1 回の run を baseline に記録し、1 回の run と比べていた。
+`scripts/bench-gate.ts` は 1 回の run を baseline に記録し、1 回の run と比べていた。
 2 周目で見つけたとおり `ecs/spawn_10000` は同じコードで 1.55x 揺れるので、
 **閾値 1.5x と区別できない**。
 
@@ -227,7 +227,7 @@ sleep 判定そのもの（`|v| < 0.5` と `|w| < 0.2` の 2 閾値）は**触�
   2D は同じ形で 4841 行。どちらも merge base とバイト一致
 - **frame VRT。** `physics2d_demo` は gating な frame VRT に入っているので、2D は
   double が 1 bit 変われば描画バイトが変わる。`vlmkit` がこのコンテナに無いので
-  `scripts/frame-vrt.mjs` は 17 枚描いてから diff 段で落ちる。描いた PNG を `cmp` で
+  `scripts/frame-vrt.ts` は 17 枚描いてから diff 段で落ちる。描いた PNG を `cmp` で
   committed baseline と比べ、**17/17 がバイト一致**（`--threshold 0` より厳しい）。
   実ゲートは CI が回す
 - **test。** workspace の 1237 test が通る（js）。native は physics2d 66 / physics3d 37 を

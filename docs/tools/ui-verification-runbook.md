@@ -26,10 +26,10 @@ example の update/draw
 @ui.UISnapshot                            ├─> vlmkit diff png / check palette / check asset
   └ publish_ui_snapshot ──> __kaguraUISnapshot
                               │           │
-                              ├─> scripts/ui-integrity-gate.mjs         → 決定的な欠陥リスト
-                              ├─> scripts/ui-snapshot-to-vlmkit-elements.mjs
+                              ├─> scripts/ui-integrity-gate.ts         → 決定的な欠陥リスト
+                              ├─> scripts/ui-snapshot-to-vlmkit-elements.ts
                               │      └─> vlmkit diff png --elements-json → diff を UI ノードに帰属
-                              └─> scripts/vlm-ui-review.mjs             → 決定的ゲートの後だけ VLM
+                              └─> scripts/vlm-ui-review.ts             → 決定的ゲートの後だけ VLM
 ```
 
 2 本の入力がある。**フレーム PNG**（何が見えているか）と **UI snapshot**（それが何なのか）。
@@ -65,7 +65,7 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 | `engine/headless.mbt` | N tick 進めて 1 フレーム描く（全ターゲット） |
 | `engine/headless_js.mbt` | `__kaguraHeadless` の読み取りと PNG の publish（js のみ） |
 | `assets/web/kagura-headless-frame.js` | Node 側ホスト。viewport スタブと module 再実行 |
-| `scripts/render-frame.mjs` | build → render → PNG / snapshot / elements を書く |
+| `scripts/render-frame.ts` | build → render → PNG / snapshot / elements を書く |
 
 **限界（黙って嘘をつかないための約束）:**
 
@@ -143,7 +143,7 @@ just ui-capture ui_demo idle standard "--backend gpu"
 # → PNG + context JSON + summary.txt
 ```
 
-`just capture` は `scripts/stage-capture-config.mjs` で config を置き、native で 1 回走らせる。
+`just capture` は `scripts/stage-capture-config.ts` で config を置き、native で 1 回走らせる。
 `@engine.run` がこれを読む。`backend=cpu`（既定）は CPU ラスタライザ、`backend=gpu` は
 実 wgpu。3D があると CPU は summary を書かずに失敗し、GPU は 3D も描く。
 GPU の `skipped_commands` は、頂点の不整合やシェーダーのエラーで描けなかった件数。
@@ -320,7 +320,7 @@ CPU ラスタライザは同じコマンド列から**同じバイト列**を出
 GPU もブラウザもドライバもコンポジタも噛まないので揺れる要素が無く、**閾値ゼロで
 gate できる**。`e2e/vrt.spec.ts` が `--update-snapshots` でしか回せないのとはここが違う。
 
-- 対象の宣言: `scripts/frame-vrt-manifest.mjs`
+- 対象の宣言: `scripts/frame-vrt-manifest.ts`
 - baseline: `e2e/frame-vrt-snapshots/`（`.moonignore` で publish 対象外）
 - 比較: `vlmkit diff png`。UI snapshot がある example では `--elements-json` を渡すので、
   落ちたときに**どの UI ノードが動いたか**が出る
@@ -362,7 +362,7 @@ baseline と並べて見て、意図した変更なら `just frame-vrt-update`�
 | 0 / 0.01 / 0.05 | 19.92% (61194 px) |
 | **0.1（既定）** | **0.00% "no changes"** |
 
-画面いっぱいの緑のボタンが「変更なし」で通る。`scripts/frame-vrt.mjs` は
+画面いっぱいの緑のボタンが「変更なし」で通る。`scripts/frame-vrt.ts` は
 `--threshold 0` を渡している。**許すべき揺れが無いなら 0 を渡すこと。**
 
 また `diff:` 行がそもそも出なかった場合、`parseVlmkitDiff` は `changedRatio: null` を
@@ -521,7 +521,7 @@ kaguraの幾何・hit矩形ゲートを両方実行する。ゼロサイズは�
 HUD は `apply_viewport` で `capture_viewport` のサイズを受け取る。2D ゲームは
 既定の 4 viewport を使う。ワールドカメラは `Camera2D::set_screen` で追従する。
 
-CI の JS マトリクスは `just ui-matrix --all`（`scripts/ui-matrix-manifest.mjs`）。
+CI の JS マトリクスは `just ui-matrix --all`（`scripts/ui-matrix-manifest.ts`）。
 standard セルのあと `just ui-matrix-gates` が各 example の `editor/theme.json` と
 i18n ストレスを回す。i18n が gating なのは ui_demo だけ。scene の label は
 矩形が文字幅ぴったりなので DE 膨張は必ず溢れる。ゲーム側は advisory。
@@ -543,7 +543,7 @@ baselineは `e2e/ui-matrix-snapshots/<example>/`。3Dコマンドを含む描画
 ```sh
 just ui-capture ui_demo focus portrait
 just ui-matrix ui_demo "--backend native"
-node scripts/ui-capture-native.integration.mjs
+node scripts/ui-capture-native.integration.ts
 ```
 
 `ui-capture` は `editor/verification.json` の状態とviewportを選び、native実行ファイルから

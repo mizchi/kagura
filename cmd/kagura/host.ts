@@ -111,7 +111,7 @@ export async function executeRequest(request: ParseReply,
         files = {...files, ...readFactoryKit(factory, pkg.name)};
       }
       const projectPackage = JSON.parse(String(files['package.json']));
-      projectPackage.scripts = {...projectPackage.scripts, factory: 'node factory/run.mjs'};
+      projectPackage.scripts = {...projectPackage.scripts, factory: 'node factory/run.ts'};
       files['package.json'] = JSON.stringify(projectPackage, null, 2) + '\n';
       files['.gitignore'] = (files['.gitignore'] ?? '') + '\n.factory-runs/\n';
     }
@@ -160,7 +160,7 @@ export async function executeRequest(request: ParseReply,
     return runProcess(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', args, {cwd: project});
   }
   const root = process.env.KAGURA_ROOT ?? checkoutRoot;
-  if (!root || !existsSync(join(root, 'scripts/dev-server.mjs'))) {
+  if (!root || !existsSync(join(root, 'scripts/dev-server.ts'))) {
     throw new Error('No Kagura project found. Use kagura new --web or --3d. For checkout examples or Studio, set KAGURA_ROOT to the Kagura checkout.');
   }
   if (request.command === 'studio') {
@@ -168,14 +168,14 @@ export async function executeRequest(request: ParseReply,
       cwd: join(root, 'editor/studio'), env: {...process.env, PORT: String(port), HOST: request.host},
     });
   }
-  const {resolveWebProject} = await importFrom<typeof import('../../scripts/web-project.mjs')>(root, 'scripts/web-project.mjs');
+  const {resolveWebProject} = await importFrom<typeof import('../../scripts/web-project.ts')>(root, 'scripts/web-project.ts');
   const example = resolveWebProject(request.project);
   if (request.command === 'dev') {
-    return runProcess(process.execPath, [join(root, 'scripts/dev-server.mjs'), example.directory], {
+    return runProcess(process.execPath, [join(root, 'scripts/dev-server.ts'), example.directory], {
       cwd: root, env: {...process.env, PORT: String(port), HOST: request.host},
     });
   }
-  const {buildGame} = await importFrom<typeof import('../../scripts/build-game.mjs')>(root, 'scripts/build-game.mjs');
+  const {buildGame} = await importFrom<typeof import('../../scripts/build-game.ts')>(root, 'scripts/build-game.ts');
   const output = buildGame({project: example, ...(outDir ? {outDir} : {})});
   console.log(`Built ${example.name}: ${output}`);
   return 0;

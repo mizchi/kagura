@@ -36,7 +36,7 @@ import {
 }
 ```
 
-ディレクトリの途中に別の `moon.mod` があれば、そこから別モジュールになる。たとえば [engine/ui](../../engine/ui/moon.mod) は `mizchi/kagura_ui`。配布対象は [リリース設定](../../scripts/release-policy.mjs) を参照。ゲームを丸ごと探す場合は [作例一覧](../../examples/README.md) へ。
+ディレクトリの途中に別の `moon.mod` があれば、そこから別モジュールになる。たとえば [engine/ui](../../engine/ui/moon.mod) は `mizchi/kagura_ui`。配布対象は [リリース設定](../../scripts/release-policy.ts) を参照。ゲームを丸ごと探す場合は [作例一覧](../../examples/README.md) へ。
 
 **採用の目安**　[API Tiers](../architecture/api-tiers.md) の Tier C は「実験API」、Tier D は「内部実装」と記載した。前者は変更を見込んで取り入れ、後者は基盤の調査に使う。分類が未定のものもあるため、印のない項目の安定性は個別に確認する。
 
@@ -285,8 +285,8 @@ import {
 | [`scripts/motion`](../../scripts/motion/) | FBX のモーションをゲームの骨格に合わせ、クリップや着地の時刻を出力する。 | [変換手順](../motion-pipeline.md) |
 | [`editor/asset-pipeline`](../../editor/asset-pipeline/) | タイミングを合わせて効果音と 2D 演出を合成する。 | [サンプル](../../editor/asset-pipeline/sample/) |
 | [`platform_web/host`](../../platform_web/host/) | DOM、WebGPU、音声、Worker を手書きの JS でつなぐ。 | [配布物の選び方](../../assets/web/README.md) |
-| [`scripts/ui-matrix.mjs`](../../scripts/ui-matrix.mjs) | 画面サイズなどの条件を変えて UI を撮影し、表示の崩れを検査する。 | [検証手順](../tools/ui-verification-runbook.md) |
-| [`scripts/profile-web.mjs`](../../scripts/profile-web.mjs) | `just profile-web` からブラウザで動くゲームのフレーム時間や CPU 負荷を測る。 | [CLI](../../cmd/kagura/README.md) |
+| [`scripts/ui-matrix.ts`](../../scripts/ui-matrix.ts) | 画面サイズなどの条件を変えて UI を撮影し、表示の崩れを検査する。 | [検証手順](../tools/ui-verification-runbook.md) |
+| [`scripts/profile-web.ts`](../../scripts/profile-web.ts) | `just profile-web` からブラウザで動くゲームのフレーム時間や CPU 負荷を測る。 | [CLI](../../cmd/kagura/README.md) |
 
 ## 更新方法
 

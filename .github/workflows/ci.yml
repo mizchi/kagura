@@ -46,7 +46,7 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - uses: taiki-e/install-action@just
-      # scripts/example-projects.mjs decides which projects this shard owns, so
+      # scripts/example-projects.ts decides which projects this shard owns, so
       # pin the Node that runs it rather than taking the runner image default.
       # No pnpm: the shards need no JS dependencies.
       - uses: actions/setup-node@v4
@@ -55,7 +55,7 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Setup glfw
         if: matrix.target == 'native'
         run: |
@@ -86,7 +86,7 @@ jobs:
       - name: Update MoonBit registry
         run: moon update
       - name: Check formatting outside the root workspace
-        run: node scripts/format-projects.mjs --check
+        run: node scripts/format-projects.ts --check
 
   js-scripts:
     runs-on: ubuntu-latest
@@ -105,13 +105,13 @@ jobs:
       - name: Typecheck
         run: pnpm exec tsc -p cmd/kagura
       - name: Test JS scripts
-        run: node --test scripts/*.test.mjs scripts/*.test.ts
+        run: node --test scripts/*.test.ts
       - name: Test web libs
         run: node --test platform_web/host/*.test.mjs
       - name: Release manifest check
         run: |
-          node scripts/check-moon-release.mjs
-          node scripts/prepare-moon-release.mjs --dry-run
+          node scripts/check-moon-release.ts
+          node scripts/prepare-moon-release.ts --dry-run
 
   wasm-guests:
     runs-on: ubuntu-latest
@@ -142,7 +142,7 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Verify WASM guests
         run: just wasm-verify
 
@@ -168,7 +168,7 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Format
         run: |
           moon fmt
@@ -182,12 +182,12 @@ jobs:
       - name: Test
         run: moon test --target js
       - name: Inspection release artifact gate
-        run: node scripts/check-inspection-release.mjs js
+        run: node scripts/check-inspection-release.ts js
       - name: Coverage Analysis
         run: bash scripts/check-coverage.sh js
       - name: Runtime Smoke (JS)
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/runtime_smoke
+          node scripts/prepare-moon-deps.ts examples/smoke/runtime_smoke
           cd examples/smoke/runtime_smoke && moon run . --target js
       - name: Frame VRT (browser-free visual regression)
         # A real gate, unlike the Playwright VRT below. The frames come from
@@ -196,25 +196,25 @@ jobs:
         # exactly what the canvas capture and the Dawn readback cannot give us
         # on Linux. Runs before the Playwright install so a visual regression
         # is reported without waiting on a browser download.
-        run: node scripts/frame-vrt.mjs
+        run: node scripts/frame-vrt.ts
       - name: Playtests (browser-free game rules)
         run: just play-tests
       - name: Canvas UI interaction gate
-        run: node scripts/ui-interactions.mjs ui_demo
+        run: node scripts/ui-interactions.ts ui_demo
       - name: Canvas UI transition gate
         run: |
-          node scripts/ui-flipbook.mjs ui_demo focus
-          node scripts/ui-flipbook.mjs ui_demo hover
+          node scripts/ui-flipbook.ts ui_demo focus
+          node scripts/ui-flipbook.ts ui_demo hover
       - name: Capture fixture release artifact gate
-        run: node scripts/check-capture-release.mjs js
+        run: node scripts/check-capture-release.ts js
       - name: Canvas UI state and viewport matrix
-        run: node scripts/ui-matrix.mjs --all
+        run: node scripts/ui-matrix.ts --all
       - name: Canvas UI i18n stress
-        run: node scripts/ui-matrix-gates.mjs --i18n
+        run: node scripts/ui-matrix-gates.ts --i18n
       - name: Canvas UI theme palette
-        run: node scripts/ui-matrix-gates.mjs --theme
+        run: node scripts/ui-matrix-gates.ts --theme
       - name: Canvas UI asset intake
-        run: node scripts/ui-assets.mjs ui_demo
+        run: node scripts/ui-assets.ts ui_demo
       - name: Install Playwright Browser
         # `--with-deps` runs `sudo apt-get`; on Ubuntu 24.04 the needrestart
         # post-install hook prompts and hangs. sudo resets the env, so set the
@@ -270,7 +270,7 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Install root and Studio dependencies
         run: just studio-install
       - name: Build Pages
@@ -320,7 +320,7 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Setup glfw
         run: |
           bash scripts/setup-wgpu-native.sh
@@ -332,20 +332,20 @@ jobs:
         run: moon test --target native
       - name: Build Native Triangle
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/native_triangle
+          node scripts/prepare-moon-deps.ts examples/smoke/native_triangle
           cd examples/smoke/native_triangle && moon build . --target native
       # The checks against the CPU rasterizer, on this system's GPU API, and a
       # look at what the display shows.
       - name: Build Native VRT
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
+          node scripts/prepare-moon-deps.ts examples/smoke/native_vrt
           cd examples/smoke/native_vrt && moon build . --target native
       # Without -noreset the server restarts when its last window closes, and
       # refuses the next one for a moment.
       - name: Native VRT
         run: xvfb-run -a -s "-screen 0 640x480x24 -noreset" bash examples/smoke/native_vrt/verify-display.sh
       - name: Games for js and native on the GPU
-        run: xvfb-run -a -s "-screen 0 640x480x24 -noreset" node scripts/native-entry.integration.mjs
+        run: xvfb-run -a -s "-screen 0 640x480x24 -noreset" node scripts/native-entry.integration.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -383,20 +383,20 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Check
         run: moon check --target native
       - name: Test
         run: moon test --target native
       - name: Build Native Triangle
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/native_triangle
+          node scripts/prepare-moon-deps.ts examples/smoke/native_triangle
           cd examples/smoke/native_triangle && moon build . --target native
       # The checks against the CPU rasterizer, on this system's GPU API, and a
       # look at what the display shows.
       - name: Build Native VRT
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
+          node scripts/prepare-moon-deps.ts examples/smoke/native_vrt
           cd examples/smoke/native_vrt && moon build . --target native
       - name: Native VRT
         run: ./examples/smoke/native_vrt/verify-display.ps1
@@ -431,36 +431,36 @@ jobs:
       - name: Update MoonBit registry
         run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Setup glfw
         run: bash scripts/setup-wgpu-native.sh
       # --deny-warn used to come from the check-test-matrix native leg, which no
       # longer runs the workspace check. Keep it here so native warnings still
       # fail the build.
       - name: Inspection release artifact gate
-        run: node scripts/check-inspection-release.mjs native
+        run: node scripts/check-inspection-release.ts native
       - name: Check
         run: moon check --deny-warn --target native
       - name: Test
         run: moon test --target native
       - name: Native capture fixture release artifact gate
-        run: node scripts/check-capture-release.mjs native
+        run: node scripts/check-capture-release.ts native
       - name: Native UI capture contracts
-        run: node scripts/ui-capture-native.integration.mjs
+        run: node scripts/ui-capture-native.integration.ts
       - name: Native UI matrix against shared JS baselines
-        run: node scripts/ui-matrix.mjs --all --backend native
+        run: node scripts/ui-matrix.ts --all --backend native
       - name: Runtime Smoke Build (Native)
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/runtime_smoke_native
+          node scripts/prepare-moon-deps.ts examples/smoke/runtime_smoke_native
           cd examples/smoke/runtime_smoke_native && moon build . --target native
       - name: Build Native Triangle
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/native_triangle
+          node scripts/prepare-moon-deps.ts examples/smoke/native_triangle
           cd examples/smoke/native_triangle && moon build . --target native
       # The checks against the CPU rasterizer, on this system's GPU API.
       - name: Build Native VRT
         run: |
-          node scripts/prepare-moon-deps.mjs examples/smoke/native_vrt
+          node scripts/prepare-moon-deps.ts examples/smoke/native_vrt
           cd examples/smoke/native_vrt && moon build . --target native
       - name: Native VRT
         shell: bash

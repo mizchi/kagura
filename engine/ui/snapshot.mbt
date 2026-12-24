@@ -9,8 +9,8 @@
 /// about individual UI nodes instead of one opaque canvas.
 ///
 /// Consumers:
-/// - `scripts/ui-snapshot-to-vlmkit-elements.mjs` (vlmkit elements-json)
-/// - `scripts/ui-integrity-gate.mjs` (deterministic UI defect gate)
+/// - `scripts/ui-snapshot-to-vlmkit-elements.ts` (vlmkit elements-json)
+/// - `scripts/ui-integrity-gate.ts` (deterministic UI defect gate)
 
 ///|
 #derive(Debug)

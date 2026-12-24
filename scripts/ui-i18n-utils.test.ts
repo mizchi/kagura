@@ -11,8 +11,9 @@ import {
   stressSnapshot,
   toFullwidth,
 } from "./ui-i18n-utils.ts";
+import type { PartialUiSnapshot, UiNode } from "./ui-snapshot-utils.ts";
 
-function snapshot(nodes) {
+function snapshot(nodes: Partial<UiNode>[]): PartialUiSnapshot {
   return {
     screen: { width: 640, height: 480, dpr: 1, safe_area: { top: 0, right: 0, bottom: 0, left: 0 } },
     frame: 0,
@@ -22,7 +23,7 @@ function snapshot(nodes) {
   };
 }
 
-function node(overrides) {
+function node(overrides: Partial<UiNode>): Partial<UiNode> {
   return {
     path: "hud[0]>hp[0]",
     id: "hp_label",

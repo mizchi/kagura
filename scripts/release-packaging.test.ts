@@ -43,6 +43,7 @@ test("every published module stages independently with metadata, source and loca
       assert.ok(manifest[field], `${mod.name}: ${field}`);
     const files = readdirSync(join(dir, manifest.source ?? "."), {
       recursive: true,
+      encoding: "utf8",
     });
     assert.ok(
       files.some((file) => basename(file) === "moon.pkg"),

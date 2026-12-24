@@ -9,14 +9,35 @@ import { parentPort, workerData } from "node:worker_threads";
 
 import { FRAME_SLOT, createFrameWait } from "../assets/web/kagura-wasm-worker.js";
 
-const { buffer, controlLength, stampIndex, durationMs, workMs, maxWaitMs, warmupWakes } = workerData;
+/** `workerData` of this worker. */
+export interface FrameClockJob {
+  buffer: SharedArrayBuffer;
+  controlLength: number;
+  stampIndex: number;
+  durationMs: number;
+  /** Synchronous work per frame. */
+  workMs: number;
+  maxWaitMs: number;
+  warmupWakes: number;
+}
+
+/** The message this worker posts when it is done. */
+export interface FrameClockSamples {
+  wakes: number;
+  framesSeen: number;
+  timeouts: number;
+  wakeIntervalsMs: number[];
+  wakeLatenciesUs: number[];
+}
+
+const { buffer, controlLength, stampIndex, durationMs, workMs, maxWaitMs, warmupWakes }: FrameClockJob = workerData;
 const control = new Int32Array(buffer, 0, controlLength);
 const stamps = new BigInt64Array(buffer);
 const wait = createFrameWait(control, { maxWaitMs });
 
-const wakeIntervalsMs = [];
-const wakeLatenciesUs = [];
-let previousWake = null;
+const wakeIntervalsMs: number[] = [];
+const wakeLatenciesUs: number[] = [];
+let previousWake: bigint | null = null;
 let wakes = 0;
 let framesSeen = 0;
 let timeouts = 0;
@@ -59,4 +80,4 @@ while (process.hrtime.bigint() < endAt) {
   }
 }
 
-parentPort.postMessage({ wakes, framesSeen, timeouts, wakeIntervalsMs, wakeLatenciesUs });
+parentPort!.postMessage({ wakes, framesSeen, timeouts, wakeIntervalsMs, wakeLatenciesUs } satisfies FrameClockSamples);

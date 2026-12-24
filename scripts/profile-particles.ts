@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
 import {profileWeb} from './profile-web.ts';
+import type {FrameSample} from '../cmd/kagura/performance.ts';
 
 const {values} = parseArgs({options: {
   url: {type: 'string', default: 'http://localhost:8080/'},
@@ -29,7 +30,7 @@ for (const particles of counts) {
       url: url.href, outDir, samples: Number(values.samples), profileMs: 500,
       viewport: {width: 640, height: 480}, metadata: {game: 'particle_demo', particles, build},
     });
-    const frames = JSON.parse(readFileSync(join(outDir, 'samples.json'), 'utf8'));
+    const frames: FrameSample[] = JSON.parse(readFileSync(join(outDir, 'samples.json'), 'utf8'));
     if (!frames.every(frame => frame.indexCount === particles * 6 && frame.drawCalls === Math.min(particles, 8))) {
       throw new Error(`Unexpected submitted workload for ${particles} particles (${build})`);
     }

@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import type {Plugin} from 'vite';
 import {WEB_RUNTIME_BUILDS, webRuntimeSourceHash, webRuntimeSourceFiles, WEB_HOST_SOURCE_DIR, webHostFiles} from './web-runtime-source.ts';
 
 const root=resolve(import.meta.dirname,'..');
@@ -12,10 +13,10 @@ export function buildWebRuntime({check=false}={}) {
   const wire = spawnSync(process.execPath, [resolve(root,'scripts/generate-guest-wire.ts'),'--check'], {cwd:root,stdio:'inherit'});
   if(wire.error) throw wire.error;
   if(wire.status!==0) throw new Error('Guest wire definitions are stale. Run just wasm-wire-generate.');
-  const pending=[];
-  function prepare(destination, source) {
+  const pending: {destination: string; source: string}[]=[];
+  function prepare(destination: string, source: string) {
     let previous;
-    try {previous=readFileSync(destination,'utf8');} catch(error) {if(error.code!=='ENOENT') throw error;}
+    try {previous=readFileSync(destination,'utf8');} catch(error) {if((error as NodeJS.ErrnoException).code!=='ENOENT') throw error;}
     if(previous===source) return;
     if(check) throw new Error('Generated web runtime is stale. Run just web-runtime-build and include the generated assets.');
     pending.push({destination,source});
@@ -47,7 +48,7 @@ const watchedSources=()=>[...new Set(WEB_RUNTIME_BUILDS.flatMap(build=>
 
 /** Vite hook shared by standalone games and Studio. Compile before publication;
  * reload only after a successful write so consumers never see half-built ESM. */
-export function moonbitWebRuntimePlugin() {
+export function moonbitWebRuntimePlugin(): Plugin {
   return {
     name:'kagura-moonbit-web-runtime',
     buildStart() { buildWebRuntime(); },

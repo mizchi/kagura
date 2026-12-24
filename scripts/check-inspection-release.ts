@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveBuildArtifact } from './moon-build-artifact-utils.ts';
 import { assertInspectionArtifact } from './inspection-artifact.ts';
+import type {} from '../editor/studio/public/runtime.d.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dir = resolve(root, 'examples/games/flappy_bird');
@@ -24,7 +25,7 @@ for (const [module, file] of [
   });
   if (result.status !== 0) throw Error('Release inspection contract failed');
 }
-function build(target, mode) {
+function build(target: string, mode: string) {
   const result = spawnSync('moon', ['build', '.', '--target', target, '--' + mode, '--deny-warn'], {
     cwd: dir,
     stdio: 'inherit',

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
-const list = (target, mode) => execFileSync(process.execPath, [
+const list = (target: string, mode: string) => execFileSync(process.execPath, [
   new URL('./example-projects.ts', import.meta.url).pathname,
   '--target', target, '--mode', mode,
 ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split('\n');

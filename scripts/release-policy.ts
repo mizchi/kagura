@@ -1,6 +1,6 @@
 // One publication/versioning catalog. Examples, editors and development-only
 // workspace members consume these modules but have independent versions.
-export const PUBLISH_MODULE_DIRS = Object.freeze([
+export const PUBLISH_MODULE_DIRS: readonly string[] = Object.freeze([
   'core/mesh3d', 'core/geom', 'core/anim3d', 'core', 'core/pathfind',
   'platform', 'engine/ui', 'engine/audio', 'engine/text', 'engine/atlas',
   'engine/renderer2d', 'engine', 'engine/widget2d',
@@ -8,8 +8,10 @@ export const PUBLISH_MODULE_DIRS = Object.freeze([
   'game/machinations', 'game', 'playkit',
 ]);
 
+/** The release modules each release module may depend on, by module name. */
+export type DependencyPolicy = Readonly<Record<string, readonly string[]>>;
 
-export const RELEASE_DEP_POLICY = Object.freeze({
+export const RELEASE_DEP_POLICY: DependencyPolicy = Object.freeze({
   'mizchi/mesh3d': [],
   'mizchi/geom': [],
   'mizchi/anim3d': ['mizchi/geom', 'mizchi/mesh3d'],

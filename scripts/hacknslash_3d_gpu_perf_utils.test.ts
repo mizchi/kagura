@@ -12,6 +12,22 @@ import {
   summarizeProfilerSamples,
 } from "./hacknslash_3d_gpu_perf_utils.ts";
 
+interface TraceGroup {
+  label: string;
+  processName?: string;
+  threadName?: string;
+  totalMs: number;
+  count: number;
+}
+
+interface ChromeTraceSummary {
+  totalEvents: number;
+  completeEventCount: number;
+  topDurationEvents: { name: string; totalMs: number; count: number }[];
+  topThreadGroups: TraceGroup[];
+  topProcessGroups: TraceGroup[];
+}
+
 test("buildScenarioUrl encodes scenario toggles into query params", () => {
   const url = buildScenarioUrl("http://127.0.0.1:8123/", "all_effects");
   assert.equal(
@@ -176,14 +192,14 @@ test("summarizeProfilerSamples computes numeric rollups and final flags", () => 
   assert.equal(summary.renderCleanupCpuMs.mean, 1);
   assert.equal(summary.renderEncodeCpuMs.mean, 8);
   assert.equal(summary.renderSubmitCpuMs.mean, 1);
-  assert.equal(summary.gpuFrameMs.max, 8);
+  assert.equal(summary.gpuFrameMs!.max, 8);
   assert.equal(summary.longTaskCount.mean, 1);
   assert.equal(summary.longTaskMs.mean, 25.5);
   assert.equal(summary.idleMs.mean, 11);
   assert.equal(summary.gpuTimingMethod, "timestamp-query");
   assert.equal(summary.drawCalls.p95, 12);
   assert.equal(summary.lastWorldFrame, 121);
-  assert.equal(summary.browserMetrics.taskDurationMs, 16);
+  assert.equal(summary.browserMetrics!.taskDurationMs, 16);
 });
 
 test("summarizeProfilerSamples excludes unavailable GPU timings", () => {
@@ -191,7 +207,7 @@ test("summarizeProfilerSamples excludes unavailable GPU timings", () => {
   const summary = summarizeProfilerSamples('default', [
     {...sample, gpuFrameMs:null}, {...sample, gpuFrameMs:4}, sample,
   ]);
-  assert.equal(summary.gpuFrameMs.mean, 4);
+  assert.equal(summary.gpuFrameMs!.mean, 4);
   assert.equal(summarizeProfilerSamples('default', [sample]).gpuFrameMs, null);
 });
 
@@ -304,7 +320,7 @@ test("summarizeChromeTraceEvents aggregates complete event durations", () => {
     { ph: "X", name: "DrawFrame", dur: 3_000, pid: 10, tid: 11 },
     { ph: "X", name: "WebGPU", dur: 4_000, pid: 20, tid: 21 },
     { ph: "i", name: "IgnoredInstant", dur: 99_000 },
-  ]);
+  ]) as ChromeTraceSummary;
   assert.equal(summary.totalEvents, 9);
   assert.equal(summary.completeEventCount, 4);
   assert.deepEqual(summary.topDurationEvents, [

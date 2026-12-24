@@ -3,6 +3,77 @@
 import { resolve } from "node:path";
 
 import { DEFAULT_GAME } from "./character-pipeline-utils.ts";
+import type { CharacterEntry, CharacterIndex } from "./character-pipeline-utils.ts";
+
+export type MotionName = "idle" | "walk" | "run" | "jump" | "action";
+
+export interface MotionKind {
+  loop: boolean;
+  /** Seconds the longest cycle takes. */
+  longest?: number;
+}
+
+/** Left, top, width and height in pixels. */
+export type Crop = [number, number, number, number];
+
+export interface MotionOptions {
+  name: string;
+  url: string;
+  video: string;
+  character: string;
+  as: MotionName;
+  /** Seconds in the video. */
+  from: number;
+  /** Seconds in the video, or null for its end. */
+  to: number | null;
+  /** Whether --from or --to was given. */
+  ranged: boolean;
+  crop: Crop | null;
+  speed: number;
+  loop: boolean;
+  game: string;
+  fresh: boolean;
+}
+
+/** Seconds in the video. */
+export interface TimeRange {
+  from: number;
+  to: number;
+}
+
+/** The video as `just motion` keeps it in `source.json`. */
+export interface VideoInfo {
+  file: string;
+  title: string;
+  author?: string;
+  url?: string;
+  license?: string | null;
+}
+
+export interface MotionSource extends TimeRange {
+  title: string;
+  author?: string;
+  url?: string;
+  license?: string;
+}
+
+/** What this pipeline reads and changes of a character. */
+export interface MovingCharacter extends Pick<CharacterEntry, "id" | "motions"> {
+  /** Body heights per second at which the walk or the run was made. */
+  paces?: Record<string, number>;
+  sources?: Record<string, MotionSource>;
+}
+
+export interface MotionUse {
+  character: string;
+  as: MotionName;
+  clip: string;
+  /** 0 for motions that stay in place. */
+  pace: number;
+  source: MotionSource;
+}
+
+export type MotionPaths = ReturnType<typeof motionPaths>;
 
 export const FPS = 30;
 /** Longer sources need a range: reading a pose takes about 0.2 seconds per frame. */
@@ -10,7 +81,7 @@ export const WHOLE_VIDEO_SECONDS = 15;
 export const MAX_SECONDS = 30;
 
 /** What the game can play, and whether the motion repeats. */
-export const MOTIONS = {
+export const MOTIONS: Record<MotionName, MotionKind> = {
   idle: { loop: true, longest: 10 },
   walk: { loop: true, longest: 3 },
   run: { loop: true, longest: 2 },
@@ -34,28 +105,28 @@ export const USAGE = `usage: just motion <name> "<options>"
   --fresh              ignore finished steps`;
 
 /** Seconds from `12.5`, `1:02` or `1:02:03.5`. */
-export function parseTime(flag, text) {
+export function parseTime(flag: string, text: string) {
   if (!/^(\d+:){0,2}\d+(\.\d+)?$/.test(text)) throw new Error(`${flag} is not a time: ${text}`);
   return text.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
 }
 
-function parseCrop(text) {
+function parseCrop(text: string): Crop {
   const parts = text.split(",").map(Number);
   const [x, y, width, height] = parts;
   if (parts.length !== 4 || !parts.every(Number.isInteger) || x < 0 || y < 0 || width < 1 || height < 1) {
     throw new Error(`--crop needs x,y,width,height in pixels: ${text}`);
   }
-  return parts;
+  return parts as Crop;
 }
 
 /** `just motion name "--a b --c d"` passes all options as one argument. */
-const splitOptions = (argv) =>
+const splitOptions = (argv: string[]) =>
   argv.flatMap((part) => (/^--\S+\s/.test(part) ? part.trim().split(/\s+/) : [part]));
 
-export function parseMotionArgs(input) {
+export function parseMotionArgs(input: string[]) {
   const argv = splitOptions(input);
-  const options = {
-    name: "", url: "", video: "", character: "", as: "",
+  const options: MotionOptions = {
+    name: "", url: "", video: "", character: "", as: "" as MotionName,
     from: 0, to: null, ranged: false, crop: null, speed: 1, loop: true, game: DEFAULT_GAME, fresh: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -73,7 +144,7 @@ export function parseMotionArgs(input) {
       case "--url": options.url = value; break;
       case "--video": options.video = value; break;
       case "--character": options.character = value; break;
-      case "--as": options.as = value; break;
+      case "--as": options.as = value as MotionName; break;
       case "--game": options.game = value; break;
       case "--from": options.from = parseTime(flag, value); options.ranged = true; break;
       case "--to": options.to = parseTime(flag, value); options.ranged = true; break;
@@ -97,7 +168,10 @@ export function parseMotionArgs(input) {
 }
 
 /** The part of the video to read, or `null` when the user has to choose one. */
-export function chooseRange({ from, to, ranged }, duration) {
+export function chooseRange(
+  { from, to, ranged }: Pick<MotionOptions, "from" | "to" | "ranged">,
+  duration: number,
+): TimeRange | null {
   if (from >= duration) throw new Error(`--from is after the end of the video (${duration.toFixed(1)} s)`);
   if (!ranged && duration > WHOLE_VIDEO_SECONDS) return null;
   const end = Math.min(to ?? duration, duration);
@@ -106,16 +180,20 @@ export function chooseRange({ from, to, ranged }, duration) {
 }
 
 /** Frames about 1/30 s apart; a 60 fps source has twice as many as needed. */
-export function thinFrames(frames, fps = FPS) {
-  const kept = [];
+export function thinFrames<Frame extends { atMs: number }>(frames: Frame[], fps = FPS) {
+  const kept: Frame[] = [];
   for (const frame of frames) {
-    if (kept.length === 0 || frame.atMs - kept.at(-1).atMs >= 1000 / fps - 2) kept.push(frame);
+    if (kept.length === 0 || frame.atMs - kept.at(-1)!.atMs >= 1000 / fps - 2) kept.push(frame);
   }
   return kept;
 }
 
 /** Where the motion came from; Creative Commons asks for title, author and link. */
-export function sourceRecord(info, options, range) {
+export function sourceRecord(
+  info: Omit<VideoInfo, "file">,
+  options: Pick<MotionOptions, "url">,
+  range: TimeRange,
+): MotionSource {
   return {
     title: info.title,
     ...(info.author ? { author: info.author } : {}),
@@ -127,7 +205,10 @@ export function sourceRecord(info, options, range) {
 }
 
 /** Point one motion of a character at a new clip. */
-export function useMotion(index, { character, as, clip, pace, source }) {
+export function useMotion(
+  index: CharacterIndex<MovingCharacter>,
+  { character, as, clip, pace, source }: MotionUse,
+): CharacterIndex<MovingCharacter> {
   const characters = index.characters.map((entry) => {
     if (entry.id !== character) return entry;
     const paces = { ...entry.paces };
@@ -144,7 +225,7 @@ export function useMotion(index, { character, as, clip, pace, source }) {
   return { ...index, characters };
 }
 
-export function motionPaths(options, root = process.cwd()) {
+export function motionPaths(options: Pick<MotionOptions, "name" | "game" | "character">, root = process.cwd()) {
   const work = resolve(root, "output/motions", options.name);
   const characters = resolve(root, options.game, "assets/characters");
   return {

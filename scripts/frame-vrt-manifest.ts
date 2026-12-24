@@ -23,13 +23,14 @@
  */
 
 import { PLAYKIT_SCENES } from "../examples/shared/playkit-scenes.mjs";
+import type { FrameVrtEntry } from "./frame-vrt-utils.ts";
 
 /**
  * `frames` is how many update ticks run before the captured draw. Pick the
  * smallest number that reaches the state worth pinning: a title screen needs
  * almost none, a simulation needs enough to settle.
  */
-export const FRAME_VRT_ENTRIES = [
+export const FRAME_VRT_ENTRIES: FrameVrtEntry[] = [
   // The UI demo carries a published UI snapshot, so a diff here can name the
   // node that changed instead of a bare rectangle. Three states, because a UI
   // breaks in its states rather than at rest.

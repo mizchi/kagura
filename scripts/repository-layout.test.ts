@@ -69,11 +69,11 @@ test('calculation, rendering, and gameplay packages have distinct owners', () =>
 
 test('core and engine publish from layer roots without bundling independent child modules', t => {
   const {byName} = loadReleaseModules();
-  const core = byName.get('mizchi/kagura_core');
-  const engine = byName.get('mizchi/kagura_engine');
+  const core = byName.get('mizchi/kagura_core')!;
+  const engine = byName.get('mizchi/kagura_engine')!;
   assert.equal(core.dir, 'core');
   assert.equal(engine.dir, 'engine');
-  assert.equal(resolve(engine.root, engine.manifest['--moonbit-unstable-prebuild']),
+  assert.equal(resolve(engine.root, engine.manifest['--moonbit-unstable-prebuild']!),
     join(REPO_ROOT, 'scripts/moon-prebuild-native-link-flags.cjs'));
   const outDir = mkdtempSync(join(tmpdir(), 'kagura-layer-stage-'));
   t.after(() => rmSync(outDir, {recursive: true, force: true}));
@@ -93,8 +93,8 @@ test('core and engine publish from layer roots without bundling independent chil
   }
 });
 
-function modules(dir = REPO_ROOT) {
-  const found = [];
+function modules(dir = REPO_ROOT): string[] {
+  const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (
       entry.name.startsWith('.') ||

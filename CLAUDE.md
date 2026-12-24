@@ -114,8 +114,8 @@ parquet 側が x 0.4.50 に追従したら font の天井を外せる。上げ�
 
 - 計算・規則・引数の解釈は MoonBit。TypeScript はファイル、プロセス、ブラウザなどホストの接続に使う。
 - Node.js 24 が `.ts` をそのまま実行するので、変換の手順は要らない。enum など型を消すだけでは動かない構文は使わない（`erasableSyntaxOnly`）。
-- 型検査は `just typecheck`（CI の `js-scripts` job でも実行）。対象は `cmd/kagura/tsconfig.json` の `include` に足す。
-- 既存の `.mjs` / `.js` はそのままにする。TypeScript への移行はしない。
+- 型検査は `just typecheck`（CI の `js-scripts` job でも実行）。設定はルートの `tsconfig.json` で、対象は `include` に足す。
+- 残っている `.mjs` は領域ごとに `.ts` へ移している（`cmd/kagura`、`scripts`、`e2e` は済み）。改名と参照の更新、strict の型付けを同じ PR で行い、動作は変えない。
 
 ### Web ランタイムの実装言語
 

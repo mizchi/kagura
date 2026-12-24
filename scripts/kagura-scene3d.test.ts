@@ -8,8 +8,8 @@ import {join, resolve} from 'node:path';
 import test from 'node:test';
 
 const main = resolve(import.meta.dirname, '../cmd/kagura/main.ts');
-const box = (center) => ({center, half_extents: [0.5, 0.5, 0.5], rotation: [0, 0, 0, 1]});
-const node = (path, subject, center) => ({
+const box = (center: number[]) => ({center, half_extents: [0.5, 0.5, 0.5], rotation: [0, 0, 0, 1]});
+const node = (path: string, subject: string | null, center: number[]) => ({
   path, name: path, kind: 'mesh', subject, position: center, rotation: [0, 0, 0, 1], scale: [1, 1, 1], box: box(center),
 });
 const snapshot = {
@@ -21,7 +21,7 @@ const snapshot = {
 };
 const file = join(mkdtempSync(join(tmpdir(), 'kagura-scene3d-')), 'scene.scene3d.json');
 writeFileSync(file, JSON.stringify(snapshot));
-const kagura = (...args) => spawnSync(process.execPath, [main, ...args], {encoding: 'utf8'});
+const kagura = (...args: string[]) => spawnSync(process.execPath, [main, ...args], {encoding: 'utf8'});
 
 test('check fails on unallowed findings and passes once each is allowed', () => {
   const failing = kagura('scene3d', 'check', file);
@@ -40,7 +40,7 @@ test('distance, overlaps and raycast answer from the snapshot', () => {
   assert.equal(distance.distance, 2);
   assert.equal(distance.intersecting, false);
   assert.deepEqual(JSON.parse(kagura('scene3d', 'overlaps', file, '--json').stdout).pairs, [['world/player', 'world/enemy']]);
-  const ray = JSON.parse(kagura('scene3d', 'raycast', file, '--from', '-10,0,0', '--direction', '1,0,0', '--json').stdout);
+  const ray: {hits: {path: string; distance: number}[]} = JSON.parse(kagura('scene3d', 'raycast', file, '--from', '-10,0,0', '--direction', '1,0,0', '--json').stdout);
   assert.deepEqual(ray.hits.map(hit => hit.path), ['world/player', 'world/enemy', 'world/crate']);
   assert.equal(ray.hits[0].distance, 9.5);
 });

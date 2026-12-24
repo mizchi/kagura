@@ -5,27 +5,123 @@
  */
 
 import { join } from "node:path";
+import type { UiSnapshot } from "./ui-snapshot-utils.ts";
 
 export const DEFAULT_STATE = "default";
+
+export interface HeadlessGamepad {
+  id: number;
+  axes?: number[];
+  buttons?: number[];
+}
+
+/** Input for one tick. A channel that is left out is released, not held. */
+export interface HeadlessInputStep {
+  cursorX?: number;
+  cursorY?: number;
+  keys?: number[];
+  mouseButtons?: number[];
+  gamepads?: HeadlessGamepad[];
+}
+
+/** Options of `renderHeadlessFrame` in `assets/web/kagura-headless-frame.js`. */
+export interface HeadlessFrameOptions {
+  frames?: number;
+  width?: number;
+  height?: number;
+  devicePixelRatio?: number;
+  cursorX?: number;
+  cursorY?: number;
+  keys?: number[];
+  inputs?: HeadlessInputStep[];
+  initialState?: string;
+}
+
+/** What `createHeadlessRequest` builds: the wire form the engine reads. */
+export interface HeadlessRequest {
+  frames: number;
+  width?: number;
+  height?: number;
+  cursor_x?: number;
+  cursor_y?: number;
+  keys?: string;
+  inputs?: Required<{
+    cursor_x: number;
+    cursor_y: number;
+    keys: number[];
+    mouse_buttons: number[];
+    gamepads: Required<HeadlessGamepad>[];
+  }>[];
+  initial_state?: string;
+}
+
+export interface HeadlessFrame {
+  textureCount: number;
+  initialState: string | null;
+  png: Buffer;
+  width: number;
+  height: number;
+  frames: number;
+  skippedCommands: number;
+  drawnTriangles: number;
+  drawCommands: number;
+  uiSnapshotJson: string | null;
+  uiSnapshot: UiSnapshot | null;
+  scene3dSnapshotJson: string | null;
+}
+
+// `assets/web/kagura-headless-frame.js` is plain JavaScript, and the option types
+// inferred from it reject valid calls. These say what its two functions accept.
+export type RenderHeadlessFrame = (bundlePath: string, options?: HeadlessFrameOptions) => Promise<HeadlessFrame>;
+export type CreateHeadlessRequest = (options?: HeadlessFrameOptions) => HeadlessRequest;
+
+export interface RenderState {
+  name: string;
+  frames: number;
+  width: number | null;
+  height: number | null;
+  cursorX: number | null;
+  cursorY: number | null;
+  keys: number[];
+  initialState?: string;
+  inputs?: HeadlessInputStep[];
+}
+
+export interface RenderFrameOptions {
+  /** Null only with `--help`. */
+  example: string | null;
+  state: string;
+  initialState?: string;
+  frames: number;
+  width: number | null;
+  height: number | null;
+  cursorX: number | null;
+  cursorY: number | null;
+  keys: number[];
+  outDir: string | null;
+  build: boolean;
+  json: boolean;
+  help: boolean;
+}
 
 /**
  * A rendered state: which tick to capture and what input is held while getting
  * there. Named so the artifacts of a state matrix stay tellable apart.
  */
-export function normalizeState(state = {}) {
+export function normalizeState(state: Partial<RenderState> = {}): RenderState {
   return {
     name: state.name ?? DEFAULT_STATE,
-    frames: Number.isFinite(state.frames) ? Math.max(0, Math.floor(state.frames)) : 1,
-    width: Number.isFinite(state.width) && state.width > 0 ? Math.floor(state.width) : null,
-    height: Number.isFinite(state.height) && state.height > 0 ? Math.floor(state.height) : null,
-    cursorX: Number.isFinite(state.cursorX) ? state.cursorX : null,
-    cursorY: Number.isFinite(state.cursorY) ? state.cursorY : null,
+    frames: Number.isFinite(state.frames) ? Math.max(0, Math.floor(state.frames!)) : 1,
+    width: Number.isFinite(state.width) && state.width! > 0 ? Math.floor(state.width!) : null,
+    height: Number.isFinite(state.height) && state.height! > 0 ? Math.floor(state.height!) : null,
+    cursorX: Number.isFinite(state.cursorX) ? state.cursorX! : null,
+    cursorY: Number.isFinite(state.cursorY) ? state.cursorY! : null,
     keys: Array.isArray(state.keys) ? state.keys.filter(Number.isFinite) : [],
   };
 }
 
 /** `--cursor 320,240` -> `{ cursorX: 320, cursorY: 240 }`. */
-export function parseCursor(value) {
+export function parseCursor(value: string) {
   const parts = String(value).split(",");
   if (parts.length !== 2) throw new Error(`--cursor wants "x,y", got: ${value}`);
   const cursorX = Number(parts[0]);
@@ -37,7 +133,7 @@ export function parseCursor(value) {
 }
 
 /** `--keys 9,32` -> `[9, 32]`. Key codes are whatever the example reads. */
-export function parseKeys(value) {
+export function parseKeys(value: string) {
   return String(value)
     .split(",")
     .map((part) => part.trim())
@@ -71,8 +167,8 @@ export function renderFrameUsage() {
   ].join("\n");
 }
 
-export function parseRenderFrameArgs(argv) {
-  const options = {
+export function parseRenderFrameArgs(argv: string[]) {
+  const options: RenderFrameOptions = {
     example: null,
     state: DEFAULT_STATE,
     frames: 1,
@@ -151,7 +247,7 @@ export function parseRenderFrameArgs(argv) {
   return options;
 }
 
-function requirePositiveInt(flag, raw) {
+function requirePositiveInt(flag: string, raw: string) {
   const value = Number(raw);
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${flag} wants a positive integer`);
@@ -164,7 +260,7 @@ function requirePositiveInt(flag, raw) {
  * decides the build output path -- the directory name is just where the module
  * happens to live, and the two do differ in this repo.
  */
-export function parseModuleName(moonModText) {
+export function parseModuleName(moonModText: string) {
   const match = /^\s*name\s*=\s*"([^"]+)"/m.exec(moonModText);
   if (match == null) {
     const jsonMatch = /"name"\s*:\s*"([^"]+)"/.exec(moonModText);
@@ -178,13 +274,13 @@ export function parseModuleName(moonModText) {
  * `mizchi/ui_demo` under `examples/demos-2d/ui_demo` builds to
  * `_build/js/debug/build/mizchi/ui_demo/ui_demo.js`.
  */
-export function bundlePathFor(exampleDir, moduleName) {
+export function bundlePathFor(exampleDir: string, moduleName: string) {
   const basename = moduleName.split("/").pop();
   return join(exampleDir, "_build", "js", "debug", "build", ...moduleName.split("/"), `${basename}.js`);
 }
 
 /** Artifact paths for one rendered state, all sharing a stem. */
-export function artifactPaths(outDir, exampleName, stateName) {
+export function artifactPaths(outDir: string, exampleName: string, stateName: string) {
   const stem = stateName === DEFAULT_STATE ? exampleName : `${exampleName}.${stateName}`;
   return {
     stem,

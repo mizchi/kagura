@@ -16,7 +16,7 @@ test('real vlmkit consumes measured text and rejects a clipped label without a b
   ] };
   try {
     assert.equal(checkImageIntegrity(snapshot, image, dir).ok, true);
-    snapshot.nodes[1].text_measured.width = 400;
+    snapshot.nodes[1].text_measured!.width = 400;
     const bad = checkImageIntegrity(snapshot, image, dir);
     assert.equal(bad.ok, false);
     assert.equal(bad.vlmkit.report.verdict, 'defects');

@@ -6,15 +6,53 @@ import {
   DEFAULT_MODEL,
   resolveImageTo3dModel,
 } from "../examples/experimental/fal_trellis_demo/scripts/fal_image_to_3d_models.mjs";
+import type { FinishedModel } from "./character-mesh.ts";
 
 export const RIGGING_ENDPOINT = "hyper3d/rigging";
 export const DEFAULT_GAME = "examples/games/arena3d";
+
+export type CharacterKind = "human" | "dragon";
+
+export interface CharacterKindSpec {
+  template: string;
+  height: number;
+  motions: Record<string, string>;
+  requiredJoints: string[];
+}
+
+export interface CharacterOptions {
+  name: string;
+  image: string;
+  glb: string;
+  kind: CharacterKind;
+  model: string;
+  faces: number;
+  textureSize: number;
+  height: number;
+  yaw: number | null;
+  game: string;
+  fresh: boolean;
+}
+
+/** A character in the game's `assets/characters/index.json`. */
+export interface CharacterEntry {
+  id: string;
+  model: string;
+  height: number;
+  /** What the game asks for -> the name of a clip in the model. */
+  motions: Record<string, string>;
+}
+
+export interface CharacterIndex<Entry = CharacterEntry> {
+  version: number;
+  characters: Entry[];
+}
 
 /**
  * `motions` maps what the game asks for to a preset of the rigging service.
  * It has no preset for dragons, so `game/avatar3d` moves their bones itself.
  */
-export const CHARACTER_KINDS = {
+export const CHARACTER_KINDS: Record<CharacterKind, CharacterKindSpec> = {
   human: {
     template: "human",
     height: 1.7,
@@ -48,7 +86,7 @@ export const USAGE = `usage: just character <name> "<options>"
   --game <dir>         game to register the character in (default: ${DEFAULT_GAME})
   --fresh              ignore finished steps and pay for new jobs`;
 
-const number = (flag, value, accepts = (parsed) => parsed > 0) => {
+const number = (flag: string, value: string, accepts = (parsed: number) => parsed > 0) => {
   const parsed = Number(value);
   if (value === "" || !Number.isFinite(parsed) || !accepts(parsed)) {
     throw new Error(`${flag} has an invalid value: ${value}`);
@@ -56,10 +94,10 @@ const number = (flag, value, accepts = (parsed) => parsed > 0) => {
   return parsed;
 };
 
-const count = (parsed) => Number.isInteger(parsed) && parsed > 0;
+const count = (parsed: number) => Number.isInteger(parsed) && parsed > 0;
 
-export function parseCharacterArgs(argv) {
-  const options = {
+export function parseCharacterArgs(argv: string[]) {
+  const options: Omit<CharacterOptions, "height"> & { height: number | null } = {
     name: "",
     image: "",
     glb: "",
@@ -88,7 +126,7 @@ export function parseCharacterArgs(argv) {
     switch (flag) {
       case "--image": options.image = value; break;
       case "--glb": options.glb = value; break;
-      case "--kind": options.kind = value; break;
+      case "--kind": options.kind = value as CharacterKind; break;
       case "--model": options.model = value; break;
       case "--game": options.game = value; break;
       case "--faces": options.faces = number(flag, value, count); break;
@@ -110,10 +148,10 @@ export function parseCharacterArgs(argv) {
   }
   resolveImageTo3dModel(options.model);
   options.height ??= CHARACTER_KINDS[options.kind].height;
-  return options;
+  return options as CharacterOptions;
 }
 
-export function characterPaths(options, root = process.cwd()) {
+export function characterPaths(options: Pick<CharacterOptions, "name" | "game">, root = process.cwd()) {
   const work = resolve(root, "output/characters", options.name);
   const target = resolve(root, options.game, "assets/characters");
   return {
@@ -127,7 +165,7 @@ export function characterPaths(options, root = process.cwd()) {
 }
 
 /** `skinning_method` is set because the default stretches hands to the hips. */
-export function riggingInput(kind, modelUrl) {
+export function riggingInput(kind: CharacterKind, modelUrl: string) {
   const { template, motions } = CHARACTER_KINDS[kind];
   const presets = [...new Set(Object.values(motions))];
   return {
@@ -140,7 +178,10 @@ export function riggingInput(kind, modelUrl) {
 }
 
 /** Problems that would leave the character unusable in the game. */
-export function riggedProblems(kind, { joints, clips, extent }) {
+export function riggedProblems(
+  kind: CharacterKind,
+  { joints, clips, extent }: Pick<FinishedModel, "joints" | "clips" | "extent">,
+) {
   const { motions, requiredJoints } = CHARACTER_KINDS[kind];
   const problems = [];
   const missingJoints = requiredJoints.filter((joint) => !joints.includes(joint));
@@ -152,7 +193,10 @@ export function riggedProblems(kind, { joints, clips, extent }) {
 }
 
 /** Add or replace one character, keeping the order of the others. */
-export function upsertCharacter(index, entry) {
+export function upsertCharacter<Entry extends { id: string }>(
+  index: CharacterIndex<Entry> | null,
+  entry: Entry,
+): CharacterIndex<Entry> {
   const characters = [...(index?.characters ?? [])];
   const at = characters.findIndex(({ id }) => id === entry.id);
   if (at < 0) characters.push(entry);

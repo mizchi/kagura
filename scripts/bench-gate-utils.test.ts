@@ -90,7 +90,7 @@ test("aggregateRuns takes the median per benchmark and records the spread", () =
   assert.deepEqual(aggregated.map((e) => e.name), ["a", "b"]);
   assert.equal(aggregated[0].meanUs, 1840);
   assert.equal(aggregated[0].runs, 3);
-  assert.equal(Number(aggregated[0].spread.toFixed(3)), 1.548);
+  assert.equal(Number(aggregated[0].spread!.toFixed(3)), 1.548);
   assert.equal(aggregated[1].meanUs, 10.5);
 });
 
@@ -127,11 +127,11 @@ test("compareToBaseline downgrades a verdict its own spread cannot resolve", () 
     ],
     baseline,
   );
-  const noisy = report.entries.find((e) => e.name === "ecs/spawn_10000");
+  const noisy = report.entries.find((e) => e.name === "ecs/spawn_10000")!;
   assert.equal(noisy.status, "noisy");
   assert.equal(noisy.suppressed, "regression");
   assert.equal(noisy.knownSpread, 1.55);
-  assert.equal(report.entries.find((e) => e.name === "physics/step").status, "regression");
+  assert.equal(report.entries.find((e) => e.name === "physics/step")!.status, "regression");
   assert.equal(report.hasNoisy, true);
   assert.equal(report.hasRegression, true, "the tight benchmark still fails the gate");
 });

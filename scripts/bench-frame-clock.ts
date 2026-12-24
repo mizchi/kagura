@@ -19,6 +19,7 @@ import process from "node:process";
 
 import { percentile } from "../assets/web/kagura-frame-stats.js";
 import { CONTROL_LENGTH, FRAME_SLOT } from "../assets/web/kagura-wasm-worker.js";
+import type { FrameClockJob, FrameClockSamples } from "./bench-frame-clock-worker.ts";
 
 // The control array the library defines, plus room for a tick timestamp the
 // bench needs and the library has no business knowing about. i64 slot 1 keeps
@@ -27,7 +28,7 @@ const STAMP_INDEX = 1;
 const BUFFER_BYTES = 32;
 const MAX_WAIT_MS = 50;
 
-const argOf = (name, fallback) => {
+const argOf = (name: string, fallback: number) => {
   const at = process.argv.indexOf(name);
   return at >= 0 ? Number(process.argv[at + 1]) : fallback;
 };
@@ -37,11 +38,11 @@ const AS_JSON = process.argv.includes("--json");
 
 /** Sleep this thread accurately enough to hit a sub-millisecond period. */
 const sleeper = new Int32Array(new SharedArrayBuffer(4));
-const sleepMs = (ms) => {
+const sleepMs = (ms: number) => {
   if (ms > 0) Atomics.wait(sleeper, 0, 0, ms);
 };
 
-async function measure({ hz, workMs }) {
+async function measure({ hz, workMs }: { hz: number; workMs: number }) {
   const buffer = new SharedArrayBuffer(BUFFER_BYTES);
   const control = new Int32Array(buffer, 0, CONTROL_LENGTH);
   const stamps = new BigInt64Array(buffer);
@@ -55,9 +56,9 @@ async function measure({ hz, workMs }) {
       workMs,
       maxWaitMs: MAX_WAIT_MS,
       warmupWakes: WARMUP_WAKES,
-    },
+    } satisfies FrameClockJob,
   });
-  const finished = new Promise((resolve) => worker.on("message", resolve));
+  const finished = new Promise<FrameClockSamples>((resolve) => worker.on("message", resolve));
 
   const periodMs = 1000 / hz;
   const startedAt = process.hrtime.bigint();

@@ -5,9 +5,86 @@ import {
   manifestPathFor,
   readModuleManifest,
   serializeMoonMod,
+  type DependencySpec,
+  type ModuleManifest,
 } from "./moon-mod-manifest.ts";
 
-import { PUBLISH_MODULE_DIRS, RELEASE_DEP_POLICY } from "./release-policy.ts";
+import {
+  PUBLISH_MODULE_DIRS,
+  RELEASE_DEP_POLICY,
+  type DependencyPolicy,
+} from "./release-policy.ts";
+
+export interface ReleaseModule {
+  /** Relative to the repository, with forward slashes. */
+  dir: string;
+  root: string;
+  manifestPath: string;
+  manifest: ModuleManifest;
+  /** Empty when the manifest has none. */
+  name: string;
+  version: string;
+  sourceDir: string;
+  repoRoot: string;
+}
+
+/** A local path dependency that publication replaces by a version. */
+export interface DependencyConversion {
+  name: string;
+  from: string;
+  targetDir: string;
+  version: string;
+}
+
+/** A prebuild script and the files it needs, copied into the staged module. */
+export interface StagedPrebuild {
+  from: string;
+  to: string;
+  supportFiles: string[];
+}
+
+export interface PreparedManifest {
+  module: { name: string; dir: string };
+  manifest: ModuleManifest;
+  conversions: DependencyConversion[];
+  prebuild: StagedPrebuild | null;
+}
+
+export interface ReleaseOptions {
+  repoRoot?: string;
+  moduleDirs?: readonly string[];
+  depPolicy?: DependencyPolicy | Map<string, readonly string[]>;
+}
+
+export interface ReleaseValidation {
+  errors: string[];
+  warnings: string[];
+  modules: ReleaseModule[];
+  byName: Map<string, ReleaseModule>;
+  byDir: Map<string, ReleaseModule>;
+  preparedManifests: PreparedManifest[];
+}
+
+export interface StagingOptions extends ReleaseOptions {
+  outDir?: string;
+  /** Names or directories of the modules to stage; empty stages all. */
+  moduleFilter?: string[];
+}
+
+export interface StagedModule {
+  name: string;
+  sourceDir: string;
+  outputDir: string;
+  conversions: DependencyConversion[];
+  stagedFiles: string[];
+}
+
+export interface StagedRelease {
+  validation: ReleaseValidation;
+  outDir: string;
+  summary: { modules: StagedModule[] };
+  written: StagedModule[];
+}
 
 export const DEFAULT_RELEASE_MODULE_DIRS = PUBLISH_MODULE_DIRS;
 export const DEFAULT_RELEASE_DEP_POLICY = RELEASE_DEP_POLICY;
@@ -61,6 +138,7 @@ const ROOT_FACADE_EXCLUDES = [
   "pnpm-lock.yaml",
   "justfile",
   "playwright.config.ts",
+  "tsconfig.json",
   "modules",
   "benchmarks",
   "experiments",
@@ -84,19 +162,19 @@ export function defaultRepoRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 }
 
-function cloneJson(value) {
+function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-function isObject(value) {
+function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function toPosix(value) {
+function toPosix(value: string) {
   return value.replace(/\\/g, "/");
 }
 
-export function normalizeModuleDir(value) {
+export function normalizeModuleDir(value: string) {
   const normalized = path.posix.normalize(toPosix(value));
   if (normalized === "." || normalized === "") {
     return ".";
@@ -104,7 +182,7 @@ export function normalizeModuleDir(value) {
   return normalized.replace(/^\.\//, "").replace(/\/$/, "");
 }
 
-function normalizeRepoRelative(repoRoot, filePath) {
+function normalizeRepoRelative(repoRoot: string, filePath: string) {
   const rel = path.relative(repoRoot, filePath);
   if (rel === "") {
     return ".";
@@ -112,16 +190,16 @@ function normalizeRepoRelative(repoRoot, filePath) {
   return normalizeModuleDir(toPosix(rel));
 }
 
-function moduleRoot(repoRoot, moduleDir) {
+function moduleRoot(repoRoot: string, moduleDir: string) {
   return moduleDir === "." ? repoRoot : path.join(repoRoot, moduleDir);
 }
 
-function writeJson(filePath, value) {
+function writeJson(filePath: string, value: unknown) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function copyRecursive(sourcePath, destPath, topLevelExclude = null) {
+function copyRecursive(sourcePath: string, destPath: string, topLevelExclude: Set<string> | null = null) {
   const stat = fs.statSync(sourcePath);
   if (stat.isDirectory()) {
     fs.mkdirSync(destPath, { recursive: true });
@@ -151,7 +229,7 @@ function copyRecursive(sourcePath, destPath, topLevelExclude = null) {
   }
 }
 
-function copyIfExists(sourcePath, destPath) {
+function copyIfExists(sourcePath: string, destPath: string) {
   if (!fs.existsSync(sourcePath)) {
     return false;
   }
@@ -159,8 +237,8 @@ function copyIfExists(sourcePath, destPath) {
   return true;
 }
 
-function collectReadmeFiles(mod) {
-  const readmes = new Set();
+function collectReadmeFiles(mod: ReleaseModule) {
+  const readmes = new Set<string>();
   if (typeof mod.manifest.readme === "string" && mod.manifest.readme !== "") {
     readmes.add(mod.manifest.readme);
   }
@@ -172,8 +250,8 @@ function collectReadmeFiles(mod) {
   return [...readmes];
 }
 
-function stageModuleFiles(mod, destDir) {
-  const stagedFiles = [];
+function stageModuleFiles(mod: ReleaseModule, destDir: string) {
+  const stagedFiles: string[] = [];
   fs.rmSync(destDir, { recursive: true, force: true });
   fs.mkdirSync(destDir, { recursive: true });
 
@@ -202,30 +280,30 @@ function stageModuleFiles(mod, destDir) {
   return stagedFiles;
 }
 
-function resolveWorkspaceDepDir(repoRoot, moduleDir, depPath) {
+function resolveWorkspaceDepDir(repoRoot: string, moduleDir: string, depPath: string) {
   const absolutePath = path.resolve(moduleRoot(repoRoot, moduleDir), depPath);
   return normalizeRepoRelative(repoRoot, absolutePath);
 }
 
-function depPolicySet(depPolicy, moduleName) {
+function depPolicySet(depPolicy: ReleaseOptions["depPolicy"], moduleName: string) {
   if (depPolicy instanceof Map) {
     return new Set(depPolicy.get(moduleName) ?? []);
   }
   return new Set(depPolicy?.[moduleName] ?? []);
 }
 
-function isPathDep(spec) {
+function isPathDep(spec: DependencySpec): spec is { path: string } {
   return isObject(spec) && typeof spec.path === "string";
 }
 
-function hasPathDeps(manifest) {
+function hasPathDeps(manifest: ModuleManifest) {
   if (!isObject(manifest.deps)) {
     return false;
   }
   return Object.values(manifest.deps).some(isPathDep);
 }
 
-function isInsideDir(parent, child) {
+function isInsideDir(parent: string, child: string) {
   const relative = path.relative(parent, child);
   return (
     relative === "" ||
@@ -233,7 +311,7 @@ function isInsideDir(parent, child) {
   );
 }
 
-function rewriteExternalPrebuild(mod, manifest) {
+function rewriteExternalPrebuild(mod: ReleaseModule, manifest: ModuleManifest): StagedPrebuild | null {
   const prebuildPath = manifest[PREBUILD_KEY];
   if (typeof prebuildPath !== "string" || prebuildPath === "") {
     return null;
@@ -243,8 +321,8 @@ function rewriteExternalPrebuild(mod, manifest) {
     ? normalizeModuleDir(toPosix(path.relative(mod.root, sourcePath)))
     : `scripts/${path.basename(prebuildPath)}`;
   manifest[PREBUILD_KEY] = stagedPath;
-  const supportFiles = [];
-  const addSupportFile = (filePath) => {
+  const supportFiles: string[] = [];
+  const addSupportFile = (filePath: string) => {
     if (!supportFiles.includes(filePath)) {
       supportFiles.push(filePath);
     }
@@ -264,7 +342,7 @@ function rewriteExternalPrebuild(mod, manifest) {
   };
 }
 
-export function safePackageDirName(name) {
+export function safePackageDirName(name: string) {
   return name.replace(/^@/, "").replace(/[^A-Za-z0-9._-]+/g, "__");
 }
 
@@ -278,7 +356,7 @@ export function readMoonWorkMembers(repoRoot = defaultRepoRoot()) {
   if (!match) {
     return [];
   }
-  const members = [];
+  const members: string[] = [];
   const quotedString = /"([^"]+)"/g;
   let item = quotedString.exec(match[1]);
   while (item) {
@@ -291,8 +369,8 @@ export function readMoonWorkMembers(repoRoot = defaultRepoRoot()) {
 export function loadReleaseModules({
   repoRoot = defaultRepoRoot(),
   moduleDirs = DEFAULT_RELEASE_MODULE_DIRS,
-} = {}) {
-  const modules = moduleDirs.map((dir) => {
+}: Pick<ReleaseOptions, "repoRoot" | "moduleDirs"> = {}) {
+  const modules = moduleDirs.map((dir): ReleaseModule => {
     const normalizedDir = normalizeModuleDir(dir);
     const root = moduleRoot(repoRoot, normalizedDir);
     const manifestPath = manifestPathFor(root);
@@ -309,8 +387,8 @@ export function loadReleaseModules({
     };
   });
 
-  const byName = new Map();
-  const byDir = new Map();
+  const byName = new Map<string, ReleaseModule>();
+  const byDir = new Map<string, ReleaseModule>();
   for (const mod of modules) {
     byDir.set(mod.dir, mod);
     if (mod.name && !byName.has(mod.name)) {
@@ -320,9 +398,12 @@ export function loadReleaseModules({
   return { modules, byName, byDir };
 }
 
-export function createPublishManifest(mod, byDir) {
+export function createPublishManifest(
+  mod: ReleaseModule,
+  byDir: Map<string, ReleaseModule>,
+): PreparedManifest {
   const manifest = cloneJson(mod.manifest);
-  const conversions = [];
+  const conversions: DependencyConversion[] = [];
   const prebuild = rewriteExternalPrebuild(mod, manifest);
   if (!isObject(manifest.deps)) {
     return {
@@ -364,16 +445,16 @@ export function validateReleaseWorkspace({
   repoRoot = defaultRepoRoot(),
   moduleDirs = DEFAULT_RELEASE_MODULE_DIRS,
   depPolicy = DEFAULT_RELEASE_DEP_POLICY,
-} = {}) {
-  const errors = [];
-  const warnings = [];
+}: ReleaseOptions = {}): ReleaseValidation {
+  const errors: string[] = [];
+  const warnings: string[] = [];
   let loaded;
 
   try {
     loaded = loadReleaseModules({ repoRoot, moduleDirs });
   } catch (error) {
     return {
-      errors: [error.message],
+      errors: [(error as Error).message],
       warnings,
       modules: [],
       byName: new Map(),
@@ -390,7 +471,7 @@ export function validateReleaseWorkspace({
     }
   }
 
-  const seenNames = new Map();
+  const seenNames = new Map<string, string>();
   for (const mod of modules) {
     if (seenNames.has(mod.name)) {
       errors.push(
@@ -446,7 +527,7 @@ export function validateReleaseWorkspace({
 
     const allowedDeps = depPolicySet(depPolicy, mod.name);
     for (const [depName, spec] of Object.entries(deps)) {
-      let target = null;
+      let target: ReleaseModule | null = null;
       if (isPathDep(spec)) {
         const targetDir = resolveWorkspaceDepDir(repoRoot, mod.dir, spec.path);
         target = byDir.get(targetDir) ?? null;
@@ -462,7 +543,7 @@ export function validateReleaseWorkspace({
           );
         }
       } else if (byName.has(depName)) {
-        target = byName.get(depName);
+        target = byName.get(depName)!;
         if (typeof spec !== "string") {
           errors.push(
             `${mod.name}: release dependency ${depName} must be a version string or path dep`,
@@ -488,7 +569,7 @@ export function validateReleaseWorkspace({
     }
   }
 
-  const preparedManifests = [];
+  const preparedManifests: PreparedManifest[] = [];
   if (errors.length === 0) {
     for (const mod of modules) {
       const prepared = createPublishManifest(mod, byDir);
@@ -523,7 +604,7 @@ export function writePreparedManifests({
   moduleDirs = DEFAULT_RELEASE_MODULE_DIRS,
   depPolicy = DEFAULT_RELEASE_DEP_POLICY,
   moduleFilter = [],
-} = {}) {
+}: StagingOptions = {}): StagedRelease {
   if (!outDir) {
     throw new Error("outDir is required");
   }
@@ -542,7 +623,7 @@ export function writePreparedManifests({
     return filter.size === 0 || filter.has(mod.name) || filter.has(mod.dir);
   });
 
-  const summary = { modules: [] };
+  const summary: StagedRelease["summary"] = { modules: [] };
   fs.mkdirSync(outDir, { recursive: true });
   for (const mod of selected) {
     const prepared = createPublishManifest(mod, validation.byDir);
@@ -596,8 +677,8 @@ export function writePreparedManifests({
   return { validation, outDir, summary, written: summary.modules };
 }
 
-export function formatValidationReport(result) {
-  const lines = [];
+export function formatValidationReport(result: ReleaseValidation) {
+  const lines: string[] = [];
   if (result.errors.length > 0) {
     lines.push("Moon release validation failed:");
     for (const error of result.errors) {
@@ -626,16 +707,22 @@ export function formatValidationReport(result) {
   return `${lines.join("\n")}\n`;
 }
 
-export function formatPreparedManifestReport(result, { dryRun = false } = {}) {
-  const lines = [];
-  const validation = dryRun ? result : result.validation;
+/** A dry run only validates, so its result is the validation itself. */
+export function formatPreparedManifestReport(
+  result: ReleaseValidation | StagedRelease,
+  { dryRun = false } = {},
+) {
+  const lines: string[] = [];
+  const validation = dryRun
+    ? (result as ReleaseValidation)
+    : (result as StagedRelease).validation;
   if (validation.errors.length > 0) {
     return formatValidationReport(validation);
   }
   lines.push(
     dryRun
       ? "Moon release staging is ready."
-      : `Wrote Moon release staging to ${result.outDir}.`,
+      : `Wrote Moon release staging to ${(result as StagedRelease).outDir}.`,
   );
   const modules = dryRun
     ? validation.preparedManifests.map((prepared) => ({
@@ -643,7 +730,7 @@ export function formatPreparedManifestReport(result, { dryRun = false } = {}) {
         sourceDir: prepared.module.dir,
         conversions: prepared.conversions,
       }))
-    : result.summary.modules;
+    : (result as StagedRelease).summary.modules;
   for (const mod of modules) {
     const suffix =
       mod.conversions.length === 0

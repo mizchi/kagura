@@ -1,11 +1,18 @@
-export function enemyThreat(situation, turnIndex) {
+export type Action = 'guard' | 'strike';
+export interface Situation {name: string; ally: number; foe: number; threat: boolean; secondThreat?: boolean}
+/** What the MoonBit rules answer; `intercepted` and `damage` tell of the last turn. */
+export interface Battle {ally: number; foe: number; charged: boolean; intercepted?: boolean; damage?: number}
+export interface Feedback {danger: string; opening: string; block: string; charge: string; strike: string; wait: string; chargeColor: string}
+export interface Observation {ally: number; foe: number; cue: string; actions: Action[]}
+
+export function enemyThreat(situation: Situation, turnIndex: number): boolean {
   if (turnIndex === 0) return situation.threat;
   const second = situation.secondThreat ?? !situation.threat;
   return turnIndex % 2 === 1 ? second : !second;
 }
 
 // Public feedback used by the browser and by a first-time playtester.
-export function describe(state, threat, feedback, action, strikeDamage) {
+export function describe(state: Battle, threat: boolean, feedback: Feedback, action?: Action, strikeDamage?: number): Observation {
   const ended = state.ally === 0 || state.foe === 0;
   let result = '';
   if (action === 'guard') result = state.intercepted ? feedback.block : feedback.wait;

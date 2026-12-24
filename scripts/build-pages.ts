@@ -57,7 +57,7 @@ function buildStudio() {
   linkStudioToGallery(join(SITE, "studio"));
 }
 
-function buildExample(name) {
+function buildExample(name: string) {
   prepareMoonDeps(resolveExampleDir(name));
   console.log(`Building ${name} ...`);
   const result = spawnSync("moon", ["build", existsSync(join(resolveExampleDir(name), "moon.pkg")) ? "." : "src", "--target", "js", "--release"], {
@@ -69,7 +69,7 @@ function buildExample(name) {
   }
 }
 
-function resolveExampleDir(name) {
+function resolveExampleDir(name: string) {
   const effectStudioDir = join(EFFECT_STUDIO_EXAMPLES_ROOT, name);
   if (existsSync(effectStudioDir)) {
     return effectStudioDir;

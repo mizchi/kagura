@@ -14,6 +14,7 @@
  */
 
 import { unwrapSnapshot } from "./ui-snapshot-utils.ts";
+import type { UiNode, UiRect, UiSafeArea, UiSize, UiSnapshotInput } from "./ui-snapshot-utils.ts";
 import { finiteNumber } from "./ui-number-utils.ts";
 import {
   LARGE_TEXT_PX,
@@ -21,6 +22,7 @@ import {
   WCAG_NORMAL_FLOOR,
   measureRegionContrast,
 } from "./ui-contrast-utils.ts";
+import type { RgbaImage } from "./ui-contrast-utils.ts";
 
 /** Every finding kind this gate can emit. `--allow` is validated against it. */
 export const FINDING_KINDS = [
@@ -34,11 +36,88 @@ export const FINDING_KINDS = [
   "hit-box-mismatch",
   "child-escape",
   "low-contrast-text",
-];
+] as const;
+
+export type FindingKind = (typeof FINDING_KINDS)[number];
+
+/** The measurements behind a finding. `kind` decides which fields are present. */
+export interface FindingEvidence {
+  width?: number;
+  height?: number;
+  measured?: UiSize;
+  rect?: UiSize & Partial<UiRect>;
+  overWidth?: number;
+  overHeight?: number;
+  hiddenRatio?: number;
+  clip?: UiRect;
+  screen?: UiSize;
+  /** Pixels past each edge, keyed by `left` / `top` / `right` / `bottom`. */
+  escapes?: Record<string, number>;
+  safeArea?: UiSafeArea;
+  drift?: number;
+  hit?: UiRect;
+  parent?: string;
+  overlap?: UiRect;
+  other?: string;
+  otherPath?: string;
+  ratio?: number;
+  floor?: number;
+  large?: boolean;
+  fg?: string;
+  bg?: string;
+  fontSizePx?: number;
+}
+
+export interface IntegrityFinding {
+  kind: FindingKind;
+  severity: string;
+  id: string;
+  path: string;
+  /** Both node ids of a `text-collision`. */
+  ids?: string[];
+  message: string;
+  evidence: FindingEvidence;
+  parentPath?: string;
+}
+
+export interface ExemptedFinding extends IntegrityFinding {
+  exemptedBy: string;
+  reason: string;
+}
+
+/** A parsed `--allow` rule. An empty `id` matches every node. */
+export interface AllowRule {
+  kind: FindingKind;
+  id: string;
+  reason: string;
+  raw?: string;
+}
+
+export interface AnalyzeOptions {
+  tolerance?: number;
+  allow?: (string | AllowRule)[];
+  image?: RgbaImage | null;
+}
+
+export interface IntegrityReport {
+  screen: UiSize & { dpr: number };
+  state: string;
+  frame: number;
+  nodeCount: number;
+  findings: IntegrityFinding[];
+  exempted: ExemptedFinding[];
+  unusedAllows: string[];
+}
+
+/** A rect with its far edges resolved. */
+interface Box extends UiRect {
+  right: number;
+  bottom: number;
+}
 
 const DEFAULT_TOLERANCE = 0.5;
 
-function rectOf(source) {
+function rectOf(source: Partial<UiRect> | null | undefined): Box {
   const left = finiteNumber(source?.left);
   const top = finiteNumber(source?.top);
   const width = finiteNumber(source?.width);
@@ -46,7 +125,7 @@ function rectOf(source) {
   return { left, top, width, height, right: left + width, bottom: top + height };
 }
 
-function scaleRect(rect, dpr) {
+function scaleRect(rect: Box, dpr: number): Box {
   return {
     left: rect.left * dpr,
     top: rect.top * dpr,
@@ -57,7 +136,7 @@ function scaleRect(rect, dpr) {
   };
 }
 
-function intersection(a, b) {
+function intersection(a: Box, b: Box): Box | null {
   const left = Math.max(a.left, b.left);
   const top = Math.max(a.top, b.top);
   const right = Math.min(a.right, b.right);
@@ -68,11 +147,11 @@ function intersection(a, b) {
   return { left, top, width, height, right, bottom };
 }
 
-function area(rect) {
+function area(rect: UiSize) {
   return Math.max(0, rect.width) * Math.max(0, rect.height);
 }
 
-function contains(outer, inner, tolerance) {
+function contains(outer: Box, inner: Box, tolerance: number) {
   return (
     inner.left >= outer.left - tolerance &&
     inner.top >= outer.top - tolerance &&
@@ -82,7 +161,7 @@ function contains(outer, inner, tolerance) {
 }
 
 /** How far `inner` pokes out past each edge of `outer`, clamped at 0. */
-function escapeAmounts(outer, inner) {
+function escapeAmounts(outer: Box, inner: Box): UiSafeArea {
   return {
     left: Math.max(0, outer.left - inner.left),
     top: Math.max(0, outer.top - inner.top),
@@ -91,42 +170,42 @@ function escapeAmounts(outer, inner) {
   };
 }
 
-function maxEscape(amounts) {
+function maxEscape(amounts: UiSafeArea) {
   return Math.max(amounts.left, amounts.top, amounts.right, amounts.bottom);
 }
 
-function describeEscape(amounts) {
+function describeEscape(amounts: UiSafeArea) {
   return Object.entries(amounts)
     .filter(([, value]) => value > 0)
     .map(([edge, value]) => `${edge} ${round(value)}px`)
     .join(", ");
 }
 
-function round(value) {
+function round(value: number) {
   return Number(value.toFixed(2));
 }
 
 /** A node that covers the whole screen — a backdrop / root layer, not content. */
-function isFullBleed(rect, screen, tolerance) {
+function isFullBleed(rect: Box, screen: Box, tolerance: number) {
   return contains(rect, screen, tolerance);
 }
 
-function label(node) {
+function label(node: UiNode) {
   if (typeof node.id === "string" && node.id !== "") return node.id;
   if (typeof node.path === "string" && node.path !== "") return node.path;
   return "<unnamed>";
 }
 
-function hasText(node) {
+function hasText(node: UiNode) {
   return typeof node.text === "string" && node.text.trim() !== "";
 }
 
-function isVisible(node) {
+function isVisible(node: UiNode) {
   return node.visible !== false;
 }
 
 /** `a` is an ancestor of `b` when b's path extends a's. */
-function isAncestorPath(a, b) {
+function isAncestorPath(a: string, b: string) {
   return typeof a === "string" && typeof b === "string" && a !== "" && b.startsWith(`${a}>`);
 }
 
@@ -138,8 +217,8 @@ function isAncestorPath(a, b) {
  * publish only what it considers meaningful), hence "longest present" rather
  * than "strip one segment".
  */
-function findParent(node, nodes) {
-  let best = null;
+function findParent(node: UiNode, nodes: UiNode[]) {
+  let best: UiNode | null = null;
   for (const candidate of nodes) {
     if (candidate === node) continue;
     if (!isAncestorPath(candidate.path, node.path)) continue;
@@ -154,7 +233,7 @@ function findParent(node, nodes) {
  * A reason is mandatory and an unknown kind is an error, so a suppression can
  * never be a silent typo — the same contract vlmkit's `--allow` uses.
  */
-export function parseAllowRule(raw) {
+export function parseAllowRule(raw: string): AllowRule {
   const text = String(raw);
   const separator = text.indexOf(";");
   if (separator < 0) {
@@ -166,7 +245,7 @@ export function parseAllowRule(raw) {
     throw new Error(`--allow needs a non-empty reason: "${text}"`);
   }
   const at = selector.indexOf("@");
-  const kind = (at < 0 ? selector : selector.slice(0, at)).trim();
+  const kind = (at < 0 ? selector : selector.slice(0, at)).trim() as FindingKind;
   const id = at < 0 ? "" : selector.slice(at + 1).trim();
   if (!FINDING_KINDS.includes(kind)) {
     throw new Error(`unknown --allow kind: "${kind}" (known: ${FINDING_KINDS.join(", ")})`);
@@ -174,7 +253,7 @@ export function parseAllowRule(raw) {
   return { kind, id, reason, raw: text };
 }
 
-function ruleMatches(rule, finding) {
+function ruleMatches(rule: AllowRule, finding: IntegrityFinding) {
   if (rule.kind !== finding.kind) return false;
   if (rule.id === "") return true;
   return finding.id === rule.id || finding.path === rule.id || finding.ids?.includes(rule.id) === true;
@@ -186,16 +265,25 @@ function ruleMatches(rule, finding) {
  * Returns findings, the subset exempted by `--allow`, and any rule that matched
  * nothing — a stale suppression is itself a defect worth surfacing.
  */
-export function analyzeSnapshot(input, { tolerance = DEFAULT_TOLERANCE, allow = [], image = null } = {}) {
+export function analyzeSnapshot(
+  input: UiSnapshotInput,
+  { tolerance = DEFAULT_TOLERANCE, allow = [], image = null }: AnalyzeOptions = {},
+): IntegrityReport {
   const snapshot = unwrapSnapshot(input);
   const nodes = snapshot.nodes.filter((node) => node != null && typeof node === "object");
   const screenWidth = finiteNumber(snapshot.screen?.width);
   const screenHeight = finiteNumber(snapshot.screen?.height);
   const screen = rectOf({ left: 0, top: 0, width: screenWidth, height: screenHeight });
   const safeArea = snapshot.screen?.safe_area ?? {};
-  const findings = [];
+  const findings: IntegrityFinding[] = [];
 
-  const push = (kind, node, message, evidence, extra = {}) => {
+  const push = (
+    kind: FindingKind,
+    node: UiNode,
+    message: string,
+    evidence: FindingEvidence,
+    extra: Pick<IntegrityFinding, "parentPath"> = {},
+  ) => {
     findings.push({
       kind,
       severity: "defect",
@@ -430,7 +518,7 @@ export function analyzeSnapshot(input, { tolerance = DEFAULT_TOLERANCE, allow = 
       if (!isVisible(node) || !hasText(node)) continue;
       const rect = rectOf(node);
       if (rect.width <= 0 || rect.height <= 0) continue;
-      let sample = scaleRect(rect, dpr);
+      let sample: Box | null = scaleRect(rect, dpr);
       if (node.clip != null && typeof node.clip === "object") {
         sample = intersection(sample, scaleRect(rectOf(node.clip), dpr));
         if (sample === null) continue;
@@ -466,9 +554,9 @@ export function analyzeSnapshot(input, { tolerance = DEFAULT_TOLERANCE, allow = 
   );
 
   const rules = allow.map((rule) => (typeof rule === "string" ? parseAllowRule(rule) : rule));
-  const used = new Set();
-  const kept = [];
-  const exempted = [];
+  const used = new Set<string>();
+  const kept: IntegrityFinding[] = [];
+  const exempted: ExemptedFinding[] = [];
   for (const finding of findings) {
     const rule = rules.find((candidate) => ruleMatches(candidate, finding));
     if (rule === undefined) {
@@ -498,7 +586,7 @@ export function analyzeSnapshot(input, { tolerance = DEFAULT_TOLERANCE, allow = 
  * `[kind] message` mirrors vlmkit's fix-list shape so the same reading habit
  * (and the same agent loop) works across both gates.
  */
-export function formatReport(result, { source = "" } = {}) {
+export function formatReport(result: IntegrityReport, { source = "" }: { source?: string } = {}) {
   const lines = [];
   if (source !== "") lines.push(`source: ${source}`);
   const stateSuffix = result.state === "" ? "" : ` state=${result.state}`;

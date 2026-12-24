@@ -60,7 +60,7 @@ test('linked examples directly import the recommended package', () => {
 });
 
 test('search by purpose, partial package name, and multiple terms', () => {
-  const search = (...words) => execFileSync(process.execPath, ['scripts/module-catalog.ts', ...words],
+  const search = (...words: string[]) => execFileSync(process.execPath, ['scripts/module-catalog.ts', ...words],
     { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.match(search(), /チュートリアルと装備/);
   assert.match(search('スキル'), /mizchi\/kagura_game\/loadout/);

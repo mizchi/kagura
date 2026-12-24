@@ -29,6 +29,7 @@ import {
   parseRenderFrameArgs,
   renderFrameUsage,
 } from "./render-frame-utils.ts";
+import type { HeadlessFrame, RenderHeadlessFrame, RenderState } from "./render-frame-utils.ts";
 import { toVlmkitElements } from "./ui-snapshot-utils.ts";
 
 const REPO_ROOT = dirname(import.meta.dirname);
@@ -41,8 +42,46 @@ const EXAMPLE_ROOTS = [
   EXAMPLE_ROOT.modeling3d,
 ];
 
+export interface PreparedBundle {
+  exampleDir: string;
+  moduleName: string;
+  bundlePath: string;
+}
+
+/** Paths of the files one render wrote. An example that publishes no snapshot has fewer. */
+export interface RenderedArtifacts {
+  png: string;
+  snapshot?: string;
+  elements?: string;
+  scene3d?: string;
+  meta?: string;
+}
+
+/** The `<stem>.frame.json` report. */
+export interface RenderMeta {
+  example: string;
+  state: string;
+  initial_state: string | null;
+  width: number;
+  height: number;
+  frames: number;
+  drawn_triangles: number;
+  draw_commands: number;
+  skipped_commands: number;
+  textures: number;
+  cursor: { x: number; y: number | null } | null;
+  keys: number[];
+  artifacts: Record<string, string>;
+}
+
+export interface RenderedState {
+  frame: HeadlessFrame;
+  meta: RenderMeta;
+  written: RenderedArtifacts;
+}
+
 /** Locate an example, build it for js, and return where its bundle landed. */
-export function prepareBundle(exampleName, { build = true } = {}) {
+export function prepareBundle(exampleName: string, { build = true }: { build?: boolean } = {}): PreparedBundle {
   const exampleDir = findExampleDir(exampleName, EXAMPLE_ROOTS);
   if (exampleDir == null) {
     throw new Error(`example not found: ${exampleName}`);
@@ -78,7 +117,13 @@ export async function renderExampleState({
   outDir,
   state,
   renderHeadlessFrame,
-}) {
+}: {
+  exampleName: string;
+  bundlePath: string;
+  outDir: string;
+  state: RenderState;
+  renderHeadlessFrame: RenderHeadlessFrame;
+}): Promise<RenderedState> {
   const frame = await renderHeadlessFrame(bundlePath, {
     frames: state.frames,
     initialState: state.initialState,
@@ -93,7 +138,7 @@ export async function renderExampleState({
   const paths = artifactPaths(outDir, exampleName, state.name);
   writeFileSync(paths.png, frame.png);
 
-  const written = { png: paths.png };
+  const written: RenderedArtifacts = { png: paths.png };
   if (frame.uiSnapshotJson != null) {
     writeFileSync(paths.snapshot, `${frame.uiSnapshotJson.trimEnd()}\n`);
     written.snapshot = paths.snapshot;
@@ -108,7 +153,7 @@ export async function renderExampleState({
     writeFileSync(paths.scene3d, `${frame.scene3dSnapshotJson.trimEnd()}\n`);
     written.scene3d = paths.scene3d;
   }
-  const meta = {
+  const meta: RenderMeta = {
     example: exampleName,
     state: state.name,
     initial_state: frame.initialState ?? null,
@@ -136,17 +181,17 @@ export async function renderExampleState({
   return { frame, meta, written };
 }
 
-async function main(argv) {
+async function main(argv: string[]) {
   const options = parseRenderFrameArgs(argv);
   if (options.help) {
     process.stdout.write(`${renderFrameUsage()}\n`);
     return 0;
   }
-  const { bundlePath } = prepareBundle(options.example, { build: options.build });
+  const { bundlePath } = prepareBundle(options.example!, { build: options.build });
   const { renderHeadlessFrame } = await import("../assets/web/kagura-headless-frame.js");
-  const outDir = options.outDir ?? join(REPO_ROOT, "output", "frames", options.example);
+  const outDir = options.outDir ?? join(REPO_ROOT, "output", "frames", options.example!);
   const { meta } = await renderExampleState({
-    exampleName: options.example,
+    exampleName: options.example!,
     bundlePath,
     outDir,
     state: {

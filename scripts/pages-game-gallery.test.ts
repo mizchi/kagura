@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,12 +7,12 @@ import {catalog} from './example-catalog.ts';
 import {DEMO_GROUPS, DEMO_PAGES} from './web-demo-data.ts';
 import {galleryExamples, emitGameGallery, linkStudioToGallery, renderLandingHtml} from './pages-game-gallery.ts';
 
-function temporarySite(t) {
+function temporarySite(t: TestContext) {
   const site = mkdtempSync(join(tmpdir(), 'kagura-gallery-'));
   t.after(() => rmSync(site, {recursive: true, force: true}));
   return site;
 }
-const section = (html, id) => html.split(/<section class="collection" id="/).find(part => part.startsWith(`${id}"`)) ?? '';
+const section = (html: string, id: string) => html.split(/<section class="collection" id="/).find(part => part.startsWith(`${id}"`)) ?? '';
 
 test('every catalog game has a thumbnail and an existing Pages build destination', () => {
   const games = galleryExamples(catalog);

@@ -11,7 +11,7 @@ const target = process.argv[2] ?? 'js';
 if (!['js', 'native'].includes(target)) throw Error('Expected js or native');
 const dir = resolve(import.meta.dirname, '../examples/demos-2d/ui_demo');
 prepareMoonDeps(dir, { target });
-function build(target, mode) {
+function build(target: string, mode: string) {
   execFileSync('moon', ['build', '.', '--target', target, '--' + mode, '--deny-warn'], { cwd: dir, stdio: 'inherit' });
   const artifact = resolveBuildArtifact(resolve(dir, `_build/${target}/${mode}/build/ui_demo.${target === 'js' ? 'js' : 'c'}`));
   assert.ok(artifact, 'missing generated artifact');

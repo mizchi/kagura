@@ -33,9 +33,9 @@ cli-check:
     node cmd/kagura/build.ts --check
     just typecheck
 
-# The hand-written TypeScript of the CLI and the tools that are checked with it.
+# The hand-written TypeScript that tsconfig.json includes.
 typecheck:
-    pnpm exec tsc -p cmd/kagura
+    pnpm exec tsc -p .
 
 cli-test: cli-build
     moon test cmd/kagura/commands cmd/diagnostics cmd/inspect3d cmd/playtest core/playtest --target js

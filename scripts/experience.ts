@@ -13,6 +13,33 @@ import {
 import { validateLedger } from "../game/experience/contract.mjs";
 import { AgentError, int32 } from "./agents/errors.ts";
 import { renderExperienceMarkdown } from "./experience/markdown.ts";
+import type { Ledger, Report } from "../game/experience/index.mjs";
+import type {
+  DungeonConfig,
+  DungeonRecord,
+  DungeonRunEnd,
+  DungeonRunner,
+  DungeonRunStart,
+  HeadlessDungeon,
+} from "./agents/dungeon-rpg.ts";
+import type { Profile } from "./balance/tune.ts";
+
+interface Options {
+  policy: string;
+  seed: number;
+  maxDecisions: number;
+  maxSeconds: number;
+  scope: string;
+  masterPath?: string;
+  balancePath?: string;
+  trace?: string;
+  baseline?: string;
+  subject?: string;
+  knowledge?: string;
+  out?: string;
+  noBuild?: boolean;
+  help?: boolean;
+}
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const help = `Kagura loop/arc experience experiments (FATHOM)
@@ -37,15 +64,15 @@ Writes trace.jsonl, recording.json, events.jsonl, report.json, report.md and
 ledger.json. Optional comparison.json preserves unknown values. Presentation
 latency and human understanding remain unmeasured without matching evidence.
 `;
-function args(argv) {
-  const o = {
+function args(argv: string[]): Options {
+  const o: Options = {
     policy: "tactical",
     seed: 731,
     maxDecisions: 400,
     maxSeconds: 120,
     scope: "fathom",
   };
-  const values = new Map([
+  const values = new Map<string, keyof Options>([
     ["--policy", "policy"],
     ["--seed", "seed"],
     ["--max-decisions", "maxDecisions"],
@@ -77,7 +104,7 @@ function args(argv) {
     if (!name || !argv[i + 1] || argv[i + 1].startsWith("--"))
       throw new AgentError("invalid_input", "unknown or incomplete option");
     const value = argv[++i];
-    o[name] = ["seed", "maxDecisions", "maxSeconds"].includes(name)
+    (o[name] as string | number) = ["seed", "maxDecisions", "maxSeconds"].includes(name)
       ? Number(value)
       : value;
   }
@@ -102,17 +129,17 @@ function args(argv) {
         used.has("--policy")))
   )
     throw new AgentError("invalid_input", "incompatible options");
-  for (const key of ["subject", "scope"])
+  for (const key of ["subject", "scope"] as const)
     if (o[key] !== undefined && (!o[key].trim() || o[key].length > 200))
       throw new AgentError("invalid_input", `invalid ${key}`);
   return o;
 }
-async function read(path) {
+async function read(path: string) {
   if ((await stat(path)).size > 32 * 1024 * 1024)
     throw new AgentError("invalid_input", "input exceeds 32 MiB");
   return readFile(path, "utf8");
 }
-async function json(path) {
+async function json(path: string) {
   try {
     return JSON.parse(await read(path));
   } catch {
@@ -137,7 +164,7 @@ async function build() {
         "--deny-warn",
       ],
     ],
-  ])
+  ] as const)
     await exec(cmd[0] === "node" ? process.execPath : cmd[0], cmd[1], {
       cwd: root,
       maxBuffer: 4 * 1024 * 1024,
@@ -150,44 +177,44 @@ async function main() {
     process.stdout.write(help);
     return;
   }
-  const ledger = o.knowledge ? await json(o.knowledge) : [];
+  const ledger: Ledger = o.knowledge ? await json(o.knowledge) : [];
   validateLedger(ledger);
-  const baseline = o.baseline ? await json(o.baseline) : undefined;
+  const baseline: Report | undefined = o.baseline ? await json(o.baseline) : undefined;
   if (baseline) validateReport(baseline);
   if (!o.noBuild) await build();
-  const { createHeadlessSession } = await import(
+  const { createHeadlessSession } = (await import(
     "../examples/games/dungeon_rpg/agent/headless.mjs"
-  );
-  const { runAgent, replayRecords } = await import(
+  )) as HeadlessDungeon;
+  const { runAgent, replayRecords } = (await import(
     "../examples/games/dungeon_rpg/agent/runner.mjs"
-  );
+  )) as DungeonRunner;
   const { policyDecision } = await import(
     "../examples/games/dungeon_rpg/agent/policies.mjs"
   );
   const { recordingFromTrace } = await import(
     "./experience/adapters/dungeon-rpg.ts"
   );
-  const config = { seed: o.seed };
+  const config: DungeonConfig = { seed: o.seed };
   if (o.masterPath) config.masterData = await json(o.masterPath);
   if (o.balancePath) {
-    const p = await json(o.balancePath);
+    const p: Profile = await json(o.balancePath);
     if (p?.schemaVersion !== 1 || p.game !== "dungeon_rpg" || !p.parameters)
       throw new AgentError("invalid_input", "invalid balance profile");
     config.balance = p.parameters;
   }
-  let records = [],
-    result;
+  let records: DungeonRecord[] = [],
+    result: DungeonRunEnd | undefined;
   if (o.trace) {
     try {
       records = (await read(o.trace))
         .split("\n")
         .filter((line) => line.trim())
-        .map(JSON.parse);
+        .map(JSON.parse as (line: string) => DungeonRecord);
     } catch {
       throw new AgentError("invalid_input", "cannot read trace");
     }
     result = await replayRecords(records);
-    if (records[0].experienceVersion !== 1)
+    if ((records[0] as DungeonRunStart).experienceVersion !== 1)
       throw new AgentError(
         "invalid_input",
         "trace has no experience telemetry; record a new run",
@@ -260,7 +287,7 @@ async function main() {
   );
   process.stdout.write(
     JSON.stringify({
-      status: result.status,
+      status: result!.status,
       valid: report.valid,
       loops: report.loops.length,
       arcs: report.arcs.length,

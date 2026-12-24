@@ -1,11 +1,11 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { publishMoonModule, runPreparedCheck } from "./publish-moon-module.ts";
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "kagura-publish-test-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const module = join(root, "module");
@@ -62,9 +62,9 @@ process.exit(result.status??1);
 test("publish preserves stdin and validates fresh dependencies after manifest migration", (t) => {
   const f = fixture(t);
   assert.equal(publishMoonModule(f.module, { moon: f.moon, mooncake: f.mooncake, dryRun: true }), 0);
-  assert.deepEqual(JSON.parse(readFileSync(join(f.module, "payload.json"))), { directory: f.module, dryRun: true });
+  assert.deepEqual(JSON.parse(readFileSync(join(f.module, "payload.json"), "utf8")), { directory: f.module, dryRun: true });
   assert.ok(existsSync(join(f.module, "validated")));
-  const commands = readFileSync(f.log, "utf8").trim().split("\n").map(JSON.parse);
+  const commands = readFileSync(f.log, "utf8").trim().split("\n").map((line): string[] => JSON.parse(line));
   assert.ok(commands.some((args) => args[0] === "-C" && args[2] === "fmt"));
   assert.deepEqual(commands.at(-1), ["check", "--no-mbti", "--target-dir", join(f.module, "extracted/target")]);
 });
@@ -72,9 +72,9 @@ test("publish preserves stdin and validates fresh dependencies after manifest mi
 test("publish propagates compiler failures and removes temporary adapters", (t) => {
   const f = fixture(t);
   writeFileSync(join(f.module, "fail-check"), "yes");
-  let adapter;
+  let adapter!: string;
   const status = publishMoonModule(f.module, { moon: f.moon, mooncake: f.mooncake, run(command, args, options) {
-    adapter = options.env.MOONCAKE_OVERRIDE;
+    adapter = options.env!.MOONCAKE_OVERRIDE!;
     return { status: 7 };
   } });
   assert.equal(status, 7);
@@ -88,9 +88,9 @@ test("prepared checks retain target and stop before compilation if preparation f
   assert.throws(() => runPreparedCheck("moon", ["check", "--target", "native"], {
     cwd: "/fixture", prepare(directory, options) {
       assert.equal(directory, "/fixture");
-      assert.equal(options.target, "native");
+      assert.equal(options!.target, "native");
       throw Error("preparation failed");
-    }, run() { called = true; },
+    }, run() { called = true; return { status: 0 }; },
   }), /preparation failed/);
   assert.equal(called, false);
 });

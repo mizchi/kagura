@@ -5,11 +5,20 @@ import { REPO_ROOT } from './example-dirs.ts';
 export const catalogPath = 'docs/user/module_catalog_ja.md';
 export const markdown = readFileSync(resolve(REPO_ROOT, catalogPath), 'utf8');
 
+/** A module or package of the catalog; `path` and `links` are relative to the repository. */
+export interface ModuleEntry {
+  section: string;
+  name: string;
+  path: string;
+  links: string[];
+  usage: string;
+}
+
 // Only table rows with a linked code identifier in the first cell are entries.
 export function entries() {
-  const rows = [];
-  const local = path => posix.join(posix.dirname(catalogPath), path).replace(/\/$/, '');
-  let section;
+  const rows: ModuleEntry[] = [];
+  const local = (path: string) => posix.join(posix.dirname(catalogPath), path).replace(/\/$/, '');
+  let section: string | undefined;
   for (const line of markdown.split(/\r?\n/)) {
     if (line.startsWith('## ')) section = line.slice(3);
     if (!line.startsWith('| [`')) continue;
@@ -35,7 +44,7 @@ if (import.meta.main) {
     console.log(`${modules.size} モジュール / ${packages.length} パッケージ / 補助ツール ${rows.length - packages.length} 件`);
     console.log(`${catalogPath}\n検索例  just modules スキル    just modules particle3d\n`);
     for (const [section, group] of Object.entries(Object.groupBy(rows, row => row.section))) {
-      console.log(String(group.length).padStart(3), section);
+      console.log(String(group!.length).padStart(3), section);
     }
   } else {
     const matches = rows.filter(({ section, name, path, usage, links }) => {

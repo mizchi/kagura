@@ -5,7 +5,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { Document, NodeIO } from "@gltf-transform/core";
+import { type Accessor, Document, type GLTF, type Node, NodeIO, type TypedArray } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
 import { dedup, joinPrimitives, prune, quantize, simplifyPrimitive, unpartition, weldPrimitive } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
@@ -39,26 +39,28 @@ export const CLIPS = {
 };
 
 /** The bone names `just character` models use. */
-export function boneName(name) {
+export function boneName(name: string): string {
   const [base, side] = name.replace(/^DEF-/, "").split(/\.(?=[LR]$)/);
-  const prefix = { L: "Left", R: "Right" }[side] ?? "";
-  const plain = {
+  const sides: Record<string, string> = { L: "Left", R: "Right" };
+  const prefix = sides[side] ?? "";
+  const bones: Record<string, string> = {
     hips: "Hips", "spine.001": "Spine", "spine.002": "Spine1", "spine.003": "Spine2", neck: "Neck", head: "Head",
     shoulder: "Shoulder", upper_arm: "Arm", forearm: "ForeArm", hand: "Hand",
     thigh: "UpLeg", shin: "Leg", foot: "Foot", toe: "ToeBase",
-  }[base];
+  };
+  const plain = bones[base];
   if (plain) return prefix + plain;
   const finger = /^(?:f_)?(thumb|index|middle|ring|pinky)\.0([123])$/.exec(base);
   return finger ? `${prefix}Hand${finger[1][0].toUpperCase()}${finger[1].slice(1)}${finger[2]}` : name;
 }
 
-const normalize = (v) => {
+const normalize = (v: number[]) => {
   const length = Math.hypot(...v);
   return v.map((x) => x / length);
 };
 
 /** Value of a linear sampler, as the engine reads it. */
-function sampleAt(times, values, size, time) {
+function sampleAt(times: number[], values: ArrayLike<number> & { slice(from: number, to: number): Iterable<number> }, size: number, time: number): number[] {
   let i = times.findIndex((t) => t > time);
   if (i < 0) i = times.length;
   const from = Math.max(i - 1, 0);
@@ -72,10 +74,10 @@ function sampleAt(times, values, size, time) {
 }
 
 /** Drop the frames that the line between their neighbours already gives. */
-function thin(times, frames, tolerance) {
+function thin(times: number[], frames: number[][], tolerance: number): number[] {
   const size = frames[0].length;
   const kept = [0];
-  const fits = (from, to) => {
+  const fits = (from: number, to: number) => {
     for (let i = from + 1; i < to; i += 1) {
       const line = sampleAt([times[from], times[to]], [...frames[from], ...frames[to]], size, times[i]);
       const sign = size === 4 && line.reduce((sum, x, k) => sum + x * frames[i][k], 0) < 0 ? -1 : 1;
@@ -83,48 +85,48 @@ function thin(times, frames, tolerance) {
     }
     return true;
   };
-  for (let i = 2; i < frames.length; i += 1) if (!fits(kept.at(-1), i)) kept.push(i - 1);
+  for (let i = 2; i < frames.length; i += 1) if (!fits(kept.at(-1)!, i)) kept.push(i - 1);
   const last = frames.length - 1;
   if (last > 0 && !(kept.length === 1 && frames.every((f) => f.every((x, k) => Math.abs(x - frames[0][k]) <= tolerance)))) kept.push(last);
   return kept;
 }
 
 /** Nodes of the skeleton with their rest pose, in a new document. */
-function copyNodes(target, source) {
+function copyNodes(target: Document, source: Node): Node {
   const copy = target.createNode(boneName(source.getName()))
     .setTranslation(source.getTranslation()).setRotation(source.getRotation()).setScale(source.getScale());
   for (const child of source.listChildren()) if (!child.getMesh()) copy.addChild(copyNodes(target, child));
   return copy;
 }
 
-function motionLibrary(source) {
+function motionLibrary(source: Document): Document {
   const root = source.getRoot();
   const target = new Document();
   const buffer = target.createBuffer();
   const skin = root.listSkins()[0];
   const top = skin.listJoints()[0];
-  const nodes = {};
+  const nodes: Record<string, Node> = {};
   const scene = target.createScene().addChild(copyNodes(target, top.getParentNode() ?? top));
   scene.traverse((node) => { nodes[node.getName()] = node; });
   const joints = target.createSkin("motions");
   for (const joint of skin.listJoints()) joints.addJoint(nodes[boneName(joint.getName())]);
-  const accessor = (type, array, normalized = false) =>
+  const accessor = (type: GLTF.AccessorType, array: TypedArray, normalized = false) =>
     target.createAccessor().setType(type).setArray(array).setNormalized(normalized).setBuffer(buffer);
-  const inputs = new Map();
+  const inputs = new Map<string, Accessor>();
   for (const [name, original] of Object.entries(CLIPS)) {
     const clip = root.listAnimations().find((animation) => animation.getName() === original);
     if (!clip) throw new Error(`the library has no clip ${original}`);
-    const duration = Math.max(...clip.listSamplers().map((sampler) => sampler.getInput().getMax([])[0]));
+    const duration = Math.max(...clip.listSamplers().map((sampler) => sampler.getInput()!.getMax([])[0]));
     const count = Math.max(1, Math.round(duration * FPS));
     const times = Array.from({ length: count + 1 }, (_, i) => (i * duration) / count);
     const animation = target.createAnimation(name);
     for (const channel of clip.listChannels()) {
-      const bone = boneName(channel.getTargetNode().getName());
-      const path = channel.getTargetPath();
+      const bone = boneName(channel.getTargetNode()!.getName());
+      const path = channel.getTargetPath()!;
       if (bone === "root" || path === "scale" || (path === "translation" && bone !== "Hips")) continue;
       const size = path === "rotation" ? 4 : 3;
-      const input = [...channel.getSampler().getInput().getArray()];
-      const values = channel.getSampler().getOutput().getArray();
+      const input = [...channel.getSampler()!.getInput()!.getArray()!];
+      const values = channel.getSampler()!.getOutput()!.getArray()!;
       const frames = times.map((time) => sampleAt(input, values, size, time));
       const keys = thin(times, frames, size === 4 ? 0.004 : 0.002);
       const at = keys.map((i) => times[i]);
@@ -136,7 +138,7 @@ function motionLibrary(source) {
       const output = size === 4
         ? accessor("VEC4", Int16Array.from(flat, (x) => Math.round(x * 32767)), true)
         : accessor("VEC3", new Float32Array(flat));
-      const sampler = target.createAnimationSampler().setInput(inputs.get(id)).setOutput(output).setInterpolation("LINEAR");
+      const sampler = target.createAnimationSampler().setInput(inputs.get(id)!).setOutput(output).setInterpolation("LINEAR");
       animation.addSampler(sampler).addChannel(
         target.createAnimationChannel().setTargetNode(nodes[bone]).setTargetPath(path).setSampler(sampler),
       );
@@ -154,7 +156,7 @@ function twoTones() {
   return PNG.sync.write(image);
 }
 
-async function mannequin(document) {
+async function mannequin(document: Document): Promise<Document> {
   const root = document.getRoot();
   for (const animation of root.listAnimations()) {
     for (const property of [...animation.listChannels(), ...animation.listSamplers(), animation]) property.dispose();
@@ -162,15 +164,15 @@ async function mannequin(document) {
   for (const joint of root.listSkins()[0].listJoints()) joint.setName(boneName(joint.getName()));
   const [mesh] = root.listMeshes();
   mesh.setName("mannequin");
-  const before = mesh.listPrimitives().reduce((sum, primitive) => sum + primitive.getIndices().getCount() / 3, 0);
+  const before = mesh.listPrimitives().reduce((sum, primitive) => sum + primitive.getIndices()!.getCount() / 3, 0);
   const texture = document.createTexture("tones").setMimeType("image/png").setImage(twoTones());
   const material = document.createMaterial("mannequin").setBaseColorTexture(texture).setMetallicFactor(0).setRoughnessFactor(0.8);
-  material.getBaseColorTextureInfo().setMagFilter(9728).setMinFilter(9728);
+  material.getBaseColorTextureInfo()!.setMagFilter(9728).setMinFilter(9728);
   const parts = mesh.listPrimitives().map((primitive, tone) => {
     for (const semantic of primitive.listSemantics().filter((name) => name.startsWith("TEXCOORD"))) primitive.setAttribute(semantic, null);
     weldPrimitive(primitive);
     simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio: TRIANGLES / before, error: 0.02 });
-    const uv = new Float32Array(primitive.getAttribute("POSITION").getCount() * 2).map((_, i) => (i % 2 ? 0.5 : 0.25 + 0.5 * tone));
+    const uv = new Float32Array(primitive.getAttribute("POSITION")!.getCount() * 2).map((_, i) => (i % 2 ? 0.5 : 0.25 + 0.5 * tone));
     primitive.setAttribute("TEXCOORD_0", document.createAccessor().setType("VEC2").setArray(uv).setBuffer(root.listBuffers()[0]));
     return primitive.setMaterial(material);
   });
@@ -189,7 +191,7 @@ async function main() {
     .registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
   const source = await io.readBinary(new Uint8Array(await readFile(file)));
   await mkdir(OUT, { recursive: true });
-  for (const [name, document] of [["motions", motionLibrary(source)], ["mannequin", await mannequin(source)]]) {
+  for (const [name, document] of [["motions", motionLibrary(source)], ["mannequin", await mannequin(source)]] as const) {
     document.getRoot().getAsset().copyright = "CC0 1.0, Quaternius, Universal Animation Library";
     await document.transform(unpartition());
     document.createExtension(EXTMeshoptCompression).setRequired(true)

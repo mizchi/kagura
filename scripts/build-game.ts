@@ -5,26 +5,36 @@ import {buildWebRuntime} from './build-web-runtime.ts';
 import {copyWebRuntimeAssets} from './web-runtime-assets.ts';
 import {emitExamplePage} from './web-demo-package.ts';
 import {resolveDemoPage} from './web-demo-pages.ts';
+import type {RunCommand} from './moon-check-plan.ts';
+import type {WebProject} from './web-project.ts';
 
 const marker = '.kagura-build.json';
-const within = (parent, child) => {
+const within = (parent: string, child: string) => {
   const path = relative(parent, child);
   return path === '' || (!path.startsWith('..' + sep) && path !== '..' && !path.startsWith(sep));
 };
 
-function canonical(path) {
+export interface BuildGameOptions {
+  project: WebProject;
+  outDir?: string;
+  /** Replaced in tests, as is `buildRuntime`. */
+  compile?: RunCommand;
+  buildRuntime?: () => void;
+}
+
+function canonical(path: string): string {
   return existsSync(path) ? realpathSync(path) : join(canonical(dirname(path)), path.slice(dirname(path).length + 1));
 }
 
 /** Build into a temporary directory and only replace a previously owned build. */
-export function buildGame({project, outDir = join(project.directory, 'dist'), compile = spawnSync, buildRuntime = buildWebRuntime}) {
+export function buildGame({project, outDir = join(project.directory, 'dist'), compile = spawnSync, buildRuntime = buildWebRuntime}: BuildGameOptions) {
   const output = canonical(resolve(outDir));
   const source = realpathSync(project.directory);
   if (within(output, source) || ['assets', '_build', '.mooncakes', 'node_modules'].some(dir => within(join(source, dir), output))) {
     throw new Error(`Invalid output directory: ${output}`);
   }
   if (existsSync(output) && readdirSync(output).length > 0) {
-    let owned;
+    let owned: {project?: string; generator?: string} | undefined;
     try { owned = JSON.parse(readFileSync(join(output, marker), 'utf8')); } catch {}
     if (owned?.project !== source || owned?.generator !== 'kagura') {
       throw new Error(`Output directory is not a Kagura build for this project: ${output}`);

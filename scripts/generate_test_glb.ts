@@ -104,7 +104,7 @@ function buildGlb() {
           {
             attributes: { POSITION: 0, NORMAL: 1 },
             indices: 2,
-            material: undefined, // will be set per-node via separate meshes
+            material: undefined as number | undefined, // will be set per-node via separate meshes
           },
         ],
       },

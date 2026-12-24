@@ -5,6 +5,7 @@
 // yt-dlp downloads, vlmkit cuts the video into timed frames, and MediaPipe finds
 // the body in a local browser page. The results stay in output/motions/<name>/.
 import { execFile } from "node:child_process";
+import type { ExecFileException } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm } from "node:fs/promises";
@@ -12,8 +13,10 @@ import { basename, relative, resolve } from "node:path";
 import { promisify } from "node:util";
 
 import sharp from "sharp";
+import type { OverlayOptions } from "sharp";
 
 import { replaceFile, withLock, writeJson } from "./character-files.ts";
+import type { CharacterIndex } from "./character-pipeline-utils.ts";
 import { withPage } from "./motion-browser.ts";
 import { addMotion, modelHeight, readSkeleton } from "./motion-glb.ts";
 import {
@@ -28,6 +31,7 @@ import {
   resample,
   solveMotion,
 } from "./motion-solve.ts";
+import type { Detection, PoseLandmarks } from "./motion-solve.ts";
 import {
   FPS,
   MOTIONS,
@@ -40,32 +44,64 @@ import {
   thinFrames,
   useMotion,
 } from "./motion-utils.ts";
+import type { Crop, MotionOptions, MotionPaths, MovingCharacter, VideoInfo } from "./motion-utils.ts";
+
+/** A picture cut out of the video, as listed in vlmkit's `frames.json`. */
+interface VideoFrame {
+  /** Relative to the manifest. */
+  file: string;
+  atMs: number;
+}
+
+/** What `pose.json` holds for each picture. */
+type FrameDetection = VideoFrame & Detection;
+
+/** What yt-dlp writes about a download, as far as it is used here. */
+interface DownloadInfo {
+  ext: string;
+  title: string;
+  channel?: string;
+  uploader?: string;
+  webpage_url: string;
+  license?: string | null;
+}
+
+interface CheckRequest {
+  model: string;
+  clip: string;
+  /** Length of the clip. */
+  seconds: number;
+  heading: number;
+  /** Time in the video of a time in the clip, both from the start. */
+  sourceMs: (time: number) => number;
+  crop: Crop | null;
+}
 
 const POSE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task";
 const POSE_MODEL_SHA256 = "64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b";
 
 const exec = promisify(execFile);
-const log = (step, message) => console.log(`[${step}] ${message}`);
-const sha256 = (value) => createHash("sha256").update(value).digest("hex");
-const digest = (value) => sha256(JSON.stringify(value)).slice(0, 16);
-const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
-const here = (path) => relative(process.cwd(), path);
+const log = (step: string, message: string) => console.log(`[${step}] ${message}`);
+const sha256 = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
+const digest = (value: unknown) => sha256(JSON.stringify(value)).slice(0, 16);
+const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
+const here = (path: string) => relative(process.cwd(), path);
 
-async function run(command, args, missing) {
+async function run(command: string, args: string[], missing: string) {
   try {
     return (await exec(command, args, { maxBuffer: 1 << 28 })).stdout;
   } catch (error) {
-    if (error.code === "ENOENT") throw new Error(missing);
-    throw new Error(`${command} failed: ${(error.stderr || error.message).trim().slice(-800)}`);
+    if ((error as ExecFileException).code === "ENOENT") throw new Error(missing);
+    throw new Error(`${command} failed: ${((error as ExecFileException).stderr || (error as Error).message).trim().slice(-800)}`);
   }
 }
 
-const vlmkit = (...args) =>
+const vlmkit = (...args: string[]) =>
   run(resolve(import.meta.dirname, "../node_modules/.bin/vlmkit"), args, "vlmkit is missing; run pnpm install");
 
 /** yt-dlp from the PATH, or run through uv. */
-async function ytDlp(args) {
+async function ytDlp(args: string[]) {
   const missing = "yt-dlp is missing; install yt-dlp or uv, or download the video yourself and pass --video";
   const flags = ["--js-runtimes", "node", "--no-playlist", ...args];
   const installed = await exec("yt-dlp", ["--version"]).then(() => true, () => false);
@@ -74,14 +110,14 @@ async function ytDlp(args) {
       ? run("yt-dlp", flags, missing)
       : run("uvx", ["--from", "yt-dlp[default]", "yt-dlp", ...flags], missing));
   } catch (error) {
-    if (!/\b429\b|not a bot/i.test(error.message)) throw error;
+    if (!/\b429\b|not a bot/i.test((error as Error).message)) throw error;
     throw new Error(
       "the site refuses downloads from this machine for now; try again later, or pass a file you have with --video",
     );
   }
 }
 
-async function fetchVideo(options, paths) {
+async function fetchVideo(options: MotionOptions, paths: MotionPaths): Promise<VideoInfo> {
   if (options.video) {
     return { file: resolve(options.video), title: basename(options.video) };
   }
@@ -93,7 +129,7 @@ async function fetchVideo(options, paths) {
     "--", options.url,
   ]);
   const infoPath = resolve(paths.work, "video.info.json");
-  const info = await readJson(infoPath);
+  const info = await readJson<DownloadInfo>(infoPath);
   await rm(infoPath);
   return {
     file: resolve(paths.work, `video.${info.ext}`),
@@ -104,7 +140,7 @@ async function fetchVideo(options, paths) {
   };
 }
 
-const videoSeconds = async (file) =>
+const videoSeconds = async (file: string) =>
   Number(await run(
     "ffprobe",
     ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file],
@@ -123,17 +159,17 @@ async function poseModel() {
   return path;
 }
 
-async function detectPoses(options, paths, frames) {
+async function detectPoses(options: MotionOptions, paths: MotionPaths, frames: VideoFrame[]) {
   const { width, height } = await sharp(resolve(paths.frames, frames[0].file)).metadata();
   const [x, y, w, h] = options.crop ?? [0, 0, width, height];
   if (x + w > width || y + h > height) throw new Error(`--crop goes outside the ${width}x${height} video`);
   return withPage(await poseModel(), async (page, share) => {
     await page.evaluate(() => window.startDetection());
-    const detections = [];
+    const detections: FrameDetection[] = [];
     for (const [i, { file, atMs }] of frames.entries()) {
       const found = await page.evaluate(
         ([url, at, crop]) => window.detect(url, at, crop),
-        [share(resolve(paths.frames, file)), atMs, options.crop],
+        [share(resolve(paths.frames, file)), atMs, options.crop] as const,
       );
       detections.push({ atMs, file, ...found });
       if ((i + 1) % 50 === 0) log("pose", `${i + 1} of ${frames.length} frames`);
@@ -143,17 +179,21 @@ async function detectPoses(options, paths, frames) {
 }
 
 /** Source above, character below, at eight moments of the finished motion. */
-async function drawCheck(paths, detections, { model, clip, seconds, heading, sourceMs, crop }) {
+async function drawCheck(
+  paths: MotionPaths,
+  detections: FrameDetection[],
+  { model, clip, seconds, heading, sourceMs, crop }: CheckRequest,
+) {
   const [size, count] = [260, 8];
   const times = Array.from({ length: count }, (_, i) => (seconds * i) / count);
   const drawn = await withPage(null, (page, share) =>
     page.evaluate((request) => window.drawPoses(request), { model: share(model), clip, times, heading, size }));
-  const found = detections.filter(({ image }) => image);
-  const tiles = [];
+  const found = detections.filter(({ image }) => image) as (FrameDetection & PoseLandmarks)[];
+  const tiles: OverlayOptions[] = [];
   for (const [i, time] of times.entries()) {
     const at = sourceMs(time);
     const { file, image } = found.reduce((a, b) => (Math.abs(b.atMs - at) < Math.abs(a.atMs - at) ? b : a));
-    const range = (offset) => {
+    const range = (offset: number) => {
       const values = image.filter((_, k) => k % 4 === offset);
       return [Math.min(...values), Math.max(...values)];
     };
@@ -192,15 +232,15 @@ async function main() {
   if (!existsSync(paths.index) || !existsSync(paths.model)) {
     throw new Error(`${options.game} has no character ${options.character}; make it with "just character" first`);
   }
-  if (!(await readJson(paths.index)).characters.some(({ id }) => id === options.character)) {
+  if (!(await readJson<CharacterIndex>(paths.index)).characters.some(({ id }) => id === options.character)) {
     throw new Error(`${options.character} is not in ${here(paths.index)}`);
   }
   const joints = await readSkeleton(await readFile(paths.model));
   if (joints.LeftWing) throw new Error(`${options.character} has wings; only human bodies can be read from a video`);
   await mkdir(paths.work, { recursive: true });
 
-  const state = !options.fresh && existsSync(paths.state) ? await readJson(paths.state) : {};
-  const step = async (name, key, isThere, work) => {
+  const state: Record<string, string> = !options.fresh && existsSync(paths.state) ? await readJson(paths.state) : {};
+  const step = async (name: string, key: string, isThere: () => boolean, work: () => Promise<void>) => {
     if (state[name] === key && isThere()) return log(name, "already done");
     // An interruption must not leave the old key next to new files.
     delete state[name];
@@ -218,7 +258,7 @@ async function main() {
   });
   // The same content may have moved to another path.
   if (options.video) await writeJson(paths.info, await fetchVideo(options, paths));
-  const info = await readJson(paths.info);
+  const info = await readJson<VideoInfo>(paths.info);
   if (!existsSync(info.file)) throw new Error(`${here(info.file)} is gone; run again with --fresh`);
   if (options.url) {
     log("fetch", `license: ${info.license ?? "not stated"}`);
@@ -250,11 +290,11 @@ async function main() {
   });
 
   await step("pose", digest([framesKey, options.crop, POSE_MODEL_SHA256]), () => existsSync(paths.pose), async () => {
-    const frames = thinFrames((await readJson(manifest)).frames);
+    const frames = thinFrames((await readJson<{ frames: VideoFrame[] }>(manifest)).frames);
     log("pose", `reading ${frames.length} frames`);
     await writeJson(paths.pose, await detectPoses(options, paths, frames));
   });
-  const detections = await readJson(paths.pose);
+  const detections = await readJson<FrameDetection[]>(paths.pose);
   const found = detections.filter(({ world }) => world);
   if (found.length < detections.length * 0.7) {
     throw new Error(`a person was found in ${found.length} of ${detections.length} frames; choose another range or --crop`);
@@ -281,7 +321,7 @@ async function main() {
     motion = closeLoop(motion, loop);
   }
   const seconds = (used.end - used.start) / FPS;
-  const sourceMs = (time) => found[0].atMs + (used.start / FPS + time) * 1000 * options.speed;
+  const sourceMs = (time: number) => found[0].atMs + (used.start / FPS + time) * 1000 * options.speed;
   log(
     "motion",
     `${seconds.toFixed(2)} s${options.loop ? " cycle" : ""} from ${(sourceMs(0) / 1000).toFixed(2)}-${(sourceMs(seconds) / 1000).toFixed(2)} s of the video`,
@@ -296,7 +336,7 @@ async function main() {
   // Each use has its own clip, so one name can serve as a walk and as a run.
   const clip = `${options.name}-${options.as}`;
   await withLock(paths.index, async () => {
-    const index = await readJson(paths.index);
+    const index = await readJson<CharacterIndex<MovingCharacter>>(paths.index);
     const before = await readFile(paths.model);
     await replaceFile(paths.model, await addMotion(before, clip, { fps: FPS, ...motion }));
     try {

@@ -8,17 +8,18 @@ import {
   parseMoonPkgImports,
   validateModuleImportBoundaries,
 } from "./moon-boundary-utils.ts";
+import type { ModuleManifest } from "./moon-mod-manifest.ts";
 
-function writeJson(filePath, value) {
+function writeJson(filePath: string, value: unknown) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function writeModule(root, dir, manifest, moonPkg = "") {
+function writeModule(root: string, dir: string, manifest: ModuleManifest, moonPkg = "") {
   const moduleRoot = path.join(root, dir);
-  fs.mkdirSync(path.join(moduleRoot, manifest.source), { recursive: true });
+  fs.mkdirSync(path.join(moduleRoot, manifest.source!), { recursive: true });
   writeJson(path.join(moduleRoot, "moon.mod.json"), manifest);
-  fs.writeFileSync(path.join(moduleRoot, manifest.source, "moon.pkg"), moonPkg);
+  fs.writeFileSync(path.join(moduleRoot, manifest.source!, "moon.pkg"), moonPkg);
 }
 
 function makeFixtureRepo({ coreImport = "", gameImport = "" } = {}) {

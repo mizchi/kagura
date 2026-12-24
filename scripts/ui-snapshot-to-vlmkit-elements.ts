@@ -15,6 +15,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { toVlmkitElements } from "./ui-snapshot-utils.ts";
 
+interface ElementsOptions {
+  source: string | null;
+  out: string | null;
+  scale: string;
+  includeInvisible: boolean;
+}
+
 function usage() {
   return [
     "Usage: node scripts/ui-snapshot-to-vlmkit-elements.ts <ui-snapshot.json> [options]",
@@ -30,8 +37,8 @@ function usage() {
   ].join("\n");
 }
 
-function parseArgs(argv) {
-  const options = { source: null, out: null, scale: "dpr", includeInvisible: false };
+function parseArgs(argv: string[]) {
+  const options: ElementsOptions = { source: null, out: null, scale: "dpr", includeInvisible: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     switch (arg) {
@@ -66,11 +73,11 @@ function parseArgs(argv) {
   return options;
 }
 
-function main(argv) {
+function main(argv: string[]) {
   const options = parseArgs(argv);
   const raw = options.source === "-"
     ? readFileSync(0, "utf8")
-    : readFileSync(options.source, "utf8");
+    : readFileSync(options.source!, "utf8");
   const payload = toVlmkitElements(raw, {
     scale: options.scale,
     includeInvisible: options.includeInvisible,
@@ -88,6 +95,6 @@ function main(argv) {
 try {
   process.exitCode = main(process.argv.slice(2));
 } catch (error) {
-  process.stderr.write(`ui-snapshot-to-vlmkit-elements: ${error.message}\n`);
+  process.stderr.write(`ui-snapshot-to-vlmkit-elements: ${(error as Error).message}\n`);
   process.exitCode = 2;
 }

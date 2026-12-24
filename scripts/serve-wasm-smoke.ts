@@ -1,6 +1,6 @@
 import {prepareMoonDeps} from './prepare-moon-deps.ts';
 import { spawnSync } from "node:child_process";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import process from "node:process";
@@ -22,7 +22,7 @@ const update = spawnSync("moon", ["update"], { cwd: ROOT, stdio: "inherit" });
 if (update.error) throw update.error;
 if (update.status !== 0) process.exit(update.status ?? 1);
 
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
@@ -38,9 +38,9 @@ const CONTENT_TYPES = {
   ".obj": "text/plain; charset=utf-8",
 };
 
-const resolveExampleDir = (name) => findExampleDir(name, EXAMPLE_ROOTS);
+const resolveExampleDir = (name: string) => findExampleDir(name, EXAMPLE_ROOTS);
 
-const buildRuntimeSmoke = (target) => {
+const buildRuntimeSmoke = (target: string) => {
   const dir = resolveExampleDir("runtime_smoke");
   if (dir == null) {
     console.error("[e2e] runtime_smoke example not found");
@@ -62,7 +62,7 @@ if (suite !== "vrt") {
   buildRuntimeSmoke("wasm-gc");
 }
 
-const examplePublicPath = (name) => {
+const examplePublicPath = (name: string) => {
   const dir = resolveExampleDir(name);
   if (dir == null) {
     return null;
@@ -70,7 +70,7 @@ const examplePublicPath = (name) => {
   return `/${dir.slice(ROOT.length + 1).replaceAll("\\", "/")}`;
 };
 
-const buildJsExample = (name) => {
+const buildJsExample = (name: string) => {
   const dir = resolveExampleDir(name);
   if (dir == null) {
     console.log(`[e2e] skipping ${name} (not found)`);
@@ -96,7 +96,7 @@ const VRT_EXAMPLES = [
 const vrtNameSet = new Set(suite === "smoke" ? [] : VRT_EXAMPLES);
 for (const name of vrtNameSet) buildJsExample(name);
 
-const resolvePath = (pathname) => {
+const resolvePath = (pathname: string) => {
   const normalized = normalize(pathname).replace(/^(\.\.[/\\])+/, "");
   const withoutLeadingSlash = normalized.startsWith("/")
     ? normalized.slice(1)
@@ -110,7 +110,7 @@ const resolvePath = (pathname) => {
 
 // SharedArrayBuffer needs cross-origin isolation. Scoped to the offscreen
 // worker probe so the VRT and smoke pages keep serving exactly as before.
-const isolationHeaders = (pathname) =>
+const isolationHeaders = (pathname: string): Record<string, string> =>
   pathname.startsWith("/e2e/fixtures/offscreen-worker")
     ? {
         "cross-origin-opener-policy": "same-origin",
@@ -118,7 +118,7 @@ const isolationHeaders = (pathname) =>
       }
     : {};
 
-const serveFile = (res, filePath, extraHeaders = {}) => {
+const serveFile = (res: ServerResponse, filePath: string, extraHeaders: Record<string, string> = {}) => {
   const resolvedPath = resolveBuildArtifact(filePath) ?? filePath;
   if (!existsSync(resolvedPath)) {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
@@ -141,13 +141,13 @@ const serveFile = (res, filePath, extraHeaders = {}) => {
   res.end(body);
 };
 
-const ASSET_EXAMPLES = {
+const ASSET_EXAMPLES: Record<string, [key: string, url: string][]> = {
   hacknslash_3d: [["assets/Tiny5-Regular.ttf", "/examples/games/hacknslash_3d/assets/Tiny5-Regular.ttf"]],
   fetch_image: [["assets/sample.png", "/examples/demos-2d/fetch_image/assets/sample.png"]],
   draw2d_ui_demo: [["assets/Tiny5-Regular.ttf", "/examples/demos-2d/draw2d_ui_demo/assets/Tiny5-Regular.ttf"]],
 };
 
-const generateVrtHtml = (name) => {
+const generateVrtHtml = (name: string) => {
   const publicPath = examplePublicPath(name);
   if (publicPath == null) {
     throw new Error(`unknown example: ${name}`);

@@ -25,7 +25,7 @@ test("daemon CLI rejects a missing example", () => {
 });
 
 test("matrix review jobs cover every ui_demo state x viewport", () => {
-  const exampleDir = findExampleDir("ui_demo", [EXAMPLE_ROOT.examples]);
+  const exampleDir = findExampleDir("ui_demo", [EXAMPLE_ROOT.examples])!;
   const jobs = matrixReviewJobs(exampleDir);
   const names = jobs.map((job) => job.state);
   assert.ok(names.includes("idle.standard"));

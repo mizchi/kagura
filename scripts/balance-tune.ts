@@ -5,6 +5,24 @@ import {mkdir,open,readFile,writeFile} from 'node:fs/promises';
 import {dirname,resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {AgentError,int32} from './agents/errors.ts';
+import type {CohortReport,Experiment,GameAdapter,Params} from './balance/contracts.ts';
+import type {DungeonAdapterOptions,DungeonTrial} from './balance/adapters/dungeon-rpg.ts';
+import type {ExperienceReview} from './balance/review.ts';
+import type {TuneRecord} from './balance/tune.ts';
+import type {Document} from '../game/master-data/contract.mjs';
+
+interface AdapterModule {createAdapter(options?: DungeonAdapterOptions): GameAdapter}
+
+interface Options {
+  game:string; generations:number; maxTrials:number; maxSeconds:number; seed:number; jevCheck:number; maxRequests:number;
+  experiment?:string; out?:string; masterPath?:string; help?:boolean; dryRun?:boolean; noBuild?:boolean; quiet?:boolean;
+}
+/** A trial a model played after the search, with the file its trace is in. */
+type AuditTrial=Omit<DungeonTrial,'trace'>&{type:'audit_trial'; schemaVersion:1; candidate:string; params:Params; seed:number; trace:string; policy:'jev'; seat:'solo'};
+type Audit={trials:number; requests:number}&(
+  {status:'complete'; baseline:CohortReport; selected:CohortReport}|{status:'incomplete'; reason:string});
+type AuditRecord=AuditTrial|ExperienceReview&{type:'experience_review'; schemaVersion:1; candidate:string; seed:number}
+  |Audit&{type:'audit_end'; schemaVersion:1};
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const help=`Kagura game balance experiments — differentiable_ecs CMA-ES
@@ -30,14 +48,14 @@ used with --jev-check, keeping model audits separate from the search objective.
 Profiles are candidates for review. Normal game defaults are not overwritten.
 `;
 
-function parseArgs(args){
-  const o={game:'dungeon_rpg',generations:8,maxTrials:2000,maxSeconds:120,seed:731,jevCheck:0,maxRequests:160};
-  const values=new Map([['--game','game'],['--master-data','masterPath'],['--experiment','experiment'],['--generations','generations'],['--max-trials','maxTrials'],['--max-seconds','maxSeconds'],['--seed','seed'],['--out','out'],['--jev-check','jevCheck'],['--max-requests','maxRequests']]);
-  const flags=new Map([['--help','help'],['--dry-run','dryRun'],['--no-build','noBuild'],['--quiet','quiet']]);
+function parseArgs(args: string[]): Options{
+  const o: Options={game:'dungeon_rpg',generations:8,maxTrials:2000,maxSeconds:120,seed:731,jevCheck:0,maxRequests:160};
+  const values=new Map<string,keyof Options>([['--game','game'],['--master-data','masterPath'],['--experiment','experiment'],['--generations','generations'],['--max-trials','maxTrials'],['--max-seconds','maxSeconds'],['--seed','seed'],['--out','out'],['--jev-check','jevCheck'],['--max-requests','maxRequests']]);
+  const flags=new Map<string,'help'|'dryRun'|'noBuild'|'quiet'>([['--help','help'],['--dry-run','dryRun'],['--no-build','noBuild'],['--quiet','quiet']]);
   for(let i=0;i<args.length;i++){
-    if(flags.has(args[i])){o[flags.get(args[i])]=true;continue;}
+    if(flags.has(args[i])){o[flags.get(args[i])!]=true;continue;}
     const key=values.get(args[i]);if(!key||!args[i+1]||args[i+1].startsWith('--'))throw new AgentError('invalid_input','unknown or incomplete option');
-    o[key]=['game','experiment','out','masterPath'].includes(key)?args[++i]:Number(args[++i]);
+    (o[key] as string|number)=['game','experiment','out','masterPath'].includes(key)?args[++i]:Number(args[++i]);
   }
   if(o.help)return o;
   if(o.masterPath&&o.game!=='dungeon_rpg')throw new AgentError('invalid_input','master data is supported by the FATHOM adapter');
@@ -48,7 +66,7 @@ function parseArgs(args){
   return o;
 }
 
-async function build(game){
+async function build(game: string){
   const exec=promisify(execFile);
   if(game==='dungeon_rpg')await exec(process.execPath,['examples/games/dungeon_rpg/scripts/generate-master-data.mjs'],{cwd:root,maxBuffer:4*1024*1024});
   for(const [directory,target] of [['game/balance','host'],[`examples/games/${game}`,'agent_host']]){
@@ -62,12 +80,12 @@ async function main(){
   if(!o.noBuild)await build(o.game);
   const {tune}=await import('./balance/tune.ts');
   const {validateExperiment,aggregate}=await import('./balance/metrics.ts');
-  const module=await import(`./balance/adapters/${o.game==='dungeon_rpg'?'dungeon-rpg':'card-game'}.ts`);
-  let masterData;
+  const module: AdapterModule=await import(`./balance/adapters/${o.game==='dungeon_rpg'?'dungeon-rpg':'card-game'}.ts`);
+  let masterData: Document|undefined;
   if(o.masterPath){try{masterData=JSON.parse(await readFile(o.masterPath,'utf8'));}catch{throw new AgentError('invalid_input','cannot read master data');}}
   const adapter=module.createAdapter({masterData});
   if(o.experiment){
-    let config;try{config=JSON.parse(await readFile(o.experiment,'utf8'));}catch{throw new AgentError('invalid_input','cannot read experiment JSON');}
+    let config: Experiment;try{config=JSON.parse(await readFile(o.experiment,'utf8'));}catch{throw new AgentError('invalid_input','cannot read experiment JSON');}
     validateExperiment(config);
     if(config.game!==o.game||config.parameters.length!==adapter.experiment.parameters.length||config.parameters.some(p=>{
       const allowed=adapter.experiment.parameters.find(a=>a.name===p.name);
@@ -85,25 +103,25 @@ async function main(){
   const controller=new AbortController(),interrupt=()=>controller.abort();
   const timer=setTimeout(interrupt,o.maxSeconds*1000);process.on('SIGINT',interrupt);
   try{
-    const onRecord=async record=>{
+    const onRecord=async (record: TuneRecord|AuditRecord)=>{
       await file.write(`${JSON.stringify(record)}\n`);
       if(!o.quiet&&record.type==='evaluation')process.stderr.write(`${record.split} ${record.candidate}: loss=${record.loss.toFixed(4)} ${JSON.stringify(record.params)}\n`);
     };
     const result=await tune({...o,...adapter,maxTrials:o.maxTrials-2*o.jevCheck,experiment:adapter.experiment,signal:controller.signal,onRecord});
-    let audit;
+    let audit: Audit|undefined;
     if(o.jevCheck&&['accepted','unchanged','rejected'].includes(result.status)){
       const {JevClient,loadApiKey}=await import('../examples/games/dungeon_rpg/agent/jev.mjs');
       const client=new JevClient({apiKey:await loadApiKey(),maxRequests:o.maxRequests});
       const {reviewExperience}=await import('./balance/review.ts');
-      const player=module.createAdapter({jevClient:client,captureExperience:true,masterData}),trials=[];
+      const player=module.createAdapter({jevClient:client,captureExperience:true,masterData}),trials: AuditTrial[]=[];
       try{
-        for(const [candidate,params] of [['baseline',result.training.baseline.params],['selected',result.training.best.params]]){
+        for(const [candidate,params] of [['baseline',result.training!.baseline.params],['selected',result.training!.best.params]] as const){
           for(const seed of adapter.experiment.validationSeeds.slice(0,o.jevCheck)){
             if(controller.signal.aborted)throw new AgentError('interrupted');
-            const {trace,...trial}=await player.runTrial({params,seed,policy:'jev',seat:'solo',signal:controller.signal});
+            const {trace,...trial}=await player.runTrial({params,seed,policy:'jev',seat:'solo',signal:controller.signal}) as DungeonTrial;
             const tracePath=join(out,`audit-${candidate}-${seed}.jsonl`);
-            await writeFile(tracePath,trace.map(r=>JSON.stringify(r)).join('\n')+'\n',{flag:'wx',mode:0o600});
-            const record={type:'audit_trial',schemaVersion:1,candidate,params,seed,trace:tracePath,policy:'jev',seat:'solo',...trial};
+            await writeFile(tracePath,trace!.map(r=>JSON.stringify(r)).join('\n')+'\n',{flag:'wx',mode:0o600});
+            const record: AuditTrial={type:'audit_trial',schemaVersion:1,candidate,params,seed,trace:tracePath,policy:'jev',seat:'solo',...trial};
             await onRecord(record);trials.push(record);
             if(trial.status==='limit')throw new AgentError('request_limit');
             const review=await reviewExperience(client,trial,{signal:controller.signal});

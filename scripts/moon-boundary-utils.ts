@@ -5,25 +5,26 @@ import {
   DEFAULT_RELEASE_MODULE_DIRS,
   defaultRepoRoot,
   loadReleaseModules,
+  type ReleaseModule,
 } from "./moon-release-utils.ts";
 
 import {RELEASE_DEP_POLICY} from './release-policy.ts';
 export const DEFAULT_IMPORT_BOUNDARY_POLICY = RELEASE_DEP_POLICY;
 
-function toPosix(value) {
+function toPosix(value: string) {
   return value.replace(/\\/g, "/");
 }
 
-function repoRelative(repoRoot, filePath) {
+function repoRelative(repoRoot: string, filePath: string) {
   return toPosix(path.relative(repoRoot, filePath));
 }
 
-function findMoonPkgFiles(rootDir) {
-  const results = [];
+function findMoonPkgFiles(rootDir: string) {
+  const results: string[] = [];
   if (!fs.existsSync(rootDir)) {
     return results;
   }
-  const visit = (dir) => {
+  const visit = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const entryPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
@@ -39,8 +40,13 @@ function findMoonPkgFiles(rootDir) {
   return results.sort();
 }
 
-export function parseMoonPkgImports(source) {
-  const imports = [];
+export interface MoonPkgImport {
+  path: string;
+  line: number;
+}
+
+export function parseMoonPkgImports(source: string) {
+  const imports: MoonPkgImport[] = [];
   const lines = source.split(/\r?\n/);
   let inImportBlock = false;
   for (let i = 0; i < lines.length; i += 1) {
@@ -62,12 +68,12 @@ export function parseMoonPkgImports(source) {
   return imports;
 }
 
-function matchesModuleImport(importPath, moduleName) {
+function matchesModuleImport(importPath: string, moduleName: string) {
   return importPath === moduleName || importPath.startsWith(`${moduleName}/`);
 }
 
-function findReleaseTarget(importPath, releaseModules) {
-  let best = null;
+function findReleaseTarget(importPath: string, releaseModules: ReleaseModule[]) {
+  let best: ReleaseModule | null = null;
   for (const mod of releaseModules) {
     if (!matchesModuleImport(importPath, mod.name)) {
       continue;
@@ -79,14 +85,28 @@ function findReleaseTarget(importPath, releaseModules) {
   return best;
 }
 
+export interface BoundaryViolation {
+  owner: string;
+  target: string;
+  importPath: string;
+  file: string;
+  line: number;
+}
+
+export interface BoundaryReport {
+  errors: string[];
+  violations: BoundaryViolation[];
+  modules: ReleaseModule[];
+}
+
 export function validateModuleImportBoundaries({
   repoRoot = defaultRepoRoot(),
   moduleDirs = DEFAULT_RELEASE_MODULE_DIRS,
   policy = DEFAULT_IMPORT_BOUNDARY_POLICY,
-} = {}) {
+} = {}): BoundaryReport {
   const release = loadReleaseModules({ repoRoot, moduleDirs });
-  const violations = [];
-  const errors = [];
+  const violations: BoundaryViolation[] = [];
+  const errors: string[] = [];
 
   for (const owner of release.modules) {
     const allowed = new Set([owner.name, ...(policy[owner.name] ?? [])]);
@@ -120,7 +140,7 @@ export function validateModuleImportBoundaries({
   return { errors, violations, modules: release.modules };
 }
 
-export function formatBoundaryReport(result) {
+export function formatBoundaryReport(result: BoundaryReport) {
   if (result.errors.length > 0) {
     return `Moon module boundary check failed:\n${result.errors.map((error) => `- ${error}`).join("\n")}\n`;
   }

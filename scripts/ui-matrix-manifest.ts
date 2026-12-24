@@ -22,7 +22,7 @@ export const GPU_MATRIX_EXAMPLES = [
   'hacknslash_3d',
 ];
 
-export function matrixExampleDir(example, repoRoot = resolve(import.meta.dirname, '..')) {
+export function matrixExampleDir(example: string, repoRoot = resolve(import.meta.dirname, '..')) {
   const dir = findExampleDir(example, [resolve(repoRoot, 'examples')]);
   if (!dir) throw Error(`Unknown matrix example: ${example}`);
   if (!existsSync(resolve(dir, 'editor/verification.json'))) {
@@ -31,11 +31,11 @@ export function matrixExampleDir(example, repoRoot = resolve(import.meta.dirname
   return dir;
 }
 
-export function matrixThemePath(example, repoRoot = resolve(import.meta.dirname, '..')) {
+export function matrixThemePath(example: string, repoRoot = resolve(import.meta.dirname, '..')) {
   return resolve(matrixExampleDir(example, repoRoot), 'editor/theme.json');
 }
 
-export function pkgSupportsNative(pkgText) {
+export function pkgSupportsNative(pkgText: string) {
   const match = /supported_targets\s*=\s*"([^"]+)"/.exec(pkgText);
   if (!match) return true;
   return match[1].split('+').includes('native');

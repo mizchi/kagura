@@ -1,12 +1,13 @@
-import test from 'node:test';
+import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import {spawnSync, type SpawnSyncOptions} from 'node:child_process';
 import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {parseCli} from '../cmd/kagura/cli.generated.js';
 import {resolveWebProject, resolveProjectArtifact} from './web-project.ts';
 import {buildGame} from './build-game.ts';
+import type {RunCommand} from './moon-check-plan.ts';
 import {sourceHash} from '../cmd/kagura/build.ts';
 import {runProcess} from '../cmd/kagura/process.ts';
 
@@ -19,7 +20,7 @@ test('checked-in CLI matches its MoonBit sources and preserves subprocess failur
   await assert.rejects(runProcess('kagura-missing-test-executable', []), /ENOENT/);
 });
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), 'kagura cli 日本語 '));
   t.after(() => rmSync(directory, {recursive: true, force: true}));
   const project = join(directory, 'my game');
@@ -73,8 +74,8 @@ test('release output is independently serveable, replaces only owned output, and
   const outDir = join(directory, 'site');
   writeFileSync(join(project, 'assets/picture.png'), 'picture');
   const buildDir = join(project, '_build/js/release/build/test/game');
-  const calls = [];
-  const compile = (command, args, options) => {
+  const calls: {command: string; args: string[]; cwd: SpawnSyncOptions['cwd']}[] = [];
+  const compile: RunCommand = (command, args, options) => {
     calls.push({command, args, cwd: options.cwd});
     mkdirSync(buildDir, {recursive: true});
     writeFileSync(join(buildDir, 'game.js'), 'globalThis.ready = true;');

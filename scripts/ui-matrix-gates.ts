@@ -15,12 +15,40 @@ import { resolve } from 'node:path';
 import { UI_MATRIX_EXAMPLES, matrixThemePath } from './ui-matrix-manifest.ts';
 import { analyzeTheme, formatThemeReport } from './ui-theme-utils.ts';
 import { analyzeI18nStress, formatI18nReport } from './ui-i18n-utils.ts';
+import type { PaletteEntry, UiTheme } from './ui-theme-utils.ts';
+
+export interface MatrixCellFiles {
+  /** `<state>.<viewport>`. */
+  cell: string;
+  png: string;
+  snapshot: string;
+}
+
+export interface GateResult {
+  example: string;
+  cell: string;
+  kind: 'theme' | 'i18n';
+  ok: boolean;
+  /** A defect is reported but does not fail the run. */
+  advisory?: boolean;
+  report: string;
+}
+
+export interface GateBatch {
+  ok: boolean;
+  results: GateResult[];
+}
+
+export interface GateOptions {
+  outRoot?: string;
+  examples?: string[];
+}
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const DEFAULT_OUT = resolve(REPO_ROOT, 'output/ui-matrix');
 const I18N_GATING = new Set(['ui_demo']);
 
-export function standardMatrixCells(outRoot, example) {
+export function standardMatrixCells(outRoot: string, example: string): MatrixCellFiles[] {
   const dir = resolve(outRoot, example);
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
@@ -34,7 +62,7 @@ export function standardMatrixCells(outRoot, example) {
     .sort((a, b) => a.cell.localeCompare(b.cell));
 }
 
-function extractPalette(image) {
+function extractPalette(image: string): PaletteEntry[] {
   const stdout = execFileSync(
     'pnpm',
     ['exec', 'vlmkit', 'check', 'palette', image, '--json', '--top', '16'],
@@ -45,11 +73,11 @@ function extractPalette(image) {
   return report.palette;
 }
 
-export function runThemeMatrix({ outRoot = DEFAULT_OUT, examples = UI_MATRIX_EXAMPLES } = {}) {
-  const results = [];
+export function runThemeMatrix({ outRoot = DEFAULT_OUT, examples = UI_MATRIX_EXAMPLES }: GateOptions = {}): GateBatch {
+  const results: GateResult[] = [];
   for (const example of examples) {
     const themePath = matrixThemePath(example);
-    const theme = JSON.parse(readFileSync(themePath, 'utf8'));
+    const theme: UiTheme = JSON.parse(readFileSync(themePath, 'utf8'));
     for (const cell of standardMatrixCells(outRoot, example)) {
       const result = analyzeTheme(extractPalette(cell.png), theme);
       results.push({ example, cell: cell.cell, kind: 'theme', ok: result.ok, report: formatThemeReport(result, { source: cell.png }) });
@@ -58,8 +86,8 @@ export function runThemeMatrix({ outRoot = DEFAULT_OUT, examples = UI_MATRIX_EXA
   return { ok: results.every((entry) => entry.ok), results };
 }
 
-export function runI18nMatrix({ outRoot = DEFAULT_OUT, examples = UI_MATRIX_EXAMPLES } = {}) {
-  const results = [];
+export function runI18nMatrix({ outRoot = DEFAULT_OUT, examples = UI_MATRIX_EXAMPLES }: GateOptions = {}): GateBatch {
+  const results: GateResult[] = [];
   for (const example of examples) {
     const advisory = !I18N_GATING.has(example);
     for (const cell of standardMatrixCells(outRoot, example)) {
@@ -82,7 +110,7 @@ export function runI18nMatrix({ outRoot = DEFAULT_OUT, examples = UI_MATRIX_EXAM
   return { ok: gated.every((entry) => entry.ok), results };
 }
 
-function printResults(batch) {
+function printResults(batch: GateBatch) {
   for (const entry of batch.results) {
     const tag = entry.ok ? 'CLEAN' : entry.advisory ? 'ADVISORY' : 'DEFECTS';
     process.stdout.write(`${entry.kind} ${entry.example} ${entry.cell}: ${tag}\n`);
@@ -99,8 +127,8 @@ function usage() {
   ].join('\n');
 }
 
-function main(argv) {
-  const flags = new Set();
+function main(argv: string[]) {
+  const flags = new Set<string>();
   let outRoot = DEFAULT_OUT;
   for (const arg of argv) {
     if (arg === '-h' || arg === '--help') {
@@ -132,7 +160,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    process.stderr.write(`ui-matrix-gates: ${error.message}\n`);
+    process.stderr.write(`ui-matrix-gates: ${(error as Error).message}\n`);
     process.exitCode = 2;
   }
 }

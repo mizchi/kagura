@@ -19,9 +19,29 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/** A version, or in `moon.mod.json` a local checkout. */
+export type DependencySpec = string | { path?: string; version?: string };
+
+export interface ModuleManifest {
+  name: string;
+  version: string;
+  readme?: string;
+  source?: string;
+  "--moonbit-unstable-prebuild"?: string;
+  deps?: Record<string, DependencySpec>;
+  keywords?: string[];
+  exclude?: string[];
+  warnings?: string;
+  "warn-list"?: string;
+  preferred_target?: string;
+  "preferred-target"?: string;
+  /** Any other field keeps the name it has in the file. */
+  [field: string]: unknown;
+}
+
 // --- moon.mod (text format) parsing ------------------------------------------
 
-function stripQuotes(token) {
+function stripQuotes(token: string) {
   const t = token.trim().replace(/,+$/, "").trim();
   if (t.startsWith('"') && t.endsWith('"')) {
     return t.slice(1, -1);
@@ -29,7 +49,7 @@ function stripQuotes(token) {
   return t;
 }
 
-function extractBlock(source, opener) {
+function extractBlock(source: string, opener: string) {
   // opener is e.g. 'import {' or 'options(' — returns the inner text or null.
   const open = opener.endsWith("{") ? "{" : "(";
   const close = open === "{" ? "}" : ")";
@@ -53,14 +73,14 @@ function extractBlock(source, opener) {
   return null;
 }
 
-function parseImports(source) {
+function parseImports(source: string) {
   const inner = extractBlock(source, "import {");
-  const deps = {};
+  const deps: Record<string, string> = {};
   if (!inner) {
     return deps;
   }
   for (const match of inner.matchAll(/"(?:\\.|[^"\\])*"/g)) {
-    const spec = JSON.parse(match[0]);
+    const spec: string = JSON.parse(match[0]);
     const at = spec.lastIndexOf("@");
     if (at > 0) {
       deps[spec.slice(0, at)] = spec.slice(at + 1);
@@ -71,9 +91,9 @@ function parseImports(source) {
   return deps;
 }
 
-function parseOptions(source) {
+function parseOptions(source: string) {
   const inner = extractBlock(source, "options(");
-  const options = {};
+  const options: Record<string, string> = {};
   if (!inner) {
     return options;
   }
@@ -87,8 +107,8 @@ function parseOptions(source) {
   return options;
 }
 
-export function parseMoonMod(source) {
-  const manifest = {};
+export function parseMoonMod(source: string): ModuleManifest {
+  const manifest: Partial<ModuleManifest> = {};
   // Top-level scalar string fields: `key = "value"` (one per line).
   for (const match of source.matchAll(
     /^([A-Za-z0-9_-]+)\s*=\s*("(?:\\.|[^"\\])*")\s*$/gm,
@@ -141,12 +161,12 @@ export function parseMoonMod(source) {
     manifest["preferred-target"] = manifest.preferred_target;
   }
 
-  return manifest;
+  return manifest as ModuleManifest;
 }
 
 // --- public API --------------------------------------------------------------
 
-export function manifestPathFor(root) {
+export function manifestPathFor(root: string) {
   const moonMod = path.join(root, "moon.mod");
   if (fs.existsSync(moonMod)) {
     return moonMod;
@@ -154,7 +174,7 @@ export function manifestPathFor(root) {
   return path.join(root, "moon.mod.json");
 }
 
-export function readModuleManifest(root) {
+export function readModuleManifest(root: string): ModuleManifest {
   const moonMod = path.join(root, "moon.mod");
   if (fs.existsSync(moonMod)) {
     return parseMoonMod(fs.readFileSync(moonMod, "utf8"));
@@ -165,9 +185,9 @@ export function readModuleManifest(root) {
 
 // Emit current manifests without requiring the compiler in staging/Node CI.
 // Refuse unknown fields instead of silently dropping publication metadata.
-export function serializeMoonMod(manifest) {
+export function serializeMoonMod(manifest: Partial<ModuleManifest>) {
   const options = new Set(["source", "--moonbit-unstable-prebuild"]);
-  const aliases = {
+  const aliases: Record<string, string> = {
     "warn-list": "warnings",
     "preferred-target": "preferred_target",
   };
@@ -183,8 +203,8 @@ export function serializeMoonMod(manifest) {
     "warnings",
     "preferred_target",
   ]);
-  const fields = new Map(),
-    settings = [];
+  const fields = new Map<string, unknown>(),
+    settings: string[] = [];
   for (const [raw, value] of Object.entries(manifest)) {
     // Deprecated packaging excludes have already been applied by the stager.
     if (raw === "deps" || raw === "exclude") continue;

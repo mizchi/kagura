@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateTransition, analyzeTransition } from './ui-flipbook-utils.ts';
+import type { TransitionSpec } from './ui-flipbook-utils.ts';
 
 const spec = { frames: 5, settleFrame: 3, inputs: [{}, { keys: [9] }] };
 test('a transition must visibly respond and then settle at the declared deadline', () => {
@@ -10,7 +11,7 @@ test('a transition must visibly respond and then settle at the declared deadline
 });
 test('missing observations, impossible deadlines and excessive capture requests fail closed', () => {
   assert.throws(() => analyzeTransition(spec, [100]), /measurement/);
-  assert.throws(() => analyzeTransition(spec, [100, null, 0, 0]), /measurement/);
+  assert.throws(() => analyzeTransition(spec, [100, null, 0, 0] as number[]), /measurement/);
   for (const bad of [{ ...spec, frames: 1 }, { ...spec, settleFrame: 5 },
-    { ...spec, frames: 10001 }, { ...spec, inputs: 'Tab' }]) assert.throws(() => validateTransition(bad));
+    { ...spec, frames: 10001 }, { ...spec, inputs: 'Tab' }] as TransitionSpec[]) assert.throws(() => validateTransition(bad));
 });

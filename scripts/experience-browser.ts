@@ -1,8 +1,9 @@
 // Wait for the actual report before deterministic UI gates inspect the fixture.
 import { chromium } from "@playwright/test";
+import type { Page } from "@playwright/test";
 const launch = chromium.launch.bind(chromium),
   wrapped = new WeakSet();
-function ready(page) {
+function ready(page: Page) {
   if (wrapped.has(page)) return page;
   wrapped.add(page);
   const goto = page.goto.bind(page);

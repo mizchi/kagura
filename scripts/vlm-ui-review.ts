@@ -19,7 +19,7 @@
  * crop -- which no measurement settles.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ExecException } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { PNG } from "pngjs";
@@ -39,24 +39,57 @@ import {
   resolveReviewApiConfig,
   vlmUiReviewUsage,
 } from "./vlm-ui-review-utils.ts";
+import type { HeadlessInputStep, RenderHeadlessFrame } from "./render-frame-utils.ts";
+import type { VerificationManifest } from "./ui-matrix-utils.ts";
+import type {
+  ReviewApiConfig,
+  ReviewMessage,
+  ReviewRequest,
+  UiReview,
+  VlmkitDiff,
+  VlmUiReviewOptions,
+} from "./vlm-ui-review-utils.ts";
+
+/** One frame to review. */
+export interface ReviewJob {
+  /** Also names the artifacts. */
+  state: string;
+  frames: number;
+  width: number | null;
+  height: number | null;
+  cursorX: number | null;
+  cursorY: number | null;
+  keys: number[];
+  initialState?: string;
+  inputs?: HeadlessInputStep[];
+}
+
+export interface ReviewOneOptions
+  extends ReviewJob, Pick<VlmUiReviewOptions, "model" | "notes" | "compare" | "forceVlm" | "dryRun"> {
+  example: string;
+  bundlePath: string;
+  outDir: string;
+  provider: string;
+  renderHeadlessFrame: RenderHeadlessFrame;
+}
 
 const REPO_ROOT = dirname(import.meta.dirname);
 
-async function main(argv) {
+async function main(argv: string[]) {
   const options = parseVlmUiReviewArgs(argv);
   if (options.help) {
     process.stdout.write(`${vlmUiReviewUsage()}\n`);
     return 0;
   }
 
-  const outDir = options.outDir ?? join(REPO_ROOT, "output", "ui-review", options.example);
-  const { bundlePath, exampleDir } = prepareBundle(options.example, { build: options.build });
+  const outDir = options.outDir ?? join(REPO_ROOT, "output", "ui-review", options.example!);
+  const { bundlePath, exampleDir } = prepareBundle(options.example!, { build: options.build });
   const { renderHeadlessFrame } = await import("../assets/web/kagura-headless-frame.js");
-  const jobs = options.matrix ? matrixReviewJobs(exampleDir) : [options];
+  const jobs: ReviewJob[] = options.matrix ? matrixReviewJobs(exampleDir) : [options];
   let failed = false;
   for (const job of jobs) {
     const code = await reviewOne({
-      ...options,
+      ...(options as VlmUiReviewOptions & { example: string }),
       ...job,
       bundlePath,
       renderHeadlessFrame,
@@ -67,9 +100,9 @@ async function main(argv) {
   return failed ? 1 : 0;
 }
 
-function matrixReviewJobs(exampleDir) {
+function matrixReviewJobs(exampleDir: string): ReviewJob[] {
   const manifestPath = join(exampleDir, "editor/verification.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const manifest: VerificationManifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   return matrixCells(manifest).map((cell) => ({
     state: cell.name,
     frames: cell.frames,
@@ -83,7 +116,7 @@ function matrixReviewJobs(exampleDir) {
   }));
 }
 
-async function reviewOne(options) {
+async function reviewOne(options: ReviewOneOptions) {
   const outDir = options.outDir;
   const { frame, meta, written } = await renderExampleState({
     exampleName: options.example,
@@ -134,8 +167,8 @@ async function reviewOne(options) {
     elements: written.elements ?? null,
   });
 
-  let review = null;
-  let skipReason = null;
+  let review: UiReview | null = null;
+  let skipReason: string | null = null;
   if (!verdict.ok && !options.forceVlm) {
     skipReason = "the deterministic gate found defects";
   } else if (options.dryRun) {
@@ -183,7 +216,11 @@ async function reviewOne(options) {
  * node owns the change. This is the half of the loop that closes a fix: it says
  * whether the edit moved the pixels it was supposed to move.
  */
-function diffAgainstBaseline({ baseline, current, elements }) {
+function diffAgainstBaseline({ baseline, current, elements }: {
+  baseline: string;
+  current: string;
+  elements: string | null;
+}): VlmkitDiff {
   if (!existsSync(baseline)) {
     throw new Error(`baseline frame not found: ${baseline}`);
   }
@@ -195,13 +232,13 @@ function diffAgainstBaseline({ baseline, current, elements }) {
   } catch (error) {
     // vlmkit exits non-zero when a diff exceeds its own threshold, and the
     // report is still on stdout -- a difference is the expected outcome here.
-    const stdout = error.stdout;
+    const stdout = (error as ExecException).stdout;
     if (typeof stdout === "string" && stdout.includes("diff:")) return parseVlmkitDiff(stdout);
     throw error;
   }
 }
 
-function redactImages(messages) {
+function redactImages(messages: ReviewMessage[]): ReviewMessage[] {
   return messages.map((message) => {
     if (!Array.isArray(message.content)) return message;
     return {
@@ -213,7 +250,7 @@ function redactImages(messages) {
   });
 }
 
-async function callReviewApi({ config, request }) {
+async function callReviewApi({ config, request }: { config: ReviewApiConfig; request: ReviewRequest }) {
   const apiKey = process.env[config.apiKeyEnv];
   if (!apiKey) {
     throw new Error(

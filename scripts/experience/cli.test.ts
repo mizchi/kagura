@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Comparison, Report } from "../../game/experience/index.mjs";
 const exec = promisify(execFile),
   script = fileURLToPath(new URL("../experience.ts", import.meta.url));
 
@@ -27,11 +28,11 @@ test("local experience experiments emit replayable evidence, missing values and 
     );
     assert.equal(result.valid, true);
     assert.equal(result.status, "victory");
-    const report = JSON.parse(
+    const report: Report = JSON.parse(
       await readFile(join(first, "report.json"), "utf8"),
     );
     assert.equal(
-      report.measures.find((m) => m.id === "recognitionRate").value,
+      report.measures.find((m) => m.id === "recognitionRate")!.value,
       null,
     );
     assert.match(
@@ -52,14 +53,14 @@ test("local experience experiments emit replayable evidence, missing values and 
       ],
       { env },
     );
-    const comparison = JSON.parse(
+    const comparison: Comparison = JSON.parse(
       await readFile(join(second, "comparison.json"), "utf8"),
     );
     assert.equal(comparison.kind, "descriptive");
     const input = comparison.measures.find(
       (m) => m.id === "commandsPerResolution",
     );
-    assert.notEqual(input.delta, 0);
+    assert.notEqual(input!.delta, 0);
     await exec(
       process.execPath,
       [
@@ -72,7 +73,7 @@ test("local experience experiments emit replayable evidence, missing values and 
       ],
       { env },
     );
-    const replay = JSON.parse(
+    const replay: Report = JSON.parse(
       await readFile(join(reduced, "report.json"), "utf8"),
     );
     assert.deepEqual(replay.measures, report.measures);

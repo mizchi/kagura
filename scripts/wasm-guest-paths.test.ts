@@ -11,5 +11,5 @@ test('guest test artifacts resolve from their module even outside the repository
     rust: 'guest/rust/target/wasm32-unknown-unknown/release/kagura_wasm_guest_rust.wasm',
     zig: 'guest/zig/zig-out/lib/kagura_wasm_guest_zig.wasm',
   };
-  for (const [name, path] of Object.entries(expected)) assert.equal(TARGETS[name].path, resolve(guestRoot, path));
+  for (const [name, path] of Object.entries(expected)) assert.equal(TARGETS[name as keyof typeof TARGETS].path, resolve(guestRoot, path));
 });

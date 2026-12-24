@@ -1,11 +1,11 @@
-import test from 'node:test';
+import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {validateWorkspaceLayers} from './moon-layer-utils.ts';
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kagura-layers-'));
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   const modules = {core: 'test/core', 'core/numeric': 'test/numeric', engine: 'test/engine', game: 'test/game', platform: 'test/platform'};

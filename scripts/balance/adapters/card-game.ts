@@ -1,8 +1,9 @@
 import * as core from '../../../examples/games/card_game/_build/js/release/build/mizchi/card_game/agent_host/agent_host.js';
 import {int32} from '../../agents/errors.ts';
 import {fail} from '../metrics.ts';
+import type {Experiment,GameAdapter,Trial,TrialInput} from '../contracts.ts';
 
-export const experiment={
+export const experiment: Experiment={
   schemaVersion:1,game:'card_game',gameVersion:1,
   parameters:[{name:'enemyHpScale',min:.5,max:3,step:.05,initial:1},{name:'playerHp',min:40,max:100,step:1,initial:80}],
   policies:['smart','aggressive','defensive'],seats:['solo'],
@@ -22,10 +23,10 @@ export const experiment={
     {id:'defensive-pacing',question:'防御を選ぶ遊び方が長い消化戦を強いられていないか',evidence:'trace'},
   ],
 };
-export function createAdapter(){return {experiment:structuredClone(experiment),runTrial({params,seed,policy,signal}){
+export function createAdapter(): GameAdapter{return {experiment:structuredClone(experiment),runTrial({params,seed,policy,signal}: TrialInput){
   int32(seed,'seed');if(signal?.aborted)fail('interrupted');
   if(!experiment.policies.includes(policy)||!Number.isFinite(params.enemyHpScale)||params.enemyHpScale<.5||params.enemyHpScale>3||!Number.isInteger(params.playerHp)||params.playerHp<40||params.playerHp>100)fail('invalid_parameter');
-  const trial=JSON.parse(core.balance_trial(seed,policy,params.enemyHpScale,params.playerHp));
+  const trial: Trial=JSON.parse(core.balance_trial(seed,policy,params.enemyHpScale,params.playerHp));
   trial.metrics.cardsPerTurn=trial.metrics.cardsPlayed/Math.max(1,trial.metrics.turns);
   return trial;
 }};}

@@ -1,11 +1,11 @@
 import {test, expect} from '@playwright/test';
 import {writeFileSync} from 'node:fs';
 import {captureGameFrame} from '../scripts/capture-web.ts';
-import {clickGamePoint, tapGameKey} from './helpers/frame-input';
+import {clickGamePoint, tapGameKey} from './helpers/frame-input.ts';
 import {
   cardGameSnapshot, cardGameNode, cardGamePoint, clickCardGameNode,
   startCardGameAdventure, waitForCardGameState,
-} from './helpers/card-game-pages';
+} from './helpers/card-game-pages.ts';
 
 for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) {
   test(`published Ember Ascent plays the branching adventure at ${viewport.width}px`, async ({page}, info) => {

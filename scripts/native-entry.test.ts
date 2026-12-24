@@ -6,7 +6,7 @@ import test from "node:test";
 import { EXAMPLE_ROOT, findExampleDir } from "./example-dirs.ts";
 import { addImport, nativeEntry, relocateWorkspace, stageNativeEntry } from "./native-entry.ts";
 
-const example = (name) => findExampleDir(name, [EXAMPLE_ROOT.examples]);
+const example = (name: string) => findExampleDir(name, [EXAMPLE_ROOT.examples])!;
 
 test("addImport adds to the first import block only", () => {
   assert.equal(

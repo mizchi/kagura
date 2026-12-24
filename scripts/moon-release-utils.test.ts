@@ -1,4 +1,4 @@
-import { readModuleManifest } from "./moon-mod-manifest.ts";
+import { readModuleManifest, type ModuleManifest } from "./moon-mod-manifest.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,18 +9,19 @@ import {
   createPublishManifest,
   validateReleaseWorkspace,
   writePreparedManifests,
+  type StagedRelease,
 } from "./moon-release-utils.ts";
 
-function writeJson(filePath, value) {
+function writeJson(filePath: string, value: unknown) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function makeModule(root, dir, manifest) {
+function makeModule(root: string, dir: string, manifest: ModuleManifest) {
   const moduleRoot = path.join(root, dir);
-  fs.mkdirSync(path.join(moduleRoot, manifest.source), { recursive: true });
+  fs.mkdirSync(path.join(moduleRoot, manifest.source!), { recursive: true });
   fs.writeFileSync(
-    path.join(moduleRoot, manifest.source, "lib.mbt"),
+    path.join(moduleRoot, manifest.source!, "lib.mbt"),
     `///|\npub fn module_name() -> String { "${manifest.name}" }\n`,
   );
   writeJson(path.join(moduleRoot, "moon.mod.json"), manifest);
@@ -116,11 +117,11 @@ test("release validation accepts workspace path deps that publish as versions", 
   });
 
   assert.deepEqual(result.errors, []);
-  const rootModule = result.modules.find((mod) => mod.name === "example/root");
+  const rootModule = result.modules.find((mod) => mod.name === "example/root")!;
   const prepared = createPublishManifest(rootModule, result.byDir);
 
-  assert.equal(prepared.manifest.deps["example/core"], "1.2.0");
-  assert.equal(prepared.manifest.deps["example/engine"], "1.3.0");
+  assert.equal(prepared.manifest.deps!["example/core"], "1.2.0");
+  assert.equal(prepared.manifest.deps!["example/engine"], "1.3.0");
   assert.deepEqual(
     prepared.conversions.map((entry) => entry.name),
     ["example/core", "example/engine"],
@@ -130,8 +131,8 @@ test("release validation accepts workspace path deps that publish as versions", 
 test("release validation rejects local path deps outside release modules", () => {
   const root = makeFixtureRepo();
   const rootManifestPath = path.join(root, "moon.mod.json");
-  const rootManifest = JSON.parse(fs.readFileSync(rootManifestPath, "utf8"));
-  rootManifest.deps["example/fixture"] = { path: "examples/fixture" };
+  const rootManifest: ModuleManifest = JSON.parse(fs.readFileSync(rootManifestPath, "utf8"));
+  rootManifest.deps!["example/fixture"] = { path: "examples/fixture" };
   writeJson(rootManifestPath, rootManifest);
   fs.mkdirSync(path.join(root, "examples/fixture"), { recursive: true });
 
@@ -158,8 +159,8 @@ test("writePreparedManifests writes converted publish manifests", () => {
 
   assert.deepEqual(result.validation.errors, []);
   const rootManifest = readModuleManifest(path.join(outDir, "example__root"));
-  assert.equal(rootManifest.deps["example/core"], "1.2.0");
-  assert.equal(rootManifest.deps["example/engine"], "1.3.0");
+  assert.equal(rootManifest.deps!["example/core"], "1.2.0");
+  assert.equal(rootManifest.deps!["example/engine"], "1.3.0");
   assert.equal(
     fs.existsSync(path.join(outDir, "example__root", "src", "lib.mbt")),
     true,
@@ -210,7 +211,7 @@ test("writePreparedManifests writes converted publish manifests", () => {
     "# example/engine\n",
   );
 
-  const summary = JSON.parse(
+  const summary: StagedRelease["summary"] = JSON.parse(
     fs.readFileSync(path.join(outDir, "release-manifests.json"), "utf8"),
   );
   assert.equal(summary.modules.length, 3);
@@ -221,7 +222,7 @@ test("staging a module root excludes independent nested modules", () => {
   const root = makeFixtureRepo();
   try {
     const manifestPath = path.join(root, "modules/engine/moon.mod.json");
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const manifest: ModuleManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     delete manifest.source;
     writeJson(manifestPath, manifest);
     writeJson(path.join(root, "modules/engine/nested/moon.mod.json"), {
@@ -256,7 +257,7 @@ test("flat root facade staging excludes shared assets, tooling and dependency ca
   const root = makeFixtureRepo();
   try {
     const manifestPath = path.join(root, "moon.mod.json");
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const manifest: ModuleManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     delete manifest.source;
     writeJson(manifestPath, manifest);
     fs.renameSync(path.join(root, "src/lib.mbt"), path.join(root, "lib.mbt"));

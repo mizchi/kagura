@@ -1,14 +1,15 @@
 import { AgentError } from './errors.ts';
 
-export const validProbability = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
-export const validCount = value => Number.isSafeInteger(value) && value >= 0;
+export interface Choice {id:string;label:string;action:{kind:string;[key:string]:unknown}}
+export interface Observation {schemaVersion:2;revision:number;phase:string;terminal:boolean;choices:Choice[];[key:string]:unknown}
+export interface Decision {choiceId:string;confidence:number;probabilities:Record<string,number>;model:string;usage:{inputTokens:number;outputTokens:number};elapsedMs:number;attempts:number}
+
+export const validProbability = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+export const validCount = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
 
 /** Validate before state mutation and retain only the public decision contract.
- * Provider-specific extras never cross into the game or its evidence logs.
- * @param {import('./contracts.d.mts').Decision} decision
- * @param {import('./contracts.d.mts').Observation} observation
- * @returns {import('./contracts.d.mts').Decision} */
-export function validateDecision(decision, observation) {
+ * Provider-specific extras never cross into the game or its evidence logs. */
+export function validateDecision(decision: Decision, observation: Observation): Decision {
   const ids = observation.choices.map(c => c.id);
   const p = decision?.probabilities;
   if (!ids.includes(decision?.choiceId) || !validProbability(decision.confidence) ||

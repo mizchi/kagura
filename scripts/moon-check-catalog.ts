@@ -1,5 +1,19 @@
 // Validation policy, independent of the publication catalog.
-export const EXTRA_CHECK_MODULES = Object.freeze([
+
+/** A module that `moon check` runs in, and the targets it is checked for. */
+export interface CheckEntry {
+  dir: string;
+  targets: string[];
+  /** Further modules that the check of `dir` covers. */
+  members?: string[];
+  /** A checkout outside this repository that the module needs. */
+  externalCheckout?: string;
+}
+export interface ExtraCheckModule extends CheckEntry {
+  group: "standalone" | "external";
+}
+
+export const EXTRA_CHECK_MODULES: readonly ExtraCheckModule[] = Object.freeze([
   { dir: "game/balance", targets: ["js", "native"], group: "standalone" },
   { dir: "editor/studio", targets: ["js"], group: "standalone" },
   { dir: "editor/model-viewer", targets: ["js"], group: "standalone" },

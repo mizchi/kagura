@@ -1,12 +1,12 @@
 import {dirname, resolve} from 'node:path';
 import {EXAMPLE_ROOT, findExampleDir, isExampleDir, REPO_ROOT} from './example-dirs.ts';
-import {describeMoonProject} from './moon-project.ts';
-export {resolveProjectArtifact} from './moon-project.ts';
+import {describeMoonProject, type WebProject} from './moon-project.ts';
+export {resolveProjectArtifact, type WebProject} from './moon-project.ts';
 
 const roots = [EXAMPLE_ROOT.effectStudio, EXAMPLE_ROOT.modeling3d, EXAMPLE_ROOT.examples];
 
 /** Locate a runnable module, keeping paths intact (including spaces/Unicode). */
-export function resolveWebProject(selector, cwd = process.cwd()) {
+export function resolveWebProject(selector: string | null, cwd = process.cwd()): WebProject {
   let directory;
   if (selector) {
     const explicit = resolve(cwd, selector);

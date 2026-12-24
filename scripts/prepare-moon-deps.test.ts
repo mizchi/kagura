@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepareMoonDeps } from "./prepare-moon-deps.ts";
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), "kagura-prepare-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dep = join(root, ".mooncakes/test/lib");
@@ -40,7 +40,7 @@ test("preparation leaves modern dependency packages and source unchanged", (t) =
 
 test("native-only dependencies are prepared with the plan's target", (t) => {
   const { root } = fixture(t);
-  const calls = [];
+  const calls: string[][] = [];
   prepareMoonDeps(root, {
     target: "native",
     run: (_command, args) => {
@@ -53,7 +53,7 @@ test("native-only dependencies are prepared with the plan's target", (t) => {
 test("discovers legacy cache manifests without parsing compiler diagnostic text", (t) => {
   const { root, dep } = fixture(t);
   writeFileSync(join(dep, "moon.mod.json"), "{}");
-  const calls = [];
+  const calls: string[][] = [];
   prepareMoonDeps(root, {
     run(command, args) {
       calls.push(args);
@@ -115,7 +115,7 @@ test("installs a legacy archive when Moon omits the temporary path", (t) => {
   );
 });
 
-function checkArchiveMigration(t, diagnostic) {
+function checkArchiveMigration(t: TestContext, diagnostic: string) {
   const { root } = fixture(t);
   const destination = join(root, ".mooncakes/test/old");
   const legacyError = { status: 1, stderr: diagnostic };
@@ -124,7 +124,7 @@ function checkArchiveMigration(t, diagnostic) {
       try {
         assert.equal(readFileSync(join(destination, "moon.mod"), "utf8"), "converted");
       } catch (error) {
-        if (error.code === "ENOENT") return legacyError;
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return legacyError;
         throw error;
       }
       return ok;

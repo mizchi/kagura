@@ -1,6 +1,58 @@
 import {summarizeNumericSamples} from './web-performance-utils.ts';
 export {summarizeNumericSamples, mapCdpPerformanceMetrics, summarizeBrowserMetrics, summarizeChromeTraceEvents} from './web-performance-utils.ts';
 
+import type {Metrics} from '../cmd/kagura/performance.ts';
+
+/** `globalThis.__hacknslash3dProfile`, which the game updates every frame. */
+export interface HacknslashProfile {
+  fps: number;
+  frameTimeMs: number;
+  updateMs: number;
+  drawMs: number;
+  drawCallbackMs: number;
+  renderCommandsMs: number;
+  renderUploadCpuMs: number;
+  renderBindGroupCpuMs: number;
+  renderPassEncodeCpuMs: number;
+  renderAcquireCpuMs: number;
+  renderPassSetupCpuMs: number;
+  renderDrawEncodeCpuMs: number;
+  renderCleanupCpuMs: number;
+  renderEncodeCpuMs: number;
+  renderSubmitCpuMs: number;
+  /** Null when the browser gave no timing for the frame. */
+  gpuFrameMs: number | null;
+  gpuTimingMethod: string;
+  longTaskCount: number;
+  longTaskMs: number;
+  drawCalls: number;
+  vertexCount: number;
+  assetInflight: number;
+  worldFrame: number;
+  fxaaEnabled: boolean;
+  shadowsEnabled: boolean;
+  ssaoEnabled: boolean;
+}
+
+/** The part of a profile that a summary cannot do without, and whatever else was measured. */
+export type ProfilerSample =
+  & Pick<HacknslashProfile, "fps" | "frameTimeMs" | "updateMs" | "drawMs" | "drawCalls" | "vertexCount">
+  & Partial<HacknslashProfile>;
+
+export interface ScenarioConfig {
+  name: string;
+  fxaa: boolean;
+  shadows: boolean;
+  ssao: boolean;
+  stressEnemies?: number;
+}
+
+export interface SummaryOptions {
+  browserMetrics?: Metrics | null;
+  /** What `summarizeChromeTraceEvents` returned; copied to the summary unread. */
+  traceSummary?: unknown;
+}
+
 export const DEFAULT_SAMPLE_COUNT = 120;
 export const DEFAULT_WARMUP_FRAMES = 30;
 export const DEFAULT_TRACE_CATEGORIES = [
@@ -23,7 +75,7 @@ export const DEFAULT_SCENARIOS = [
   "all_effects",
 ];
 
-export function buildBrowserLaunchArgs(options = {}) {
+export function buildBrowserLaunchArgs(options: { useSwiftShader?: boolean } = {}) {
   const args = [
     "--enable-unsafe-webgpu",
     "--enable-webgpu-developer-features",
@@ -44,7 +96,7 @@ export function buildBrowserLaunchArgs(options = {}) {
   return args;
 }
 
-const SCENARIO_CONFIGS = {
+const SCENARIO_CONFIGS: Record<string, ScenarioConfig> = {
   default: { name: "default", fxaa: false, shadows: false, ssao: false },
   stress_enemies: {
     name: "stress_enemies",
@@ -66,7 +118,7 @@ const SCENARIO_CONFIGS = {
   all_effects: { name: "all_effects", fxaa: true, shadows: true, ssao: true },
 };
 
-export function getScenarioConfig(name) {
+export function getScenarioConfig(name: string) {
   const scenario = SCENARIO_CONFIGS[name];
   if (scenario == null) {
     throw new Error(`Unknown scenario: ${name}`);
@@ -74,7 +126,7 @@ export function getScenarioConfig(name) {
   return scenario;
 }
 
-export function buildScenarioUrl(baseUrl, scenarioName, snapshotFrames = 60) {
+export function buildScenarioUrl(baseUrl: string, scenarioName: string, snapshotFrames = 60) {
   const scenario = getScenarioConfig(scenarioName);
   const url = new URL(baseUrl);
   url.searchParams.set("snapshot", "playing");
@@ -89,10 +141,10 @@ export function buildScenarioUrl(baseUrl, scenarioName, snapshotFrames = 60) {
   return url.toString();
 }
 
-export function summarizeProfilerSamples(name, samples, options = {}) {
+export function summarizeProfilerSamples(name: string, samples: ProfilerSample[], options: SummaryOptions = {}) {
   const browserMetrics = options.browserMetrics ?? null;
   const traceSummary = options.traceSummary ?? null;
-  const gpuTimings = samples.map((sample) => sample.gpuFrameMs).filter(Number.isFinite);
+  const gpuTimings = samples.map((sample) => sample.gpuFrameMs).filter(Number.isFinite) as number[];
   const last = samples.at(-1) ?? {
     worldFrame: 0,
     fxaaEnabled: false,

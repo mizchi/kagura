@@ -9,7 +9,7 @@ export const inspectionMarkers = [
   /Inspection field is not writable/,
   /scene7resolve/,
 ];
-export function assertInspectionArtifact(source, mode) {
+export function assertInspectionArtifact(source: string, mode: string) {
   const found = inspectionMarkers.filter((pattern) => pattern.test(source));
   if (mode === 'debug') {
     if (found.length !== inspectionMarkers.length)

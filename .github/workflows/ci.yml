@@ -103,7 +103,7 @@ jobs:
       - name: Install JS deps
         run: pnpm install --frozen-lockfile
       - name: Typecheck
-        run: pnpm exec tsc -p cmd/kagura
+        run: pnpm exec tsc -p .
       - name: Test JS scripts
         run: node --test scripts/*.test.ts
       - name: Test web libs

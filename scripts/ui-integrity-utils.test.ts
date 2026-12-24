@@ -7,8 +7,15 @@ import {
   formatReport,
   parseAllowRule,
 } from "./ui-integrity-utils.ts";
+import type { AnalyzeOptions, IntegrityReport } from "./ui-integrity-utils.ts";
+import type { PartialUiSnapshot, UiNode } from "./ui-snapshot-utils.ts";
 
-function snapshot(nodes, extra = {}) {
+/** A snapshot to analyze as is, or one that also needs options. */
+type KindCase =
+  | (PartialUiSnapshot & { input?: undefined })
+  | { input: PartialUiSnapshot; options: AnalyzeOptions };
+
+function snapshot(nodes: Partial<UiNode>[], extra: Partial<PartialUiSnapshot> = {}): PartialUiSnapshot {
   return {
     screen: { width: 640, height: 480, dpr: 1, safe_area: { top: 0, right: 0, bottom: 0, left: 0 } },
     frame: 0,
@@ -19,7 +26,7 @@ function snapshot(nodes, extra = {}) {
   };
 }
 
-function node(overrides) {
+function node(overrides: Partial<UiNode>): Partial<UiNode> {
   return {
     path: "hud[0]",
     id: "hud",
@@ -39,7 +46,7 @@ function node(overrides) {
   };
 }
 
-function kinds(result) {
+function kinds(result: IntegrityReport) {
   return result.findings.map((finding) => finding.kind);
 }
 
@@ -137,8 +144,8 @@ test("a text node clipped away entirely reports 100% hidden", () => {
 test("protrusion flags a node poking past the screen edge", () => {
   const result = analyzeSnapshot(snapshot([node({ id: "minimap", left: 600, top: 440, width: 80, height: 80 })]));
   assert.deepEqual(kinds(result), ["protrusion"]);
-  assert.equal(result.findings[0].evidence.escapes.right, 40);
-  assert.equal(result.findings[0].evidence.escapes.bottom, 40);
+  assert.equal(result.findings[0].evidence.escapes!.right, 40);
+  assert.equal(result.findings[0].evidence.escapes!.bottom, 40);
 });
 
 test("offscreen flags a node entirely outside the screen", () => {
@@ -158,7 +165,7 @@ test("safe-area-violation only applies when an inset is declared", () => {
     }),
   );
   assert.deepEqual(kinds(withInset), ["safe-area-violation"]);
-  assert.equal(withInset.findings[0].evidence.escapes.top, 32);
+  assert.equal(withInset.findings[0].evidence.escapes!.top, 32);
 });
 
 test("safe-area-violation exempts a full-bleed backdrop", () => {
@@ -216,7 +223,7 @@ test("text-collision flags two overlapping text nodes at the same z", () => {
     ]),
   );
   assert.deepEqual(kinds(result), ["text-collision"]);
-  assert.equal(result.findings[0].evidence.overlap.width, 30);
+  assert.equal(result.findings[0].evidence.overlap!.width, 30);
   assert.deepEqual(result.findings[0].ids, ["total", "refunds"]);
 });
 
@@ -258,7 +265,7 @@ test("child-escape flags an unclipped child sticking out of its parent", () => {
     ]),
   );
   assert.deepEqual(kinds(result), ["child-escape"]);
-  assert.equal(result.findings[0].evidence.escapes.right, 110);
+  assert.equal(result.findings[0].evidence.escapes!.right, 110);
   assert.equal(result.findings[0].evidence.parent, "panel");
 });
 
@@ -409,7 +416,7 @@ test("FINDING_KINDS covers every kind the analyzer can emit", () => {
   for (let y = 2; y < 14; y += 1) {
     for (let x = 2; x < 22; x += 1) contrastImage.data.set(gray, (y * 40 + x) * 4);
   }
-  const cases = [
+  const cases: KindCase[] = [
     snapshot([node({ width: 0 })]),
     snapshot([node({ text_measured: { width: 999, height: 999 } })]),
     snapshot([node({ text: "x", left: 600, width: 100, clip: { left: 0, top: 0, width: 100, height: 100 } })]),

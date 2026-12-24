@@ -2,14 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {aggregate,score,validateExperiment} from './metrics.ts';
 import {tune} from './tune.ts';
+import type {CohortTrial,Experiment,TrialInput} from './contracts.ts';
+import type {TuneRecord} from './tune.ts';
 
 const spec={name:'pressure',min:0,max:2,step:.01,initial:1.8};
-const experiment={schemaVersion:1,game:'test',parameters:[spec],policies:['careful','naive'],seats:['solo'],
+const experiment: Experiment={schemaVersion:1,game:'test',parameters:[spec],policies:['careful','naive'],seats:['solo'],
   trainSeeds:[1,2,3,4],validationSeeds:[11,12,13,14],
   goals:[{cohort:'careful',metric:'margin',min:.4,max:.6,scale:1,weight:1}],
 };
 test('unfinished play is visible and cannot count as balanced wins',()=>{
-  const trials=['victory','defeat','draw','limit'].map(status=>({policy:'careful',seat:'solo',seed:1,status,metrics:{margin:.5}}));
+  const trials: CohortTrial[]=(['victory','defeat','draw','limit'] as const).map(status=>({policy:'careful',seat:'solo',seed:1,status,metrics:{margin:.5}}));
   const report=aggregate(trials);
   assert.equal(report.cohorts.careful.winRate,.25);assert.equal(report.cohorts.careful.drawRate,.25);
   assert.equal(report.cohorts.careful.completionRate,.75);assert.equal(report.valid,false);
@@ -17,7 +19,7 @@ test('unfinished play is visible and cannot count as balanced wins',()=>{
   assert.throws(()=>aggregate([{...trials[0],metrics:{margin:NaN}}]),/invalid_trial/);
 });
 test('objectives use explicit ranges/scales, strategy gaps and complete metrics',()=>{
-  const trials=['careful','naive'].map((policy,i)=>({policy,seat:'solo',seed:1,status:i?'defeat':'victory',metrics:{margin:.5}}));
+  const trials: CohortTrial[]=['careful','naive'].map((policy,i)=>({policy,seat:'solo',seed:1,status:i?'defeat':'victory',metrics:{margin:.5}}));
   const report=aggregate(trials);
   assert.equal(score(report,experiment.goals),0);
   assert.equal(score(report,[{cohort:'careful',metric:'winRate',subtract:{cohort:'naive',metric:'winRate'},min:.2,max:.5,scale:1,weight:2}]),.5);
@@ -26,14 +28,14 @@ test('objectives use explicit ranges/scales, strategy gaps and complete metrics'
   assert.throws(()=>validateExperiment({...experiment,parameters:[{...spec,min:2}]}),/parameter/);
 });
 test('real CMA ES searches only training seeds then validates on unused seeds',async()=>{
-  const records=[],calls=[];
+  const records: TuneRecord[]=[],calls: TrialInput[]=[];
   const result=await tune({experiment,generations:12,maxTrials:2000,runTrial:async trial=>{
     calls.push(trial);return {status:'victory',metrics:{margin:1-trial.params.pressure/2}};
   },onRecord:r=>records.push(r)});
   assert.equal(result.accepted,true);assert.equal(result.meetsGoals,true);
-  assert.ok(result.training.best.loss<result.training.baseline.loss);
-  assert.equal(result.validation.best.loss,0);
-  assert.equal(records.at(-1).type,'run_end');
+  assert.ok(result.training!.best.loss<result.training!.baseline.loss);
+  assert.equal(result.validation!.best.loss,0);
+  assert.equal(records.at(-1)!.type,'run_end');
   const firstValidation=records.findIndex(r=>r.type==='trial'&&r.split==='validation');
   assert.ok(firstValidation>0);
   assert.equal(records.slice(firstValidation).some(r=>r.type==='trial'&&r.split==='train'),false);
@@ -44,7 +46,7 @@ test('real CMA ES searches only training seeds then validates on unused seeds',a
 test('validation regression and exhausted budgets never publish a tuned profile',async()=>{
   const result=await tune({experiment,generations:5,maxTrials:500,runTrial:async trial=>({status:'victory',metrics:{margin:experiment.validationSeeds.includes(trial.seed)?.5+(1.8-trial.params.pressure)/1.5:1-trial.params.pressure/2}})});
   assert.equal(result.accepted,false);assert.equal(result.status,'rejected');assert.equal(result.profile,null);
-  const calls=[];
+  const calls: TrialInput[]=[];
   const limited=await tune({experiment,generations:10,maxTrials:8,runTrial:async trial=>{calls.push(trial);return {status:'victory',metrics:{margin:.5}};}});
   assert.equal(limited.status,'limit');assert.equal(limited.profile,null);assert.ok(calls.length<=8);
 });

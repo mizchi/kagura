@@ -14,6 +14,15 @@ import { basename, isAbsolute, join, resolve } from "node:path";
 
 export const CAPTURE_CONFIG_FILENAME = "kagura_native_capture_config.txt";
 
+export interface CaptureConfig {
+  outDir: string;
+  /** Artifact basename. */
+  name: string;
+  binarize?: boolean;
+  /** `cpu` or `gpu`; anything else is rejected. */
+  backend?: string | null;
+}
+
 /**
  * Build the config text.
  *
@@ -21,7 +30,7 @@ export const CAPTURE_CONFIG_FILENAME = "kagura_native_capture_config.txt";
  * Paths are resolved here rather than in the engine so the config is unambiguous
  * regardless of where the example is launched from.
  */
-export function buildCaptureConfig({ outDir, name, binarize = false, backend = "cpu" }) {
+export function buildCaptureConfig({ outDir, name, binarize = false, backend = "cpu" }: CaptureConfig) {
   if (backend !== "cpu" && backend !== "gpu") {
     throw new Error(`capture backend must be cpu or gpu, got "${backend}"`);
   }
@@ -50,8 +59,16 @@ function usage() {
   ].join("\n");
 }
 
-function parseArgs(argv) {
-  const options = { exampleDir: null, outDir: null, name: null, binarize: false, backend: "cpu" };
+interface StageOptions {
+  exampleDir: string | null;
+  outDir: string | null;
+  name: string | null;
+  binarize: boolean;
+  backend: string | null;
+}
+
+function parseArgs(argv: string[]) {
+  const options: StageOptions = { exampleDir: null, outDir: null, name: null, binarize: false, backend: "cpu" };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     switch (arg) {
@@ -84,10 +101,10 @@ function parseArgs(argv) {
   return options;
 }
 
-function main(argv) {
+function main(argv: string[]) {
   const options = parseArgs(argv);
-  const exampleDir = resolve(options.exampleDir);
-  const outDir = isAbsolute(options.outDir) ? options.outDir : resolve(options.outDir);
+  const exampleDir = resolve(options.exampleDir!);
+  const outDir = isAbsolute(options.outDir!) ? options.outDir! : resolve(options.outDir!);
   const name = options.name ?? basename(exampleDir);
   mkdirSync(outDir, { recursive: true });
   const configPath = join(exampleDir, CAPTURE_CONFIG_FILENAME);
@@ -105,7 +122,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    process.stderr.write(`stage-capture-config: ${error.message}\n`);
+    process.stderr.write(`stage-capture-config: ${(error as Error).message}\n`);
     process.exitCode = 2;
   }
 }

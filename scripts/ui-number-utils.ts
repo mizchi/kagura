@@ -8,6 +8,6 @@
  * inequality silently answers false and a real defect reads as clean.
  */
 
-export function finiteNumber(value, fallback = 0) {
+export function finiteNumber(value: unknown, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }

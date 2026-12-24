@@ -18,22 +18,23 @@ import {
   EXAMPLE_PROJECT_ROOTS,
   parseShard,
   selectExampleProjects,
+  type ExampleProject,
 } from "./example-projects-utils.ts";
 
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
-const isDir = (path) => existsSync(path) && statSync(path).isDirectory();
+const isDir = (path: string) => existsSync(path) && statSync(path).isDirectory();
 
 // Walk the roots in a fixed order and sort each level, so every shard on every
 // runner derives the same list from the same commit. An unstable order would
 // silently drop or double-build projects across shards.
 export function discoverProjects(repoRoot = REPO_ROOT) {
-  const projects = [];
+  const projects: ExampleProject[] = [];
   for (const { path: root, depth } of EXAMPLE_PROJECT_ROOTS) {
     const absoluteRoot = join(repoRoot, root);
     if (!isDir(absoluteRoot)) continue;
-    const leaves = [];
+    const leaves: string[] = [];
     if (depth === 1) {
       for (const entry of readdirSync(absoluteRoot).sort()) {
         leaves.push(`${root}/${entry}`);
@@ -63,8 +64,8 @@ export function discoverProjects(repoRoot = REPO_ROOT) {
   return projects;
 }
 
-function main(args) {
-  const flag = (name, fallback) => {
+function main(args: string[]) {
+  const flag = (name: string, fallback: string) => {
     const index = args.indexOf(`--${name}`);
     if (index === -1) return fallback;
     const value = args[index + 1];
@@ -81,7 +82,7 @@ function main(args) {
   try {
     shardSpec = parseShard(flag("shard", "1/1"));
   } catch (error) {
-    console.error(String(error.message ?? error));
+    console.error(String((error as Error).message ?? error));
     process.exit(2);
   }
 

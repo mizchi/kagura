@@ -5,7 +5,7 @@ import { moonbit } from "vite-plugin-moonbit";
 import { moonbitWebRuntimePlugin } from "./build-web-runtime.ts";
 import { resolveBuildArtifact } from "./moon-build-artifact-utils.ts";
 import { pathToFileURL } from "node:url";
-import { resolveWebProject, resolveProjectArtifact } from "./web-project.ts";
+import { resolveWebProject, resolveProjectArtifact, type WebProject } from "./web-project.ts";
 import { closeOnSignal } from "./dev-lifecycle.ts";
 import {spawnSync} from 'node:child_process';
 import {
@@ -16,7 +16,11 @@ import {
 } from "./web-demo-pages.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
-export async function startDevServer({project, port = 8080, host = "127.0.0.1"}) {
+export async function startDevServer({project, port = 8080, host = "127.0.0.1"}: {
+  project: WebProject;
+  port?: number;
+  host?: string;
+}) {
   const {directory: exampleDir, name, artifactName, packageName} = project;
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid server port");
   // Publish a URL only once a runnable first build exists. The plugin then owns
@@ -60,8 +64,8 @@ export async function startDevServer({project, port = 8080, host = "127.0.0.1"})
             if (url?.startsWith("/assets/")) {
               const assetPath = join(exampleDir, url);
               if (existsSync(assetPath)) {
-                const ext = assetPath.split(".").pop();
-                const types = { ttf: "font/ttf", otf: "font/otf", png: "image/png", jpg: "image/jpeg", glb: "model/gltf-binary", obj: "text/plain", mjs: "text/javascript", js: "text/javascript", css: "text/css", svg: "image/svg+xml" };
+                const ext = assetPath.split(".").pop()!;
+                const types: Record<string, string> = { ttf: "font/ttf", otf: "font/otf", png: "image/png", jpg: "image/jpeg", glb: "model/gltf-binary", obj: "text/plain", mjs: "text/javascript", js: "text/javascript", css: "text/css", svg: "image/svg+xml" };
                 res.setHeader("Content-Type", types[ext] || "application/octet-stream");
                 res.setHeader("Cache-Control", "no-store");
                 res.end(readFileSync(assetPath));
@@ -114,7 +118,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const server = await startDevServer({project: resolveWebProject(process.argv[2]), port: Number(process.env.PORT ?? 8080), host: process.env.HOST ?? '127.0.0.1'});
     closeOnSignal(() => server.close());
   } catch (error) {
-    console.error(error.message);
-    process.exitCode = error.exitCode ?? 1;
+    console.error((error as Error).message);
+    process.exitCode = (error as {exitCode?: number}).exitCode ?? 1;
   }
 }

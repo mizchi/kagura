@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { elementKeys, resolveScale, toVlmkitElements, unwrapSnapshot } from "./ui-snapshot-utils.ts";
+import type { PartialUiSnapshot, UiNode, UiScreen } from "./ui-snapshot-utils.ts";
 
-function snapshot(nodes, screen = {}) {
+function snapshot(nodes: Partial<UiNode>[], screen: Partial<UiScreen> = {}): PartialUiSnapshot {
   return {
     screen: { width: 640, height: 480, dpr: 1, safe_area: { top: 0, right: 0, bottom: 0, left: 0 }, ...screen },
     frame: 0,
@@ -13,7 +14,7 @@ function snapshot(nodes, screen = {}) {
   };
 }
 
-function node(overrides) {
+function node(overrides: Partial<UiNode>): Partial<UiNode> {
   return {
     path: "hud[0]",
     id: "hud",

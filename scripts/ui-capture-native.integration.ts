@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Explicit native integration target: JS-only Node test jobs do not need a native toolchain.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, type ExecException } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -53,7 +53,7 @@ try {
   writeFileSync(request, JSON.stringify({ width: 320, height: 240, frames: 1, inputs: [], initial_state: 'unhandled' }));
   assert.throws(() => execFileSync(sprite.binaryPath, [], { cwd: sprite.exampleDir,
     env: { ...process.env, KAGURA_CAPTURE_CONFIG: config }, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }),
-    error => [error.stdout, error.stderr].some(stream => stream?.includes('Requested initial state was not applied by the game')));
+    error => [(error as ExecException).stdout, (error as ExecException).stderr].some(stream => stream?.includes('Requested initial state was not applied by the game')));
   await assert.rejects(renderHeadlessFrame(spriteJs.bundlePath, { initialState: 'unhandled' }), /not applied/);
 
   for (const bad of ['missing', 'bad-request', 'bad-config']) {
@@ -62,7 +62,7 @@ try {
     const result = spawnSync(demo.binaryPath, [], { cwd: demo.exampleDir,
       env: { ...process.env, KAGURA_CAPTURE_CONFIG: bad === 'missing' ? join(out, 'missing') : config }, timeout: 5000 });
     assert.notEqual(result.status, 0, `${bad} must fail`);
-    assert.notEqual(result.error?.code, 'ETIMEDOUT', `${bad} must not fall back to a window loop`);
+    assert.notEqual((result.error as NodeJS.ErrnoException | undefined)?.code, 'ETIMEDOUT', `${bad} must not fall back to a window loop`);
     assert.match(result.stderr.toString(), /capture/i);
   }
   console.log('native capture: PNG + snapshot parity, textured sprite, UTF-8 paths and invalid configuration passed');

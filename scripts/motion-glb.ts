@@ -1,12 +1,20 @@
 // Reads a character's skeleton and writes a solved motion into its GLB.
 import { Logger, NodeIO } from "@gltf-transform/core";
+import type { Accessor, Document, GLTF, Node } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+
+import type { Motion, Skeleton } from "./motion-solve.ts";
+
+/** What an animation in the GLB is made of. */
+export interface SampledMotion extends Pick<Motion, "tracks" | "hipsHeight"> {
+  fps: number;
+}
 
 const createIo = () => new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS);
 
-const skinJoints = (document) => document.getRoot().listSkins()[0]?.listJoints() ?? [];
+const skinJoints = (document: Document) => document.getRoot().listSkins()[0]?.listJoints() ?? [];
 
-function readJoints(document) {
+function readJoints(document: Document): Skeleton {
   const list = skinJoints(document);
   return Object.fromEntries(
     list.map((node) => {
@@ -26,29 +34,29 @@ function readJoints(document) {
 }
 
 /** Joints of the first skin in their rest pose, in world space. */
-export async function readSkeleton(bytes) {
+export async function readSkeleton(bytes: Uint8Array) {
   return readJoints(await createIo().readBinary(new Uint8Array(bytes)));
 }
 
 /** Height of the model, which the game scales to the character's height. */
-export async function modelHeight(bytes) {
+export async function modelHeight(bytes: Uint8Array) {
   const document = await createIo().readBinary(new Uint8Array(bytes));
   const positions = document.getRoot().listMeshes()
     .flatMap((mesh) => mesh.listPrimitives())
-    .map((primitive) => primitive.getAttribute("POSITION"));
+    .map((primitive) => primitive.getAttribute("POSITION")!);
   const low = Math.min(...positions.map((position) => position.getMin([])[1]));
   return Math.max(...positions.map((position) => position.getMax([])[1])) - low;
 }
 
 /** Add the motion as animation `name`, replacing one of the same name. */
-export async function addMotion(bytes, name, { fps, tracks, hipsHeight }) {
+export async function addMotion(bytes: Uint8Array, name: string, { fps, tracks, hipsHeight }: SampledMotion) {
   const io = createIo();
   const document = await io.readBinary(new Uint8Array(bytes));
   const root = document.getRoot();
   const buffer = root.listBuffers()[0];
   for (const old of root.listAnimations().filter((animation) => animation.getName() === name)) {
     const samplers = old.listSamplers();
-    const accessors = new Set(samplers.flatMap((sampler) => [sampler.getInput(), sampler.getOutput()]));
+    const accessors = new Set(samplers.flatMap((sampler) => [sampler.getInput()!, sampler.getOutput()!]));
     for (const property of [...old.listChannels(), ...samplers, old]) property.dispose();
     // Accessors may be shared with other motions; those stay.
     for (const accessor of accessors) {
@@ -56,11 +64,11 @@ export async function addMotion(bytes, name, { fps, tracks, hipsHeight }) {
     }
   }
   const joints = Object.fromEntries(skinJoints(document).map((node) => [node.getName(), node]));
-  const accessor = (type, values) =>
+  const accessor = (type: GLTF.AccessorType, values: number[]) =>
     document.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buffer);
   const input = accessor("SCALAR", hipsHeight.map((_, i) => i / fps));
   const animation = document.createAnimation(name);
-  const add = (node, path, output) => {
+  const add = (node: Node, path: GLTF.AnimationChannelTargetPath, output: Accessor) => {
     const sampler = document.createAnimationSampler().setInput(input).setOutput(output).setInterpolation("LINEAR");
     animation
       .addSampler(sampler)
@@ -72,7 +80,7 @@ export async function addMotion(bytes, name, { fps, tracks, hipsHeight }) {
   const hips = joints.Hips;
   const parent = hips.getParentNode();
   const [x, , z] = hips.getWorldTranslation();
-  const local = (y) => {
+  const local = (y: number) => {
     if (!parent) return [x, y, z];
     const m = parent.getWorldMatrix();
     const offset = [x - m[12], y - m[13], z - m[14]];

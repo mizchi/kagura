@@ -8,6 +8,26 @@ import {
   integer,
   canonical,
 } from "../../../game/experience/contract.mjs";
+import type {
+  ExperienceEvent,
+  Ledger,
+  Recording,
+  Report,
+} from "../../../game/experience/index.mjs";
+import type {
+  DungeonDecision,
+  DungeonRecord,
+  DungeonRunEnd,
+  DungeonRunStart,
+  ExperienceBatch,
+} from "../../agents/dungeon-rpg.ts";
+
+export interface RecordingOptions {
+  runId: string;
+  subjectId?: string;
+  scope?: string;
+  ledger?: Ledger;
+}
 
 export const spec = validateSpec({
   apiVersion: 1,
@@ -35,11 +55,16 @@ export const spec = validateSpec({
 /** Raw simulation sequences remain auditable; observation exposures are separate
  * events. Seeing a floor in the policy input is never a human recognition. */
 export function recordingFromTrace(
-  records,
-  { runId, subjectId = runId, scope = "fathom", ledger = [] } = {},
-) {
-  const header = records?.[0],
-    end = records?.at(-1);
+  records: DungeonRecord[],
+  {
+    runId,
+    subjectId = runId,
+    scope = "fathom",
+    ledger = [],
+  }: RecordingOptions = {} as RecordingOptions,
+): Recording {
+  const header = records?.[0] as DungeonRunStart,
+    end = records?.at(-1) as DungeonRunEnd;
   check(
     header?.game === "dungeon_rpg" &&
       header.experienceVersion === 1 &&
@@ -48,9 +73,9 @@ export function recordingFromTrace(
   );
   let rawCursor = 0,
     sequence = 0,
-    pending;
-  const events = [];
-  function append(batch, decisionIndex) {
+    pending: ExperienceEvent | undefined;
+  const events: ExperienceEvent[] = [];
+  function append(batch: ExperienceBatch, decisionIndex: number) {
     check(
       batch?.version === 1 &&
         integer(batch.firstSequence) &&
@@ -84,8 +109,8 @@ export function recordingFromTrace(
     }
     check(rawCursor === batch.lastSequence, "Incomplete experience batch");
   }
-  append(header.experience, 0);
-  for (const record of records.slice(1, -1)) {
+  append(header.experience!, 0);
+  for (const record of records.slice(1, -1) as DungeonDecision[]) {
     check(
       record.type === "decision" && integer(record.index),
       "Invalid decision record",
@@ -108,7 +133,7 @@ export function recordingFromTrace(
       });
       pending = undefined;
     }
-    append(record.experience, record.index);
+    append(record.experience!, record.index);
   }
   return {
     format: "kagura.experience-recording",
@@ -140,6 +165,9 @@ export function recordingFromTrace(
   };
 }
 
-export function analyzeTrace(records, options) {
+export function analyzeTrace(
+  records: DungeonRecord[],
+  options: RecordingOptions,
+): Report {
   return analyzeExperience(recordingFromTrace(records, options));
 }

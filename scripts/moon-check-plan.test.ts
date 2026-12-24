@@ -10,7 +10,7 @@ import {
 } from "./moon-check-plan.ts";
 
 test("standalone and external checks execute the targets from their catalog", () => {
-  const calls = [];
+  const calls: string[][] = [];
   const plan = [
     ...createCheckPlan("standalone"),
     ...createCheckPlan("external"),
@@ -29,7 +29,7 @@ test("standalone and external checks execute the targets from their catalog", ()
       1,
     );
     assert.equal(
-      calls.find((call) => call[0] === "prepare" && call[1] === entry.dir)[2],
+      calls.find((call) => call[0] === "prepare" && call[1] === entry.dir)![2],
       entry.targets[0],
     );
     for (const target of entry.targets)

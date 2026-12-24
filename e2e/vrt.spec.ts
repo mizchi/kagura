@@ -193,7 +193,7 @@ for (const { name, params, tick, suffix } of SNAPSHOT_TESTS) {
     await waitForKaguraReady(page);
     if (tick > 0) {
       await page.waitForFunction(
-        (target) =>
+        (target: number) =>
           ((globalThis as { __kaguraSnapshotTick?: number }).__kaguraSnapshotTick ?? 0) >= target,
         tick,
         { timeout: 10_000 },

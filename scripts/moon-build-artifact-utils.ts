@@ -15,7 +15,7 @@ import { join } from "node:path";
 const BUILD_DIR_PATTERN = /^(.*[/\\]_build[/\\][^/\\]+[/\\][^/\\]+[/\\]build)[/\\](.+)$/;
 
 /** Depth-first search for `basename` anywhere under `dir`. */
-export const findNestedBuildArtifact = (dir, basename) => {
+export const findNestedBuildArtifact = (dir: string, basename: string): string | null => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const entryPath = join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -33,7 +33,7 @@ export const findNestedBuildArtifact = (dir, basename) => {
  * layout. Returns null when the path isn't under a build dir, when that dir
  * doesn't exist, or when nothing inside it matches.
  */
-export const resolveBuildArtifactFallback = (filePath) => {
+export const resolveBuildArtifactFallback = (filePath: string) => {
   const match = filePath.match(BUILD_DIR_PATTERN);
   if (!match) return null;
   const [, buildDir, tail] = match;
@@ -44,7 +44,7 @@ export const resolveBuildArtifactFallback = (filePath) => {
 };
 
 /** The flat path if it exists, else the nested one, else null. */
-export const resolveBuildArtifact = (filePath) => {
+export const resolveBuildArtifact = (filePath: string) => {
   if (existsSync(filePath) && statSync(filePath).isFile()) return filePath;
   return resolveBuildArtifactFallback(filePath);
 };

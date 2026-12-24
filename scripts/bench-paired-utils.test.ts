@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { comparePairedRuns } from './bench-gate-utils.ts';
+import type { BenchResult } from './bench-gate-utils.ts';
 
-const run = (value) => [{ name: 'landscape/work', meanUs: value }];
+const run = (value: number) => [{ name: 'landscape/work', meanUs: value }];
 test('paired report uses medians and strict separation of all samples', () => {
   const [gain] = comparePairedRuns([run(100), run(120), run(110)], [run(50), run(60), run(55)]);
   assert.equal(gain.before.medianUs, 110);
@@ -15,7 +16,7 @@ test('paired report uses medians and strict separation of all samples', () => {
   assert.equal(comparePairedRuns([run(1)], [run(1)])[0].separation, 'overlap');
 });
 test('missing workloads, empty results and invalid samples fail instead of reporting a gain', () => {
-  for (const pair of [[[], []], [[run(1)], []], [[run(1)], [[]]], [[run(1)], [run(NaN)]], [[run(1)], [run(-1)]]]) {
+  for (const pair of [[[], []], [[run(1)], []], [[run(1)], [[]]], [[run(1)], [run(NaN)]], [[run(1)], [run(-1)]]] as [BenchResult[][], BenchResult[][]][]) {
     assert.throws(() => comparePairedRuns(...pair));
   }
   assert.throws(() => comparePairedRuns([run(1), []], [run(1), run(1)]));

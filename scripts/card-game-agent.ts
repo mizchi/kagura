@@ -5,6 +5,13 @@ import { mkdir, open, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AgentError, int32 } from '../examples/games/card_game/agent/errors.mjs';
+import type { AgentRecord, Character, Stage, Summary } from '../examples/games/card_game/agent/contracts.d.mts';
+
+interface Options {
+  seed: number; model: string; maxDecisions: number; character?: Character; stage?: Stage;
+  out?: string; profilePath?: string; replay?: string;
+  dryRun?: boolean; noBuild?: boolean; quiet?: boolean; help?: boolean;
+}
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const help = `Ember Ascent — Jev headless player (Node 24+, no browser or renderer)
@@ -28,16 +35,16 @@ TYPESAFE_API_KEY (or TYPESAFEAI_API_KEY) overrides ~/.profile. Keys are never
 printed, sent to the game, or written to logs. A limit is an incomplete run.
 `;
 
-function parseArgs(args) {
-  const options = { seed: 42, model: 'jev-latest', maxDecisions: 500 };
-  const flags = new Map([['--seed', 'seed'], ['--model', 'model'], ['--max-decisions', 'maxDecisions'],
+function parseArgs(args: string[]): Options {
+  const options: Options = { seed: 42, model: 'jev-latest', maxDecisions: 500 };
+  const flags = new Map<string, keyof Options>([['--seed', 'seed'], ['--model', 'model'], ['--max-decisions', 'maxDecisions'],
     ['--character', 'character'], ['--stage', 'stage'], ['--out', 'out'], ['--profile', 'profilePath'], ['--replay', 'replay']]);
-  const switches = new Map([['--dry-run', 'dryRun'], ['--no-build', 'noBuild'], ['--quiet', 'quiet'], ['--help', 'help']]);
+  const switches = new Map<string, 'dryRun' | 'noBuild' | 'quiet' | 'help'>([['--dry-run', 'dryRun'], ['--no-build', 'noBuild'], ['--quiet', 'quiet'], ['--help', 'help']]);
   for (let i = 0; i < args.length; i++) {
-    if (switches.has(args[i])) { options[switches.get(args[i])] = true; continue; }
+    if (switches.has(args[i])) { options[switches.get(args[i])!] = true; continue; }
     const key = flags.get(args[i]);
     if (!key || !args[i + 1] || args[i + 1].startsWith('--')) throw new AgentError('invalid_input', `unknown or incomplete option: ${args[i]}`);
-    options[key] = ['seed', 'maxDecisions'].includes(key) ? Number(args[++i]) : args[++i];
+    (options[key] as string | number) = ['seed', 'maxDecisions'].includes(key) ? Number(args[++i]) : args[++i];
   }
   if (options.help) return options;
   int32(options.seed, 'seed');
@@ -51,7 +58,7 @@ function parseArgs(args) {
   return options;
 }
 
-function resultJson(result, log) {
+function resultJson(result: Summary & { replayed?: true }, log: string) {
   return { status: result.status, decisions: result.decisions, phase: result.observation.phase,
     floor: result.observation.run?.floor ?? null, hp: result.observation.run?.hp ?? null,
     usage: result.usage, elapsedMs: result.elapsedMs, log, ...(result.replayed ? { replayed: true } : {}) };
@@ -67,7 +74,7 @@ async function main() {
   const { createHeadlessSession } = await import('../examples/games/card_game/agent/headless.mjs');
   const { runAgent, replayRecords } = await import('../examples/games/card_game/agent/runner.mjs');
   if (options.replay) {
-    const records = (await readFile(options.replay, 'utf8')).split('\n').filter(line => line.trim()).map(line => JSON.parse(line));
+    const records: AgentRecord[] = (await readFile(options.replay, 'utf8')).split('\n').filter(line => line.trim()).map(line => JSON.parse(line));
     const result = replayRecords(records);
     process.stdout.write(`${JSON.stringify(resultJson(result, resolve(options.replay)))}\n`);
     return;
@@ -91,7 +98,7 @@ async function main() {
         if (!options.quiet && record.type === 'decision') {
           const choice = record.before.choices.find(c => c.id === record.choiceId);
           process.stderr.write(`[${record.index}] ${record.before.phase} floor=${record.before.run?.floor ?? '-'} ` +
-            `${choice.label} confidence=${record.decision.confidence.toFixed(2)} ${record.decision.elapsedMs}ms\n`);
+            `${choice!.label} confidence=${record.decision.confidence.toFixed(2)} ${record.decision.elapsedMs}ms\n`);
         }
       } });
     process.stdout.write(`${JSON.stringify(resultJson(result, log))}\n`);

@@ -7,6 +7,64 @@
  */
 
 import { join } from "node:path";
+import type { VlmkitDiff } from "./vlm-ui-review-utils.ts";
+
+/** An entry of `frame-vrt-manifest.ts`. */
+export interface FrameVrtEntry {
+  example: string;
+  /** Tells several entries of one example apart. */
+  state?: string;
+  frames?: number;
+  /** `[x, y]` */
+  cursor?: number[];
+  keys?: number[];
+  /** Lines for `playkit/script.mbt`, one a frame. Replaces `frames`. */
+  script?: string[];
+  /** Saves the game starts from. */
+  store?: Record<string, string>;
+  width?: number;
+  height?: number;
+  /** Why this entry may be one flat color. */
+  allowUniform?: string;
+}
+
+export interface NormalizedFrameVrtEntry {
+  example: string;
+  state: string | null;
+  key: string;
+  frames: number;
+  script: string[] | null;
+  store: Record<string, string>;
+  width: number | null;
+  height: number | null;
+  cursorX: number | null;
+  cursorY: number | null;
+  keys: number[];
+  allowUniform: string | null;
+}
+
+/** A dominant color and the share of the frame it covers, 0 to 1. */
+export interface PaletteShare {
+  hex: string;
+  share: number;
+}
+
+export interface FrameVrtResult {
+  key: string;
+  status: "ok" | "updated" | "failed" | "skipped";
+  detail: string | null;
+}
+
+export interface FrameVrtOptions {
+  update: boolean;
+  threshold: number;
+  baselineDir: string | null;
+  outDir: string | null;
+  build: boolean;
+  /** Examples to run; empty for all. */
+  only: string[];
+  help: boolean;
+}
 
 /** Default share of the frame one color may occupy before it reads as blank. */
 export const DEFAULT_MAX_TOP_SHARE = 0.995;
@@ -18,7 +76,7 @@ export const DEFAULT_MIN_COLORS = 2;
  * A manifest entry, filled in. `key` is the artifact stem: an example with no
  * state keeps its own name, so the common case reads as `ui_demo.png`.
  */
-export function normalizeEntry(entry) {
+export function normalizeEntry(entry: Partial<FrameVrtEntry>): NormalizedFrameVrtEntry {
   if (typeof entry?.example !== "string" || entry.example === "") {
     throw new Error("a frame-vrt entry needs an `example`");
   }
@@ -52,9 +110,9 @@ export function normalizeEntry(entry) {
 }
 
 /** Reject duplicate keys up front: two entries writing one baseline is a bug. */
-export function normalizeEntries(entries) {
+export function normalizeEntries(entries: FrameVrtEntry[]) {
   const normalized = entries.map(normalizeEntry);
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const entry of normalized) {
     if (seen.has(entry.key)) {
       throw new Error(`duplicate frame-vrt entry: ${entry.key}`);
@@ -64,7 +122,7 @@ export function normalizeEntries(entries) {
   return normalized;
 }
 
-export function baselinePathFor(baselineDir, entry) {
+export function baselinePathFor(baselineDir: string, entry: NormalizedFrameVrtEntry) {
   return join(baselineDir, `${entry.key}.png`);
 }
 
@@ -74,8 +132,8 @@ export function baselinePathFor(baselineDir, entry) {
  * The share column is what matters: a frame whose top color covers all of it
  * is blank whatever that color happens to be.
  */
-export function parsePaletteShares(stdout) {
-  const shares = [];
+export function parsePaletteShares(stdout: string) {
+  const shares: PaletteShare[] = [];
   for (const line of stdout.split(/\r?\n/)) {
     const match = /^\|\s*`(#[0-9a-fA-F]{3,8})`\s*\|\s*([0-9.]+)%\s*\|/.exec(line.trim());
     if (match != null) {
@@ -94,9 +152,13 @@ export function parsePaletteShares(stdout) {
  * reads as coverage.
  */
 export function blankFrameVerdict(
-  shares,
-  { minColors = DEFAULT_MIN_COLORS, maxTopShare = DEFAULT_MAX_TOP_SHARE, allowUniform = null } = {},
-) {
+  shares: PaletteShare[],
+  { minColors = DEFAULT_MIN_COLORS, maxTopShare = DEFAULT_MAX_TOP_SHARE, allowUniform = null }: {
+    minColors?: number;
+    maxTopShare?: number;
+    allowUniform?: string | null;
+  } = {},
+): { ok: true; reason: string | null } | { ok: false; reason: string } {
   if (shares.length === 0) {
     return { ok: false, reason: "vlmkit reported no colors for this frame" };
   }
@@ -123,7 +185,10 @@ export function blankFrameVerdict(
  * A null ratio means vlmkit printed no measurement, and that fails: an
  * unreadable report is an unrun comparison, not a clean one.
  */
-export function regressionVerdict(diff, { threshold = 0 } = {}) {
+export function regressionVerdict(
+  diff: VlmkitDiff,
+  { threshold = 0 }: { threshold?: number } = {},
+): { ok: true; detail: null } | { ok: false; detail: string } {
   if (diff.changedRatio == null) {
     return { ok: false, detail: "vlmkit printed no diff measurement -- the comparison did not run" };
   }
@@ -136,7 +201,7 @@ export function regressionVerdict(diff, { threshold = 0 } = {}) {
   return { ok: false, detail: parts.join(" ") };
 }
 
-export function formatFrameVrtReport(results, { update = false } = {}) {
+export function formatFrameVrtReport(results: FrameVrtResult[], { update = false }: { update?: boolean } = {}) {
   const lines = [];
   let failed = 0;
   for (const result of results) {
@@ -179,8 +244,8 @@ export function frameVrtUsage() {
   ].join("\n");
 }
 
-export function parseFrameVrtArgs(argv) {
-  const options = {
+export function parseFrameVrtArgs(argv: string[]) {
+  const options: FrameVrtOptions = {
     update: false,
     threshold: 0,
     baselineDir: null,
@@ -230,7 +295,7 @@ export function parseFrameVrtArgs(argv) {
 }
 
 /** Apply a bare-name filter, and refuse a name the manifest does not carry. */
-export function selectEntries(entries, only) {
+export function selectEntries(entries: NormalizedFrameVrtEntry[], only: string[]) {
   if (only.length === 0) return entries;
   const selected = entries.filter((entry) => only.includes(entry.example));
   const missing = only.filter((name) => !entries.some((entry) => entry.example === name));

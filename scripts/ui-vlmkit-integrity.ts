@@ -5,16 +5,37 @@ import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { toVlmkitIntegrityElements, unwrapSnapshot } from './ui-snapshot-utils.ts';
 import { analyzeSnapshot } from './ui-integrity-utils.ts';
+import type { UiSnapshotInput } from './ui-snapshot-utils.ts';
+import type { IntegrityReport } from './ui-integrity-utils.ts';
+
+/** `vlmkit check integrity --json`; the report carries more. */
+export interface VlmkitIntegrityReport {
+  gate: string;
+  verdict: string;
+  findings: unknown[];
+  report: {
+    verdict: string;
+    findings: { kind: string }[];
+    skippedRules: { rule: string }[];
+    viewports?: { width: number; height: number }[];
+  };
+}
+
+export interface ImageIntegrityReport {
+  ok: boolean;
+  geometry: IntegrityReport;
+  vlmkit: VlmkitIntegrityReport;
+}
 
 /** Preserve both reports: vlmkit's skipped rules are not claimed as coverage. */
-export function checkImageIntegrity(snapshot, image, outDir) {
+export function checkImageIntegrity(snapshot: UiSnapshotInput, image: string, outDir: string): ImageIntegrityReport {
   mkdirSync(outDir, { recursive: true });
   const elementsPath = resolve(outDir, 'integrity.elements.json');
   writeFileSync(elementsPath, JSON.stringify(toVlmkitIntegrityElements(snapshot), null, 2));
   const result = spawnSync('pnpm', ['exec', 'vlmkit', 'check', 'integrity', '--elements', elementsPath,
     '--image', image, '--json', '--no-ledger'], { cwd: resolve(import.meta.dirname, '..'), encoding: 'utf8' });
-  if (result.error || ![0, 1].includes(result.status)) throw Error(`vlmkit integrity failed: ${result.error?.message ?? result.stderr}`);
-  const vlmkit = JSON.parse(result.stdout);
+  if (result.error || ![0, 1].includes(result.status!)) throw Error(`vlmkit integrity failed: ${result.error?.message ?? result.stderr}`);
+  const vlmkit: VlmkitIntegrityReport = JSON.parse(result.stdout);
   if (vlmkit.gate !== 'check.integrity' || !Array.isArray(vlmkit.findings) ||
       !['clean', 'defects'].includes(vlmkit.report?.verdict)) throw Error('Invalid vlmkit integrity report');
   const screen = unwrapSnapshot(snapshot).screen;
@@ -39,5 +60,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
       console.log(JSON.stringify(result, null, 2));
       if (!result.ok) process.exitCode = 1;
     }
-  } catch (error) { console.error(error.message); process.exitCode = 2; }
+  } catch (error) { console.error((error as Error).message); process.exitCode = 2; }
 }

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { cpus, platform, arch } from 'node:os';
 import { parseBenchOutput, comparePairedRuns } from './bench-gate-utils.ts';
+import type { BenchResult, SampleSummary } from './bench-gate-utils.ts';
 
 const { values } = parseArgs({ options: {
   'baseline-dir': { type: 'string' },
@@ -31,14 +32,14 @@ if (!['js', 'native', 'wasm', 'wasm-gc'].includes(values.target)) throw new Erro
 const out = resolve(values['out-dir']);
 mkdirSync(out, { recursive: true });
 const command = ['bench', '--target', values.target];
-const samples = { before: [], after: [] };
+const samples: { before: BenchResult[][]; after: BenchResult[][] } = { before: [], after: [] };
 const metadata = {
   command: ['moon', ...command], baseline, current, runs, prefix: values.prefix,
   platform: platform(), arch: arch(), cpu: cpus()[0]?.model, node: process.version,
   moon: spawnSync('moon', ['version'], { encoding: 'utf8' }).stdout?.trim(),
 };
 for (let i = 1; i <= runs; i++) {
-  for (const [side, cwd] of [['before', baseline], ['after', current]]) {
+  for (const [side, cwd] of [['before', baseline], ['after', current]] as const) {
     console.log(`[${i}/${runs}] ${side}: moon ${command.join(' ')}`);
     const result = spawnSync('moon', command, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
     const log = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
@@ -53,7 +54,7 @@ for (let i = 1; i <= runs; i++) {
 const comparison = comparePairedRuns(samples.before, samples.after);
 writeFileSync(resolve(out, 'summary.json'), JSON.stringify({ ...metadata, comparison }, null, 2) + '\n');
 for (const { name, before, after, ratio, separation } of comparison) {
-  const band = (x) => `${x.medianUs.toFixed(2)} [${x.minUs.toFixed(2)}, ${x.maxUs.toFixed(2)}]`;
+  const band = (x: SampleSummary) => `${x.medianUs.toFixed(2)} [${x.minUs.toFixed(2)}, ${x.maxUs.toFixed(2)}]`;
   console.log(`${name}: ${band(before)} -> ${band(after)} us; ${(ratio * 100).toFixed(1)}%, ${separation}`);
 }
 console.log(`Saved logs and samples: ${out}`);

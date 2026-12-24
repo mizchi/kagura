@@ -1,4 +1,34 @@
 import { expect, test } from "@playwright/test";
+import type { FrameSummary } from "../assets/web/kagura-runtime.generated.js";
+
+// What fixtures/offscreen-worker-probe.html and its worker report.
+interface MainProbe {
+  type: string;
+  main: FrameSummary;
+}
+interface WorkerProbe extends MainProbe {
+  caps: {
+    hasWorkerRaf: boolean;
+    hasWebGPU: boolean;
+    isOffscreen: boolean;
+    gpuAdapter?: boolean;
+    gpuError?: string;
+  };
+  mainFrames: number;
+  rafDuringBlock: number;
+  blockedMs: number;
+  draws2d: number;
+  drawsGpu: number;
+  gpuError: string | null;
+  worker: FrameSummary;
+  readback: { nonTransparentRatio: number; greenRatio: number };
+}
+
+declare global {
+  var __crossOriginIsolated: boolean;
+  /** Set when the run ends. The baseline mode has no worker. */
+  var __probe: MainProbe | undefined;
+}
 
 // Pins the browser-side facts behind the wasm async driver
 // (assets/web/kagura-wasm-driver.js), which is otherwise only covered on Node's
@@ -24,7 +54,7 @@ test.describe("offscreen worker frame clock", () => {
     expect(await page.evaluate(() => globalThis.__crossOriginIsolated)).toBe(true);
 
     await page.waitForFunction(() => globalThis.__probe != null, null, { timeout: 20_000 });
-    const probe = await page.evaluate(() => globalThis.__probe as any);
+    const probe = await page.evaluate(() => globalThis.__probe as WorkerProbe);
     expect(consoleErrors, consoleErrors.join("\n")).toHaveLength(0);
     expect(probe.type, JSON.stringify(probe)).toBe("done");
 
@@ -72,7 +102,7 @@ test.describe("offscreen worker frame clock", () => {
     const run = async (mode: string) => {
       await page.goto(`/e2e/fixtures/offscreen-worker-probe.html?mode=${mode}&durationMs=1200`);
       await page.waitForFunction(() => globalThis.__probe != null, null, { timeout: 20_000 });
-      return await page.evaluate(() => (globalThis.__probe as any).main);
+      return await page.evaluate(() => globalThis.__probe!.main);
     };
 
     const baseline = await run("baseline");
@@ -91,7 +121,7 @@ test.describe("offscreen worker frame clock", () => {
   test("WebGPU acquired before blocking still submits from the blocked worker", async ({ page }) => {
     await page.goto("/e2e/fixtures/offscreen-worker-probe.html");
     await page.waitForFunction(() => globalThis.__probe != null, null, { timeout: 20_000 });
-    const probe = await page.evaluate(() => globalThis.__probe as any);
+    const probe = await page.evaluate(() => globalThis.__probe as WorkerProbe);
 
     test.skip(
       !probe.caps.hasWebGPU || probe.caps.gpuAdapter !== true,

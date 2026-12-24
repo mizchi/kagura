@@ -4,10 +4,19 @@ import {
   formatPreparedManifestReport,
   validateReleaseWorkspace,
   writePreparedManifests,
+  type ReleaseValidation,
+  type StagedRelease,
 } from "./moon-release-utils.ts";
 
-function parseArgs(argv) {
-  const args = {
+interface PrepareReleaseArgs {
+  dryRun: boolean;
+  json: boolean;
+  moduleFilter: string[];
+  outDir: string;
+}
+
+function parseArgs(argv: string[]) {
+  const args: PrepareReleaseArgs = {
     dryRun: false,
     json: false,
     moduleFilter: [],
@@ -33,23 +42,25 @@ function parseArgs(argv) {
   return args;
 }
 
-function toJsonResult(result, dryRun) {
+function toJsonResult(result: ReleaseValidation | StagedRelease, dryRun: boolean) {
   if (dryRun) {
+    const validation = result as ReleaseValidation;
     return {
-      errors: result.errors,
-      warnings: result.warnings,
-      modules: result.preparedManifests.map((prepared) => ({
+      errors: validation.errors,
+      warnings: validation.warnings,
+      modules: validation.preparedManifests.map((prepared) => ({
         name: prepared.module.name,
         sourceDir: prepared.module.dir,
         conversions: prepared.conversions,
       })),
     };
   }
+  const staged = result as StagedRelease;
   return {
-    errors: result.validation.errors,
-    warnings: result.validation.warnings,
-    outDir: result.outDir,
-    modules: result.summary.modules,
+    errors: staged.validation.errors,
+    warnings: staged.validation.warnings,
+    outDir: staged.outDir,
+    modules: staged.summary.modules,
   };
 }
 
@@ -57,7 +68,7 @@ let args;
 try {
   args = parseArgs(process.argv.slice(2));
 } catch (error) {
-  console.error(error.message);
+  console.error((error as Error).message);
   process.exit(2);
 }
 
@@ -79,7 +90,7 @@ if (args.json) {
   process.stdout.write(formatPreparedManifestReport(result, { dryRun: args.dryRun }));
 }
 
-const errors = args.dryRun ? result.errors : result.validation.errors;
+const { errors } = args.dryRun ? (result as ReleaseValidation) : (result as StagedRelease).validation;
 if (errors.length > 0) {
   process.exitCode = 1;
 }

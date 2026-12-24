@@ -1,19 +1,27 @@
 import {cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {DEMO_GROUPS, DEMO_PAGES} from './web-demo-data.ts';
+import {DEMO_GROUPS, DEMO_PAGES, type DemoPage} from './web-demo-data.ts';
+import type {CatalogEntry, GalleryCard} from './example-catalog.ts';
+
+export type GalleryEntry = CatalogEntry & {gallery: GalleryCard};
+
+export interface LandingOptions {
+  catalog: CatalogEntry[];
+  demos?: DemoPage[];
+}
 
 const ASSETS = new URL('../assets/pages/', import.meta.url);
 const REPOSITORY = 'https://github.com/mizchi/kagura';
 const DOCS = `${REPOSITORY}/blob/main/docs/user`;
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 // Catalog owns presentation metadata; this build-time template performs no runtime loading.
-export function galleryExamples(catalog) {
-  return catalog.filter(item => item.gallery).sort((a, b) => a.gallery.order - b.gallery.order);
+export function galleryExamples(catalog: CatalogEntry[]) {
+  return (catalog.filter(item => item.gallery) as GalleryEntry[]).sort((a, b) => a.gallery.order - b.gallery.order);
 }
 
 /** The site root is the only list of examples. `/examples/` keeps old links alive. */
-export function emitGameGallery({site, catalog, demos = DEMO_PAGES}) {
+export function emitGameGallery({site, catalog, demos = DEMO_PAGES}: LandingOptions & {site: string}) {
   const destination = join(site, 'examples');
   mkdirSync(join(destination, 'thumbnails'), {recursive: true});
   cpSync(new URL('examples.css', ASSETS), join(destination, 'examples.css'));
@@ -26,19 +34,19 @@ export function emitGameGallery({site, catalog, demos = DEMO_PAGES}) {
 }
 
 /** Studio and IRON YARD also run outside Pages, so only the Pages build knows their way home. */
-export function linkStudioToGallery(studio) {
+export function linkStudioToGallery(studio: string) {
   edit(join(studio, 'index.html'), '</head>', html => `<meta name="kagura-gallery" content="../#studio">\n${html}`);
   edit(join(studio, 'games/iron-yard/index.html'), '<button id="reset"', html =>
     `<a href="../../../#iron_yard" target="_top">← Gallery</a>${html}`);
 }
 
-function edit(path, anchor, replace) {
+function edit(path: string, anchor: string, replace: (html: string) => string) {
   const html = readFileSync(path, 'utf8');
   if (html.split(anchor).length !== 2) throw new Error(`${path}: expected exactly one ${anchor}`);
   writeFileSync(path, html.replace(anchor, replace));
 }
 
-function renderRedirect(target) {
+function renderRedirect(target: string) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -53,7 +61,7 @@ function renderRedirect(target) {
 `;
 }
 
-export function renderLandingHtml({catalog, demos = DEMO_PAGES}) {
+export function renderLandingHtml({catalog, demos = DEMO_PAGES}: LandingOptions) {
   const items = galleryExamples(catalog);
   const games = items.filter(item => item.kind === 'game');
   const featured = items.filter(item => item.kind === 'demo');
@@ -61,8 +69,8 @@ export function renderLandingHtml({catalog, demos = DEMO_PAGES}) {
   const editable = new Set(catalog.map(item => item.id));
   const features = demos.filter(demo => !illustrated.has(demo.name));
   const demoCount = featured.length + features.length;
-  const groups = DEMO_GROUPS.map(group => [group, features.filter(demo => demo.group === group)]).filter(([, list]) => list.length);
-  const categories = [
+  const groups = DEMO_GROUPS.map((group): [string, DemoPage[]] => [group, features.filter(demo => demo.group === group)]).filter(([, list]) => list.length);
+  const categories: [id: string, title: string, count?: number][] = [
     ['games', 'Games', games.length],
     ['demos', 'Technical Demos', demoCount],
     ['studio', 'Studio'],
@@ -133,11 +141,11 @@ export function renderLandingHtml({catalog, demos = DEMO_PAGES}) {
 `;
 }
 
-const slug = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const studioLink = (id, title) => `<a class="source-link" href="./studio/?example=${escape(id)}" aria-label="Open ${escape(title)} in Studio">Studio</a>`;
-const sourceLink = (href, title) => `<a class="source-link" href="${escape(href)}" aria-label="Source code for ${escape(title)}">Source</a>`;
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const studioLink = (id: string, title: string) => `<a class="source-link" href="./studio/?example=${escape(id)}" aria-label="Open ${escape(title)} in Studio">Studio</a>`;
+const sourceLink = (href: string, title: string) => `<a class="source-link" href="${escape(href)}" aria-label="Source code for ${escape(title)}">Source</a>`;
 
-function renderCard(game, eager) {
+function renderCard(game: GalleryEntry, eager: boolean) {
   const {gallery} = game;
   const playHref = `./${gallery.playPath ?? `${game.id}/`}`;
   const action = game.kind === 'game' ? 'Play' : 'Open';
@@ -155,7 +163,7 @@ function renderCard(game, eager) {
   </article>`;
 }
 
-function renderDemo(demo, editable) {
+function renderDemo(demo: DemoPage, editable: boolean) {
   const href = `./${demo.name}/`;
   return `<article class="demo-card" id="${escape(demo.name)}">
     <h4><a href="${escape(href)}">${escape(demo.title)}</a></h4>
@@ -166,6 +174,6 @@ function renderDemo(demo, editable) {
 }
 
 // `body` is trusted markup written in this file.
-function renderLinkCard(href, title, body) {
+function renderLinkCard(href: string, title: string, body: string) {
   return `<article class="demo-card"><h3><a href="${escape(href)}">${escape(title)}</a></h3><p class="description">${body}</p></article>`;
 }

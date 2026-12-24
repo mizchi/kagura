@@ -13,13 +13,13 @@ export const EXAMPLE_ROOT = {
   modeling3d: join(REPO_ROOT, "editor", "modeling3d", "examples"),
 };
 
-export const isExampleDir = (dir) =>
+export const isExampleDir = (dir: string) =>
   existsSync(join(dir, "moon.mod.json")) || existsSync(join(dir, "moon.mod"));
 
-const isDir = (path) => existsSync(path) && statSync(path).isDirectory();
+const isDir = (path: string) => existsSync(path) && statSync(path).isDirectory();
 
 /** Absolute path of the example directory, or null when no root holds it. */
-export const findExampleDir = (name, roots) => {
+export const findExampleDir = (name: string, roots: string[]) => {
   for (const root of roots) {
     if (!isDir(root)) continue;
     const direct = join(root, name);
@@ -36,7 +36,7 @@ export const findExampleDir = (name, roots) => {
  * The category directory an example sits in (`games`, `demos-3d`, ...), or null
  * when it sits directly in a root and so has no category.
  */
-export const findExampleCategory = (name, roots) => {
+export const findExampleCategory = (name: string, roots: string[]) => {
   for (const root of roots) {
     if (!isDir(root)) continue;
     if (isExampleDir(join(root, name))) return null;
@@ -48,8 +48,8 @@ export const findExampleCategory = (name, roots) => {
 };
 
 /** Every example name the given roots hold, deduplicated and sorted. */
-export const listExampleNames = (roots) => {
-  const names = new Set();
+export const listExampleNames = (roots: string[]) => {
+  const names = new Set<string>();
   for (const root of roots) {
     if (!isDir(root)) continue;
     for (const entry of readdirSync(root)) {

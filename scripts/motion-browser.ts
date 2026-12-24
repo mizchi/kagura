@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
 
 import { chromium } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { build } from "esbuild";
 
 const require = createRequire(import.meta.url);
@@ -14,7 +15,10 @@ const ORIGIN = "http://motion.localhost";
  * Run `work(page, share)` in a page. `share(path)` gives the URL under which
  * the page can read that file. `poseModel` may be null when only drawing.
  */
-export async function withPage(poseModel, work) {
+export async function withPage<T>(
+  poseModel: string | null,
+  work: (page: Page, share: (path: string) => string) => Promise<T>,
+): Promise<T> {
   const bundle = await build({
     entryPoints: [resolve(import.meta.dirname, "motion-page.ts")],
     bundle: true,
@@ -23,8 +27,8 @@ export async function withPage(poseModel, work) {
     logLevel: "warning",
   });
   const wasm = resolve(dirname(require.resolve("@mediapipe/tasks-vision")), "wasm");
-  const shared = new Map();
-  const share = (path) => {
+  const shared = new Map<string, string>();
+  const share = (path: string) => {
     const url = `/files/${shared.size}-${encodeURIComponent(basename(path))}`;
     shared.set(url, path);
     return url;

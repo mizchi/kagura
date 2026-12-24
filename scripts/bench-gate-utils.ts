@@ -2,7 +2,73 @@
 // and emit baseline JSON. Kept side-effect-free so the CLI driver and tests
 // share the same logic.
 
-const UNIT_MULTIPLIERS_US = {
+/** One benchmark of a `moon bench` run, or of several runs folded by `aggregateRuns`. */
+export interface BenchResult {
+  name: string;
+  meanUs: number;
+  runs?: number;
+  /** Slowest over fastest of the folded runs; null when the fastest is 0. */
+  spread?: number | null;
+}
+
+/** The baseline file. `runs` and `spreads` are missing from the first versions. */
+export interface BenchBaseline {
+  version: number;
+  target?: string | null;
+  generatedAt?: string | null;
+  runs?: number;
+  /** Microseconds by benchmark name. */
+  benchmarks: Record<string, number>;
+  spreads?: Record<string, number>;
+}
+
+type BenchVerdict = "ok" | "regression" | "speedup";
+
+/** A benchmark that the baseline has no number for. */
+export interface NewBench extends Required<BenchResult> {
+  status: "new";
+  baseline: null;
+  ratio: null;
+  knownSpread?: undefined;
+  suppressed?: undefined;
+}
+
+export interface ComparedBench extends Required<BenchResult> {
+  status: BenchVerdict | "noisy";
+  baseline: number;
+  ratio: number;
+  knownSpread: number | null;
+  /** The verdict that `noisy` replaced. */
+  suppressed: BenchVerdict | null;
+}
+
+export interface BenchReport {
+  threshold: number;
+  speedupThreshold: number;
+  entries: (NewBench | ComparedBench)[];
+  /** In the baseline, but not measured. */
+  removed: { name: string; baseline: number }[];
+  hasRegression: boolean;
+  hasSpeedup: boolean;
+  hasNoisy: boolean;
+}
+
+export interface SampleSummary {
+  samplesUs: number[];
+  medianUs: number;
+  minUs: number;
+  maxUs: number;
+}
+
+export interface PairedComparison {
+  name: string;
+  before: SampleSummary;
+  after: SampleSummary;
+  ratio: number;
+  separation: "faster" | "slower" | "overlap";
+}
+
+const UNIT_MULTIPLIERS_US: Record<string, number> = {
   "ns": 1 / 1000,
   "us": 1,
   "µs": 1,
@@ -13,7 +79,7 @@ const UNIT_MULTIPLIERS_US = {
 
 const BENCH_LINE_RE = /^(\S+\/\S+)\s+([0-9]+(?:\.[0-9]+)?)\s+(ns|µs|μs|us|ms|s)\b/;
 
-export function toMicroseconds(value, unit) {
+export function toMicroseconds(value: number, unit: string) {
   const mul = UNIT_MULTIPLIERS_US[unit];
   if (mul == null) {
     throw new Error(`Unknown bench unit: ${unit}`);
@@ -21,9 +87,9 @@ export function toMicroseconds(value, unit) {
   return value * mul;
 }
 
-export function parseBenchOutput(text) {
-  const results = [];
-  const seen = new Set();
+export function parseBenchOutput(text: string): BenchResult[] {
+  const results: BenchResult[] = [];
+  const seen = new Set<string>();
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trimEnd();
     const m = BENCH_LINE_RE.exec(line);
@@ -38,7 +104,7 @@ export function parseBenchOutput(text) {
   return results;
 }
 
-export function median(values) {
+export function median(values: number[]) {
   if (values.length === 0) throw new Error("median of an empty list");
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
@@ -56,21 +122,21 @@ export function median(values) {
 // So each benchmark carries its median and the spread it was measured over, and
 // `compareToBaseline` uses the spread to say which comparisons its threshold can
 // actually resolve.
-export function aggregateRuns(runs) {
+export function aggregateRuns(runs: BenchResult[][]): Required<BenchResult>[] {
   if (runs.length === 0) return [];
-  const samples = new Map();
-  const order = [];
+  const samples = new Map<string, number[]>();
+  const order: string[] = [];
   for (const run of runs) {
     for (const { name, meanUs } of run) {
       if (!samples.has(name)) {
         samples.set(name, []);
         order.push(name);
       }
-      samples.get(name).push(meanUs);
+      samples.get(name)!.push(meanUs);
     }
   }
   return order.map((name) => {
-    const values = samples.get(name);
+    const values = samples.get(name)!;
     const lo = Math.min(...values);
     const hi = Math.max(...values);
     return {
@@ -82,21 +148,24 @@ export function aggregateRuns(runs) {
   });
 }
 
-export function formatBaseline(results, { target = null, generatedAt = null } = {}) {
+export function formatBaseline(
+  results: BenchResult[],
+  { target = null, generatedAt = null }: { target?: string | null; generatedAt?: string | null } = {},
+) {
   const entries = [...results].sort((a, b) => a.name.localeCompare(b.name));
-  const benchmarks = {};
-  const spreads = {};
+  const benchmarks: Record<string, number> = {};
+  const spreads: Record<string, number> = {};
   let runs = 1;
   for (const entry of entries) {
     benchmarks[entry.name] = Number(entry.meanUs.toFixed(2));
     if (entry.runs != null && entry.runs > runs) {
       runs = entry.runs;
     }
-    if (entry.spread != null && entry.runs > 1) {
+    if (entry.spread != null && entry.runs! > 1) {
       spreads[entry.name] = Number(entry.spread.toFixed(3));
     }
   }
-  const baseline = {
+  const baseline: BenchBaseline = {
     version: 2,
     target: target ?? null,
     generatedAt: generatedAt ?? new Date().toISOString(),
@@ -111,7 +180,7 @@ export function formatBaseline(results, { target = null, generatedAt = null } = 
   return JSON.stringify(baseline, null, 2) + "\n";
 }
 
-export function parseBaseline(text) {
+export function parseBaseline(text: string): Required<BenchBaseline> {
   const parsed = JSON.parse(text);
   // Support both the new {version, benchmarks: {name: us}} form and the
   // legacy flat {name: us} form so existing baseline files keep working.
@@ -154,13 +223,13 @@ export function parseBaseline(text) {
 // the contacts out of a 64-body physics fixture already costs 3.3x, and a pile
 // that stops colliding entirely moves by an order of magnitude.
 export function compareToBaseline(
-  results,
-  baseline,
-  { threshold = 1.5, speedupThreshold = 1 / 3 } = {},
-) {
+  results: BenchResult[],
+  baseline: BenchBaseline,
+  { threshold = 1.5, speedupThreshold = 1 / 3 }: { threshold?: number; speedupThreshold?: number } = {},
+): BenchReport {
   const baselineKeys = new Set(Object.keys(baseline.benchmarks));
   const baselineSpreads = baseline.spreads ?? {};
-  const entries = [];
+  const entries: (NewBench | ComparedBench)[] = [];
   for (const { name, meanUs, spread = null, runs = 1 } of results) {
     const base = baseline.benchmarks[name];
     if (base == null || base === 0) {
@@ -211,7 +280,7 @@ export function compareToBaseline(
   };
 }
 
-export function formatCompareReport(report) {
+export function formatCompareReport(report: BenchReport) {
   const lines = [];
   lines.push(
     `=== Benchmark Regression Check (slower than ${report.threshold}x, faster than ${
@@ -234,7 +303,7 @@ export function formatCompareReport(report) {
       );
     } else if (entry.status === "noisy") {
       lines.push(
-        `  NOISY: ${entry.name} = ${formatUs(entry.meanUs)} vs baseline ${formatUs(entry.baseline)} (${ratioStr}x, would be a ${entry.suppressed}) — this benchmark's own spread is ${entry.knownSpread.toFixed(2)}x, wider than the ${report.threshold}x gate`,
+        `  NOISY: ${entry.name} = ${formatUs(entry.meanUs)} vs baseline ${formatUs(entry.baseline)} (${ratioStr}x, would be a ${entry.suppressed}) — this benchmark's own spread is ${entry.knownSpread!.toFixed(2)}x, wider than the ${report.threshold}x gate`,
       );
     } else {
       lines.push(
@@ -248,14 +317,14 @@ export function formatCompareReport(report) {
   return lines.join("\n");
 }
 
-function formatUs(value) {
+function formatUs(value: number) {
   const rounded = Math.round(value * 100) / 100;
   return `${rounded}µs`;
 }
 
 // Compare alternating runs without hiding overlap behind a median ratio.
 // Every run must contain exactly the same workloads, including both trees.
-export function comparePairedRuns(beforeRuns, afterRuns) {
+export function comparePairedRuns(beforeRuns: BenchResult[][], afterRuns: BenchResult[][]): PairedComparison[] {
   if (!beforeRuns.length || beforeRuns.length !== afterRuns.length) {
     throw new Error('Expected the same nonzero number of before/after runs');
   }
@@ -271,8 +340,8 @@ export function comparePairedRuns(beforeRuns, afterRuns) {
       throw new Error('Expected positive finite benchmark timings');
     }
   }
-  const summarize = (runs, name) => {
-    const samplesUs = runs.map((run) => run.find((entry) => entry.name === name).meanUs);
+  const summarize = (runs: BenchResult[][], name: string): SampleSummary => {
+    const samplesUs = runs.map((run) => run.find((entry) => entry.name === name)!.meanUs);
     return { samplesUs, medianUs: median(samplesUs), minUs: Math.min(...samplesUs), maxUs: Math.max(...samplesUs) };
   };
   return names.map((name) => {

@@ -12,6 +12,30 @@
 // so these rules can be tested without a repo layout.
 import { EXTERNAL_EXAMPLES } from "./moon-check-catalog.ts";
 
+export interface ExampleProject {
+  /** Relative to the repository, with forward slashes. */
+  dir: string;
+  srcPkg?: string | null;
+}
+
+export interface ClassifiedProject {
+  dir: string;
+  run: boolean;
+  /** Why the project is skipped; null when it runs. */
+  reason: string | null;
+}
+
+/** `mode` is "check" or "test"; any other value is refused. */
+export interface ProjectFilter {
+  target: string;
+  mode: string;
+}
+
+export interface Shard {
+  shard: number;
+  shardTotal: number;
+}
+
 // `examples/<category>/<name>` nests one level deeper than the editor tools'
 // flat `editor/<tool>/examples/<name>`, so each root carries its own depth.
 export const EXAMPLE_PROJECT_ROOTS = [
@@ -47,12 +71,15 @@ const NATIVE_TESTED_HOSTS = new Set(["examples/smoke/runtime_smoke"]);
  * or null when neither exists. `mode` is "check" or "test": the native skips below apply only to
  * `test`, because checking never links.
  */
-export function classifyExampleProject(project, { target, mode }) {
+export function classifyExampleProject(
+  project: ExampleProject,
+  { target, mode }: ProjectFilter,
+): ClassifiedProject {
   const { dir, srcPkg = null } = project;
   if (mode !== "check" && mode !== "test") {
     throw new RangeError(`mode must be "check" or "test", got ${mode}`);
   }
-  const skip = (reason) => ({ dir, run: false, reason });
+  const skip = (reason: string) => ({ dir, run: false, reason });
   if (CRATER_DEPENDENTS.has(dir)) {
     return skip("depends on out-of-repo mizchi/crater checkout");
   }
@@ -74,7 +101,7 @@ export function classifyExampleProject(project, { target, mode }) {
 }
 
 /** "2/5" -> { shard: 2, shardTotal: 5 }. 1-based, so "1/1" means run everything. */
-export function parseShard(spec) {
+export function parseShard(spec: string): Shard {
   const match = /^([0-9]+)\/([0-9]+)$/.exec(String(spec));
   if (!match) {
     throw new RangeError(`shard must look like "2/5", got ${spec}`);
@@ -96,7 +123,7 @@ export function parseShard(spec) {
  * because they sort by category. Interleaving spreads that without needing a
  * per-project cost table to keep up to date.
  */
-export function shardExampleProjects(dirs, { shard, shardTotal }) {
+export function shardExampleProjects(dirs: string[], { shard, shardTotal }: Shard) {
   if (!Number.isSafeInteger(shardTotal) || shardTotal < 1) {
     throw new RangeError("shard total must be a positive integer");
   }
@@ -114,8 +141,8 @@ export function shardExampleProjects(dirs, { shard, shardTotal }) {
  * that matters, because only a fraction of the projects link there.
  */
 export function selectExampleProjects(
-  projects,
-  { target, mode, shard, shardTotal },
+  projects: ExampleProject[],
+  { target, mode, shard, shardTotal }: ProjectFilter & Shard,
 ) {
   const classified = projects.map((project) =>
     classifyExampleProject(project, { target, mode }),

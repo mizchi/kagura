@@ -7,7 +7,7 @@ import test from "node:test";
 
 const scriptPath = new URL("./moon-prebuild-native-link-flags.cjs", import.meta.url);
 
-function runPrebuild(env, cwd) {
+function runPrebuild(env: NodeJS.ProcessEnv, cwd: string) {
   const output = execFileSync("node", [scriptPath.pathname], {
     cwd,
     env: { ...process.env, ...env },
@@ -52,7 +52,7 @@ test("prebuild emits Unix wrapper on non-Windows", () => {
   assert.match(payload.vars.KAGURA_NATIVE_CC, /moon-native-cc\.sh$/);
 });
 
-function moduleRoot(dir) {
+function moduleRoot(dir: string) {
   return path.resolve(path.dirname(scriptPath.pathname), "..", dir);
 }
 

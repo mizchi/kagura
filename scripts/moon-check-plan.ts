@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { resolve, join, relative } from "node:path";
-import { spawnSync } from "node:child_process";
-import { EXTRA_CHECK_MODULES } from "./moon-check-catalog.ts";
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
+import { EXTRA_CHECK_MODULES, type CheckEntry } from "./moon-check-catalog.ts";
 import { discoverProjects } from "./example-projects.ts";
 import {
   selectExampleProjects,
@@ -10,8 +10,26 @@ import {
 import { readMoonWorkMembers, defaultRepoRoot } from "./moon-release-utils.ts";
 import { prepareMoonDeps } from "./prepare-moon-deps.ts";
 
+export interface CommandResult {
+  status: number | null;
+  error?: Error;
+}
+
+/** `spawnSync` for a command whose output nobody reads, or its replacement in a test. */
+export type RunCommand = (
+  command: string,
+  args: string[],
+  options: SpawnSyncOptions,
+) => CommandResult;
+
+export interface RunCheckOptions {
+  repoRoot?: string;
+  prepare?: (dir: string, target: string) => void;
+  run?: RunCommand;
+}
+
 export function sourceModules(root = defaultRepoRoot()) {
-  const found = [];
+  const found: string[] = [];
   const ignored = new Set([
     "_build",
     "_site",
@@ -21,7 +39,7 @@ export function sourceModules(root = defaultRepoRoot()) {
     "output",
     "fixtures",
   ]);
-  function walk(directory) {
+  function walk(directory: string) {
     if (!existsSync(directory)) return;
     if (
       ["moon.mod", "moon.mod.json"].some((name) =>
@@ -60,9 +78,9 @@ export function sourceModules(root = defaultRepoRoot()) {
 }
 
 export function createCheckPlan(
-  group,
+  group: string,
   { repoRoot = defaultRepoRoot(), target = "js", shard = "1/1" } = {},
-) {
+): CheckEntry[] {
   if (group === "workspace")
     return [
       { dir: ".", targets: [target], members: readMoonWorkMembers(repoRoot) },
@@ -78,7 +96,7 @@ export function createCheckPlan(
     return selected.map((dir) => ({ dir, targets: [target] }));
   }
   if (group === "all") {
-    const merged = new Map();
+    const merged = new Map<string, CheckEntry>();
     const plans = [
       ...["js", "native"].flatMap((target) =>
         ["workspace", "examples"].flatMap((name) =>
@@ -100,7 +118,7 @@ export function createCheckPlan(
   throw new Error(`Unknown check group: ${group}`);
 }
 
-export function uncoveredModules(root, plan) {
+export function uncoveredModules(root: string, plan: CheckEntry[]) {
   const covered = new Set(
     plan.flatMap((entry) => [entry.dir, ...(entry.members ?? [])]),
   );
@@ -108,15 +126,15 @@ export function uncoveredModules(root, plan) {
 }
 
 export function runCheckPlan(
-  plan,
+  plan: CheckEntry[],
   {
     repoRoot = defaultRepoRoot(),
     prepare = (dir, target) =>
       prepareMoonDeps(resolve(repoRoot, dir), { target }),
     run = spawnSync,
-  } = {},
+  }: RunCheckOptions = {},
 ) {
-  const prepared = new Set();
+  const prepared = new Set<string>();
   for (const entry of plan) {
     if (!prepared.has(entry.dir)) {
       prepare(entry.dir, entry.targets[0]);

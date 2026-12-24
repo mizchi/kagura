@@ -4,8 +4,18 @@ import {existsSync, readFileSync} from 'node:fs';
 import {basename, join, resolve} from 'node:path';
 import {readModuleManifest} from './moon-mod-manifest.ts';
 
+/** A runnable example or game, and the names its build output has. */
+export interface WebProject {
+  directory: string;
+  name: string;
+  /** Directory of the main package: `.` or `src`. */
+  entry: string;
+  artifactName: string;
+  packageName: string;
+}
+
 /** Null when the module has no runnable root or `src` package. */
-export function describeMoonProject(directory) {
+export function describeMoonProject(directory: string): WebProject | null {
   const manifest = readModuleManifest(directory);
   const source = resolve(directory, manifest.source ?? '.');
   const entry = ['.', 'src'].find(entry => {
@@ -16,13 +26,13 @@ export function describeMoonProject(directory) {
     return false;
   });
   if (entry == null) return null;
-  const artifactName = entry === '.' ? manifest.name.split('/').at(-1) : basename(entry);
+  const artifactName = entry === '.' ? manifest.name.split('/').at(-1)! : basename(entry);
   const packageName = manifest.name + (entry === '.' ? '' : '/' + entry);
   return {directory, name: basename(directory), entry, artifactName, packageName};
 }
 
 /** Workspace builds include the module path; standalone projects can be flat. */
-export function resolveProjectArtifact(project, mode) {
+export function resolveProjectArtifact(project: Omit<WebProject, 'name'>, mode: string) {
   const directory = join(project.directory, '_build/js', mode, 'build');
   return [join(directory, project.packageName, project.artifactName + '.js'),
     join(directory, project.entry ?? '.', project.artifactName + '.js'),

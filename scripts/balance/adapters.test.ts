@@ -4,13 +4,14 @@ import {createAdapter as dungeon} from './adapters/dungeon-rpg.ts';
 import {createAdapter as card} from './adapters/card-game.ts';
 import {aggregate,score} from './metrics.ts';
 import {createHeadlessSession} from '../../examples/games/dungeon_rpg/agent/headless.mjs';
+import type {CohortTrial,TrialInput} from './contracts.ts';
 import {replayRecords} from '../../examples/games/dungeon_rpg/agent/runner.mjs';
 
-for(const [name,create] of [['dungeon_rpg',dungeon],['card_game',card]]){
+for(const [name,create] of [['dungeon_rpg',dungeon],['card_game',card]] as const){
   test(`${name}: actual game trials are deterministic and report all objective metrics`,async()=>{
-    const a=create(),params=Object.fromEntries(a.experiment.parameters.map(p=>[p.name,p.initial])),trials=[];
+    const a=create(),params=Object.fromEntries(a.experiment.parameters.map(p=>[p.name,p.initial])),trials: CohortTrial[]=[];
     for(const policy of a.experiment.policies){
-      const input={params,seed:731,policy,seat:'solo'};
+      const input: TrialInput={params,seed:731,policy,seat:'solo'};
       const trial=await a.runTrial(input);
       assert.deepEqual(await a.runTrial(input),trial);trials.push({...trial,policy,seat:'solo'});
     }
@@ -27,7 +28,7 @@ test('profiles reject invalid values before simulation and expose the applied ru
 test('experience captures retain replayable actions and keep rendered evidence unobserved',async()=>{
   const a=dungeon({captureExperience:true});
   const trial=await a.runTrial({params:{enemyHpScale:1.4,enemyDamageScale:1.45,encounterSteps:8},seed:2027,policy:'tactical',seat:'solo'});
-  assert.equal(trial.experience.rendered,false);assert.ok(trial.experience.highlights.length>0);
+  assert.equal(trial.experience!.rendered,false);assert.ok(trial.experience!.highlights.length>0);
   assert.equal((await replayRecords(trial.trace)).status,trial.status);
   assert.equal(trial.metrics.feedbackMismatchRate,0);
 });

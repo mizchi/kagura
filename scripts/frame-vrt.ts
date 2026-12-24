@@ -19,7 +19,7 @@
  * that moved rather than a bare rectangle.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ExecException } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
@@ -35,6 +35,7 @@ import {
   regressionVerdict,
   selectEntries,
 } from "./frame-vrt-utils.ts";
+import type { FrameVrtResult, NormalizedFrameVrtEntry } from "./frame-vrt-utils.ts";
 import { prepareBundle, renderExampleState } from "./render-frame.ts";
 import { parseVlmkitDiff } from "./vlm-ui-review-utils.ts";
 
@@ -60,7 +61,7 @@ const DEFAULT_OUT_DIR = join(REPO_ROOT, "output", "frame-vrt");
  */
 const PIXEL_SENSITIVITY = "0";
 
-function runVlmkit(args) {
+function runVlmkit(args: string[]) {
   try {
     return execFileSync("pnpm", ["exec", "vlmkit", ...args], {
       cwd: REPO_ROOT,
@@ -69,12 +70,13 @@ function runVlmkit(args) {
   } catch (error) {
     // vlmkit exits non-zero when a diff crosses its own threshold; the report
     // is still on stdout, and a difference is exactly what is being measured.
-    if (typeof error.stdout === "string" && error.stdout !== "") return error.stdout;
+    const { stdout } = error as ExecException;
+    if (typeof stdout === "string" && stdout !== "") return stdout;
     throw error;
   }
 }
 
-async function main(argv) {
+async function main(argv: string[]) {
   const options = parseFrameVrtArgs(argv);
   if (options.help) {
     process.stdout.write(`${frameVrtUsage()}\n`);
@@ -93,8 +95,8 @@ async function main(argv) {
   if (options.update) mkdirSync(baselineDir, { recursive: true });
 
   // One build per example, however many states it contributes.
-  const bundles = new Map();
-  const results = [];
+  const bundles = new Map<string, string>();
+  const results: FrameVrtResult[] = [];
 
   for (const entry of entries) {
     if (!bundles.has(entry.example)) {
@@ -106,7 +108,7 @@ async function main(argv) {
     globalThis.__playkitStore = { ...entry.store };
     const { frame, meta, written } = await renderExampleState({
       exampleName: entry.example,
-      bundlePath: bundles.get(entry.example),
+      bundlePath: bundles.get(entry.example)!,
       outDir,
       state: { ...entry, name: entry.state ?? "default" },
       renderHeadlessFrame,
@@ -189,7 +191,7 @@ async function main(argv) {
  * cannot leave a stale PNG behind pretending to be covered. Skipped when the
  * run was filtered, since then the other baselines are legitimately untouched.
  */
-function pruneOrphanBaselines(baselineDir, entries, only) {
+function pruneOrphanBaselines(baselineDir: string, entries: NormalizedFrameVrtEntry[], only: string[]) {
   if (only.length > 0 || !existsSync(baselineDir)) return;
   const wanted = new Set(entries.map((entry) => `${entry.key}.png`));
   for (const name of readdirSync(baselineDir)) {

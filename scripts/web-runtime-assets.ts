@@ -17,8 +17,7 @@ export const WEB_RUNTIME_FILES = Object.freeze([
   'kagura-profile.js',
 ]);
 
-/** @param {string | URL} destination */
-export function copyWebRuntimeAssets(destination) {
+export function copyWebRuntimeAssets(destination: string | URL) {
   const path = destination instanceof URL ? fileURLToPath(destination) : destination;
   mkdirSync(path, {recursive: true});
   for (const file of WEB_RUNTIME_FILES) {
@@ -27,7 +26,7 @@ export function copyWebRuntimeAssets(destination) {
 }
 
 /** Declare before game modules; the prefix is relative to the emitted HTML. */
-export function renderWebRuntimeImportMap(libPrefix) {
+export function renderWebRuntimeImportMap(libPrefix: string) {
   const prefix = libPrefix.replace(/\/$/, '') + '/';
   const imports = {'@kagura-web/': prefix, '#kagura-web/': prefix};
   const json = JSON.stringify({imports}).replaceAll('<', '\\u003c');

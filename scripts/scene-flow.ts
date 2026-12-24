@@ -17,6 +17,6 @@ try {
   }
   process.exitCode = result.report.issues.length ? 1 : 0;
 } catch (error) {
-  console.error(error.message);
+  console.error((error as Error).message);
   process.exitCode = 2;
 }

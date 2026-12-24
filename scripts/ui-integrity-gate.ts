@@ -16,6 +16,15 @@ import { PNG } from "pngjs";
 
 import { FINDING_KINDS, analyzeSnapshot, formatReport } from "./ui-integrity-utils.ts";
 
+interface GateOptions {
+  source: string | null;
+  tolerance: number;
+  allow: string[];
+  json: boolean;
+  advisory: boolean;
+  image: string | null;
+}
+
 function usage() {
   return [
     "Usage: node scripts/ui-integrity-gate.ts <ui-snapshot.json> [options]",
@@ -40,8 +49,8 @@ function usage() {
   ].join("\n");
 }
 
-function parseArgs(argv) {
-  const options = { source: null, tolerance: 0.5, allow: [], json: false, advisory: false, image: null };
+function parseArgs(argv: string[]) {
+  const options: GateOptions = { source: null, tolerance: 0.5, allow: [], json: false, advisory: false, image: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     switch (arg) {
@@ -86,18 +95,18 @@ function parseArgs(argv) {
   return options;
 }
 
-function main(argv) {
+function main(argv: string[]) {
   const options = parseArgs(argv);
   const raw = options.source === "-"
     ? readFileSync(0, "utf8")
-    : readFileSync(options.source, "utf8");
+    : readFileSync(options.source!, "utf8");
   const image = options.image == null ? null : PNG.sync.read(readFileSync(options.image));
   const result = analyzeSnapshot(raw, { tolerance: options.tolerance, allow: options.allow, image });
 
   if (options.json) {
     process.stdout.write(`${JSON.stringify({ source: options.source, ...result }, null, 2)}\n`);
   } else {
-    process.stdout.write(`${formatReport(result, { source: options.source })}\n`);
+    process.stdout.write(`${formatReport(result, { source: options.source! })}\n`);
   }
 
   if (options.advisory) return 0;
@@ -107,6 +116,6 @@ function main(argv) {
 try {
   process.exitCode = main(process.argv.slice(2));
 } catch (error) {
-  process.stderr.write(`ui-integrity-gate: ${error.message}\n`);
+  process.stderr.write(`ui-integrity-gate: ${(error as Error).message}\n`);
   process.exitCode = 2;
 }

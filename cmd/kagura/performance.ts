@@ -9,7 +9,12 @@ export type Metrics = Record<string, number>;
 /** One frame that the page's profiler reported. */
 export type FrameSample = Record<string, number>;
 export interface CdpMetric {name: string; value: number}
-export interface FrameLoad {timings: Record<string, Summary>; frameLoad: Summary}
+/** Frames over the time budget, for one clock. */
+export interface BudgetReport {p95Ms: number | null; overBudget: number}
+export interface FrameLoad {
+  timings: Record<string, Summary>;
+  frameLoad: {engineCpu: BudgetReport; interval: BudgetReport};
+}
 
 function analyze(operation: Operation, input: unknown) {
   const response = JSON.parse(analyzePerformance(operation, JSON.stringify(input)));

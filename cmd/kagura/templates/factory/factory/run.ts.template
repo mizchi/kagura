@@ -4,11 +4,19 @@ import {mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFile
 import {basename, isAbsolute, relative, resolve, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+interface Step {read?: string; module?: string; export?: string; command?: string[]; instruction?: string}
+interface PipelineFile {contract: string; steps: Step[]; needs?: string[]; reviseFrom?: number}
+interface Pipeline {id: string; path: string; reviseFrom?: number; contract: string; needs: string[]; steps: Step[]; validate?: string}
+interface Recipe {version: number; brief: string; pipelines: Record<string, {use: string; contract: string; validate?: string}>}
+interface Reply {value?: unknown; evidence?: unknown; needsEdit?: string | null}
+interface Revision {reason: string; evidence: unknown; candidate: unknown}
+
 const root = resolve(import.meta.dirname, '..');
-const read = path => JSON.parse(readFileSync(path, 'utf8'));
-const write = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+// Recipes, pipelines and replies are JSON files; `plan` and `run` check them before use.
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const write = (path: string, data: unknown) => writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
 const idPattern = /^[a-z][a-z0-9-]*$/;
-function local(path) {
+function local(path: unknown): string {
   if (typeof path !== 'string' || !path || isAbsolute(path)) throw new Error(`Expected project-relative path: ${path}`);
   const file = resolve(root, path);
   const rel = relative(root, file);
@@ -16,22 +24,22 @@ function local(path) {
   return file;
 }
 
-function plan(recipe, args) {
+function plan(recipe: Recipe, args: string[]): Pipeline[] {
   if (recipe.version !== 1 || typeof recipe.brief !== 'string' || !recipe.brief.trim() ||
       !recipe.pipelines || !Object.keys(recipe.pipelines).length) throw new Error('Expected a brief and pipelines in recipe version 1');
-  const replacements = new Map();
+  const replacements = new Map<string, string>();
   for (let i = 0; i < args.length; i += 2) {
     const match = /^([a-z][a-z0-9-]*)=(.+)$/.exec(args[i + 1] ?? '');
-    if (args[i] !== '--use' || !match || !Object.hasOwn(recipe.pipelines, match[1]) || replacements.has(match[1])) {
+    if (args[i] !== '--use' || !match || !Object.hasOwn(recipe.pipelines, match[1]!) || replacements.has(match[1]!)) {
       throw new Error('Usage: pnpm factory [--use pipeline=path/to/pipeline.json]...');
     }
-    replacements.set(match[1], match[2]);
+    replacements.set(match[1]!, match[2]!);
   }
-  const definitions = new Map();
+  const definitions = new Map<string, Pipeline>();
   for (const [id, slot] of Object.entries(recipe.pipelines)) {
     if (!idPattern.test(id) || !slot || typeof slot.contract !== 'string' || !slot.contract) throw new Error(`Invalid pipeline slot: ${id}`);
     const path = replacements.get(id) ?? slot.use;
-    const pipeline = read(local(path));
+    const pipeline: PipelineFile = read(local(path));
     if (pipeline.contract !== slot.contract || !Array.isArray(pipeline.steps) || !pipeline.steps.length) {
       throw new Error(`Pipeline ${id} must produce ${slot.contract} and declare steps: ${path}`);
     }
@@ -51,8 +59,8 @@ function plan(recipe, args) {
     }
     definitions.set(id, {id, path, reviseFrom, contract: slot.contract, needs, steps: pipeline.steps, validate: slot.validate});
   }
-  const ordered = [], visiting = new Set(), done = new Set();
-  function visit(id) {
+  const ordered: Pipeline[] = [], visiting = new Set<string>(), done = new Set<string>();
+  function visit(id: string) {
     if (done.has(id)) return;
     if (visiting.has(id)) throw new Error(`Pipeline cycle at ${id}`);
     const pipeline = definitions.get(id);
@@ -67,27 +75,27 @@ function plan(recipe, args) {
   return ordered;
 }
 
-async function invoke(step, request) {
+async function invoke(step: Step, request: object): Promise<Reply> {
   if (step.read) return {value: read(local(step.read))};
   if (step.module) {
-    const worker = await import(pathToFileURL(local(step.module)));
+    const worker = await import(pathToFileURL(local(step.module)).href);
     const handler = worker[step.export ?? 'default'];
     if (typeof handler !== 'function') throw new Error(`Missing worker export: ${step.module}#${step.export ?? 'default'}`);
     return handler(request);
   }
-  const [exe, ...args] = step.command;
-  const stdout = execFileSync(exe, args, {cwd: root, input: JSON.stringify(request),
+  const [exe, ...args] = step.command!;
+  const stdout = execFileSync(exe!, args, {cwd: root, input: JSON.stringify(request),
     encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024, stdio: ['pipe', 'pipe', 'inherit']});
   return JSON.parse(stdout);
 }
 
-async function run(args) {
-  const recipe = read(local('factory/recipe.json'));
+async function run(args: string[]) {
+  const recipe: Recipe = read(local('factory/recipe.json'));
   const pipelines = plan(recipe, args);
   const runs = local('.factory-runs');
   mkdirSync(runs, {recursive: true});
   const runDir = mkdtempSync(resolve(runs, 'run-'));
-  const artifacts = Object.create(null);
+  const artifacts: Record<string, unknown> = Object.create(null);
   const assetRoot = resolve(runDir, 'assets');
   let hasAssets = false;
   let location = 'setup';
@@ -95,11 +103,11 @@ async function run(args) {
     write(resolve(runDir, 'plan.json'), {brief: recipe.brief, pipelines});
     for (const p of pipelines) {
       const inputs = Object.fromEntries(p.needs.map(id => [id, artifacts[id]]));
-      let value = null;
-      let revision = null, revisionInput;
+      let value: unknown = null;
+      let revision: Revision | null = null, revisionInput: unknown;
       let index = 0;
       while (index < p.steps.length) {
-        const step = p.steps[index];
+        const step = p.steps[index]!;
         if (index + 1 === p.reviseFrom) revisionInput = value;
         location = `${p.id}-${index + 1}${revision ? '-revision' : ''}`;
         const assetDir = resolve(assetRoot, location);
@@ -131,7 +139,7 @@ async function run(args) {
         index++;
       }
       if (p.validate) {
-        const validator = await import(pathToFileURL(local(p.validate)));
+        const validator = await import(pathToFileURL(local(p.validate)).href);
         await validator.validate(p.contract, value);
       }
       artifacts[p.id] = value;
@@ -149,10 +157,11 @@ async function run(args) {
     write(resolve(runDir, 'result.json'), {status: 'ready-for-human'});
     console.log(`Ready for playtest. Evidence: ${relative(root, runDir)}`);
   } catch (error) {
-    write(resolve(runDir, 'result.json'), {status: 'failed', step: location, error: error.message});
-    throw new Error(`${location}: ${error.message}\nEvidence: ${runDir}`, {cause: error});
+    const {message} = error as Error;
+    write(resolve(runDir, 'result.json'), {status: 'failed', step: location, error: message});
+    throw new Error(`${location}: ${message}\nEvidence: ${runDir}`, {cause: error});
   }
 }
 
 try { await run(process.argv.slice(2)); }
-catch (error) { console.error(error.message); process.exitCode = 1; }
+catch (error) { console.error((error as Error).message); process.exitCode = 1; }

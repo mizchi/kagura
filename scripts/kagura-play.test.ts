@@ -1,6 +1,6 @@
 // `kagura play` and `kagura mcp` against a game written in plain JavaScript and
 // a stand-in for moon, so this runs without the MoonBit toolchain.
-import test from 'node:test';
+import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
 import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
@@ -60,7 +60,7 @@ if (process.argv.includes('build')) {
 }
 `;
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'kagura play 日本語 ')));
   t.after(() => rmSync(directory, {recursive: true, force: true}));
   const project = join(directory, 'game'), bin = join(directory, 'bin');
@@ -77,7 +77,7 @@ function fixture(t) {
   writeFileSync(join(bin, 'moon'), MOON);
   chmodSync(join(bin, 'moon'), 0o755);
   const env = {...process.env, PATH: bin + delimiter + process.env.PATH};
-  const play = (...args) => {
+  const play = (...args: string[]) => {
     const result = spawnSync(process.execPath, [cli, 'play', ...args], {cwd: project, env, encoding: 'utf8'});
     return {status: result.status, text: result.stdout + result.stderr, json: () => JSON.parse(result.stdout)};
   };
@@ -105,7 +105,7 @@ test('play shows the game, runs a script and reports what changed', t => {
   assert.ok(report.json().changes.includes('state clicks: 0 -> 1'), report.text);
   assert.ok(report.json().changes.includes('state x: 0 -> 5'));
   assert.ok(report.json().log.includes('odd tick (x4)'), report.text);
-  assert.ok(report.json().messages.some(line => /3 3D draw commands are missing/.test(line)));
+  assert.ok(report.json().messages.some((line: string) => /3 3D draw commands are missing/.test(line)));
   assert.equal(readFileSync(join(project, 'out/frame.png'))[4], 5);
 
   const failed = play('.', 'key right', 'expect state x == 9', 'key right');
@@ -142,7 +142,7 @@ test('saved data comes from a file and goes back into it', t => {
 
 test('time, chance and saved data are the same in every run, and follow the seed', t => {
   const {play} = fixture(t);
-  const state = (...args) => play('.', 'wait 60', '--observe', 'state', '--json', ...args).json().observation;
+  const state = (...args: string[]) => play('.', 'wait 60', '--observe', 'state', '--json', ...args).json().observation;
   const first = state();
   assert.equal(state(), first);
   assert.match(first, /"beats":10,/, 'timers follow the ticks');
@@ -194,30 +194,38 @@ test('a crash, a stopped game, an endless loop and a failed build are told apart
   assert.equal(compilerErrors('something else went wrong'), 'something else went wrong');
 });
 
+type Content = {type: 'text'; text: string} | {type: 'image'; data: string; mimeType: string};
+/** The parts of a reply that the tests look at. */
+interface Reply {
+  id: number;
+  result: {isError: boolean; content: Content[]; resultType?: string; protocolVersion?: string; serverInfo: {version: string}};
+}
+
 /** The least an MCP client does. */
-function connect(t, {cwd, env}) {
+function connect(t: TestContext, {cwd, env}: {cwd: string; env: NodeJS.ProcessEnv}) {
   const server = spawn(process.execPath, [cli, 'mcp'], {cwd, env, stdio: ['pipe', 'pipe', 'inherit']});
   t.after(() => server.kill());
-  const waiting = new Map();
+  const waiting = new Map<number, (reply: Reply) => void>();
   let nextId = 1;
   createInterface({input: server.stdout}).on('line', line => {
-    const message = JSON.parse(line);
+    const message: Reply = JSON.parse(line);
     waiting.get(message.id)?.(message);
     waiting.delete(message.id);
   });
   const meta = {'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {}};
-  const send = message => server.stdin.write(JSON.stringify({jsonrpc: '2.0', ...message}) + '\n');
-  const request = (method, params = {}) => {
+  const send = (message: object) => server.stdin.write(JSON.stringify({jsonrpc: '2.0', ...message}) + '\n');
+  const request = (method: string, params: object = {}) => {
     const id = nextId++;
     send({id, method, params: {_meta: meta, ...params}});
-    return Object.assign(new Promise(resolve => waiting.set(id, resolve)), {id});
+    return Object.assign(new Promise<Reply>(resolve => waiting.set(id, resolve)), {id});
   };
   return {
     server, send, request,
-    async call(name, values = {}) {
+    async call(name: string, values: object = {}) {
       const {result} = await request('tools/call', {name, arguments: values});
-      return {failed: result.isError, text: result.content.find(item => item.type === 'text').text,
-        image: result.content.find(item => item.type === 'image')};
+      const image = result.content.find(item => item.type === 'image');
+      return {failed: result.isError, text: result.content.find(item => item.type === 'text')!.text,
+        mimeType: image?.mimeType, image: Buffer.from(image?.data ?? '', 'base64')};
     },
   };
 }
@@ -230,12 +238,12 @@ test('mcp plays, rebuilds to the same moment, saves and runs a playtest', async 
   assert.match(started.text, /A playtest has no network/);
   const acted = await call('play_act', {session: 's1', script: ['click go', 'hold right 5'], screenshot: true});
   assert.equal(acted.failed, false, acted.text);
-  assert.equal(acted.image.mimeType, 'image/png');
-  assert.equal(Buffer.from(acted.image.data, 'base64')[4], 5);
+  assert.equal(acted.mimeType, 'image/png');
+  assert.equal(acted.image[4], 5);
   assert.match((await call('play_observe', {session: 's1', source: 'state', path: 'x'})).text, /state x: 5/);
   const shot = await call('play_act', {session: 's1', script: ['shot here.png']});
   assert.match(shot.text, /here\.png, tick 9/);
-  assert.equal(Buffer.from(shot.image.data, 'base64')[4], 5);
+  assert.equal(shot.image[4], 5);
   assert.equal(existsSync(join(project, 'here.png')), false);
 
   writeFileSync(join(project, 'source.js'), GAME.replace('state.x += 1', 'state.x += 3'));
@@ -273,7 +281,7 @@ test('mcp stops a cancelled script and answers an older client', async t => {
   const next = await call('play_observe', {session: 's1', source: 'state'});
   assert.equal(answered, false);
   assert.match(next.text, /"x":0/);
-  const ticks = Number(/"now":([\d.]+)/.exec(next.text)[1]) * 60 / 1000;
+  const ticks = Number(/"now":([\d.]+)/.exec(next.text)![1]) * 60 / 1000;
   assert.ok(ticks > 0 && ticks < 20 * 36000, `stopped after ${ticks} ticks`);
 
   const opened = await request('initialize', {_meta: undefined, protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'old', version: '1'}});
@@ -281,5 +289,5 @@ test('mcp stops a cancelled script and answers an older client', async t => {
   assert.equal(opened.result.serverInfo.version, readModuleManifest(root).version);
   const {result} = await request('tools/call', {_meta: undefined, name: 'play_act', arguments: {session: 's1', script: ['key right']}});
   assert.equal(result.resultType, undefined);
-  assert.match(result.content[0].text, /state x: 0 -> 1/);
+  assert.match(JSON.stringify(result.content), /state x: 0 -> 1/);
 });

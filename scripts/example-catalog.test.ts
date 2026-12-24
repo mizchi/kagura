@@ -11,7 +11,7 @@ import { UI_MATRIX_EXAMPLES } from './ui-matrix-manifest.ts';
 test('the catalog separates code examples from one shared model asset project', () => {
   assert.equal(new Set(catalog.map((e) => e.id)).size, catalog.length);
   assert.ok(!catalog.some((e) => ['gltf_viewer', 'obj_viewer', 'action_rpg', 'hacknslash', 'fps_demo'].includes(e.id)));
-  const models = catalog.find((e) => e.id === 'model_assets');
+  const models = catalog.find((e) => e.id === 'model_assets')!;
   assert.equal(models.category, 'assets');
   assert.equal(models.preview, 'asset');
   assert.ok(existsSync(join(catalogProjectDir(models), models.manifest)));

@@ -1,19 +1,38 @@
-const escape = (value) =>
+import type {
+  Comparison,
+  ExperienceEvent,
+  Report,
+} from "../../game/experience/index.mjs";
+
+const escape = (value: unknown) =>
   String(value ?? "—")
     .replace(/[\\`*_{}\[\]<>()#!|]/g, "\\$&")
     .replace(/\r?\n/g, " ");
-const number = (value) =>
+const number = (value: number | null) =>
   value === null
     ? "未測定"
     : Number.isInteger(value)
       ? String(value)
       : value.toFixed(3);
 
+/** What a resolved fight reports. */
+interface Resolution {
+  damage?: number;
+  healing?: number;
+  hp?: number[];
+  mp?: number[];
+  potions?: number;
+  torch?: number;
+}
+
 /** Text artifact; all labels and evidence links are escaped as data. */
 export function renderExperienceMarkdown(
-  report,
-  { comparison, events = [] } = {},
-) {
+  report: Report,
+  {
+    comparison,
+    events = [],
+  }: { comparison?: Comparison; events?: ExperienceEvent[] } = {},
+): string {
   const names = new Map(
     [...report.spec.loops, ...report.spec.arcs].map((t) => [t.id, t.label]),
   );
@@ -67,7 +86,7 @@ export function renderExperienceMarkdown(
       "| --- | ---: | ---: | ---: | --- | --- | ---: | ---: |",
     );
     for (const e of resolved) {
-      const d = e.data;
+      const d = e.data as Resolution;
       lines.push(
         `| ${escape(e.id)} | ${e.decisionIndex ?? "—"} | ${d.damage ?? "—"} | ${d.healing ?? "—"} | ${escape(d.hp?.join("/"))} | ${escape(d.mp?.join("/"))} | ${d.potions ?? "—"} | ${d.torch ?? "—"} |`,
       );

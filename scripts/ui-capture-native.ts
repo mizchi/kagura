@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { prepareMoonDeps } from './prepare-moon-deps.ts';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, type ExecException } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -10,18 +10,62 @@ import { parseModuleName } from './render-frame-utils.ts';
 import { buildCaptureConfig } from './stage-capture-config.ts';
 import { createHeadlessRequest } from '../assets/web/kagura-headless-frame.js';
 import { matrixCells, validateMatrixFrame } from './ui-matrix-utils.ts';
+import type { CreateHeadlessRequest, HeadlessRequest } from './render-frame-utils.ts';
+import type { CaptureCell } from './ui-matrix-utils.ts';
+import type { UiSnapshot } from './ui-snapshot-utils.ts';
 
-export function nativeCaptureRequest(cell) {
+/** The request file the native capture reads. */
+export type NativeCaptureRequest = Required<Pick<HeadlessRequest, 'width' | 'height' | 'frames' | 'inputs'>> &
+  Pick<HeadlessRequest, 'initial_state'>;
+
+/** `<name>.summary.txt`, written by `engine/capture`. */
+interface NativeCaptureSummary {
+  backend: string;
+  width: number;
+  height: number;
+  frames: number;
+  skipped_commands: number;
+  drawn_triangles: number;
+  draw_commands: number;
+  initial_state?: string | null;
+}
+
+export interface NativeFrame {
+  png: Buffer;
+  width: number;
+  height: number;
+  frames: number;
+  skippedCommands: number;
+  drawnTriangles: number;
+  drawCommands: number;
+  uiSnapshotJson: string;
+  uiSnapshot: UiSnapshot;
+  backend: string;
+  initialState?: string | null;
+}
+
+export interface PreparedCapture {
+  exampleDir: string;
+  binaryPath: string;
+}
+
+/** `cpu` is the portable 2D rasterizer; `gpu` drives the wgpu pipeline. */
+export interface NativeCaptureOptions {
+  timeout?: number;
+  backend?: string;
+}
+
+export function nativeCaptureRequest(cell: CaptureCell): NativeCaptureRequest {
   // Use the same bounds and input validation as the matrix, before spawning a child.
   const valid = matrixCells({ version: 1, states: { capture: cell }, viewports: [
     { name: 'capture', width: cell.width, height: cell.height },
   ] })[0];
-  const request = createHeadlessRequest({ ...valid, inputs: valid.inputs });
-  return { width: valid.width, height: valid.height, frames: valid.frames, inputs: request.inputs, ...(request.initial_state === undefined ? {} : { initial_state: request.initial_state }) };
+  const request = (createHeadlessRequest as CreateHeadlessRequest)({ ...valid, inputs: valid.inputs });
+  return { width: valid.width, height: valid.height, frames: valid.frames, inputs: request.inputs!, ...(request.initial_state === undefined ? {} : { initial_state: request.initial_state }) };
 }
 
-export function parseNativeCapture(png, summary, context) {
-  const meta = JSON.parse(summary);
+export function parseNativeCapture(png: Buffer, summary: string, context: string): NativeFrame {
+  const meta: NativeCaptureSummary = JSON.parse(summary);
   if (!['native-cpu', 'native-gpu'].includes(meta.backend) ||
     meta.skipped_commands !== 0 ||
     !Number.isInteger(meta.frames) || meta.frames < 1 ||
@@ -31,9 +75,9 @@ export function parseNativeCapture(png, summary, context) {
     png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== meta.width || png.readUInt32BE(20) !== meta.height) {
     throw Error('Native PNG dimensions do not match capture metadata');
   }
-  const snapshot = JSON.parse(context);
+  const snapshot: UiSnapshot = JSON.parse(context);
   if (!snapshot?.screen || !Array.isArray(snapshot.nodes)) throw Error('Native capture requires a UI snapshot');
-  const frame = { png, width: meta.width, height: meta.height, frames: meta.frames,
+  const frame: NativeFrame = { png, width: meta.width, height: meta.height, frames: meta.frames,
     skippedCommands: meta.skipped_commands, drawnTriangles: meta.drawn_triangles, drawCommands: meta.draw_commands,
     uiSnapshotJson: context, uiSnapshot: snapshot, backend: meta.backend };
   frame.initialState = meta.initial_state ?? null;
@@ -41,7 +85,7 @@ export function parseNativeCapture(png, summary, context) {
   return frame;
 }
 
-export function prepareNativeCapture(example, { build = true, backend = 'cpu' } = {}) {
+export function prepareNativeCapture(example: string, { build = true, backend = 'cpu' }: { build?: boolean; backend?: string } = {}): PreparedCapture {
   const exampleDir = findExampleDir(example, [EXAMPLE_ROOT.examples]);
   if (!exampleDir) throw Error(`Example not found: ${example}`);
   const manifest = join(exampleDir, existsSync(join(exampleDir, 'moon.mod')) ? 'moon.mod' : 'moon.mod.json');
@@ -57,7 +101,7 @@ export function prepareNativeCapture(example, { build = true, backend = 'cpu' } 
   return { exampleDir, binaryPath };
 }
 
-export function renderNativeCapture({ exampleDir, binaryPath }, cell, { timeout = 30000, backend = 'cpu' } = {}) {
+export function renderNativeCapture({ exampleDir, binaryPath }: PreparedCapture, cell: CaptureCell, { timeout = 30000, backend = 'cpu' }: NativeCaptureOptions = {}) {
   const request = nativeCaptureRequest(cell);
   const staging = mkdtempSync(join(tmpdir(), 'kagura-ui-capture-'));
   try {
@@ -69,7 +113,7 @@ export function renderNativeCapture({ exampleDir, binaryPath }, cell, { timeout 
     try {
       execFileSync(binaryPath, [], { cwd: exampleDir, env: { ...process.env, KAGURA_CAPTURE_CONFIG: configPath }, timeout, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (error) {
-      throw Error(`Native capture failed: ${error.stdout?.toString().trim() || error.message}`);
+      throw Error(`Native capture failed: ${(error as ExecException).stdout?.toString().trim() || (error as ExecException).message}`);
     }
     const frame = parseNativeCapture(readFileSync(join(staging, 'frame.png')),
       readFileSync(join(staging, 'frame.summary.txt'), 'utf8'), readFileSync(join(staging, 'frame.context.json'), 'utf8'));
@@ -78,7 +122,7 @@ export function renderNativeCapture({ exampleDir, binaryPath }, cell, { timeout 
   } finally { rmSync(staging, { recursive: true, force: true }); }
 }
 
-async function main(args) {
+async function main(args: string[]) {
   const [example, state = 'idle', viewport = 'standard', ...extra] = args;
   if (!example || example === '--help') {
     console.log('Usage: just ui-capture <example> [state] [viewport] ["--backend cpu|gpu"]\nNative capture of an editor/verification.json matrix cell. cpu is the portable 2D rasterizer; gpu drives the real wgpu pipeline.');

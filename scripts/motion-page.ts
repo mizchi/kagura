@@ -1,14 +1,39 @@
 // Runs in the browser page that motion-browser.ts opens: pose detection, and
 // pictures of the posed character. Bundled with esbuild; not imported by Node.
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-const rounded = (value) => Math.round(value * 1e5) / 1e5;
-const flat = (points) =>
+import type { PoseLandmarks } from "./motion-solve.ts";
+import type { Crop } from "./motion-utils.ts";
+
+export interface DrawRequest {
+  /** URL of the GLB. */
+  model: string;
+  clip: string;
+  /** Seconds in the clip. */
+  times: number[];
+  heading: number;
+  /** Width and height of each picture in pixels. */
+  size: number;
+}
+
+// What motion-browser.ts and motion-pipeline.ts call in the page.
+declare global {
+  interface Window {
+    startDetection(): Promise<void>;
+    detect(url: string, atMs: number, crop: Crop | null): Promise<PoseLandmarks | null>;
+    /** Pictures as data URLs. */
+    drawPoses(request: DrawRequest): Promise<string[]>;
+  }
+}
+
+const rounded = (value: number) => Math.round(value * 1e5) / 1e5;
+const flat = (points: NormalizedLandmark[]) =>
   points.flatMap(({ x, y, z, visibility }) => [x, y, z, visibility ?? 1].map(rounded));
 
-let landmarker;
+let landmarker: PoseLandmarker;
 
 window.startDetection = async () => {
   const files = await FilesetResolver.forVisionTasks("/wasm");
@@ -24,7 +49,7 @@ window.detect = async (url, atMs, crop) => {
   const picture = await createImageBitmap(await (await fetch(url)).blob());
   const [x, y, width, height] = crop ?? [0, 0, picture.width, picture.height];
   const canvas = new OffscreenCanvas(width, height);
-  canvas.getContext("2d").drawImage(picture, -x, -y);
+  canvas.getContext("2d")!.drawImage(picture, -x, -y);
   picture.close();
   const { landmarks, worldLandmarks } = landmarker.detectForVideo(canvas, atMs);
   if (landmarks.length === 0) return null;
@@ -49,7 +74,7 @@ window.drawPoses = async ({ model, clip, times, heading, size }) => {
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(1, 2, 3);
   world.add(sun);
-  scene.traverse((node) => {
+  scene.traverse((node: THREE.Object3D & { material?: THREE.MeshStandardMaterial }) => {
     node.frustumCulled = false;
     // Metal has nothing to reflect here and would come out black.
     if (node.material) node.material.metalness = 0;

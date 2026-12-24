@@ -9,15 +9,17 @@ import {
   measureRegionContrast,
   relativeLuminance,
 } from "./ui-contrast-utils.ts";
+import type { RgbaImage } from "./ui-contrast-utils.ts";
 import { analyzeSnapshot } from "./ui-integrity-utils.ts";
+import type { PartialUiSnapshot, UiNode, UiScreen } from "./ui-snapshot-utils.ts";
 
-function rgba(width, height, color = [0, 0, 0, 255]) {
+function rgba(width: number, height: number, color = [0, 0, 0, 255]): RgbaImage {
   const data = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i += 1) data.set(color, i * 4);
   return { width, height, data };
 }
 
-function fill(image, left, top, width, height, color) {
+function fill(image: RgbaImage, left: number, top: number, width: number, height: number, color: number[]) {
   for (let y = top; y < top + height; y += 1) {
     for (let x = left; x < left + width; x += 1) {
       image.data.set(color, (y * image.width + x) * 4);
@@ -30,7 +32,7 @@ const GRAY_777 = [0x77, 0x77, 0x77, 255];
 const WHITE = [255, 255, 255, 255];
 const BLACK = [0, 0, 0, 255];
 
-function labeledSnapshot(node, screen = { width: 40, height: 16, dpr: 1 }) {
+function labeledSnapshot(node: Partial<UiNode>, screen: Partial<UiScreen> = { width: 40, height: 16, dpr: 1 }): PartialUiSnapshot {
   return {
     screen,
     frame: 0,
@@ -61,7 +63,7 @@ test("relative luminance and contrast ratio match WCAG 2.x", () => {
 test("a crop of black glyphs on white reports a passing ratio", () => {
   const image = rgba(40, 16, WHITE);
   fill(image, 2, 2, 20, 12, BLACK);
-  const measured = measureRegionContrast(image, { left: 0, top: 0, width: 40, height: 16 });
+  const measured = measureRegionContrast(image, { left: 0, top: 0, width: 40, height: 16 })!;
   assert.ok(measured.ratio >= WCAG_NORMAL_FLOOR);
   assert.equal(measured.fg, "#000000");
   assert.equal(measured.bg, "#ffffff");
@@ -70,7 +72,7 @@ test("a crop of black glyphs on white reports a passing ratio", () => {
 test("a crop of #777 glyphs on white reports the gray-on-white ratio", () => {
   const image = rgba(40, 16, WHITE);
   fill(image, 2, 2, 20, 12, GRAY_777);
-  const measured = measureRegionContrast(image, { left: 0, top: 0, width: 40, height: 16 });
+  const measured = measureRegionContrast(image, { left: 0, top: 0, width: 40, height: 16 })!;
   assert.ok(measured.ratio < WCAG_NORMAL_FLOOR);
   assert.ok(measured.ratio > WCAG_LARGE_FLOOR);
   assert.equal(measured.fg, "#777777");

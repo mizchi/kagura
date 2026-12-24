@@ -12,6 +12,13 @@ import { readFileSync } from "node:fs";
 
 import { I18N_PROFILES, analyzeI18nStress, formatI18nReport } from "./ui-i18n-utils.ts";
 
+interface I18nOptions {
+  source: string | null;
+  profiles: string[] | null;
+  json: boolean;
+  advisory: boolean;
+}
+
 function usage() {
   return [
     "Usage: node scripts/ui-i18n.ts <ui-snapshot.json> [options]",
@@ -25,8 +32,8 @@ function usage() {
   ].join("\n");
 }
 
-function parseArgs(argv) {
-  const options = { source: null, profiles: null, json: false, advisory: false };
+function parseArgs(argv: string[]) {
+  const options: I18nOptions = { source: null, profiles: null, json: false, advisory: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     switch (arg) {
@@ -57,9 +64,9 @@ function parseArgs(argv) {
   return options;
 }
 
-function main(argv) {
+function main(argv: string[]) {
   const options = parseArgs(argv);
-  const raw = readFileSync(options.source, "utf8");
+  const raw = readFileSync(options.source!, "utf8");
   const result = analyzeI18nStress(raw, { profiles: options.profiles ?? undefined });
   if (options.json) {
     const printable = {
@@ -74,7 +81,7 @@ function main(argv) {
     };
     process.stdout.write(`${JSON.stringify(printable, null, 2)}\n`);
   } else {
-    process.stdout.write(`${formatI18nReport(result, { source: options.source })}\n`);
+    process.stdout.write(`${formatI18nReport(result, { source: options.source! })}\n`);
   }
   if (options.advisory) return 0;
   return result.ok ? 0 : 1;
@@ -83,6 +90,6 @@ function main(argv) {
 try {
   process.exitCode = main(process.argv.slice(2));
 } catch (error) {
-  process.stderr.write(`ui-i18n: ${error.message}\n`);
+  process.stderr.write(`ui-i18n: ${(error as Error).message}\n`);
   process.exitCode = 2;
 }

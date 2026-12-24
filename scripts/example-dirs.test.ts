@@ -12,9 +12,9 @@ import {
   listExampleNames,
 } from "./example-dirs.ts";
 
-const roots = [];
+const roots: string[] = [];
 
-function makeRoot(layout) {
+function makeRoot(layout: Record<string, string | null>) {
   const root = mkdtempSync(join(tmpdir(), "kagura-example-dirs-"));
   roots.push(root);
   for (const [path, manifest] of Object.entries(layout)) {

@@ -19,6 +19,7 @@ import {
   mimeTypeFromImagePath,
 } from "../examples/experimental/fal_trellis_demo/scripts/fal_trellis_asset_utils.mjs";
 import { replaceFile, submitOnce, withLock, writeJson } from "./character-files.ts";
+import type { JobRecord, RequestError } from "./character-files.ts";
 import { finishRigged, prepareForRigging } from "./character-mesh.ts";
 import {
   CHARACTER_KINDS,
@@ -30,15 +31,22 @@ import {
   riggingInput,
   upsertCharacter,
 } from "./character-pipeline-utils.ts";
+import type { CharacterEntry, CharacterIndex } from "./character-pipeline-utils.ts";
+
+/** One entry of the image-to-3D list, which is not typed itself. */
+interface ImageTo3dModel {
+  endpoint: string;
+  buildInput(options: { imageUrl: string; faces: number }): unknown;
+}
 
 const QUEUE = "https://queue.fal.run";
 const UPLOAD = "https://rest.alpha.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3";
 const POLL_MS = 4000;
 
-const log = (step, message) => console.log(`[${step}] ${message}`);
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const digest = (value) => createHash("sha256").update(value).digest("hex").slice(0, 16);
-const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
+const log = (step: string, message: string) => console.log(`[${step}] ${message}`);
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex").slice(0, 16);
+const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
 
 function authorization() {
   const key = process.env.FAL_KEY || process.env.FAL_API_KEY || process.env.FAL_AI;
@@ -46,10 +54,10 @@ function authorization() {
   return { Authorization: `Key ${key}` };
 }
 
-async function request(url, options = {}) {
+async function request(url: string, options: RequestInit = {}) {
   const response = await fetch(url, options);
   if (!response.ok) {
-    const error = new Error(`${new URL(url).host} answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    const error: RequestError = new Error(`${new URL(url).host} answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
     error.status = response.status;
     error.retryable = response.status >= 500 || response.status === 429;
     throw error;
@@ -58,19 +66,19 @@ async function request(url, options = {}) {
 }
 
 /** Only for reads: repeating a submit would pay twice. */
-async function read(url, options) {
+async function read(url: string, options?: RequestInit) {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await request(url, options);
     } catch (error) {
-      if (error.retryable === false || attempt >= 5) throw error;
+      if ((error as RequestError).retryable === false || attempt >= 5) throw error;
       await sleep(1500 * attempt);
     }
   }
 }
 
-async function runJob(step, endpoint, recordPath, buildInput) {
-  const record = existsSync(recordPath) ? await readJson(recordPath) : null;
+async function runJob(step: string, endpoint: string, recordPath: string, buildInput: () => unknown): Promise<unknown> {
+  const record = existsSync(recordPath) ? await readJson<JobRecord>(recordPath) : null;
   const body = record ? null : JSON.stringify(await buildInput());
   const headers = { ...authorization(), "Content-Type": "application/json" };
   const job = await submitOnce({
@@ -83,7 +91,7 @@ async function runJob(step, endpoint, recordPath, buildInput) {
   log(step, record ? `continuing ${job.request_id}` : `submitted to ${endpoint} (${job.request_id})`);
   let last = "";
   for (;;) {
-    const { status } = await (await read(job.status_url, { headers: authorization() })).json();
+    const { status }: { status: string } = await (await read(job.status_url, { headers: authorization() })).json();
     if (status !== last) log(step, status);
     last = status;
     if (status === "COMPLETED") break;
@@ -95,18 +103,18 @@ async function runJob(step, endpoint, recordPath, buildInput) {
   } catch (error) {
     // The job itself was rejected and will stay so; let a re-run submit. Other
     // errors, such as a key without access, say nothing about the job.
-    if (error.status === 400 || error.status === 422) await rm(recordPath);
+    if ((error as RequestError).status === 400 || (error as RequestError).status === 422) await rm(recordPath);
     throw error;
   }
 }
 
-async function upload(path) {
+async function upload(path: string) {
   const started = await request(UPLOAD, {
     method: "POST",
     headers: { ...authorization(), "Content-Type": "application/json" },
     body: JSON.stringify({ content_type: "model/gltf-binary", file_name: basename(path) }),
   });
-  const { upload_url, file_url } = await started.json();
+  const { upload_url, file_url }: { upload_url: string; file_url: string } = await started.json();
   await request(upload_url, {
     method: "PUT",
     headers: { "Content-Type": "model/gltf-binary" },
@@ -115,8 +123,8 @@ async function upload(path) {
   return file_url;
 }
 
-async function download(result, path) {
-  const url = extractModelUrl(result);
+async function download(result: unknown, path: string) {
+  const url: string = extractModelUrl(result);
   if (!url) throw new Error(`the result has no model: ${JSON.stringify(result).slice(0, 500)}`);
   await replaceFile(path, Buffer.from(await (await read(url)).arrayBuffer()));
 }
@@ -136,18 +144,18 @@ async function main() {
   );
   const rigKey = digest(`${prepareKey} ${JSON.stringify(riggingInput(options.kind, ""))}`);
   const statePath = resolve(paths.work, "state.json");
-  const state = !options.fresh && existsSync(statePath) ? await readJson(statePath) : {};
-  const done = (step, key, path) => state[step] === key && existsSync(path);
+  const state: Record<string, string> = !options.fresh && existsSync(statePath) ? await readJson(statePath) : {};
+  const done = (step: string, key: string, path: string) => state[step] === key && existsSync(path);
   // An interruption must not leave the old key next to the new file.
-  const begin = async (step) => {
+  const begin = async (step: string) => {
     delete state[step];
     await writeJson(statePath, state);
   };
-  const finish = async (step, key) => {
+  const finish = async (step: string, key: string) => {
     state[step] = key;
     await writeJson(statePath, state);
   };
-  const record = (step, key) => resolve(paths.work, `job-${step}-${key}.json`);
+  const record = (step: string, key: string) => resolve(paths.work, `job-${step}-${key}.json`);
   if (options.fresh) {
     await rm(record("generate", generateKey), { force: true });
     await rm(record("rig", rigKey), { force: true });
@@ -160,7 +168,7 @@ async function main() {
     await replaceFile(paths.generated, source);
     log("generate", `using ${options.glb}`);
   } else {
-    const model = resolveImageTo3dModel(options.model);
+    const model: ImageTo3dModel = resolveImageTo3dModel(options.model);
     const result = await runJob("generate", model.endpoint, record("generate", generateKey), () =>
       model.buildInput({
         imageUrl: bytesToDataUri(source, mimeTypeFromImagePath(options.image)),
@@ -208,14 +216,14 @@ async function main() {
   const problems = riggedProblems(options.kind, finished);
   if (problems.length > 0) throw new Error(`the rig is not usable: ${problems.join("; ")}`);
   await mkdir(dirname(paths.model), { recursive: true });
-  const entry = {
+  const entry: CharacterEntry = {
     id: options.name,
     model: `./assets/characters/${options.name}.glb`,
     height: options.height,
     motions: CHARACTER_KINDS[options.kind].motions,
   };
   await withLock(paths.index, async () => {
-    const index = existsSync(paths.index) ? await readJson(paths.index) : null;
+    const index = existsSync(paths.index) ? await readJson<CharacterIndex>(paths.index) : null;
     // Inside the lock, because "just motion" adds to the same model.
     await replaceFile(paths.model, finished.bytes);
     await writeJson(paths.index, upsertCharacter(index, entry));

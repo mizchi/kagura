@@ -45,7 +45,7 @@ Jevの体験レビューは`model-hypothesis`として記録する。勝敗を�
 
 ## ゲームを接続する
 
-契約は[scripts/balance/contracts.d.mts](../../scripts/balance/contracts.d.mts)。実行側は描画やゲームルールを持たず、次のアダプターを受け取る。
+契約は[scripts/balance/contracts.ts](../../scripts/balance/contracts.ts)。実行側は描画やゲームルールを持たず、次のアダプターを受け取る。
 
 ```js
 import {tune} from '../../scripts/balance/tune.ts';

@@ -15,13 +15,17 @@ import { pathToFileURL } from "node:url";
 
 import { REPO_ROOT } from "./example-dirs.ts";
 import { discoverProjects } from "./example-projects.ts";
-import { EXTRA_CHECK_MODULES } from "./moon-check-catalog.ts";
+import { EXTRA_CHECK_MODULES, type CheckEntry } from "./moon-check-catalog.ts";
 
 /**
  * Third-party sources keep their upstream formatting. Modules that need an
  * outside checkout cannot be resolved without it, so they are skipped then.
  */
-export function selectFormatProjects(exampleDirs, modules, hasCheckout) {
+export function selectFormatProjects(
+  exampleDirs: string[],
+  modules: readonly Pick<CheckEntry, "dir" | "externalCheckout">[],
+  hasCheckout: (path: string) => boolean,
+) {
   const missing = new Set(
     modules
       .filter((m) => m.externalCheckout && !hasCheckout(m.externalCheckout))
@@ -36,7 +40,7 @@ export function selectFormatProjects(exampleDirs, modules, hasCheckout) {
   };
 }
 
-function main(args) {
+function main(args: string[]) {
   const check = args[0] === "--check";
   if (args.length > (check ? 1 : 0)) {
     console.error("Usage: format-projects.ts [--check]");
@@ -50,7 +54,7 @@ function main(args) {
   for (const dir of skipped) {
     console.error(`skip ${dir} (needs an out-of-repo checkout)`);
   }
-  const failed = [];
+  const failed: string[] = [];
   for (const dir of selected) {
     const result = spawnSync("moon", ["fmt", ...(check ? ["--check"] : [])], {
       cwd: join(REPO_ROOT, dir),

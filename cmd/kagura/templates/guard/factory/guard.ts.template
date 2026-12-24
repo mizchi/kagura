@@ -3,22 +3,30 @@ import {randomInt} from 'node:crypto';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {prepareMoonDeps} from './prepare-moon-deps.ts';
 import {enemyThreat} from '../observation.ts';
+import type {Battle, Feedback, Situation} from '../observation.ts';
 
-const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
-const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
-const sprite = rows => Array.isArray(rows) && rows.length > 0 && rows.length <= 12 &&
+export type Turn = (ally: number, foe: number, charged: boolean, threat: boolean, guard: boolean, bonus: number) => Battle;
+export interface Rules {turn: Turn; strikeDamage(charged: boolean, bonus: number): number}
+export interface Encounter {situations: Situation[]; variants: Record<string, number>}
+interface Case {id: string; observation: Situation; action: string; result: Battle; next: Battle | null}
+
+const integer = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+const color = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const sprite = (rows: unknown) => Array.isArray(rows) && rows.length > 0 && rows.length <= 12 &&
   rows.every(row => typeof row === 'string' && /^[.1]{1,12}$/.test(row)) && rows.some(row => row.includes('1'));
 const cueNames = ['danger', 'opening', 'block', 'charge', 'strike', 'wait'];
 
-export function validate(contract, v) {
-  const cases = {
+// The artifact is unchecked JSON, so its fields have no type until a case accepts them.
+export function validate(contract: string, v: any) {
+  const cases: Record<string, () => unknown> = {
     'pixel-model/v1': () => sprite(v.guard) && sprite(v.foe) && color(v.guardColor) && color(v.foeColor),
     'impact/v1': () => color(v.color) && integer(v.durationMs, 1, 2000),
     'lunge/v1': () => integer(v.distance, 0, 80) && integer(v.durationMs, 1, 2000),
     'encounter/v1': () => v.variants && ['A','B'].every(k => integer(v.variants[k], 0, 8)) &&
       [v.variants.A, v.variants.B].includes(0) && v.variants.A !== v.variants.B &&
-      [true, false].every(threat => v.situations?.some(s => s.threat === threat)) &&
-      v.situations.every(s => typeof s.name === 'string' && typeof s.threat === 'boolean' &&
+      [true, false].every(threat => v.situations?.some((s: Situation) => s.threat === threat)) &&
+      v.situations.every((s: Situation) => typeof s.name === 'string' && typeof s.threat === 'boolean' &&
         (s.secondThreat === undefined || typeof s.secondThreat === 'boolean') &&
         integer(s.ally, 1, 100) && integer(s.foe, 1, 100)),
     'cues/v1': () => cueNames.every(k => typeof v[k] === 'string' && v[k].trim()) && color(v.chargeColor),
@@ -26,18 +34,18 @@ export function validate(contract, v) {
   if (!v || !cases[contract]?.()) throw new Error(`Invalid ${contract} artifact`);
 }
 
-export function feedback({previous, inputs}) {
+export function feedback({previous, inputs}: {previous: Feedback; inputs: {effects: {color: string}}}) {
   return {value: {...previous, chargeColor: inputs.effects.color}};
 }
 
-export async function loadRules() {
+export async function loadRules(): Promise<Rules> {
   prepareMoonDeps(fileURLToPath(new URL('../', import.meta.url)), {target:'js'});
   const out = execFileSync('moon', ['build', 'sim', '--target', 'js', '--release', '--output-json'],
     {cwd: new URL('../', import.meta.url), encoding:'utf8'});
   const artifact = out.trim().split('\n').map(line => JSON.parse(line)).find(x => x.$message_type === 'artifact' && x.package.endsWith('/sim'));
   if (!artifact) throw new Error('MoonBit did not emit the sim artifact');
-  const {turn, strikeDamage} = await import(pathToFileURL(artifact.path));
-  return {turn:(...args) => JSON.parse(turn(...args)), strikeDamage};
+  const {turn, strikeDamage} = await import(pathToFileURL(artifact.path).href);
+  return {turn:(...args: Parameters<Turn>) => JSON.parse(turn(...args)), strikeDamage};
 }
 
 export async function loadTurn() {
@@ -45,15 +53,15 @@ export async function loadTurn() {
   return turn;
 }
 
-export async function playtest({previous}) {
+export async function playtest({previous}: {previous?: {counterBonus?: unknown}}) {
   const bonus = previous?.counterBonus;
   if (!integer(bonus, 1, 8)) return {value:previous, needsEdit:'counterBonus must be an integer from 1 to 8'};
   const turn = await loadTurn();
-  const situations = [
+  const situations: Situation[] = [
     {name:'Ambush', ally:3, foe:5, threat:true},
     {name:'Opening', ally:3, foe:4, threat:false},
   ];
-  const cases = [];
+  const cases: Case[] = [];
   for (const [version, power] of Object.entries({baseline:0, candidate:bonus})) {
     for (const s of situations) {
       for (const first of ['guard','strike']) {
@@ -63,10 +71,10 @@ export async function playtest({previous}) {
       }
     }
   }
-  const find = id => cases.find(c => c.id === id);
+  const find = (id: string) => cases.find(c => c.id === id)!;
   const supports = find('candidate/Ambush/guard');
   const counterexample = find('candidate/Opening/guard');
-  const supported = supports.next?.foe === 0 && find('baseline/Ambush/guard').next?.foe > 0 &&
+  const supported = supports.next?.foe === 0 && find('baseline/Ambush/guard').next!.foe > 0 &&
     find('candidate/Ambush/strike').result.ally === 0 && counterexample.next?.ally === 0 &&
     find('candidate/Opening/strike').next?.foe === 0;
   if (!supported) return {value:previous, evidence:cases, needsEdit:'Check the ambush counterattack and the opening counterexample.'};
@@ -81,6 +89,6 @@ export async function playtest({previous}) {
   return {value:{situations, variants}, evidence:{candidate, cases, supports:supports.id, counterexample:counterexample.id}};
 }
 
-export function reducedMotion({previous}) {
+export function reducedMotion({previous}: {previous: {distance: number; durationMs: number}}) {
   return {value: {...previous, distance: 0}};
 }

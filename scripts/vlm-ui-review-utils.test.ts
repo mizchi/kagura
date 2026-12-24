@@ -16,6 +16,7 @@ import {
   resolveReviewApiConfig,
   summarizeSnapshotForPrompt,
 } from "./vlm-ui-review-utils.ts";
+import type { ReviewImagePart, ReviewTextPart } from "./vlm-ui-review-utils.ts";
 
 const META = {
   example: "ui_demo",
@@ -171,7 +172,7 @@ test("the request pins the structured schema and carries the frame", () => {
     request.response_format.json_schema.schema.properties.visual_findings.items.properties.area.enum,
     UI_REVIEW_AREAS,
   );
-  const content = request.messages.at(-1).content;
+  const content = request.messages.at(-1)!.content as [ReviewTextPart, ReviewImagePart];
   assert.equal(content[1].image_url.url, "data:image/png;base64,AAAA");
 });
 
@@ -228,7 +229,7 @@ test("the vlmkit diff report is reduced to what a fix loop acts on", () => {
       "  summary:  1 element-added",
     ].join("\n"),
   );
-  assert.equal(Math.round(diff.changedRatio * 10000) / 10000, 0.0207);
+  assert.equal(Math.round(diff.changedRatio! * 10000) / 10000, 0.0207);
   assert.deepEqual(diff.selectors, ["(16,48) 192x48 -> .button (medium, coverage 0.7188)"]);
   assert.deepEqual(diff.regions, ["(16,48) 192x48 [content] #4a4a6a -> #6a6a9a"]);
 });

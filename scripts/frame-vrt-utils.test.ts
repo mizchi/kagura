@@ -104,7 +104,7 @@ test("a uniform frame passes only with an explicit reason, which is echoed back"
     allowUniform: "the loading screen is intentionally black",
   });
   assert.equal(verdict.ok, true);
-  assert.match(verdict.reason, /intentionally black/);
+  assert.match(verdict.reason!, /intentionally black/);
 });
 
 test("an unchanged frame passes, and any change fails at the default threshold", () => {
@@ -127,7 +127,7 @@ test("a failure names the region when no UI node owns it", () => {
     selectors: [],
     regions: ["(0,0) 64x64 [content] #000000 -> #ffffff"],
   });
-  assert.match(verdict.detail, /\(0,0\) 64x64/);
+  assert.match(verdict.detail!, /\(0,0\) 64x64/);
 });
 
 test("an unmeasured diff fails -- a missing number is not a clean result", () => {
@@ -221,7 +221,7 @@ test("the sprite_anim entries walk distinct cells rather than pinning one frame"
   const sprite = FRAME_VRT_ENTRIES.filter((entry) => entry.example === "sprite_anim");
   assert.equal(sprite.length, 4);
   // 15 ticks per cell, so the tick counts must land in four different cells.
-  const cells = sprite.map((entry) => Math.floor(entry.frames / 15));
+  const cells = sprite.map((entry) => Math.floor(entry.frames! / 15));
   assert.deepEqual(cells, [0, 1, 2, 3]);
   assert.equal(new Set(sprite.map((entry) => entry.state)).size, 4);
 });

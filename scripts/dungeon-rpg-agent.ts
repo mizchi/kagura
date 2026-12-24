@@ -5,6 +5,16 @@ import {mkdir,open,readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {AgentError,int32} from './agents/errors.ts';
+import type {FileHandle} from 'node:fs/promises';
+import type {Browser} from '@playwright/test';
+import type {DungeonConfig,DungeonRecord,DungeonRunEnd,DungeonRunner,DungeonRunStart,DungeonSession,HeadlessDungeon} from './agents/dungeon-rpg.ts';
+import type {Profile} from './balance/tune.ts';
+
+interface Options extends DungeonConfig {
+  seed:number; model:string; maxDecisions:number; maxRequests:number; maxSeconds:number; stepMs:number; url:string;
+  out?:string; profilePath?:string; masterPath?:string; balancePath?:string; replay?:string;
+  watch?:boolean; headless?:boolean; dryRun?:boolean; noBuild?:boolean; quiet?:boolean; help?:boolean;
+}
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const help=`FATHOM — Jev autoplay (Node 24+)
@@ -34,20 +44,20 @@ TYPESAFE_API_KEY / TYPESAFEAI_API_KEY or a literal TYPESAFE_API_KEY in ~/.profil
 Ctrl-C records an incomplete run. Limits/empty-handed returns are not victory.
 `;
 
-function parseArgs(args){
-  const options={seed:731,model:'jev-latest',maxDecisions:300,maxRequests:120,maxSeconds:180,stepMs:300,url:'http://localhost:5198'};
-  const values=new Map([['--seed','seed'],['--model','model'],['--max-decisions','maxDecisions'],['--max-requests','maxRequests'],['--max-seconds','maxSeconds'],['--out','out'],['--profile','profilePath'],['--master-data','masterPath'],['--balance','balancePath'],['--replay','replay'],['--url','url'],['--step-ms','stepMs']]);
+function parseArgs(args: string[]): Options{
+  const options: Options={seed:731,model:'jev-latest',maxDecisions:300,maxRequests:120,maxSeconds:180,stepMs:300,url:'http://localhost:5198'};
+  const values=new Map<string,keyof Options>([['--seed','seed'],['--model','model'],['--max-decisions','maxDecisions'],['--max-requests','maxRequests'],['--max-seconds','maxSeconds'],['--out','out'],['--profile','profilePath'],['--master-data','masterPath'],['--balance','balancePath'],['--replay','replay'],['--url','url'],['--step-ms','stepMs']]);
   const numbers=['seed','maxDecisions','maxRequests','maxSeconds','stepMs'];
-  const flags=new Map([['--watch','watch'],['--headless','headless'],['--dry-run','dryRun'],['--no-build','noBuild'],['--quiet','quiet'],['--help','help']]);
+  const flags=new Map<string,'watch'|'headless'|'dryRun'|'noBuild'|'quiet'|'help'>([['--watch','watch'],['--headless','headless'],['--dry-run','dryRun'],['--no-build','noBuild'],['--quiet','quiet'],['--help','help']]);
   for(let i=0;i<args.length;i++){
-    if(flags.has(args[i])){options[flags.get(args[i])]=true;continue;}
+    if(flags.has(args[i])){options[flags.get(args[i])!]=true;continue;}
     const key=values.get(args[i]);
     if(!key||!args[i+1]||args[i+1].startsWith('--'))throw new AgentError('invalid_input','unknown or incomplete option');
-    options[key]=numbers.includes(key)?Number(args[++i]):args[++i];
+    (options[key] as string|number)=numbers.includes(key)?Number(args[++i]):args[++i];
   }
   if(options.help)return options;
   int32(options.seed,'seed');
-  for(const key of ['maxDecisions','maxRequests'])if(!Number.isInteger(options[key])||options[key]<1||options[key]>10000)throw new AgentError('invalid_input',`${key} must be in [1,10000]`);
+  for(const key of ['maxDecisions','maxRequests'] as const)if(!Number.isInteger(options[key])||options[key]<1||options[key]>10000)throw new AgentError('invalid_input',`${key} must be in [1,10000]`);
   if(!Number.isFinite(options.maxSeconds)||options.maxSeconds<=0||options.maxSeconds>3600||!Number.isInteger(options.stepMs)||options.stepMs<0||options.stepMs>10000)throw new AgentError('invalid_input','invalid time limit/delay');
   if(options.replay&&options.dryRun||options.headless&&!options.watch)throw new AgentError('invalid_input','incompatible options');
   if(options.replay&&(options.balancePath||options.masterPath))throw new AgentError('invalid_input','replay uses its recorded balance profile');
@@ -56,7 +66,7 @@ function parseArgs(args){
   return options;
 }
 
-function summary(result,log){
+function summary(result: DungeonRunEnd&{replayed?:true},log: string){
   const state=result.observation.state;
   return {status:result.status,decisions:result.decisions,modelDecisions:result.modelDecisions,floor:state.floor,
     hp:state.party.map(h=>h.hp),usage:result.usage,elapsedMs:result.elapsedMs,log,
@@ -72,15 +82,15 @@ async function main(){
     await exec(process.execPath,['scripts/prepare-moon-deps.ts','examples/games/dungeon_rpg'],{cwd:root,maxBuffer:4*1024*1024});
     await exec('moon',['-C','examples/games/dungeon_rpg','build','agent_host','--target','js','--release'],{cwd:root,maxBuffer:4*1024*1024});
   }
-  const {createHeadlessSession}=await import('../examples/games/dungeon_rpg/agent/headless.mjs');
-  const {runAgent,replayRecords}=await import('../examples/games/dungeon_rpg/agent/runner.mjs');
+  const {createHeadlessSession}=await import('../examples/games/dungeon_rpg/agent/headless.mjs') as HeadlessDungeon;
+  const {runAgent,replayRecords}=await import('../examples/games/dungeon_rpg/agent/runner.mjs') as DungeonRunner;
   const {JevClient,makeJevRequest,loadApiKey}=await import('../examples/games/dungeon_rpg/agent/jev.mjs');
   if(options.masterPath){
     try{options.masterData=JSON.parse(await readFile(options.masterPath,'utf8'));}catch{throw new AgentError('invalid_input','cannot read master data');}
     createHeadlessSession(options);
   }
   if(options.balancePath){
-    let profile;try{profile=JSON.parse(await readFile(options.balancePath,'utf8'));}catch{throw new AgentError('invalid_input','cannot read balance profile');}
+    let profile: Profile;try{profile=JSON.parse(await readFile(options.balancePath,'utf8'));}catch{throw new AgentError('invalid_input','cannot read balance profile');}
     if(profile?.schemaVersion!==1||profile.game!=='dungeon_rpg'||!profile.parameters)throw new AgentError('invalid_input','invalid balance profile');
     options.balance=profile.parameters;createHeadlessSession(options);
   }
@@ -88,19 +98,19 @@ async function main(){
     const observation=createHeadlessSession(options).observe();
     process.stdout.write(`${JSON.stringify({observation,request:makeJevRequest(observation,options.model)},null,2)}\n`);return;
   }
-  let records;
+  let records: DungeonRecord[]|undefined;
   if(options.replay){
     try{records=(await readFile(options.replay,'utf8')).split('\n').filter(line=>line.trim()).map(line=>JSON.parse(line));}
     catch{throw new AgentError('replay_failed','cannot read JSONL trace');}
     // Validate the whole trace before opening a browser or displaying actions.
-    await replayRecords(records);options.seed=records[0].seed;options.balance=records[0].balance;options.masterData=records[0].masterData;
+    await replayRecords(records);options.seed=(records[0] as DungeonRunStart).seed;options.balance=(records[0] as DungeonRunStart).balance;options.masterData=(records[0] as DungeonRunStart).masterData;
   }
   const client=options.replay?null:new JevClient({apiKey:await loadApiKey({profilePath:options.profilePath}),model:options.model,maxRequests:options.maxRequests});
-  let browser,file;
+  let browser: Browser|undefined,file: FileHandle|undefined;
   const controller=new AbortController(),interrupt=()=>controller.abort();
   process.on('SIGINT',interrupt);
   try{
-    let session;
+    let session: DungeonSession;
     if(options.watch){
       const {chromium}=await import('@playwright/test');
       const {createBrowserSession}=await import('../examples/games/dungeon_rpg/agent/browser.mjs');
@@ -110,17 +120,17 @@ async function main(){
       session=await createBrowserSession({page,seed:options.seed,balance:options.balance,masterData:options.masterData,stepMs:options.stepMs});
     }else session=createHeadlessSession(options);
     if(options.replay){
-      const result=await replayRecords(records,{session,signal:controller.signal});
+      const result=await replayRecords(records!,{session,signal:controller.signal});
       process.stdout.write(`${JSON.stringify(summary(result,resolve(options.replay)))}\n`);return;
     }
     const log=resolve(options.out??`output/dungeon-rpg-agent/seed-${options.seed}-${new Date().toISOString().replaceAll(':','-')}.jsonl`);
     await mkdir(dirname(log),{recursive:true});
     try{file=await open(log,'wx',0o600);}catch{throw new AgentError('log_failed','cannot create a new trace; choose an unused --out path');}
-    const result=await runAgent({...options,session,signal:controller.signal,requestCount:()=>client.requests,choose:(state,options)=>client.choose(state,options),onRecord:async record=>{
-      await file.write(`${JSON.stringify(record)}\n`);
+    const result=await runAgent({...options,session,signal:controller.signal,requestCount:()=>client!.requests,choose:(state,options)=>client!.choose(state,options),onRecord:async record=>{
+      await file!.write(`${JSON.stringify(record)}\n`);
       if(!options.quiet&&record.type==='decision'){
         const choice=record.before.choices.find(c=>c.id===record.choiceId);
-        process.stderr.write(`[${record.index}] B${record.before.state.floor} ${record.before.phase} ${choice.label} (${record.source}, ${record.decision.elapsedMs}ms)\n`);
+        process.stderr.write(`[${record.index}] B${record.before.state.floor} ${record.before.phase} ${choice!.label} (${record.source}, ${record.decision.elapsedMs}ms)\n`);
       }
     }});
     process.stdout.write(`${JSON.stringify(summary(result,log))}\n`);

@@ -7,7 +7,19 @@ import {
 } from "./moon-release-utils.ts";
 import { parseMoonPkgImports } from "./moon-boundary-utils.ts";
 
-export const WEB_RUNTIME_BUILDS = Object.freeze([
+/** A MoonBit package whose JS output is checked in. */
+export interface WebRuntimePackage {
+  moduleDir: string;
+  moduleName: string;
+  package: string;
+  output?: string;
+}
+export interface WebRuntimeBuild extends WebRuntimePackage {
+  /** File name in `assets/web`. */
+  output: string;
+}
+
+export const WEB_RUNTIME_BUILDS: readonly WebRuntimeBuild[] = Object.freeze([
   {
     moduleDir: "platform_web",
     moduleName: "mizchi/kagura_platform_web",
@@ -40,16 +52,16 @@ export function webHostFiles() {
 
 /** Local transitive source closure: extracting a dependency must not make its
  * edits invisible to freshness checks or the dev server's watcher. */
-export function webRuntimeSourceFiles(build = WEB_RUNTIME_BUILDS[0]) {
+export function webRuntimeSourceFiles(build: WebRuntimePackage = WEB_RUNTIME_BUILDS[0]) {
   const root = resolve(import.meta.dirname, "..");
   const { modules } = loadReleaseModules({
     repoRoot: root,
     moduleDirs: readMoonWorkMembers(root),
   });
   modules.sort((a, b) => b.name.length - a.name.length);
-  const sources = new Set(),
-    visited = new Set();
-  function visit(packageName) {
+  const sources = new Set<string>(),
+    visited = new Set<string>();
+  function visit(packageName: string) {
     if (visited.has(packageName)) return;
     visited.add(packageName);
     const owner = modules.find(
@@ -77,7 +89,7 @@ export function webRuntimeSourceFiles(build = WEB_RUNTIME_BUILDS[0]) {
 }
 
 /** Compiler-independent freshness check, also usable by Node-only CI jobs. */
-export function webRuntimeSourceHash(build = WEB_RUNTIME_BUILDS[0]) {
+export function webRuntimeSourceHash(build: WebRuntimePackage = WEB_RUNTIME_BUILDS[0]) {
   const root = resolve(import.meta.dirname, "..");
   const hash = createHash("sha256");
   for (const source of webRuntimeSourceFiles(build))

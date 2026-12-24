@@ -5,7 +5,7 @@ import {
   validateReleaseWorkspace,
 } from "./moon-release-utils.ts";
 
-function parseArgs(argv) {
+function parseArgs(argv: string[]) {
   return {
     json: argv.includes("--json"),
   };

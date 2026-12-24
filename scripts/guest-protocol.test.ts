@@ -6,6 +6,7 @@ import {
   assertGuestAbi,
   createGuestSession,
   createEngineFrameSession,
+  type InputLayoutSnapshot,
 } from "../platform_web/host/kagura-guest-protocol.js";
 
 test("all guest wire definitions match the canonical schema", () => {
@@ -85,7 +86,7 @@ test("semantic guest and engine adapter have the same owned stop behavior", () =
   view.setInt32(132, 240, true);
   view.setInt32(136, 60, true);
   const session = createGuestSession(exports);
-  assert.throws(() => session.frame({}), /initialized/);
+  assert.throws(() => session.frame({} as InputLayoutSnapshot), /initialized/);
   assert.equal(
     session.init({
       width: 320,
@@ -132,7 +133,7 @@ test("host wire encoding matches independent little-endian byte fixtures", () =>
   for (const [key, write] of [
     ["initEnv", writeInitEnv],
     ["input", serializeInput],
-  ]) {
+  ] as const) {
     const size = write(memory, 64, fixtures[key].value);
     assert.equal(
       Buffer.from(memory.buffer, 64, size).toString("hex"),

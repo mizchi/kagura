@@ -2,11 +2,28 @@ import { renderHunterPage } from "../examples/games/hacknslash_3d/web/page.mjs";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {renderWebRuntimeImportMap} from './web-runtime-assets.ts';
-import {DEMO_PAGES, GITHUB_BLOB_ROOT} from './web-demo-data.ts';
+import {DEMO_PAGES, GITHUB_BLOB_ROOT, type DemoPage} from './web-demo-data.ts';
+
+/** A font to load before the game: the path the game asks for, and its URL. */
+export type FontEntry = [key: string, url: string];
+
+export interface LoaderOptions {
+  fontEntries: FontEntry[];
+  scriptPath: string;
+  libPrefix: string;
+}
+
+export interface DemoHtmlOptions {
+  demo: DemoPage;
+  scriptTag: string;
+  homeHref?: string;
+  homeLabel?: string;
+  libPrefix?: string;
+}
 
 const DEMO_PAGE_MAP = new Map(DEMO_PAGES.map((demo) => [demo.name, demo]));
 
-export function getDemoPage(name) {
+export function getDemoPage(name: string) {
   const demo = DEMO_PAGE_MAP.get(name);
   if (!demo) {
     throw new Error(`Unknown demo: ${name}`);
@@ -14,7 +31,7 @@ export function getDemoPage(name) {
   return demo;
 }
 
-export function resolveDemoPage(name) {
+export function resolveDemoPage(name: string): DemoPage {
   if (DEMO_PAGE_MAP.has(name)) {
     return getDemoPage(name);
   }
@@ -35,7 +52,7 @@ export function resolveDemoPage(name) {
   };
 }
 
-function resolveExampleSourcePath(name) {
+function resolveExampleSourcePath(name: string) {
   if (name.endsWith("_studio")) {
     return `editor/effect-studio/examples/${name}/src`;
   }
@@ -58,7 +75,7 @@ function resolveExampleSourcePath(name) {
   return `examples/${name}/src`;
 }
 
-export function detectFontEntries(exampleDir) {
+export function detectFontEntries(exampleDir: string) {
   const assetsDir = join(exampleDir, "assets");
   if (!existsSync(assetsDir)) {
     return [];
@@ -66,10 +83,10 @@ export function detectFontEntries(exampleDir) {
   return readdirSync(assetsDir)
     .filter((file) => file.endsWith(".ttf") || file.endsWith(".otf"))
     .sort()
-    .map((file) => [`assets/${file}`, `./assets/${file}`]);
+    .map((file): FontEntry => [`assets/${file}`, `./assets/${file}`]);
 }
 
-export function renderLoaderModule({ fontEntries, scriptPath, libPrefix }) {
+export function renderLoaderModule({ fontEntries, scriptPath, libPrefix }: LoaderOptions) {
   const fontSnippet = fontEntries.length > 0
     ? `  await loadFonts(${JSON.stringify(fontEntries)});\n`
     : "";
@@ -117,9 +134,9 @@ export function renderDemoHtml({
   homeHref = "../",
   homeLabel = "Gallery",
   libPrefix = "../lib",
-}) {
+}: DemoHtmlOptions) {
   if (demo.name === "hacknslash_3d") return renderHunterPage({ scriptTag, homeHref, homeLabel, libPrefix });
-  const controlsHtml = demo.controls.map(control => `<li>${escapeHtml(control)}</li>`).join('');
+  const controlsHtml = demo.controls.map((control) => `<li>${escapeHtml(control)}</li>`).join('');
   return `<!doctype html>
 <html lang="ja">
 <head>
@@ -218,14 +235,14 @@ export function renderDemoHtml({
 `;
 }
 
-function humanizeName(name) {
+function humanizeName(name: string) {
   return name
     .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 }
 
-function escapeHtml(value) {
+function escapeHtml(value: string) {
   return String(value)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -233,6 +250,6 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-function escapeAttr(value) {
+function escapeAttr(value: string) {
   return escapeHtml(value);
 }

@@ -4,14 +4,40 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { AgentError } from './errors.ts';
 import { validateDecision } from './contracts.ts';
+import type { Choice, Decision, Observation } from './contracts.ts';
 
 const MAX_CHOICES = 255;
 
+export interface JevRequest {
+  model: string;
+  /** The observation without its choices. */
+  state: Record<string, unknown>;
+  questions: { next_action: { type: 'choice'; instructions: string;
+    criteria: Record<string, { description: string; action: Choice['action'] }> } };
+}
+
+/** The documented response. Untrusted until `validateDecision` has checked it. */
+interface JevResponse {
+  answers: { next_action: { type: string; choice: string; confidence: number; probabilities: Record<string, number> } };
+  model: string;
+  usage: { input_tokens: number; output_tokens: number };
+}
+
+export interface JevOptions {
+  apiKey?: string; model?: string; timeoutMs?: number; retries?: number; retryDelayMs?: number;
+  fetchImpl?: typeof fetch; instructions?: string;
+  /** Requests this client may send, retries included. */
+  maxRequests?: number;
+}
+
+export interface ChooseOptions { signal?: AbortSignal; instructions?: string }
+
 /** Read only a literal assignment. The profile is never sourced or executed. */
-export async function loadApiKey({ env = process.env, profilePath = join(homedir(), '.profile') } = {}) {
+export async function loadApiKey({ env = process.env, profilePath = join(homedir(), '.profile') }:
+    { env?: Record<string, string | undefined>; profilePath?: string } = {}): Promise<string> {
   const environmentKey = env.TYPESAFE_API_KEY || env.TYPESAFEAI_API_KEY;
   if (environmentKey?.trim()) return environmentKey.trim();
-  let profile;
+  let profile: string;
   try { profile = await readFile(profilePath, 'utf8'); }
   catch { throw new AgentError('missing_api_key', 'set TYPESAFE_API_KEY in the environment or ~/.profile'); }
   const assignments = [...profile.matchAll(/^\s*(?:export\s+)?TYPESAFE_API_KEY\s*=\s*(.*?)\s*$/gm)];
@@ -25,8 +51,7 @@ export async function loadApiKey({ env = process.env, profilePath = join(homedir
   return key.trim();
 }
 
-/** @param {import('./contracts.d.mts').Observation} observation */
-export function makeJevRequest(observation, model = 'jev-latest', instructions = 'Choose a supplied action to complete the stated objective. Use only the current legal choice IDs.') {
+export function makeJevRequest(observation: Observation, model = 'jev-latest', instructions = 'Choose a supplied action to complete the stated objective. Use only the current legal choice IDs.'): JevRequest {
   if (observation?.schemaVersion !== 2 || !Number.isInteger(observation.revision) ||
       !Array.isArray(observation.choices) || observation.terminal) {
     throw new AgentError('invalid_observation');
@@ -50,8 +75,7 @@ export function makeJevRequest(observation, model = 'jev-latest', instructions =
   };
 }
 
-/** @param {unknown} response @param {import('./contracts.d.mts').Observation} observation */
-function parseDecision(response, observation, elapsedMs, attempts) {
+function parseDecision(response: JevResponse, observation: Observation, elapsedMs: number, attempts: number): Decision {
   const answer = response?.answers?.next_action;
   if (answer?.type !== 'choice') throw new AgentError('invalid_response');
   return validateDecision({
@@ -64,10 +88,16 @@ function parseDecision(response, observation, elapsedMs, attempts) {
 /** Bounded retries and deadlines include response-body consumption. Credentials
  * stay in private fields and headers; errors never contain API response bodies. */
 export class JevClient {
-  #apiKey;
-  #fetch;
+  #apiKey: string;
+  #fetch: typeof fetch;
   #requests = 0;
-  constructor({ apiKey, model = 'jev-latest', timeoutMs = 20000, retries = 2, retryDelayMs = 250, fetchImpl = fetch, instructions, maxRequests = Infinity } = {}) {
+  instructions: string | undefined;
+  maxRequests: number;
+  model: string;
+  timeoutMs: number;
+  retries: number;
+  retryDelayMs: number;
+  constructor({ apiKey, model = 'jev-latest', timeoutMs = 20000, retries = 2, retryDelayMs = 250, fetchImpl = fetch, instructions, maxRequests = Infinity }: JevOptions = {}) {
     if (typeof apiKey !== 'string' || !apiKey.trim()) throw new AgentError('missing_api_key');
     if (typeof model !== 'string' || !model || !Number.isInteger(timeoutMs) || timeoutMs <= 0 ||
         !Number.isInteger(retries) || retries < 0 || retries > 5 || !Number.isFinite(retryDelayMs) || retryDelayMs < 0) {
@@ -85,9 +115,7 @@ export class JevClient {
 
   get requests() {return this.#requests;}
 
-  /** @param {import('./contracts.d.mts').Observation} observation
-   * @returns {Promise<import('./contracts.d.mts').Decision>} */
-  async choose(observation, {signal,instructions=this.instructions} = {}) {
+  async choose(observation: Observation, {signal,instructions=this.instructions}: ChooseOptions = {}): Promise<Decision> {
     const request = makeJevRequest(observation, this.model, instructions);
     const started = performance.now();
     for (let attempt = 0; attempt <= this.retries; attempt++) {
@@ -107,7 +135,7 @@ export class JevClient {
           await res.body?.cancel();
           throw new AgentError(retryable ? 'request_failed' : 'request_rejected', `HTTP ${res.status}`);
         }
-        let body;
+        let body: JevResponse;
         try { body = await res.json(); }
         catch {
           throw new AgentError(controller.signal.aborted ? 'request_failed' : 'invalid_response');

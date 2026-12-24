@@ -281,7 +281,7 @@ import {
 | [`game/master-data`](../../game/master-data/) | 敵の能力や遭遇表を Studio で編集し、次のプレイに反映する。実行中の値を見るなら `inspection`。 | [編集手順](../../game/master-data/README.md) |
 | [`game/experience`](../../game/experience/) | 判断、結果、次の判断までを記録し、プレイ方針による体験の違いを比較する。 | [計測手順](../../game/experience/README.md) |
 | [`scripts/balance`](../../scripts/balance/) | 自動プレイで候補を比べる。`just balance-tune dungeon_rpg --dry-run` で設定を確認する。 | [実験手順](../../game/balance/README.md) |
-| [`scripts/agents`](../../scripts/agents/) | ゲームの観測結果と合法手をエージェントに渡し、選択を検証する。 | [型定義](../../scripts/agents/contracts.d.mts) |
+| [`scripts/agents`](../../scripts/agents/) | ゲームの観測結果と合法手をエージェントに渡し、選択を検証する。 | [型定義](../../scripts/agents/contracts.ts) |
 | [`scripts/motion`](../../scripts/motion/) | FBX のモーションをゲームの骨格に合わせ、クリップや着地の時刻を出力する。 | [変換手順](../motion-pipeline.md) |
 | [`editor/asset-pipeline`](../../editor/asset-pipeline/) | タイミングを合わせて効果音と 2D 演出を合成する。 | [サンプル](../../editor/asset-pipeline/sample/) |
 | [`platform_web/host`](../../platform_web/host/) | DOM、WebGPU、音声、Worker を手書きの JS でつなぐ。 | [配布物の選び方](../../assets/web/README.md) |

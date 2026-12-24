@@ -4,9 +4,14 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {describe, enemyThreat} from '../observation.ts';
 import {loadRules} from './guard.ts';
+import type {Action, Battle, Feedback, Observation} from '../observation.ts';
+import type {Encounter} from './guard.ts';
+
+interface Decision {observation: Observation; action: Action; prediction: string; result: Observation}
+interface Review {verdict: string; id: string; prediction: string; reason?: string}
 
 const text = {type:'string', minLength:1};
-function ask(role, input, fields) {
+function ask<Reply>(role: string, input: object, fields: Record<string, object>): Reply {
   const cwd = mkdtempSync(join(tmpdir(), 'kagura-' + role + '-'));
   try {
     writeFileSync(join(cwd, 'schema.json'), JSON.stringify({
@@ -20,24 +25,24 @@ function ask(role, input, fields) {
   } finally { rmSync(cwd,{recursive:true, force:true}); }
 }
 
-export function design({brief, previous, revision, instruction}) {
-  const {counterBonus, rationale} = ask('designer', {brief, previous, revision, instruction},
+export function design({brief, previous, revision, instruction}: {brief: string; previous: unknown; revision: unknown; instruction: string}) {
+  const {counterBonus, rationale} = ask<{counterBonus: number; rationale: string}>('designer', {brief, previous, revision, instruction},
     {counterBonus:{type:'integer', minimum:1, maximum:8}, rationale:text});
   return {value:{counterBonus}, evidence:{rationale}};
 }
 
-export async function blindReview({brief, previous, inputs}) {
+export async function blindReview({brief, previous, inputs}: {brief: string; previous: Encounter; inputs: {feedback: Feedback}}) {
   const {turn, strikeDamage} = await loadRules();
-  const decisions = [];
+  const decisions: (Decision & {id: string})[] = [];
   for (const [arm, bonus] of Object.entries(previous.variants)) {
     for (const [index, situation] of previous.situations.entries()) {
-      let state = {ally:situation.ally, foe:situation.foe, charged:false};
-      const history = [];
-      let lastAction;
+      let state: Battle = {ally:situation.ally, foe:situation.foe, charged:false};
+      const history: Decision[] = [];
+      let lastAction: Action | undefined;
       for (let turnIndex = 0; turnIndex < 2 && state.ally && state.foe; turnIndex++) {
         const threat = enemyThreat(situation, turnIndex);
         const observation = describe(state, threat, inputs.feedback, lastAction, strikeDamage(state.charged, bonus));
-        const answer = ask('player', {goal:'Protect your ally and defeat the enemy.', history, observation,
+        const answer = ask<{action: Action; prediction: string}>('player', {goal:'Protect your ally and defeat the enemy.', history, observation,
           instruction:'Choose your action and predict its effect before learning the result.'},
           {action:{type:'string', enum:['guard','strike']}, prediction:text});
         if (!['guard','strike'].includes(answer.action) || !answer.prediction?.trim()) throw new Error('Invalid player answer');
@@ -45,13 +50,13 @@ export async function blindReview({brief, previous, inputs}) {
         lastAction = answer.action;
         const result = describe(state, enemyThreat(situation, turnIndex + 1), inputs.feedback, lastAction,
           strikeDamage(state.charged, bonus));
-        const decision = {observation, action:answer.action, prediction:answer.prediction, result};
+        const decision: Decision = {observation, action:answer.action, prediction:answer.prediction, result};
         history.push(decision);
         decisions.push({id:`${arm}/${index + 1}/${turnIndex + 1}`, ...decision});
       }
     }
   }
-  const review = ask('editor', {brief, decisions, instruction:'Did the visible warning affect the choice and outcome? Cite a decision ID and its exact prediction. Explain a change if evidence is insufficient.'},
+  const review = ask<Review>('editor', {brief, decisions, instruction:'Did the visible warning affect the choice and outcome? Cite a decision ID and its exact prediction. Explain a change if evidence is insufficient.'},
     {verdict:{type:'string', enum:['ready','revise']}, id:text, prediction:text, reason:text});
   const cited = decisions.find(d => d.id === review.id);
   if (!cited || review.prediction !== cited.prediction || !['ready','revise'].includes(review.verdict) || !review.reason?.trim()) {

@@ -8,11 +8,40 @@
  * file that cannot be checked is a defect.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, type ExecException } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { EXAMPLE_ROOT, findExampleDir } from "./example-dirs.ts";
+
+/** One `vlmkit check asset` invocation. Paths are relative to the example. */
+export interface AssetEntry {
+  file: string;
+  slot?: string;
+  expectTransparent?: boolean;
+  againstBg?: string;
+  pagePalette?: string;
+}
+
+/** `editor/assets.json`. */
+export interface AssetManifest {
+  version: number;
+  assets: AssetEntry[];
+}
+
+export interface AssetResult {
+  file: string;
+  ok: boolean;
+  detail?: string;
+}
+
+export interface AssetReport {
+  example: string;
+  manifest: string;
+  results: AssetResult[];
+  ok: boolean;
+  advisory: boolean;
+}
 
 function usage() {
   return [
@@ -27,17 +56,17 @@ function usage() {
   ].join("\n");
 }
 
-function loadManifest(exampleDir) {
+function loadManifest(exampleDir: string): { path: string; assets: AssetEntry[] } {
   const path = resolve(exampleDir, "editor/assets.json");
   if (!existsSync(path)) return { path, assets: [] };
-  const manifest = JSON.parse(readFileSync(path, "utf8"));
+  const manifest: AssetManifest = JSON.parse(readFileSync(path, "utf8"));
   if (manifest.version !== 1 || !Array.isArray(manifest.assets)) {
     throw new Error("Expected version 1 assets manifest");
   }
   return { path, assets: manifest.assets };
 }
 
-function assetArgs(entry, exampleDir) {
+function assetArgs(entry: AssetEntry, exampleDir: string) {
   if (typeof entry?.file !== "string" || entry.file === "") throw new Error("asset entry needs a file");
   const args = [resolve(exampleDir, entry.file)];
   if (entry.slot) args.push("--slot", String(entry.slot));
@@ -47,11 +76,11 @@ function assetArgs(entry, exampleDir) {
   return args;
 }
 
-export function runAssetManifest(example, { advisory = false } = {}) {
+export function runAssetManifest(example: string, { advisory = false }: { advisory?: boolean } = {}): AssetReport {
   const exampleDir = findExampleDir(example, [EXAMPLE_ROOT.examples]);
   if (exampleDir == null) throw new Error(`unknown example: ${example}`);
   const { path, assets } = loadManifest(exampleDir);
-  const results = [];
+  const results: AssetResult[] = [];
   for (const entry of assets) {
     const args = assetArgs(entry, exampleDir);
     try {
@@ -61,14 +90,14 @@ export function runAssetManifest(example, { advisory = false } = {}) {
       });
       results.push({ file: entry.file, ok: true });
     } catch (error) {
-      results.push({ file: entry.file, ok: false, detail: error.stdout || error.message });
+      results.push({ file: entry.file, ok: false, detail: (error as ExecException).stdout || (error as ExecException).message });
     }
   }
   return { example, manifest: path, results, ok: results.every((entry) => entry.ok), advisory };
 }
 
-function main(argv) {
-  const options = { example: null, advisory: false };
+function main(argv: string[]) {
+  const options: { example: string | null; advisory: boolean } = { example: null, advisory: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") {
@@ -91,7 +120,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    process.stderr.write(`ui-assets: ${error.message}\n`);
+    process.stderr.write(`ui-assets: ${(error as Error).message}\n`);
     process.exitCode = 2;
   }
 }

@@ -8,25 +8,33 @@ import { analyzeSnapshot } from './ui-integrity-utils.ts';
 import { toVlmkitElements } from './ui-snapshot-utils.ts';
 import { analyzeInteractions, outsideRegions, validateNavigationProfile } from './ui-interactions-utils.ts';
 import { diffPng } from './vlmkit-png.ts';
+import type { HeadlessFrame, HeadlessInputStep } from './render-frame-utils.ts';
+import type { IntegrityFinding } from './ui-integrity-utils.ts';
+import type { FocusProbe, NavigationProfile, PointerHits } from './ui-interactions-utils.ts';
+import type { UiSnapshot } from './ui-snapshot-utils.ts';
+
+export interface InteractionOptions { build?: boolean; outDir?: string; profile?: NavigationProfile }
+/** A headless frame that was also written to `png`. */
+type InteractionCapture = Omit<HeadlessFrame, 'png' | 'uiSnapshot'> & { png: string; uiSnapshot: UiSnapshot };
 
 const root = resolve(import.meta.dirname, '..');
-const defaults = {
+const defaults: NavigationProfile = {
   keyboard: { next: { keys: [9] }, previous: { keys: [9, 16] } },
   gamepad: { next: { gamepads: [{ id: 0, buttons: [13] }] }, previous: { gamepads: [{ id: 0, buttons: [12] }] } },
 };
-const focused = snapshot => {
+const focused = (snapshot: UiSnapshot) => {
   const nodes = snapshot.nodes.filter(n => n.focused);
   return nodes.length === 1 ? nodes[0].id : null;
 };
 
-export async function runInteractions(example, { build = true, outDir, profile = defaults } = {}) {
+export async function runInteractions(example: string, { build = true, outDir, profile = defaults }: InteractionOptions = {}) {
   validateNavigationProfile(profile);
   const out = outDir ?? resolve(root, 'output/ui-interactions', example);
   mkdirSync(out, { recursive: true });
   const { bundlePath } = prepareBundle(example, { build });
   let index = 0;
-  async function capture(inputs) {
-    const frame = await renderHeadlessFrame(bundlePath, { frames: inputs.length, inputs });
+  async function capture(inputs: HeadlessInputStep[]): Promise<InteractionCapture> {
+    const frame: HeadlessFrame = await renderHeadlessFrame(bundlePath, { frames: inputs.length, inputs });
     if (frame.skippedCommands || !frame.uiSnapshot) throw Error('Interaction capture requires complete 2D rendering and a UI snapshot');
     if (frame.uiSnapshot.screen.width !== frame.width || frame.uiSnapshot.screen.height !== frame.height || frame.uiSnapshot.screen.dpr !== 1) {
       throw Error('Interaction snapshot coordinates must match the captured frame (dpr=1)');
@@ -34,8 +42,8 @@ export async function runInteractions(example, { build = true, outDir, profile =
     const name = String(index++).padStart(3, '0');
     const png = resolve(out, `${name}.png`);
     writeFileSync(png, frame.png);
-    writeFileSync(resolve(out, `${name}.snapshot.json`), frame.uiSnapshotJson);
-    return { ...frame, png };
+    writeFileSync(resolve(out, `${name}.snapshot.json`), frame.uiSnapshotJson!);
+    return { ...frame, png } as InteractionCapture;
   }
   const initial = await capture([{}]);
   const snapshot = initial.uiSnapshot;
@@ -43,13 +51,13 @@ export async function runInteractions(example, { build = true, outDir, profile =
   if (focused(snapshot)) throw Error('Interaction fixture must start unfocused');
   const elements = resolve(out, 'elements.json');
   writeFileSync(elements, JSON.stringify(toVlmkitElements(snapshot, { scale: 1 })));
-  const probes = [], integrity = [], hits = {};
-  const check = frame => integrity.push(...analyzeSnapshot(frame.uiSnapshot, { image: PNG.sync.read(readFileSync(frame.png)) }).findings);
+  const probes: FocusProbe[] = [], integrity: IntegrityFinding[] = [], hits: PointerHits = {};
+  const check = (frame: InteractionCapture) => integrity.push(...analyzeSnapshot(frame.uiSnapshot, { image: PNG.sync.read(readFileSync(frame.png)) }).findings);
   check(initial);
-  for (const device of ['keyboard', 'gamepad']) {
-    for (const direction of ['next', 'previous']) {
+  for (const device of ['keyboard', 'gamepad'] as const) {
+    for (const direction of ['next', 'previous'] as const) {
       if (!profile[device]?.[direction]) throw Error(`Missing ${device}.${direction} input profile`);
-      const inputs = [{}], targets = [], visible = [];
+      const inputs: HeadlessInputStep[] = [{}], targets: (string | null)[] = [], visible: boolean[] = [];
       for (let i = 0; i <= snapshot.focus_order.length; i++) {
         const control = await capture([...inputs, {}]);
         inputs.push(profile[device][direction]);
@@ -87,13 +95,13 @@ export async function runInteractions(example, { build = true, outDir, profile =
   return report;
 }
 
-async function main(args) {
+async function main(args: string[]) {
   const example = args.shift();
   if (!example || example === '--help') {
     console.log('Usage: just ui-interactions <example> ["--no-build --profile inputs.json --out-dir dir"]\nDefault navigation: Tab/Shift-Tab and gamepad D-pad down/up. Requires an unfocused fixture.');
     return;
   }
-  const options = {};
+  const options: InteractionOptions = {};
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--no-build') options.build = false;
     else if (args[i] === '--out-dir' && args[i + 1]) options.outDir = resolve(args[++i]);

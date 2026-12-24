@@ -4,11 +4,29 @@ import {catalog} from './example-catalog.ts';
 
 export const GITHUB_BLOB_ROOT = "https://github.com/mizchi/kagura/blob/main";
 
-const vesper = catalog.find(item => item.id === "vesper");
-const RAW_DEMO_PAGES = [
+/** Text and canvas size of one published example. */
+export interface DemoPage {
+  name: string;
+  title: string;
+  group: string;
+  summary: string;
+  start: string;
+  controls: string[];
+  tags: string[];
+  sourcePath: string;
+  githubHref: string;
+  icon?: string;
+  width?: number;
+  height?: number;
+  pixelArt?: boolean;
+}
+type RawDemoPage = Omit<DemoPage, 'githubHref'>;
+
+const vesper = catalog.find(item => item.id === "vesper")!;
+const RAW_DEMO_PAGES: RawDemoPage[] = [
   {
     name: vesper.id, title: vesper.title, group: "Games",
-    summary: vesper.gallery.description,
+    summary: vesper.gallery!.description,
     start: "Press Q to lock on and approach the bell keeper. Open the guide with H.",
     controls: vesper.controls,
     tags: ["3D", "Melee", "Third-person action"],
@@ -550,7 +568,7 @@ const RAW_DEMO_PAGES = [
   },
 ];
 
-export const DEMO_PAGES = RAW_DEMO_PAGES
+export const DEMO_PAGES: DemoPage[] = RAW_DEMO_PAGES
   .map((demo) => ({
     ...demo,
     group: catalog.find(item => item.id === demo.name)?.kind === 'game'

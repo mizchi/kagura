@@ -14,16 +14,16 @@ test('published Studio opens and edits the shared kawaiko model', async ({page},
   await page.locator('a[href="./studio/?mode=modeling&model=kawaiko"]').click();
   const viewport = page.getByLabel('Modeling viewport', {exact: true});
   await expect(viewport).toBeVisible();
-  await expect.poll(() => page.evaluate(() => globalThis.kagura.modeling.stats().triangles)).toBeGreaterThan(0);
-  const initial = await page.evaluate(() => globalThis.kagura.modeling.snapshot());
+  await expect.poll(() => page.evaluate(() => globalThis.kagura!.modeling.stats()!.triangles)).toBeGreaterThan(0);
+  const initial = await page.evaluate(() => globalThis.kagura!.modeling.snapshot());
   expect(initial.document.nodes.map(node => node.id)).toContain('beak');
   expect(initial.canUndo).toBe(false);
   await page.getByRole('button', {name: 'Add model cube', exact: true}).click();
-  expect(await page.evaluate(() => globalThis.kagura.modeling.snapshot().document.nodes.length))
+  expect(await page.evaluate(() => globalThis.kagura!.modeling.snapshot().document.nodes.length))
     .toBe(initial.document.nodes.length + 1);
   await page.reload();
   await expect(viewport).toBeVisible();
-  expect(await page.evaluate(() => globalThis.kagura.modeling.snapshot().document)).toEqual(initial.document);
+  expect(await page.evaluate(() => globalThis.kagura!.modeling.snapshot().document)).toEqual(initial.document);
   await page.screenshot({path: info.outputPath('published-kawaiko.png')});
   expect(failedAssets).toEqual([]);
   expect(errors).toEqual([]);

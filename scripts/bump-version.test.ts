@@ -3,16 +3,16 @@ import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync} from 'node:
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import test from 'node:test';
+import test, {type TestContext} from 'node:test';
 import {planVersionUpdate, applyVersionUpdate, updateManifest} from './bump-version.ts';
 import {publishModules, PUBLISH_MODULE_DIRS} from './release-modules.ts';
 import {readModuleManifest} from './moon-mod-manifest.ts';
 import {readMoonWorkMembers} from './moon-release-utils.ts';
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'kagura-version-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
-  const write = (file, source) => {
+  const write = (file: string, source: string) => {
     mkdirSync(resolve(root, file, '..'), {recursive: true});
     writeFileSync(join(root, file), source);
   };
@@ -34,12 +34,12 @@ test('plan updates public versions and consumer/template dependencies without wr
   assert.equal(readFileSync(join(root, 'moon.mod'), 'utf8'), before);
   applyVersionUpdate(plan);
   assert.equal(readModuleManifest(root).version, '0.5.0');
-  assert.equal(readModuleManifest(root).deps['external/lib'], '3.0.0');
+  assert.equal(readModuleManifest(root).deps!['external/lib'], '3.0.0');
   assert.equal(readModuleManifest(join(root, 'core')).version, '0.5.0');
   const game = readModuleManifest(join(root, 'examples/game'));
   assert.equal(game.version, '0.1.0');
-  assert.equal(game.deps['test/core'], '0.5.0');
-  assert.equal(game.deps['external/lib'], '3.0.0');
+  assert.equal(game.deps!['test/core'], '0.5.0');
+  assert.equal(game.deps!['external/lib'], '3.0.0');
   const template = readFileSync(join(root, 'cmd/kagura/templates/kit/moon.mod.template'), 'utf8');
   assert.match(template, /version = "0.1.0"/);
   assert.match(template, /test\/root@0.5.0/);
@@ -103,7 +103,7 @@ test('publication catalog covers the distributable workspace and orders dependen
   assert.ok(!order.has('mizchi/kagura_cli'));
   for (const mod of modules)
     for (const dep of Object.keys(mod.manifest.deps ?? {}))
-      if (order.has(dep)) assert.ok(order.get(dep) < order.get(mod.name), `${dep} must precede ${mod.name}`);
+      if (order.has(dep)) assert.ok(order.get(dep)! < order.get(mod.name)!, `${dep} must precede ${mod.name}`);
 });
 
 test('publication catalog rejects dependency cycles', t => {
@@ -115,7 +115,7 @@ test('publication catalog rejects dependency cycles', t => {
 test('CLI dry-run is read-only, check reports drift, and invalid flags fail', () => {
   const script = resolve(import.meta.dirname, 'bump-version.ts');
   const version = `${BigInt(readModuleManifest(resolve(import.meta.dirname, '..')).version.split('.')[0]) + 1n}.0.0`;
-  const run = (...args) => spawnSync(process.execPath, [script, ...args], {encoding: 'utf8', cwd: tmpdir()});
+  const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], {encoding: 'utf8', cwd: tmpdir()});
   const before = readFileSync(resolve(import.meta.dirname, '../moon.mod'), 'utf8');
   const preview = run(version, '--dry-run');
   assert.equal(preview.status, 0, preview.stderr);

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createExperienceProbe,auditReceipts} from './experience.ts';
 import {reviewExperience} from './review.ts';
+import type {Decision,Observation} from '../agents/contracts.ts';
+import type {ChooseOptions} from '../agents/jev.ts';
 
 const party=[{hp:20,maxHp:24},{hp:20,maxHp:28}];
 const before={mode:'battle',party,battle:{round:1,boss:false,phase:'planning',foes:[{hp:12,maxHp:12}]},effects:[]};
@@ -29,10 +31,10 @@ test('challenge and recovery are measured at resolved rounds rather than decisio
 });
 
 test('a model review judges experience hypotheses and leaves unseen presentation unobserved',async()=>{
-  const client={async choose(o,options){
-    assert.match(options.instructions,/PLAYER EXPERIENCE/);assert.match(options.instructions,/Do not infer animation/);
+  const client={async choose(o: Observation&{state:{evidence:{rendered:boolean}}},options: ChooseOptions){
+    assert.match(options.instructions!,/PLAYER EXPERIENCE/);assert.match(options.instructions!,/Do not infer animation/);
     assert.equal(o.state.evidence.rendered,false);assert.ok(o.choices.some(c=>c.id==='unknown'));
-    return {choiceId:'unknown',confidence:.6,probabilities:Object.fromEntries(o.choices.map(c=>[c.id,c.id==='unknown'?1:0])),model:'jev-test'};
+    return {choiceId:'unknown',confidence:.6,probabilities:Object.fromEntries(o.choices.map(c=>[c.id,c.id==='unknown'?1:0])),model:'jev-test'} as Decision;
   }};
   const review=await reviewExperience(client,{metrics:{pressureRoundRate:.5},experience:{rendered:false,highlights:[]}});
   assert.equal(review.kind,'model-hypothesis');assert.equal(review.judgments.challenge.rating,'unknown');

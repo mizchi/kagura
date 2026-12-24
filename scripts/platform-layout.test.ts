@@ -24,10 +24,10 @@ test("top-level native platform resolves its workspace and native prebuild depen
   const nativeRoot = join(repoRoot, "platform_native");
   const manifest = readModuleManifest(nativeRoot);
   assert.equal(
-    manifest.deps["mizchi/kagura_platform"],
+    manifest.deps!["mizchi/kagura_platform"],
     readModuleManifest(join(repoRoot, "platform")).version,
   );
-  const prebuild = resolve(nativeRoot, manifest["--moonbit-unstable-prebuild"]);
+  const prebuild = resolve(nativeRoot, manifest["--moonbit-unstable-prebuild"]!);
   assert.equal(
     prebuild,
     join(repoRoot, "scripts/moon-prebuild-native-link-flags.cjs"),
@@ -43,11 +43,11 @@ test("top-level native platform resolves its workspace and native prebuild depen
 
 test("platform contract and JS implementation stage as separate publishable modules", (t) => {
   const { byName } = loadReleaseModules();
-  const contract = byName.get("mizchi/kagura_platform");
+  const contract = byName.get("mizchi/kagura_platform")!;
   const implementation = byName.get("mizchi/kagura_platform_web");
   assert.equal(contract.dir, "platform");
   assert.equal(implementation?.dir, "platform_web");
-  assert.equal(implementation.manifest.deps[contract.name], contract.version);
+  assert.equal(implementation.manifest.deps![contract.name], contract.version);
   const outDir = mkdtempSync(join(tmpdir(), "kagura-platform-stage-"));
   t.after(() => rmSync(outDir, { recursive: true, force: true }));
   const staged = writePreparedManifests({
@@ -71,7 +71,7 @@ test("platform contract and JS implementation stage as separate publishable modu
     );
   }
   const published = readModuleManifest(implementationDir);
-  assert.equal(published.deps[contract.name], contract.version);
+  assert.equal(published.deps![contract.name], contract.version);
 });
 
 test("default boundary policy permits implementations to use the contract and rejects reverse or engine dependencies", (t) => {

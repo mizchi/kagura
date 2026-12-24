@@ -13,14 +13,44 @@
  *   curl -sS -X POST localhost:9124/review -d '{"state":"idle.standard","dryRun":true}'
  */
 
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 
 import { prepareBundle } from "./render-frame.ts";
 import { matrixReviewJobs, reviewOne } from "./vlm-ui-review.ts";
+import type { PreparedBundle } from "./render-frame.ts";
+import type { ReviewJob } from "./vlm-ui-review.ts";
 
-export function parseDaemonArgs(argv) {
-  const options = { example: null, host: "127.0.0.1", port: 9124, dryRun: true, build: true, help: false };
+export interface DaemonOptions {
+  /** Null only with `--help`. */
+  example: string | null;
+  host: string;
+  port: number;
+  dryRun: boolean;
+  build: boolean;
+  help: boolean;
+  provider?: string;
+  model?: string | null;
+}
+
+/** The body of `POST /review`. A `state` that names a matrix cell takes the rest from it. */
+export interface ReviewJobRequest extends Partial<ReviewJob> {
+  dryRun?: boolean;
+  forceVlm?: boolean;
+  notes?: string[];
+  compare?: string | null;
+  outDir?: string;
+}
+
+export interface UiReviewDaemon {
+  server: Server;
+  prepared: PreparedBundle;
+  jobs: ReviewJob[];
+}
+
+export function parseDaemonArgs(argv: string[]) {
+  const options: DaemonOptions = { example: null, host: "127.0.0.1", port: 9124, dryRun: true, build: true, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") options.help = true;
@@ -57,8 +87,8 @@ export function daemonUsage() {
   ].join("\n");
 }
 
-export async function createUiReviewDaemon(options) {
-  const prepared = prepareBundle(options.example, { build: options.build });
+export async function createUiReviewDaemon(options: DaemonOptions): Promise<UiReviewDaemon> {
+  const prepared = prepareBundle(options.example!, { build: options.build });
   const { renderHeadlessFrame } = await import("../assets/web/kagura-headless-frame.js");
   const jobs = matrixReviewJobs(prepared.exampleDir);
   const server = createServer(async (req, res) => {
@@ -68,10 +98,10 @@ export async function createUiReviewDaemon(options) {
         return;
       }
       if (req.method === "POST" && req.url === "/review") {
-        const body = JSON.parse(await readBody(req));
+        const body: ReviewJobRequest = JSON.parse(await readBody(req));
         const job = resolveJob(jobs, body);
         const code = await reviewOne({
-          example: options.example,
+          example: options.example!,
           ...job,
           ...body,
           dryRun: body.dryRun ?? options.dryRun,
@@ -82,23 +112,23 @@ export async function createUiReviewDaemon(options) {
           compare: body.compare ?? null,
           bundlePath: prepared.bundlePath,
           renderHeadlessFrame,
-          outDir: body.outDir ?? join(process.cwd(), "output", "ui-review", options.example),
+          outDir: body.outDir ?? join(process.cwd(), "output", "ui-review", options.example!),
         });
         json(res, 200, { ok: code === 0, state: job.state });
         return;
       }
       json(res, 404, { ok: false, error: "not found" });
     } catch (error) {
-      json(res, 400, { ok: false, error: error.message });
+      json(res, 400, { ok: false, error: (error as Error).message });
     }
   });
-  await new Promise((resolve, reject) => {
-    server.listen(options.port, options.host, (error) => (error ? reject(error) : resolve()));
+  await new Promise<void>((resolve, reject) => {
+    server.listen(options.port, options.host, (error?: Error) => (error ? reject(error) : resolve()));
   });
   return { server, prepared, jobs };
 }
 
-function resolveJob(jobs, body) {
+function resolveJob(jobs: ReviewJob[], body: ReviewJobRequest): ReviewJob {
   if (typeof body.state === "string") {
     const match = jobs.find((job) => job.state === body.state);
     if (match) return match;
@@ -116,29 +146,29 @@ function resolveJob(jobs, body) {
   };
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
+function readBody(req: IncomingMessage) {
+  return new Promise<string>((resolve, reject) => {
+    const chunks: Buffer[] = [];
     req.on("data", (chunk) => chunks.push(chunk));
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8") || "{}"));
     req.on("error", reject);
   });
 }
 
-function json(res, status, body) {
+function json(res: ServerResponse, status: number, body: unknown) {
   const payload = JSON.stringify(body);
   res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(payload) });
   res.end(payload);
 }
 
-async function main(argv) {
+async function main(argv: string[]) {
   const options = parseDaemonArgs(argv);
   if (options.help) {
     process.stdout.write(`${daemonUsage()}\n`);
     return 0;
   }
   const { server } = await createUiReviewDaemon(options);
-  const addr = server.address();
+  const addr = server.address() as AddressInfo;
   process.stdout.write(`vlm-ui-daemon ${options.example} on http://${options.host}:${addr.port}\n`);
   process.stdout.write("GET /health  POST /review\n");
   return 0;

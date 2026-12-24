@@ -1,21 +1,22 @@
 import {AgentError, int32} from '../agents/errors.ts';
+import type {CheckedReport,Cohort,CohortReport,CohortTrial,Experiment,Goal,Guard,Parameter,Params,Selector} from './contracts.ts';
 
-const finite = Number.isFinite;
-const unique = values => new Set(values).size === values.length;
-const id = value => typeof value === 'string' && /^[a-zA-Z][\w-]*$/.test(value);
-export const fail = (code, detail) => { throw new AgentError(code, detail); };
+const finite = Number.isFinite as (value: unknown) => value is number;
+const unique = (values: unknown[]) => new Set(values).size === values.length;
+const id = (value: unknown) => typeof value === 'string' && /^[a-zA-Z][\w-]*$/.test(value);
+export const fail: (code: string, detail?: string) => never = (code, detail) => { throw new AgentError(code, detail); };
 
-export function validateExperiment(e) {
+export function validateExperiment(e: Experiment): Experiment {
   if (e?.schemaVersion !== 1 || !id(e.game) || !Array.isArray(e.parameters) || !e.parameters.length || e.parameters.length > 32) fail('invalid_experiment');
   if (!unique(e.parameters.map(p => p.name))) fail('invalid_parameter', 'duplicate names');
   for (const p of e.parameters) {
     if (!id(p.name) || ![p.min,p.max,p.initial,p.step].every(finite) || p.min >= p.max ||
         p.initial < p.min || p.initial > p.max || p.step <= 0 || p.step > p.max-p.min) fail('invalid_parameter');
   }
-  for (const key of ['policies','seats']) {
+  for (const key of ['policies','seats'] as const) {
     if (!Array.isArray(e[key]) || !e[key].length || !unique(e[key]) || !e[key].every(id)) fail('invalid_experiment', key);
   }
-  for (const key of ['trainSeeds','validationSeeds']) {
+  for (const key of ['trainSeeds','validationSeeds'] as const) {
     if (!Array.isArray(e[key]) || !e[key].length || !unique(e[key])) fail('invalid_experiment', key);
     e[key].forEach(seed => int32(seed, key));
   }
@@ -35,8 +36,8 @@ export function validateExperiment(e) {
   return e;
 }
 
-export function checkGuards(report,guards=[]){
-  const violations=[];
+export function checkGuards(report: CohortReport,guards: Guard[]=[]): CheckedReport{
+  const violations: CheckedReport['violations']=[];
   for(const g of guards){
     const value=report.cohorts[g.cohort]?.[g.metric];
     if(!finite(value))fail('missing_metric',`${g.cohort}.${g.metric}`);
@@ -45,7 +46,7 @@ export function checkGuards(report,guards=[]){
   return {...report,valid:report.valid&&violations.length===0,violations};
 }
 
-export function parametersAt(specs, values) {
+export function parametersAt(specs: Parameter[], values: number[]): Params {
   if (values.length !== specs.length || !values.every(finite)) fail('invalid_parameter');
   return Object.fromEntries(specs.map((p,i) => {
     const raw = p.min + Math.min(1,Math.max(0,values[i])) * (p.max-p.min);
@@ -55,26 +56,26 @@ export function parametersAt(specs, values) {
 }
 
 /** Wilson 95% interval; an estimate for this policy/seed population, not humans. */
-export function wilson(wins, total) {
+export function wilson(wins: number, total: number): [number, number] {
   if (!total) return [0,1];
   const z=1.959963984540054, p=wins/total, d=1+z*z/total;
   const center=(p+z*z/(2*total))/d, radius=z*Math.sqrt(p*(1-p)/total+z*z/(4*total*total))/d;
   return [Math.max(0,center-radius),Math.min(1,center+radius)];
 }
 
-export function aggregate(trials) {
+export function aggregate(trials: CohortTrial[]): CohortReport {
   if (!trials.length) fail('invalid_trial','no trials');
-  const groups = new Map();
+  const groups = new Map<string, CohortTrial[]>();
   for (const t of trials) {
     if (!id(t.policy) || !id(t.seat) || !['victory','defeat','draw','returned','limit'].includes(t.status) ||
         !t.metrics || typeof t.metrics !== 'object' || Array.isArray(t.metrics) ||
         Object.entries(t.metrics).some(([k,v]) => !finite(v) || ['winRate','completionRate','drawRate','count','winInterval'].includes(k))) fail('invalid_trial');
     for (const key of [t.policy,`${t.policy}@${t.seat}`]) {
       if (!groups.has(key)) groups.set(key,[]);
-      groups.get(key).push(t);
+      groups.get(key)!.push(t);
     }
   }
-  const cohorts = Object.fromEntries([...groups].map(([key,group]) => {
+  const cohorts = Object.fromEntries([...groups].map(([key,group]): [string, Cohort] => {
     const keys=Object.keys(group[0].metrics).sort(), n=group.length;
     if (group.some(t => JSON.stringify(Object.keys(t.metrics).sort())!==JSON.stringify(keys))) fail('invalid_trial','inconsistent metrics');
     const wins=group.filter(t=>t.status==='victory').length;
@@ -88,8 +89,8 @@ export function aggregate(trials) {
   return {valid:trials.every(t=>t.status!=='limit'), cohorts};
 }
 
-export function score(report, goals) {
-  const get = selector => {
+export function score(report: CohortReport, goals: Goal[]): number {
+  const get = (selector: Selector) => {
     const value = report.cohorts[selector.cohort]?.[selector.metric];
     if (!finite(value)) fail('missing_metric',`${selector.cohort}.${selector.metric}`);
     return value;

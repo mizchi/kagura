@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { chromium } from "@playwright/test";
+import type { BrowserContext, CDPSession, Page } from "@playwright/test";
 
 import {
   buildBrowserLaunchArgs,
@@ -16,8 +17,19 @@ import {
   summarizeNumericSamples,
   summarizeProfilerSamples,
 } from "./hacknslash_3d_gpu_perf_utils.ts";
+import type { HacknslashProfile } from "./hacknslash_3d_gpu_perf_utils.ts";
 
-function parseArgs(argv) {
+declare global {
+  var __hacknslash3dProfile: HacknslashProfile | undefined;
+}
+
+/** What was measured before the wanted count or the timeout was reached. */
+interface Collected<T> {
+  timedOut: boolean;
+  samples: T[];
+}
+
+function parseArgs(argv: string[]) {
   const out = {
     port: 8080,
     serve: false,
@@ -71,7 +83,7 @@ function parseArgs(argv) {
   return out;
 }
 
-async function waitForServer(url, timeoutMs = 120_000) {
+async function waitForServer(url: string, timeoutMs = 120_000) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     try {
@@ -83,7 +95,7 @@ async function waitForServer(url, timeoutMs = 120_000) {
   throw new Error(`Timed out waiting for server: ${url}`);
 }
 
-async function waitForProfile(page) {
+async function waitForProfile(page: Page) {
   try {
     await page.waitForFunction(() => {
       const profile = globalThis.__hacknslash3dProfile;
@@ -100,11 +112,11 @@ async function waitForProfile(page) {
   }
 }
 
-async function collectSamples(page, warmupFrames, sampleCount, timeoutMs) {
+async function collectSamples(page: Page, warmupFrames: number, sampleCount: number, timeoutMs: number) {
   return await page.evaluate(
     async ({ warmupFrames, sampleCount, timeoutMs }) => {
-      return await new Promise((resolve) => {
-        const samples = [];
+      return await new Promise<Collected<HacknslashProfile>>((resolve) => {
+        const samples: HacknslashProfile[] = [];
         let remainingWarmup = warmupFrames;
         let lastFrame = -1;
         const timeoutId = setTimeout(() => {
@@ -134,20 +146,20 @@ async function collectSamples(page, warmupFrames, sampleCount, timeoutMs) {
   );
 }
 
-async function collectRafBaseline(page, warmupFrames, sampleCount, timeoutMs) {
+async function collectRafBaseline(page: Page, warmupFrames: number, sampleCount: number, timeoutMs: number) {
   await page.setContent(
     "<!doctype html><meta charset='utf-8'><title>raf baseline</title><body style='margin:0;background:#111'></body>",
   );
   return await page.evaluate(
     async ({ warmupFrames, sampleCount, timeoutMs }) => {
-      return await new Promise((resolve) => {
-        const samples = [];
+      return await new Promise<Collected<number>>((resolve) => {
+        const samples: number[] = [];
         let remainingWarmup = warmupFrames;
-        let previousNow = null;
+        let previousNow: number | null = null;
         const timeoutId = setTimeout(() => {
           resolve({ timedOut: true, samples });
         }, timeoutMs);
-        function tick(now) {
+        function tick(now: number) {
           if (previousNow != null) {
             if (remainingWarmup > 0) {
               remainingWarmup -= 1;
@@ -170,20 +182,20 @@ async function collectRafBaseline(page, warmupFrames, sampleCount, timeoutMs) {
   );
 }
 
-async function createPerformanceSession(context, page) {
+async function createPerformanceSession(context: BrowserContext, page: Page) {
   const session = await context.newCDPSession(page);
   await session.send("Performance.enable");
   return session;
 }
 
-async function collectBrowserMetrics(session) {
+async function collectBrowserMetrics(session: CDPSession) {
   const response = await session.send("Performance.getMetrics");
   return mapCdpPerformanceMetrics(response.metrics ?? []);
 }
 
-async function collectChromeTrace(session, run) {
-  const events = [];
-  const onDataCollected = (payload) => {
+async function collectChromeTrace<T>(session: CDPSession, run: () => Promise<T>) {
+  const events: unknown[] = [];
+  const onDataCollected = (payload: { value?: unknown[] }) => {
     for (const event of payload.value ?? []) {
       events.push(event);
     }

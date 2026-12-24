@@ -24,7 +24,7 @@ test("Wasm-only examples are excluded from JS and native checks", () => {
   );
 });
 
-const project = (dir, srcPkg = null) => ({ dir, srcPkg });
+const project = (dir: string, srcPkg: string | null = null) => ({ dir, srcPkg });
 
 test("classify skips the projects that need an out-of-repo crater checkout", () => {
   for (const dir of [
@@ -35,7 +35,7 @@ test("classify skips the projects that need an out-of-repo crater checkout", () 
       for (const mode of ["check", "test"]) {
         const result = classifyExampleProject(project(dir), { target, mode });
         assert.equal(result.run, false);
-        assert.match(result.reason, /crater/);
+        assert.match(result.reason!, /crater/);
       }
     }
   }
@@ -72,7 +72,7 @@ test("classify skips windowed examples only when testing native", () => {
     mode: "test",
   });
   assert.equal(tested.run, false);
-  assert.match(tested.reason, /its tests run on js/);
+  assert.match(tested.reason!, /its tests run on js/);
   assert.equal(
     classifyExampleProject(windowed, { target: "js", mode: "test" }).run,
     true,
@@ -191,7 +191,7 @@ test("select shards the runnable projects, not the skipped ones", () => {
 
 test("native tests leave out executables that have none", () => {
   const dir = "examples/smoke/native_triangle";
-  const run = (mode) =>
+  const run = (mode: string) =>
     classifyExampleProject(project(dir), { target: "native", mode }).run;
   assert.equal(run("check"), true);
   assert.equal(run("test"), false);

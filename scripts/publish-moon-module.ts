@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve, delimiter } from "node:path";
 import { pathToFileURL } from "node:url";
 import { prepareMoonDeps } from "./prepare-moon-deps.ts";
+import type { CommandResult, RunCommand } from "./moon-check-plan.ts";
 
-function executable(name) {
+function executable(name: string) {
   for (const directory of (process.env.PATH ?? "").split(delimiter)) {
     const file = resolve(directory, name);
     if (existsSync(file)) return file;
@@ -16,14 +17,19 @@ function executable(name) {
   throw Error(`Executable not found: ${name}`);
 }
 
-function status(result) {
+function status(result: CommandResult) {
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
 
 // mooncake invokes checks in the selected module / extracted archive cwd.
-export function runPreparedCheck(moon, args, {
+export function runPreparedCheck(moon: string, args: string[], {
   cwd = process.cwd(), env = process.env, run = spawnSync, prepare = prepareMoonDeps,
+}: {
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+  run?: RunCommand;
+  prepare?: typeof prepareMoonDeps;
 } = {}) {
   if (args[0] === "check") {
     const targetIndex = args.indexOf("--target");
@@ -35,10 +41,15 @@ export function runPreparedCheck(moon, args, {
   return status(run(moon, args, { cwd, env, stdio: "inherit" }));
 }
 
-export function publishMoonModule(directory, {
+export function publishMoonModule(directory: string, {
   moon = executable("moon"),
   mooncake = process.env.MOONCAKE_OVERRIDE ?? join(dirname(moon), "mooncake"),
   dryRun = false, run = spawnSync,
+}: {
+  moon?: string;
+  mooncake?: string;
+  dryRun?: boolean;
+  run?: RunCommand;
 } = {}) {
   const temporary = mkdtempSync(join(tmpdir(), "kagura-publish-adapter-"));
   const check = join(temporary, "moon-check.mjs");
@@ -77,7 +88,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       throw Error("Usage: publish-moon-module.ts <directory> [--dry-run]");
     process.exitCode = publishMoonModule(directory, { dryRun: flags.includes("--dry-run") });
   } catch (error) {
-    console.error(error.message);
+    console.error((error as Error).message);
     process.exitCode = 1;
   }
 }

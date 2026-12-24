@@ -10,6 +10,6 @@ try {
     );
   runCheckPlan(createCheckPlan(group, { target, shard }));
 } catch (error) {
-  console.error(error.message);
+  console.error((error as Error).message);
   process.exitCode = 1;
 }

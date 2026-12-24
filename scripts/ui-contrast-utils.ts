@@ -13,39 +13,72 @@ export const WCAG_LARGE_FLOOR = 3;
 /** WCAG 2.2 large text: 18pt ≈ 24 CSS px. Bold-at-14pt is unavailable without weight. */
 export const LARGE_TEXT_PX = 24;
 
+/** A decoded frame, 4 bytes per pixel in RGBA order. `PNG.sync.read` returns this shape. */
+export interface RgbaImage {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+
+/** The crop to score, in frame pixels. `right` and `bottom` are derived when absent. */
+export interface ContrastRegion {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  right?: number;
+  bottom?: number;
+}
+
+export interface RegionContrast {
+  ratio: number;
+  /** `#rrggbb` of the smaller cluster, taken to be the ink. */
+  fg: string;
+  bg: string;
+}
+
+type Rgb = [number, number, number];
+
+interface ColorSum {
+  r: number;
+  g: number;
+  b: number;
+  n: number;
+}
+
 const MIN_PIXELS = 4;
 const MIN_MINORITY_SHARE = 0.02;
 
-function srgbToLinear(channel) {
+function srgbToLinear(channel: number) {
   const s = channel / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
-export function relativeLuminance(r, g, b) {
+export function relativeLuminance(r: number, g: number, b: number) {
   return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
 }
 
-function luminanceOf(color) {
+function luminanceOf(color: number[] | number) {
   return Array.isArray(color) ? relativeLuminance(color[0], color[1], color[2]) : color;
 }
 
-export function contrastRatio(a, b) {
+export function contrastRatio(a: number[] | number, b: number[] | number) {
   const la = luminanceOf(a);
   const lb = luminanceOf(b);
   const [hi, lo] = la >= lb ? [la, lb] : [lb, la];
   return (hi + 0.05) / (lo + 0.05);
 }
 
-function hex(r, g, b) {
-  const byte = (value) => Math.round(value).toString(16).padStart(2, "0");
+function hex(r: number, g: number, b: number) {
+  const byte = (value: number) => Math.round(value).toString(16).padStart(2, "0");
   return `#${byte(r)}${byte(g)}${byte(b)}`;
 }
 
-function luma8(r, g, b) {
+function luma8(r: number, g: number, b: number) {
   return Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
 }
 
-function otsuThreshold(hist, total) {
+function otsuThreshold(hist: number[], total: number) {
   let sum = 0;
   for (let i = 0; i < 256; i += 1) sum += i * hist[i];
   let sumB = 0;
@@ -76,7 +109,7 @@ function otsuThreshold(hist, total) {
  * is no figure/ground pair to score, and inventing 21:1 would hide a missing
  * glyph just as badly as inventing 1:1 would flag a solid panel.
  */
-export function measureRegionContrast(image, rect) {
+export function measureRegionContrast(image: RgbaImage | null | undefined, rect: ContrastRegion): RegionContrast | null {
   if (image == null || image.data == null) return null;
   const width = image.width;
   const height = image.height;
@@ -86,7 +119,7 @@ export function measureRegionContrast(image, rect) {
   const bottom = Math.min(height, Math.ceil(rect.bottom ?? rect.top + rect.height));
   if (right - left < 1 || bottom - top < 1) return null;
 
-  const hist = new Array(256).fill(0);
+  const hist: number[] = new Array(256).fill(0);
   const pixels = [];
   for (let y = top; y < bottom; y += 1) {
     for (let x = left; x < right; x += 1) {
@@ -103,8 +136,8 @@ export function measureRegionContrast(image, rect) {
   if (pixels.length < MIN_PIXELS) return null;
 
   const threshold = otsuThreshold(hist, pixels.length);
-  const lo = { r: 0, g: 0, b: 0, n: 0 };
-  const hi = { r: 0, g: 0, b: 0, n: 0 };
+  const lo: ColorSum = { r: 0, g: 0, b: 0, n: 0 };
+  const hi: ColorSum = { r: 0, g: 0, b: 0, n: 0 };
   for (const pixel of pixels) {
     const bucket = pixel.luma <= threshold ? lo : hi;
     bucket.r += pixel.r;
@@ -116,7 +149,7 @@ export function measureRegionContrast(image, rect) {
   const minority = Math.min(lo.n, hi.n);
   if (minority < 2 || minority / pixels.length < MIN_MINORITY_SHARE) return null;
 
-  const mean = (bucket) => [bucket.r / bucket.n, bucket.g / bucket.n, bucket.b / bucket.n];
+  const mean = (bucket: ColorSum): Rgb => [bucket.r / bucket.n, bucket.g / bucket.n, bucket.b / bucket.n];
   const loRgb = mean(lo);
   const hiRgb = mean(hi);
   const fgRgb = lo.n <= hi.n ? loRgb : hiRgb;

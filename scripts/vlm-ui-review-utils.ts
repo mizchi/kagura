@@ -9,6 +9,129 @@
  * the frame reads well.
  */
 
+import type { RenderMeta } from "./render-frame.ts";
+import type { PartialUiSnapshot } from "./ui-snapshot-utils.ts";
+
+export interface VlmUiReviewOptions {
+  /** Null only with `--help`. */
+  example: string | null;
+  state: string;
+  frames: number;
+  width: number | null;
+  height: number | null;
+  cursorX: number | null;
+  cursorY: number | null;
+  keys: number[];
+  outDir: string | null;
+  provider: ReviewProvider;
+  model: string | null;
+  notes: string[];
+  compare: string | null;
+  forceVlm: boolean;
+  dryRun: boolean;
+  matrix: boolean;
+  build: boolean;
+  help: boolean;
+}
+
+export type ReviewProvider = "openrouter" | "openai";
+
+export interface ReviewApiConfig {
+  provider: ReviewProvider;
+  model: string;
+  apiUrl: string;
+  /** Environment variable that holds the key. */
+  apiKeyEnv: string;
+}
+
+/** The part of the frame report a review reads. */
+export type ReviewedFrame = Pick<
+  RenderMeta,
+  "width" | "height" | "frames" | "drawn_triangles" | "skipped_commands"
+>;
+
+export interface ReviewIssue {
+  kind: string;
+  detail: string;
+}
+
+export interface DeterministicVerdict {
+  ok: boolean;
+  blockers: ReviewIssue[];
+  warnings: ReviewIssue[];
+}
+
+export interface ReviewTextPart {
+  type: "text";
+  text: string;
+}
+
+export interface ReviewImagePart {
+  type: "image_url";
+  image_url: { url: string };
+}
+
+export interface ReviewMessage {
+  role: "system" | "user";
+  content: string | (ReviewTextPart | ReviewImagePart)[];
+}
+
+/** A chat-completions request that asks for a `UiReview`. */
+export interface ReviewRequest {
+  model: string;
+  messages: ReviewMessage[];
+  response_format: {
+    type: "json_schema";
+    json_schema: { name: string; strict: boolean; schema: typeof UI_REVIEW_RESPONSE_SCHEMA };
+  };
+}
+
+/** The part of a chat-completions response that is read back. */
+export interface ChatCompletion {
+  choices?: { message?: { content?: string | null } }[];
+}
+
+export interface ReviewFinding {
+  node_id: string;
+  area: string;
+  severity: string;
+  observation: string;
+  impact: string;
+}
+
+export interface ReviewAction {
+  priority: string;
+  node_id: string;
+  action: string;
+  rationale: string;
+  suggested_change: string;
+}
+
+export interface ReviewFollowup {
+  node_id: string;
+  issue_kind: string;
+  next_step: string;
+  rationale: string;
+}
+
+/** The model's answer, in the shape of `UI_REVIEW_RESPONSE_SCHEMA`. */
+export interface UiReview {
+  target: string;
+  overall_summary: string;
+  confidence: string;
+  visual_findings: ReviewFinding[];
+  recommended_actions: ReviewAction[];
+  manual_followups: ReviewFollowup[];
+}
+
+/** What `parseVlmkitDiff` reads from a `vlmkit diff png` report. */
+export interface VlmkitDiff {
+  /** 0 to 1; null when the report has no measurement. */
+  changedRatio: number | null;
+  selectors: string[];
+  regions: string[];
+}
+
 /** What a UI finding can be about. The pixel/geometry defects are the gate's. */
 export const UI_REVIEW_AREAS = [
   "hud_readability",
@@ -92,7 +215,7 @@ export const UI_REVIEW_RESPONSE_SCHEMA = {
 
 const OPENROUTER_DEFAULT_MODEL = "anthropic/claude-sonnet-4.5";
 
-export function normalizeProvider(provider = "openrouter") {
+export function normalizeProvider(provider = "openrouter"): ReviewProvider {
   const value = String(provider).toLowerCase();
   if (value !== "openrouter" && value !== "openai") {
     throw new Error(`unknown provider: ${provider} (expected openrouter or openai)`);
@@ -109,7 +232,12 @@ export function resolveReviewApiConfig({
   model = null,
   apiUrl = null,
   apiKeyEnv = null,
-} = {}) {
+}: {
+  provider?: string;
+  model?: string | null;
+  apiUrl?: string | null;
+  apiKeyEnv?: string | null;
+} = {}): ReviewApiConfig {
   const normalized = normalizeProvider(provider);
   if (normalized === "openrouter") {
     return {
@@ -127,8 +255,8 @@ export function resolveReviewApiConfig({
   };
 }
 
-export function buildReviewHeaders({ apiKey, provider = "openrouter" }) {
-  const headers = {
+export function buildReviewHeaders({ apiKey, provider = "openrouter" }: { apiKey: string; provider?: string }) {
+  const headers: Record<string, string> = {
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
@@ -147,7 +275,10 @@ export function buildReviewHeaders({ apiKey, provider = "openrouter" }) {
  * attributable to a node id or they are not actionable, so the table exists to
  * make the ids available alongside the geometry that anchors them.
  */
-export function summarizeSnapshotForPrompt(snapshot, { maxNodes = 60 } = {}) {
+export function summarizeSnapshotForPrompt(
+  snapshot: PartialUiSnapshot | null,
+  { maxNodes = 60 }: { maxNodes?: number } = {},
+) {
   if (snapshot == null || !Array.isArray(snapshot.nodes)) {
     return "(this example publishes no UI snapshot -- findings cannot be tied to node ids)";
   }
@@ -174,11 +305,11 @@ export function summarizeSnapshotForPrompt(snapshot, { maxNodes = 60 } = {}) {
   return lines.join("\n");
 }
 
-function round(value) {
-  return Number.isFinite(value) ? Math.round(value) : "?";
+function round(value: number | undefined) {
+  return Number.isFinite(value) ? Math.round(value!) : "?";
 }
 
-function truncate(text, limit) {
+function truncate(text: string, limit: number) {
   const flat = String(text).replace(/\s+/g, " ").trim();
   return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
 }
@@ -188,9 +319,12 @@ function truncate(text, limit) {
  * frame is not worth a subjective review yet: a gate found a real defect, or
  * the capture itself is not trustworthy.
  */
-export function deterministicVerdict({ meta, gate = null }) {
-  const blockers = [];
-  const warnings = [];
+export function deterministicVerdict({ meta, gate = null }: {
+  meta: ReviewedFrame;
+  gate?: { findings?: { kind: string; message?: string }[] } | null;
+}): DeterministicVerdict {
+  const blockers: ReviewIssue[] = [];
+  const warnings: ReviewIssue[] = [];
   if (meta.drawn_triangles === 0) {
     blockers.push({
       kind: "empty-frame",
@@ -219,7 +353,14 @@ export function deterministicVerdict({ meta, gate = null }) {
   };
 }
 
-export function buildReviewPrompt({ example, state, meta, snapshot, verdict, notes = [] }) {
+export function buildReviewPrompt({ example, state, meta, snapshot, verdict, notes = [] }: {
+  example: string;
+  state: string;
+  meta: ReviewedFrame;
+  snapshot: PartialUiSnapshot | null;
+  verdict?: DeterministicVerdict;
+  notes?: string[];
+}) {
   const sections = [
     `# Game UI review: ${example} [${state}]`,
     "",
@@ -264,7 +405,11 @@ export function buildReviewPrompt({ example, state, meta, snapshot, verdict, not
   return sections.join("\n");
 }
 
-export function buildReviewRequest({ config, prompt, imageDataUrl }) {
+export function buildReviewRequest({ config, prompt, imageDataUrl }: {
+  config: ReviewApiConfig;
+  prompt: string;
+  imageDataUrl: string;
+}): ReviewRequest {
   return {
     model: config.model,
     messages: [
@@ -295,12 +440,12 @@ export function buildReviewRequest({ config, prompt, imageDataUrl }) {
 }
 
 /** Pull the structured review out of a chat-completions response. */
-export function extractStructuredReview(responseJson) {
+export function extractStructuredReview(responseJson: ChatCompletion) {
   const content = responseJson?.choices?.[0]?.message?.content;
   if (typeof content !== "string" || content.trim() === "") {
     throw new Error("the model returned no content");
   }
-  let parsed;
+  let parsed: Partial<UiReview>;
   try {
     parsed = JSON.parse(content);
   } catch {
@@ -312,11 +457,11 @@ export function extractStructuredReview(responseJson) {
   return normalizeReview(parsed);
 }
 
-export function normalizeReview(review) {
+export function normalizeReview(review: Partial<UiReview>): UiReview {
   return {
     target: String(review.target ?? ""),
     overall_summary: String(review.overall_summary ?? ""),
-    confidence: UI_REVIEW_CONFIDENCE.includes(review.confidence) ? review.confidence : "low",
+    confidence: UI_REVIEW_CONFIDENCE.includes(review.confidence!) ? review.confidence! : "low",
     visual_findings: Array.isArray(review.visual_findings) ? review.visual_findings : [],
     recommended_actions: Array.isArray(review.recommended_actions) ? review.recommended_actions : [],
     manual_followups: Array.isArray(review.manual_followups) ? review.manual_followups : [],
@@ -337,6 +482,17 @@ export function formatReviewReport({
   skipReason = null,
   diff = null,
   artifacts = {},
+}: {
+  example: string;
+  state: string;
+  meta: ReviewedFrame;
+  verdict: DeterministicVerdict;
+  review?: UiReview | null;
+  /** Why there is no `review`. */
+  skipReason?: string | null;
+  diff?: VlmkitDiff | null;
+  /** Paths by kind. */
+  artifacts?: Record<string, string>;
 }) {
   const lines = [
     `# UI review: ${example} [${state}]`,
@@ -402,7 +558,7 @@ export function formatReviewReport({
  * changed and which UI node owns it. The raw output is a full markdown report;
  * what a fix loop needs from it is the attribution.
  */
-export function formatDiffLines(diff) {
+export function formatDiffLines(diff: VlmkitDiff) {
   if (diff.changedRatio == null) {
     return ["vlmkit reported no diff measurement -- the comparison did not run."];
   }
@@ -431,12 +587,12 @@ export function formatDiffLines(diff) {
  * the failure mode this whole tool exists to remove. Callers decide what to do
  * with null; `regressionVerdict` treats it as a failure.
  */
-export function parseVlmkitDiff(stdout) {
+export function parseVlmkitDiff(stdout: string): VlmkitDiff {
   const ratioMatch = /diff:\s+([0-9.]+)%/.exec(stdout);
   const changedRatio = ratioMatch == null ? null : Number(ratioMatch[1]) / 100;
-  const selectors = [];
-  const regions = [];
-  let section = null;
+  const selectors: string[] = [];
+  const regions: string[] = [];
+  let section: "selectors" | "regions" | null = null;
   for (const rawLine of stdout.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (/^selectors:/.test(line)) {
@@ -485,8 +641,8 @@ export function vlmUiReviewUsage() {
   ].join("\n");
 }
 
-export function parseVlmUiReviewArgs(argv) {
-  const options = {
+export function parseVlmUiReviewArgs(argv: string[]) {
+  const options: VlmUiReviewOptions = {
     example: null,
     state: "default",
     frames: 1,
@@ -585,13 +741,13 @@ export function parseVlmUiReviewArgs(argv) {
   return options;
 }
 
-function requirePositiveInt(flag, raw) {
+function requirePositiveInt(flag: string, raw: string) {
   const value = Number(raw);
   if (!Number.isInteger(value) || value <= 0) throw new Error(`${flag} wants a positive integer`);
   return value;
 }
 
-function requireNonNegativeInt(flag, raw) {
+function requireNonNegativeInt(flag: string, raw: string) {
   const value = Number(raw);
   if (!Number.isInteger(value) || value < 0) {
     throw new Error(`${flag} wants a non-negative integer`);

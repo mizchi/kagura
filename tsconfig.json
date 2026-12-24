@@ -15,11 +15,12 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "*.ts",
-    "play/*.ts",
-    "e2e/*.ts",
-    "../../scripts/link-project.ts",
-    "../../scripts/kagura-scaffold.test.ts",
-    "../../benchmarks/idea-to-game/measure.ts"
+    "*.config.ts",
+    "cmd/kagura/*.ts",
+    "cmd/kagura/play/*.ts",
+    "cmd/kagura/e2e/*.ts",
+    "scripts",
+    "e2e",
+    "benchmarks/idea-to-game/measure.ts"
   ]
 }

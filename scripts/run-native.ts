@@ -5,7 +5,7 @@ import { EXAMPLE_ROOT, findExampleDir } from "./example-dirs.ts";
 import { buildNativeEntry } from "./native-entry.ts";
 
 function homebrewEnv() {
-  const brew = (...args) => spawnSync("brew", ["--prefix", ...args], { encoding: "utf8" }).stdout?.trim();
+  const brew = (...args: string[]) => spawnSync("brew", ["--prefix", ...args], { encoding: "utf8" }).stdout?.trim();
   const prefix = process.platform === "darwin" && brew();
   if (!prefix) return process.env;
   return {
@@ -27,6 +27,6 @@ try {
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 } catch (error) {
-  console.error(error.message);
+  console.error((error as Error).message);
   process.exitCode = 1;
 }

@@ -2,33 +2,64 @@ import {readFileSync, readdirSync, writeFileSync, existsSync} from 'node:fs';
 import {join, resolve, relative, basename} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {defaultRepoRoot} from './moon-release-utils.ts';
+import type {ModuleManifest} from './moon-mod-manifest.ts';
+import {defaultRepoRoot, type ReleaseModule} from './moon-release-utils.ts';
 import {publishModules} from './release-modules.ts';
 
-function releaseVersion(version) {
+function releaseVersion(version: string) {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))
     throw new Error(`Invalid release version ${version}; expected X.Y.Z (for example 0.5.0)`);
   return version.split('.').map(BigInt);
 }
 
-function compareVersions(a, b) {
+function compareVersions(a: string, b: string) {
   const left = releaseVersion(a);
   const right = releaseVersion(b);
   for (let i = 0; i < 3; i++) if (left[i] !== right[i]) return left[i] < right[i] ? -1 : 1;
   return 0;
 }
 
+interface ManifestToken {
+  value: string;
+  start: number;
+  end: number;
+}
+
+interface ManifestUpdate {
+  version: string;
+  /** Names of the modules that this repository publishes. */
+  publicNames: Set<string>;
+  updateOwnVersion?: boolean;
+  /** The source is a `moon.mod.json`. */
+  json?: boolean;
+}
+
+export interface ManifestChange {
+  file: string;
+  /** Relative to the repository, with forward slashes. */
+  path: string;
+  before: string;
+  after: string;
+}
+
+export interface VersionPlan {
+  version: string;
+  repoRoot: string;
+  modules: ReleaseModule[];
+  changes: ManifestChange[];
+}
+
 // Keep source positions so a version bump preserves comments and formatting.
 // String tokens take precedence over comment delimiters inside quoted values.
-function manifestTokens(source) {
+function manifestTokens(source: string): ManifestToken[] {
   return [...source.matchAll(/"(?:\\.|[^"\\])*"|\/\*[\s\S]*?\*\/|\/\/[^\n]*|[A-Za-z_][\w-]*|[^\s]/g)]
     .filter(match => !match[0].startsWith('//') && !match[0].startsWith('/*'))
     .map(match => ({value: match[0], start: match.index, end: match.index + match[0].length}));
 }
 
-export function updateManifest(source, {version, publicNames, updateOwnVersion = false, json = false}) {
+export function updateManifest(source: string, {version, publicNames, updateOwnVersion = false, json = false}: ManifestUpdate) {
   if (json) {
-    const manifest = JSON.parse(source);
+    const manifest: ModuleManifest = JSON.parse(source);
     let changed = false;
     if (updateOwnVersion && manifest.version !== version) {
       manifest.version = version;
@@ -37,7 +68,7 @@ export function updateManifest(source, {version, publicNames, updateOwnVersion =
     for (const [name, spec] of Object.entries(manifest.deps ?? {})) {
       if (!publicNames.has(name)) continue;
       if (typeof spec === 'string') {
-        if (spec !== version) { manifest.deps[name] = version; changed = true; }
+        if (spec !== version) { manifest.deps![name] = version; changed = true; }
       } else if (spec && typeof spec.path === 'string') {
         if (spec.version !== version) { spec.version = version; changed = true; }
       } else {
@@ -49,8 +80,8 @@ export function updateManifest(source, {version, publicNames, updateOwnVersion =
     return JSON.stringify(manifest, null, indent) + '\n';
   }
   const tokens = manifestTokens(source);
-  const edits = [];
-  const replaceString = (token, value) => {
+  const edits: (ManifestToken & {replacement: string})[] = [];
+  const replaceString = (token: ManifestToken | undefined, value: string) => {
     if (!token?.value.startsWith('"')) throw new Error('Expected a quoted manifest value');
     if (JSON.parse(token.value) !== value) edits.push({...token, replacement: JSON.stringify(value)});
   };
@@ -67,7 +98,7 @@ export function updateManifest(source, {version, publicNames, updateOwnVersion =
       for (; i < tokens.length && tokens[i].value !== '}'; i++) {
         const entry = tokens[i];
         if (!entry.value.startsWith('"')) continue;
-        const spec = JSON.parse(entry.value);
+        const spec: string = JSON.parse(entry.value);
         const at = spec.lastIndexOf('@');
         const name = at < 0 ? spec : spec.slice(0, at);
         if (publicNames.has(name)) replaceString(entry, `${name}@${version}`);
@@ -91,9 +122,9 @@ const SKIP_DIRS = new Set(['_build', '_site', 'node_modules', 'target', 'dist', 
   'assets', 'vendor', 'fixtures', 'test-results', 'playwright-report']);
 const MANIFEST_NAME = /^moon\.mod(?:\.json)?(?:\.template)?$/;
 
-function manifestFiles(repoRoot) {
-  const files = [];
-  const visit = dir => {
+function manifestFiles(repoRoot: string) {
+  const files: string[] = [];
+  const visit = (dir: string) => {
     for (const entry of readdirSync(dir, {withFileTypes: true})) {
       if (entry.name.startsWith('.')) continue;
       const file = join(dir, entry.name);
@@ -107,7 +138,10 @@ function manifestFiles(repoRoot) {
   return files.sort();
 }
 
-export function planVersionUpdate(version, {repoRoot = defaultRepoRoot(), moduleDirs} = {}) {
+export function planVersionUpdate(version: string, {repoRoot = defaultRepoRoot(), moduleDirs}: {
+  repoRoot?: string;
+  moduleDirs?: readonly string[];
+} = {}): VersionPlan {
   releaseVersion(version);
   repoRoot = resolve(repoRoot);
   const modules = publishModules({repoRoot, moduleDirs});
@@ -116,25 +150,25 @@ export function planVersionUpdate(version, {repoRoot = defaultRepoRoot(), module
       throw new Error(`Cannot downgrade ${mod.name} from version ${mod.version} to ${version}`);
   const publicNames = new Set(modules.map(mod => mod.name));
   const ownManifests = new Set(modules.map(mod => resolve(mod.manifestPath)));
-  const changes = [];
+  const changes: ManifestChange[] = [];
   const files = manifestFiles(repoRoot);
   for (const mod of modules)
     if (!files.includes(resolve(mod.manifestPath))) throw new Error(`Version scan missed ${mod.manifestPath}`);
   for (const file of files) {
     const before = readFileSync(file, 'utf8');
-    let after;
+    let after: string;
     try {
       after = updateManifest(before, {version, publicNames, updateOwnVersion: ownManifests.has(file),
         json: basename(file).includes('.json')});
     } catch (error) {
-      throw new Error(`${relative(repoRoot, file)}: ${error.message}`, {cause: error});
+      throw new Error(`${relative(repoRoot, file)}: ${(error as Error).message}`, {cause: error});
     }
     if (before !== after) changes.push({file, path: relative(repoRoot, file).replaceAll('\\', '/'), before, after});
   }
   return {version, repoRoot, modules, changes};
 }
 
-export function applyVersionUpdate(plan) {
+export function applyVersionUpdate(plan: VersionPlan) {
   // Complete preflight before the first write, including edits made since planning.
   for (const change of plan.changes)
     if (readFileSync(change.file, 'utf8') !== change.before)
@@ -142,7 +176,7 @@ export function applyVersionUpdate(plan) {
   for (const change of plan.changes) writeFileSync(change.file, change.after);
 }
 
-function main(args) {
+function main(args: string[]) {
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
     console.log('Usage: just version X.Y.Z [--dry-run | --check]\nUpdates public modules, internal dependencies and scaffolding; regenerates Web runtime and CLI.');
     return;
@@ -172,5 +206,5 @@ function main(args) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try { main(process.argv.slice(2)); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+  catch (error) { console.error((error as Error).message); process.exitCode = 1; }
 }

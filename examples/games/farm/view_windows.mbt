@@ -64,7 +64,6 @@ fn Farm::draw_news(self : Farm, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|
@@ -95,9 +94,7 @@ fn Farm::draw_bedtime(self : Farm, canvas : @kit.Canvas) -> Unit {
     "畑に戻る [Esc]",
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.button("sleep", 490.0, 296.0, 220.0, 42.0, "このまま寝る")
-  |> ignore
 }
 
 ///|
@@ -168,7 +165,6 @@ fn Farm::draw_gate(self : Farm, canvas : @kit.Canvas) -> Unit {
         "入る",
         color=0x3c7a4e,
       )
-      |> ignore
     }
   }
   canvas.button(
@@ -179,7 +175,6 @@ fn Farm::draw_gate(self : Farm, canvas : @kit.Canvas) -> Unit {
     40.0,
     "戻る [Esc]",
   )
-  |> ignore
 }
 
 ///|
@@ -297,7 +292,6 @@ fn Farm::draw_evening(
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|

@@ -10,6 +10,18 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Shop => "shop"
+    Fight => "fight"
+    Report => "report"
+    Over => "over"
+  }
+}
+
+///|
 /// The tool in hand. `grip` is the cell of the tool under the pointer.
 priv struct Held {
   source : @sim.Source
@@ -36,7 +48,7 @@ priv struct Shot {
 ///|
 priv struct PackDuel {
   mut run : @sim.Run
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut held : Held?
   /// Spot a drag started on, or "" when the tool was picked up with a click.
   mut drag_from : String
@@ -51,8 +63,7 @@ priv struct PackDuel {
   mut lesson : Bool
   /// Big attacks stopped before the latest brace, to tell whether it came early.
   mut parried_before : Int32
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// Steps since the last blow, to let it be seen.
   mut ended : Int32
   fx : @kit.Fx
@@ -67,7 +78,7 @@ fn PackDuel::new(seed : Int32) -> PackDuel {
   let run = @sim.Run::new(seed)
   {
     run,
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     held: None,
     drag_from: "",
     hover: "",
@@ -77,8 +88,7 @@ fn PackDuel::new(seed : Int32) -> PackDuel {
     fast: false,
     lesson: false,
     parried_before: 0,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=150),
     ended: 0,
     fx: @kit.Fx::new(),
     shots: [],
@@ -90,26 +100,13 @@ fn PackDuel::restart(self : PackDuel, frame : @kit.Frame) -> Unit {
   // The desktop seed is always the same; the time of the click is not.
   self.run = @sim.Run::new(@kit.host_seed() + frame.tick)
   self.rest = Some((frame.x, frame.y))
-  self.show(Shop)
+  self.screen.show(Shop)
   self.let_go()
   self.outlook = self.run.outlook(self.run.bag)
-  self.notice_ticks = 0
+  self.notice.clear()
   self.fx.clear()
   self.shots.clear()
   @kit.play(Start)
-}
-
-///|
-/// Replace the hint for a while, for refusals and one-time news.
-fn PackDuel::say(self : PackDuel, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 150
-}
-
-///|
-fn PackDuel::refuse(self : PackDuel, text : String) -> Unit {
-  self.say(text)
-  @kit.play(Deny)
 }
 
 ///|
@@ -126,13 +123,11 @@ impl @kit.Game for PackDuel with fn step(self, frame) {
     shot.age += 1
   }
   self.shots.retain(shot => shot.age < shot_life)
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
-  match self.screen {
+  self.notice.step()
+  match self.screen.current() {
     Title =>
       if frame.click == "start" {
-        self.show(Shop)
+        self.screen.show(Shop)
         self.rest = Some((frame.x, frame.y))
         @kit.play(Start)
       }
@@ -186,7 +181,7 @@ fn PackDuel::step_shop(self : PackDuel, frame : @kit.Frame) -> Unit {
   if frame.released {
     self.drag_from = ""
   }
-  if self.screen == Shop {
+  if self.screen.current() == Shop {
     if self.rest is Some(rest) && rest != (frame.x, frame.y) {
       self.rest = None
     }
@@ -206,15 +201,15 @@ fn PackDuel::click_shop(self : PackDuel, id : String) -> Unit {
         self.let_go()
         @kit.play(Tick, pitch=0.7)
       } else {
-        self.refuse(run.reroll_problem())
+        self.notice.refuse(run.reroll_problem())
       }
     "widen" =>
       if run.widen() {
         self.changed()
-        self.say("袋が広がりました。")
+        self.notice.say("袋が広がりました。")
         @kit.play(LevelUp)
       } else {
-        self.refuse(run.widen_problem())
+        self.notice.refuse(run.widen_problem())
       }
     "turn" => self.turn_held()
     "cancel" => self.let_go()
@@ -246,7 +241,7 @@ fn PackDuel::click_offer(self : PackDuel, index : Int32) -> Unit {
   }
   let missing = self.run.shortage(Card(index))
   if missing > 0 {
-    self.refuse(
+    self.notice.refuse(
       "あと \{missing} ゴールド足りません。持っている道具を売ることもできます。",
     )
     return
@@ -262,7 +257,7 @@ fn PackDuel::pick_up(
   grip : Int32,
 ) -> Unit {
   self.held = Some({ source, turn, grip, })
-  self.notice_ticks = 0
+  self.notice.clear()
   self.preview = None
   @kit.play(Tick)
 }
@@ -286,7 +281,7 @@ fn PackDuel::click_shelf(self : PackDuel, index : Int32) -> Unit {
     Some(held) => {
       let problem = self.run.store(held.source, index)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
         return
       }
       self.let_go()
@@ -324,13 +319,13 @@ fn PackDuel::click_cell(self : PackDuel, x : Int32, y : Int32) -> Unit {
   let attempt = run.place(held.source, held.turn, left, top)
   match attempt.outcome {
     Refused(reason) => {
-      self.refuse(reason)
+      self.notice.refuse(reason)
       return
     }
     Put => self.let_go()
     Merged(level) => {
       self.let_go()
-      self.say(
+      self.notice.say(
         "\{kind_name(run.bag.find(attempt.id).unwrap().kind)}が★\{level}になりました。",
       )
       @kit.play(LevelUp)
@@ -340,7 +335,7 @@ fn PackDuel::click_cell(self : PackDuel, x : Int32, y : Int32) -> Unit {
       self.let_go()
       let piece = run.held(Own(moved[0])).unwrap()
       self.held = Some({ source: Own(piece.id), turn: piece.turn, grip: 0, })
-      self.say(
+      self.notice.say(
         "\{kind_name(piece.kind)}と入れ替えました。次に置く場所を選びます。Escで置き場に残します。",
       )
     }

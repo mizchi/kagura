@@ -98,5 +98,4 @@ fn Rogue::draw_notes(self : Rogue, canvas : @kit.Canvas) -> Unit {
     "閉じる  [K]",
     hotkey=Char('K'),
   )
-  |> ignore
 }

@@ -1,4 +1,5 @@
 import {
+  "mizchi/kagura_game/scene_flow",
   "mizchi/autochess/flow",
   "mizchi/autochess/sim",
   "mizchi/kagura_playkit" @kit,

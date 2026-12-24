@@ -69,27 +69,16 @@ impl @kit.Game for Tactics with fn draw(self, canvas) {
   }
   self.draw_status(canvas)
   self.draw_panel(canvas)
-  let urgent = self.notice_ticks > 0
-  @kit.hint_bar(
+  self.notice.bar(
     canvas,
     8.0,
     486.0,
     720.0,
     46.0,
-    if urgent {
-      self.notice
-    } else {
-      self.hint()
-    },
-    color=if urgent {
-      @kit.orange
-    } else if self.world.turn == Red {
-      team_color(Red)
-    } else {
-      @kit.sky
-    },
+    hint=() => self.hint(),
+    color=if self.world.turn == Red { team_color(Red) } else { @kit.sky },
   )
-  match self.screen {
+  match self.screen.current() {
     Title => self.draw_title(canvas)
     Briefing => self.draw_briefing(canvas)
     Over => self.draw_result(canvas)
@@ -276,7 +265,7 @@ fn Tactics::draw_marks(self : Tactics, canvas : @kit.Canvas) -> Unit {
     }
     Nothing => ()
   }
-  if self.aim >= 0 && self.screen == Play {
+  if self.aim >= 0 && self.screen.current() == Play {
     let (x, y) = self.corner(self.aim)
     canvas.frame(x, y, size, size, @kit.ink, alpha=0.8)
   }

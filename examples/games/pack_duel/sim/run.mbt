@@ -67,7 +67,7 @@ pub fn Rules::standard() -> Rules {
 ///|
 pub struct Run {
   rules : Rules
-  priv rng : Rng
+  priv rng : @random.Rng
   mut phase : Phase
   /// Number of the coming fight, from 1.
   mut round : Int32
@@ -124,7 +124,7 @@ pub let widen_since : Int32 = 2
 
 ///|
 pub fn Run::new(seed : Int32, rules~ : Rules = Rules::standard()) -> Run {
-  let rng = Rng::new(seed)
+  let rng = @random.Rng::new(seed)
   let run = {
     rules,
     rng,

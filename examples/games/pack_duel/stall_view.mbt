@@ -65,7 +65,6 @@ fn PackDuel::draw_shelf(
     hotkey=Char('X'),
     color=0x7a6426,
   )
-  |> ignore
 }
 
 ///|
@@ -112,7 +111,6 @@ fn PackDuel::draw_offer(
     hotkey=Char("12345"[index].unsafe_to_char()),
     color=@kit.mix(kind_color(offer.kind), 0x1c2740, 0.8),
   )
-  |> ignore
   if offer.sold {
     canvas.text(
       x + 62.0,
@@ -168,7 +166,6 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     },
     hotkey=Char('Q'),
   )
-  |> ignore
   canvas.button(
     "widen",
     808.0,
@@ -184,7 +181,6 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     enabled=run.widen_cost() is Some(_) && run.round >= @sim.widen_since,
     hotkey=Char('E'),
   )
-  |> ignore
   canvas.button(
     "fight",
     656.0,
@@ -195,5 +191,4 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }

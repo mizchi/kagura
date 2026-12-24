@@ -2,26 +2,21 @@
 impl @kit.Game for PackDuel with fn draw(self, canvas) {
   canvas.rect(0.0, 0.0, 960.0, 540.0, 0x141a29)
   self.draw_status(canvas)
-  match self.screen {
+  match self.screen.current() {
     Fight | Report | Over if self.run.duel is Some(duel) =>
       self.draw_fight(canvas, duel)
     _ => self.draw_shop(canvas)
   }
-  let urgent = self.notice_ticks > 0
-  @kit.hint_bar(
+  self.notice.bar(
     canvas,
     8.0,
     488.0,
     944.0,
     46.0,
-    if urgent {
-      self.notice
-    } else {
-      self.hint()
-    },
-    color=if urgent || self.lesson { @kit.orange } else { @kit.sky },
+    hint=() => self.hint(),
+    color=if self.lesson { @kit.orange } else { @kit.sky },
   )
-  match self.screen {
+  match self.screen.current() {
     Title =>
       @kit.title_card(
         canvas,

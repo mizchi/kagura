@@ -19,18 +19,18 @@ fn ShipGame::step_battle(self : ShipGame, frame : @kit.Frame) -> Unit {
   if self.ended == 1 {
     match battle.outcome {
       Won => {
-        self.say(foe_name(battle.foe.kind) + "に勝ちました。")
+        self.notice.say(foe_name(battle.foe.kind) + "に勝ちました。")
         @kit.play(Win)
         self.fx.shake(14.0)
       }
       Escaped => {
-        self.say(
+        self.notice.say(
           "逃げ切りました。品はありませんが、次の区画へ進めます。",
         )
         @kit.play(LevelUp)
       }
       _ => {
-        self.say("船体が尽きました。", warning=true)
+        self.notice.say("船体が尽きました。", warning=true)
         @kit.play(Lose)
         self.fx.shake(18.0)
       }
@@ -49,7 +49,7 @@ fn ShipGame::step_battle(self : ShipGame, frame : @kit.Frame) -> Unit {
   }
   if self.ended > 100 {
     self.voyage.settle()
-    self.notice_ticks = 0
+    self.notice.clear()
     self.fx.clear()
     if self.voyage.stage == Chart {
       self.open_chart()
@@ -71,7 +71,7 @@ fn ShipGame::act_battle(
     "" => ()
     "pause" =>
       if battle.target is None {
-        self.say("敵の部屋を選ぶと、時間が動きます。")
+        self.notice.say("敵の部屋を選ぶと、時間が動きます。")
       } else {
         self.paused = !self.paused
         @kit.play(Tick)
@@ -88,7 +88,7 @@ fn ShipGame::act_battle(
     "flee" => {
       let problem = battle.escape_problem()
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
       } else {
         battle.flee() |> ignore
       }
@@ -108,7 +108,7 @@ fn ShipGame::click_part(
     if id == gun_id(i) {
       let problem = battle.fire_problem(i)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
       } else {
         self.fire(battle, [i])
       }
@@ -118,7 +118,7 @@ fn ShipGame::click_part(
   for i, sailor in ship.crew {
     if id == sailor_id(i) {
       if !sailor.up() {
-        self.refuse(
+        self.notice.refuse(
           "\{role_name(sailor.role)}は倒れています。あと\{seconds(sailor.down)}で起き上がります。",
         )
       } else {
@@ -139,7 +139,7 @@ fn ShipGame::click_part(
     if id == plus_id(part) {
       let problem = ship.power_problem(part)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
       } else {
         ship.add_power(part) |> ignore
         @kit.play(Tick, pitch=1.3)
@@ -185,7 +185,7 @@ fn ShipGame::click_room(
       return
     }
   }
-  self.refuse("先に、送る乗員をクリックします。")
+  self.notice.refuse("先に、送る乗員をクリックします。")
 }
 
 ///|
@@ -195,13 +195,13 @@ fn ShipGame::fire(
   guns : Array[Int32],
 ) -> Unit {
   if battle.target is None {
-    self.refuse(
+    self.notice.refuse(
       "先に、敵の船の部屋をクリックして狙いを決めます。",
     )
     return
   }
   if battle.fire(guns) == 0 {
-    self.refuse(
+    self.notice.refuse(
       if battle.full_volley().0.length() > 0 {
         "まだ装填の途中です。"
       } else if battle.ship.room(Guns).damage > 0 {
@@ -315,7 +315,7 @@ fn ShipGame::react(self : ShipGame, battle : @sim.Battle) -> Unit {
       Doused(part) => self.cheer(part, "消えた")
       Patched(part) => self.cheer(part, "ふさいだ")
       Boarded(part) => {
-        self.say(
+        self.notice.say(
           "\{part_name(part)}に敵が2人乗りこみました。乗員を2人以上送ってください。",
           warning=true,
         )
@@ -324,7 +324,7 @@ fn ShipGame::react(self : ShipGame, battle : @sim.Battle) -> Unit {
       }
       Repelled(part) => self.cheer(part, "追い払った")
       Fallen(role) => {
-        self.say(
+        self.notice.say(
           "\{role_name(role)}が倒れました。20秒で起き上がります。",
           warning=true,
         )
@@ -332,7 +332,7 @@ fn ShipGame::react(self : ShipGame, battle : @sim.Battle) -> Unit {
       }
       Aimed(_) => @kit.play(Tick, pitch=0.6)
       Desperate => {
-        self.say(
+        self.notice.say(
           "大船が小舟を下ろしはじめました。敵が乗りこんできます。",
           warning=true,
         )

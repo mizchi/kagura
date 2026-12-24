@@ -75,7 +75,7 @@ pub struct World {
   mut ship_idle : Int32
   /// Ticks a machine could have been bought twice over and was not.
   mut unspent : Int32
-  priv rng : Rng
+  priv rng : @random.Rng
   priv mut until_bunch : Double
   priv mut until_meteor : Int32
 }
@@ -142,7 +142,7 @@ pub fn World::new(seed : Int32) -> World {
     misses: 0,
     ship_idle: 0,
     unspent: 0,
-    rng: Rng::new(seed),
+    rng: @random.Rng::new(seed),
     until_bunch: 0.0,
     until_meteor: 60,
   }

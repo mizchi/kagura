@@ -19,23 +19,10 @@ impl @kit.Game for Autochess with fn draw(self, canvas) {
     Some(battle) => self.draw_command(canvas, battle)
     None => self.draw_shopfront(canvas)
   }
-  let urgent = self.notice_ticks > 0
-  @kit.hint_bar(
-    canvas,
-    board_x,
-    486.0,
-    944.0,
-    46.0,
-    if urgent {
-      self.notice
-    } else {
-      self.hint()
-    },
-    color=if urgent { @kit.orange } else { @kit.sky },
-  )
+  self.notice.bar(canvas, board_x, 486.0, 944.0, 46.0, hint=() => self.hint())
   self.draw_carried(canvas)
   self.fx.draw(canvas)
-  match self.screen {
+  match self.screen.current() {
     Title =>
       @kit.title_card(
         canvas,
@@ -82,7 +69,7 @@ impl @kit.Game for Autochess with fn draw(self, canvas) {
 
 ///|
 fn Autochess::draw_ground(self : Autochess, canvas : @kit.Canvas) -> Unit {
-  let playing = self.screen == Play
+  let playing = self.screen.current() == Play
   for row in 0..<@sim.rows {
     for column in 0..<@sim.columns {
       let x = board_x + column.to_double() * cell

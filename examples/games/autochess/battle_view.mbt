@@ -36,7 +36,6 @@ fn Autochess::draw_command(
     enabled=running,
     hotkey=Char('F'),
   )
-  |> ignore
   canvas.text(
     276.0,
     441.0,
@@ -89,7 +88,6 @@ fn Autochess::draw_order(
     hotkey=key,
     color=0x40406a,
   )
-  |> ignore
   let open = self.campaign.open(feature)
   let ink = if ready { @kit.ink } else { @kit.dim }
   canvas.tile(
@@ -332,7 +330,6 @@ fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
       hotkey=Char('R'),
       color=0x7a6426,
     )
-    |> ignore
   }
   canvas.button(
     "proceed",
@@ -350,7 +347,6 @@ fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|
@@ -386,5 +382,4 @@ fn draw_news(canvas : @kit.Canvas, feature : @sim.Feature) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }

@@ -7,6 +7,16 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Over => "over"
+  }
+}
+
+///|
 /// Play stands still while one of these is open.
 #derive(Eq)
 priv enum Window {
@@ -39,10 +49,9 @@ priv struct Cast {
 ///|
 priv struct Workshop {
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut window : Window
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// Goods whose arrival has been announced.
   known : Array[@sim.Good]
   /// A throw asked for just before the net was ready.
@@ -96,10 +105,9 @@ fn Workshop::open(night : String, record : String) -> Workshop {
   let record = @string.parse_int(record) catch { _ => 0 }
   {
     world: saved.unwrap_or(@sim.World::new(@kit.host_seed())),
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     window: Closed,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=300),
     known: [Helper],
     asked: None,
     held: 0,
@@ -120,14 +128,14 @@ fn Workshop::open(night : String, record : String) -> Workshop {
 ///|
 fn Workshop::begin(self : Workshop, world : @sim.World) -> Unit {
   self.world = world
-  self.show(Play)
+  self.screen.show(Play)
   self.window = Closed
   self.saved = None
   self.sure = false
   // Whoever has built something has met the chain.
   self.told_chain = world.floor > 0
   self.met_meteor = false
-  self.notice_ticks = 0
+  self.notice.clear()
   self.asked = None
   self.ended = 0
   self.dawn_light = 0
@@ -143,16 +151,9 @@ fn Workshop::keep(self : Workshop) -> Unit {
 }
 
 ///|
-/// Replace the hint for a while, for refusals and one-time news.
-fn Workshop::say(self : Workshop, text : String, ticks~ : Int32 = 300) -> Unit {
-  self.notice = text
-  self.notice_ticks = ticks
-}
-
-///|
+/// A refusal is short, so it makes room for the hint sooner than news.
 fn Workshop::refuse(self : Workshop, text : String) -> Unit {
-  self.say(text, ticks=130)
-  @kit.play(Deny)
+  self.notice.refuse(text, ticks=130)
 }
 
 ///|
@@ -166,13 +167,11 @@ impl @kit.Game for Workshop with fn step(self, frame) {
     cast.age += 1
   }
   self.casts.retain(cast => cast.age < 16)
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
+  self.notice.step()
   if self.dawn_light > 0 {
     self.dawn_light -= 1
   }
-  match self.screen {
+  match self.screen.current() {
     Title => self.step_title(frame)
     Over =>
       if frame.click == "retry" {
@@ -184,7 +183,7 @@ impl @kit.Game for Workshop with fn step(self, frame) {
         self.world.step()
         self.react()
         if self.ended > 240 {
-          self.show(Over)
+          self.screen.show(Over)
         }
       } else if self.window != Closed {
         self.step_window(frame)
@@ -320,7 +319,7 @@ fn Workshop::buy(self : Workshop, good : @sim.Good) -> Unit {
   world.buy(good) |> ignore
   let count = world.count(good)
   if good.is_machine() && count % @sim.milestone == 0 {
-    self.say(
+    self.notice.say(
       "\{good_name(good)}が\{count}\{counter(good)}になり、働きが2倍になりました。",
       ticks=200,
     )
@@ -409,7 +408,7 @@ fn Workshop::step_window(self : Workshop, frame : @kit.Frame) -> Unit {
 fn Workshop::settle_style(self : Workshop, style : @sim.Style) -> Unit {
   self.world.choose_style(style)
   self.window = Closed
-  self.say(
+  self.notice.say(
     match style {
       Hands =>
         "網で取る星くずが\{tenths(@sim.hands_bonus)}倍になりました。網もすぐ投げ直せます。"
@@ -425,7 +424,7 @@ fn Workshop::settle_style(self : Workshop, style : @sim.Style) -> Unit {
 fn Workshop::settle_lens(self : Workshop, lens : @sim.Lens) -> Unit {
   self.world.choose_lens(lens)
   self.window = Closed
-  self.say(
+  self.notice.say(
     match lens {
       Meteors =>
         "左から金の流れ星が来ます。速いので、通り道に網を投げて待ち受けます。"

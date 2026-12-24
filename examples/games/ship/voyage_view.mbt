@@ -207,7 +207,6 @@ fn ShipGame::draw_choice(
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|
@@ -270,7 +269,6 @@ fn ShipGame::draw_deals(self : ShipGame, canvas : @kit.Canvas) -> Unit {
       hotkey=Char("123"[i].unsafe_to_char()),
       color=if problem == "" { 0x2c4068 } else { 0x232c43 },
     )
-    |> ignore
     canvas.text(162.0, y + 14.0, "\{i + 1}", color=@kit.dim)
     canvas.text(
       186.0,
@@ -334,7 +332,6 @@ fn ShipGame::draw_news(self : ShipGame, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|
@@ -367,7 +364,6 @@ fn ShipGame::draw_market(self : ShipGame, canvas : @kit.Canvas) -> Unit {
       hotkey=Char("1234567"[i].unsafe_to_char()),
       color=if fine { 0x2c4068 } else { 0x232c43 },
     )
-    |> ignore
     canvas.tile(
       ware_icon(ware),
       32.0,
@@ -427,7 +423,6 @@ fn ShipGame::draw_hold(self : ShipGame, canvas : @kit.Canvas) -> Unit {
       "売る +\{gun.kind.resale()}",
       color=if fine { 0x4a4460 } else { 0x232c43 },
     )
-    |> ignore
   }
   canvas.text(x + 14.0, 294.0, "船の部屋", color=@kit.dim)
   for i, part in @sim.powered {
@@ -458,5 +453,4 @@ fn ShipGame::draw_hold(self : ShipGame, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }

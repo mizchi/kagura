@@ -151,7 +151,7 @@ fn Factory::loose_machine(self : Factory) -> @sim.Machine? {
 /// The one thing worth telling the player now, and how urgent it is.
 fn Factory::hint(self : Factory) -> (String, Int32) {
   let world = self.world
-  if self.screen != Play {
+  if self.screen.current() != Play {
     return ("", @kit.dim)
   }
   match world.status {

@@ -352,9 +352,8 @@ fn PackDuel::draw_explanation(
         "回す [R]",
         hotkey=Char('R'),
       )
-      |> ignore
     }
-    canvas.button("cancel", 484.0, 262.0, w, 32.0, "戻す [Esc]") |> ignore
+    canvas.button("cancel", 484.0, 262.0, w, 32.0, "戻す [Esc]")
   }
 }
 

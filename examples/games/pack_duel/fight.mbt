@@ -10,10 +10,10 @@ let slow_at : Int32 = 110
 fn PackDuel::start_fight(self : PackDuel) -> Unit {
   self.let_go()
   let duel = self.run.fight()
-  self.show(Fight)
+  self.screen.show(Fight)
   self.ended = 0
   self.lesson = false
-  self.notice_ticks = 0
+  self.notice.clear()
   self.fx.pop(480.0, 150.0, "第\{self.run.round}戦", @kit.gold, size=3.0)
   duel.events.clear()
   @kit.play(Start)
@@ -47,8 +47,8 @@ fn PackDuel::step_fight(self : PackDuel, frame : @kit.Frame) -> Unit {
     self.ended += 1
     if self.ended > 60 {
       self.run.settle()
-      self.show(Report)
-      self.notice_ticks = 0
+      self.screen.show(Report)
+      self.notice.clear()
       @kit.play(if duel.winner is Some(Mine) { LevelUp } else { Lose })
     }
     return
@@ -62,7 +62,7 @@ fn PackDuel::step_fight(self : PackDuel, frame : @kit.Frame) -> Unit {
     if braced > 0 &&
       duel.mine.braced == 0 &&
       duel.mine.parried == self.parried_before {
-      self.say(
+      self.notice.say(
         "構えが早すぎました。大技の印が緑の枠に入ってから押します。",
       )
     }
@@ -143,7 +143,7 @@ fn PackDuel::react(self : PackDuel, duel : @sim.Duel) -> Unit {
         self.fx.burst(x, y, @kit.sky, count=12)
         self.fx.pop(px, py - 60.0, "止めた!", @kit.gold, size=2.0)
         self.fx.shake(5.0)
-        self.say(
+        self.notice.say(
           "大技を止めました。相手の道具は少しの間止まります。",
         )
         @kit.play(LevelUp)
@@ -153,15 +153,15 @@ fn PackDuel::react(self : PackDuel, duel : @sim.Duel) -> Unit {
         self.fx.burst(x, y, @kit.bad, count=26, speed=4.0)
         self.fx.shake(12.0)
         if duel.mine.braces > 0 {
-          self.say(
+          self.notice.say(
             "大技を受けました。印が左端に着く前に「構える」と止められます。残り\{duel.mine.braces}回です。",
           )
         }
         @kit.play(Hurt)
       }
       Tired(_) =>
-        if self.notice_ticks == 0 {
-          self.say(
+        if self.notice.text() == "" {
+          self.notice.say(
             "20秒を過ぎました。疲れで両方の体力が減り、だんだん大きくなります。",
           )
         }
@@ -174,12 +174,12 @@ fn PackDuel::react(self : PackDuel, duel : @sim.Duel) -> Unit {
 fn PackDuel::leave_report(self : PackDuel, frame : @kit.Frame) -> Unit {
   match self.run.phase {
     Champion | Beaten => {
-      self.show(Over)
+      self.screen.show(Over)
       @kit.play(if self.run.phase == Champion { Win } else { Lose })
     }
     _ => {
       self.run.next_shop()
-      self.show(Shop)
+      self.screen.show(Shop)
       self.hover = ""
       self.rest = Some((frame.x, frame.y))
       self.changed()

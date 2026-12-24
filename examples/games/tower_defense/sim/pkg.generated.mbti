@@ -2,17 +2,16 @@
 package "mizchi/tower_defense/sim"
 
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/debug",
 }
 
 // Values
-pub let columns : Int32
-
 pub let corners : Array[(Int32, Int32)]
 
 pub let early_bonus : Int32
 
-pub fn inside(Int32, Int32) -> Bool
+pub let grid : @grid2d.Grid
 
 pub fn is_road(Int32, Int32) -> Bool
 
@@ -23,8 +22,6 @@ pub let max_level : Int32
 pub let road_length : Double
 
 pub fn road_point(Double) -> (Double, Double)
-
-pub let rows : Int32
 
 pub let splash : Double
 

@@ -389,6 +389,27 @@ pub fn Canvas::ring(
 }
 
 ///|
+/// Five-pointed star, one tip up.
+pub fn Canvas::star(
+  self : Canvas,
+  x : Double,
+  y : Double,
+  radius : Double,
+  color : Int32,
+  alpha~ : Double = 1.0,
+) -> Unit {
+  let corners = Array::makei(10, i => {
+    let angle = (i.to_double() - 2.5) * @math.PI / 5.0
+    let reach = if i % 2 == 0 { radius } else { radius * 0.42 }
+    (x + @math.cos(angle) * reach, y + @math.sin(angle) * reach)
+  })
+  // Triangles from the middle, since the outline is not convex.
+  for i, corner in corners {
+    self.polygon([(x, y), corner, corners[(i + 1) % 10]], color, alpha~)
+  }
+}
+
+///|
 fn Canvas::glyph(
   self : Canvas,
   key : Int32,
@@ -561,8 +582,7 @@ pub fn Canvas::area(
 
 ///|
 /// A labelled button. Tab and Enter reach it as well as the pointer, and
-/// `hotkey` presses it directly. Returns whether it is hovered or focused, so a
-/// game can explain what it does.
+/// `hotkey` presses it directly.
 pub fn Canvas::button(
   self : Canvas,
   id : String,
@@ -576,7 +596,7 @@ pub fn Canvas::button(
   hotkey? : Key,
   color~ : Int32 = button_fill,
   size~ : Double = 1.0,
-) -> Bool {
+) -> Unit {
   let spot : Spot = {
     id,
     x: x + self.dx,
@@ -587,54 +607,8 @@ pub fn Canvas::button(
     hotkey,
     button: true,
   }
-  let hovered = spot.contains(self.pointer_x, self.pointer_y)
-  let focused = self.focus == id
-  let sunk = if hovered && enabled && self.pointer_down { 2.0 } else { 0.0 }
-  let fill = if !enabled {
-    disabled_fill
-  } else if hovered || focused {
-    lighten(color, 0.22)
-  } else {
-    color
-  }
-  if enabled {
-    self.rect(x, y + 3.0, w, h, darken(color, 0.5))
-  }
-  self.rect(x, y + sunk, w, h, fill)
-  let border = if selected || focused {
-    gold
-  } else if enabled {
-    lighten(color, 0.4)
-  } else {
-    0x3a4156
-  }
-  self.frame(
-    x,
-    y + sunk,
-    w,
-    h,
-    border,
-    line=if selected || focused { 3.0 } else { 1.0 },
-  )
-  if label != "" {
-    let rows = label.split("\n").count().to_double()
-    let top = y + sunk + (h - rows * 18.0 * size + 2.0 * size) / 2.0
-    self.write(
-      x + w / 2.0,
-      top,
-      label,
-      if enabled {
-        ink
-      } else {
-        dim
-      },
-      size,
-      Center,
-      1.0,
-    )
-    |> ignore
-  }
   self.spots.push(spot)
+  let focused = self.focus == id
   self.notes.push({
     id,
     path: "canvas>button[\{self.notes.length()}]",
@@ -649,7 +623,61 @@ pub fn Canvas::button(
     focused,
     enabled,
   })
-  hovered || focused
+  let hovered = spot.contains(self.pointer_x, self.pointer_y)
+  let sunk = if hovered && enabled && self.pointer_down { 2.0 } else { 0.0 }
+  if enabled {
+    self.rect(x, y + 3.0, w, h, darken(color, 0.5))
+  }
+  let (fill, border) = button_colors(
+    color,
+    enabled~,
+    lit=hovered || focused,
+    marked=selected || focused,
+  )
+  self.rect(x, y + sunk, w, h, fill)
+  let line = if selected || focused { 3.0 } else { 1.0 }
+  self.frame(x, y + sunk, w, h, border, line~)
+  if label != "" {
+    let rows = label.split("\n").count().to_double()
+    let top = y + sunk + (h - rows * 18.0 * size + 2.0 * size) / 2.0
+    let color = if enabled { ink } else { dim }
+    self.write(x + w / 2.0, top, label, color, size, Center, 1.0) |> ignore
+  }
+}
+
+///|
+/// Fill and border of a button in its present state.
+fn button_colors(
+  color : Int32,
+  enabled~ : Bool,
+  lit~ : Bool,
+  marked~ : Bool,
+) -> (Int32, Int32) {
+  let fill = if !enabled {
+    disabled_fill
+  } else if lit {
+    lighten(color, 0.22)
+  } else {
+    color
+  }
+  let border = if marked {
+    gold
+  } else if enabled {
+    lighten(color, 0.4)
+  } else {
+    0x3a4156
+  }
+  (fill, border)
+}
+
+///|
+/// Whether a spot drawn just now is under the pointer or has the focus, so a
+/// game can explain what it does.
+pub fn Canvas::points_at(self : Canvas, id : String) -> Bool {
+  self.focus == id ||
+  self.spots
+  .iter()
+  .any(spot => spot.id == id && spot.contains(self.pointer_x, self.pointer_y))
 }
 
 ///|

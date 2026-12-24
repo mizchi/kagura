@@ -30,7 +30,7 @@ let foe_pips : Int32 = 2
 let foe_refill : Int32 = 55
 
 ///|
-fn Foe::new(kind : FoeKind, bounty~ : Bool, rng~ : Rng) -> Foe {
+fn Foe::new(kind : FoeKind, bounty~ : Bool, rng~ : @random.Rng) -> Foe {
   let stats = kind.stats()
   let hull = if bounty { stats.hull * 13 / 10 } else { stats.hull }
   let shield = stats.shield + (if bounty { 1 } else { 0 })

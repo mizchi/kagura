@@ -116,7 +116,7 @@ fn Rogue::react_to(self : Rogue, event : @sim.Event, wounds : Int32) -> Unit {
         @kit.violet,
       )
     LearnedEffect(effect) => {
-      self.say(
+      self.notice.say(
         "\{look_name(world, effect)}は\{effect_name(effect)}の\{item_noun(effect)}でした。\{effect_text(effect)}",
       )
       self.fx.pop(px, py - 34.0, "分かった", @kit.violet)
@@ -169,7 +169,7 @@ fn Rogue::react_to(self : Rogue, event : @sim.Event, wounds : Int32) -> Unit {
         @kit.bad,
       )
     TorchOut => {
-      self.say(
+      self.notice.say(
         "たいまつが消えました。寒さで8ターンにHPが1減ります。急いで階段を降ります。",
       )
       self.auto = Still

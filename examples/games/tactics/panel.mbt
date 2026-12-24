@@ -32,7 +32,6 @@ fn Tactics::draw_panel(self : Tactics, canvas : @kit.Canvas) -> Unit {
     enabled=mine && ready > 0,
     hotkey=Char('N'),
   )
-  |> ignore
   canvas.button(
     "speed",
     panel_x + 132.0,
@@ -47,7 +46,6 @@ fn Tactics::draw_panel(self : Tactics, canvas : @kit.Canvas) -> Unit {
     selected=self.fast,
     hotkey=Char('F'),
   )
-  |> ignore
   canvas.button(
     "end",
     panel_x + 8.0,
@@ -66,7 +64,6 @@ fn Tactics::draw_panel(self : Tactics, canvas : @kit.Canvas) -> Unit {
     hotkey=Space,
     color=if self.leaving { 0x8a5a2a } else { 0x3c7a4e },
   )
-  |> ignore
 }
 
 ///|
@@ -210,7 +207,6 @@ fn Tactics::draw_unit(
       "もどる  [Esc]"
     },
   )
-  |> ignore
 }
 
 ///|
@@ -296,7 +292,6 @@ fn Tactics::draw_orders(
     hotkey=Char('A'),
     color=0x9c3b34,
   )
-  |> ignore
   canvas.button(
     "capture",
     panel_x + 8.0,
@@ -308,7 +303,6 @@ fn Tactics::draw_orders(
     hotkey=Char('C'),
     color=0x7a6426,
   )
-  |> ignore
   canvas.button(
     "wait",
     panel_x + 8.0,
@@ -318,7 +312,6 @@ fn Tactics::draw_orders(
     "待機  [W]",
     hotkey=Char('W'),
   )
-  |> ignore
   canvas.button(
     "cancel",
     panel_x + 8.0,
@@ -327,7 +320,6 @@ fn Tactics::draw_orders(
     34.0,
     "取り消す  [Esc]",
   )
-  |> ignore
 }
 
 ///|
@@ -403,7 +395,6 @@ fn Tactics::draw_shop(
       color=if fine { @kit.button_fill } else { @kit.disabled_fill },
       hotkey=Char("1234"[i].unsafe_to_char()),
     )
-    |> ignore
     draw_symbol(
       canvas,
       kind,
@@ -438,7 +429,6 @@ fn Tactics::draw_shop(
     34.0,
     "もどる  [Esc]",
   )
-  |> ignore
 }
 
 ///|

@@ -40,7 +40,6 @@ fn Factory::draw_side(self : Factory, canvas : @kit.Canvas) -> (Int32, Int32) {
     hotkey=Space,
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.button(
     "fast",
     side_x + 130.0,
@@ -55,7 +54,6 @@ fn Factory::draw_side(self : Factory, canvas : @kit.Canvas) -> (Int32, Int32) {
     selected=self.fast,
     hotkey=Char('F'),
   )
-  |> ignore
   change
 }
 
@@ -178,7 +176,6 @@ fn Factory::draw_palette(
     selected=self.tool == Lay,
     hotkey=Char('1'),
   )
-  |> ignore
   draw_arm(canvas, x + 20.0, y + 21.0, 0, 9.0, belt_edge)
   draw_arm(canvas, x + 20.0, y + 21.0, 2, 9.0, belt_edge)
   draw_chevron(canvas, x + 14.0, y + 21.0, 0, @kit.ink)
@@ -188,7 +185,7 @@ fn Factory::draw_palette(
     let (x, y) = slot(i + 1)
     let open = world.unlocked(kind)
     let held = self.tool == Build(kind)
-    let hovered = canvas.button(
+    canvas.button(
       build_id(kind),
       x,
       y,
@@ -199,6 +196,7 @@ fn Factory::draw_palette(
       selected=held,
       hotkey=Char("2345"[i].unsafe_to_char()),
     )
+    let hovered = canvas.points_at(build_id(kind))
     if !open {
       canvas.tile((0, 10), x + 4.0, y + 5.0, 0x5c6680)
       canvas.text(x + 40.0, y + 5.0, kind.name(), color=@kit.dim)
@@ -246,7 +244,6 @@ fn Factory::draw_palette(
     hotkey=Char('X'),
     color=0x6b3a3a,
   )
-  |> ignore
   canvas.tile((40, 13), x + 4.0, y + 5.0, @kit.bad)
   card(x, y, "撤去", "全額", "X", true)
   change
@@ -280,7 +277,6 @@ fn Factory::draw_help(self : Factory, canvas : @kit.Canvas) -> Unit {
       "向き\{["→", "↓", "←", "↑"][self.hand]} [R]",
       hotkey=Char('R'),
     )
-    |> ignore
   }
   if self.tool is Build(kind) {
     let loads = self.world.workload(kind)

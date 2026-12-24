@@ -39,20 +39,20 @@ fn Tactics::act(self : Tactics, frame : @kit.Frame) -> Unit {
 /// End the turn, asking once more while somebody could still move.
 fn Tactics::leave(self : Tactics) -> Unit {
   if self.focus is Placed(_, _, _, _) {
-    self.refuse(undecided)
+    self.notice.refuse(undecided)
     return
   }
   let left = self.ready().length()
   if left > 0 && !self.leaving {
     self.leaving = true
-    self.say(
+    self.notice.say(
       "まだ動ける部隊が\{left}体います。このまま終わるなら、もう一度「ターン終了」を押してください。",
     )
     @kit.play(Tick)
     return
   }
   self.leaving = false
-  self.notice_ticks = 0
+  self.notice.clear()
   self.focus = Nothing
   self.log.clear()
   self.world.end_turn()
@@ -68,7 +68,7 @@ fn Tactics::ready(self : Tactics) -> Array[@sim.Troop] {
 ///|
 fn Tactics::next_unit(self : Tactics) -> Unit {
   if self.focus is Placed(_, _, _, _) {
-    self.refuse(undecided)
+    self.notice.refuse(undecided)
     return
   }
   let ready = self.ready()
@@ -142,7 +142,7 @@ fn Tactics::click_cell(self : Tactics, cell : Int32) -> Unit {
             @kit.play(Tick)
           }
         } else {
-          self.refuse(
+          self.notice.refuse(
             "ここからは、その敵に届きません。「取り消す」で動きなおせます。",
           )
         }
@@ -152,14 +152,14 @@ fn Tactics::click_cell(self : Tactics, cell : Int32) -> Unit {
         if target is None && !world.can_capture(unit, at) {
           self.order(Wait)
         } else {
-          self.say(
+          self.notice.say(
             "右の「攻撃」「占領」「待機」から、行動を選んでください。",
           )
         }
       } else if reach.can_stop(cell) {
         self.place(unit, reach, cell, None)
       } else {
-        self.refuse(undecided)
+        self.notice.refuse(undecided)
       }
     }
     Picked(unit, reach) =>
@@ -169,7 +169,7 @@ fn Tactics::click_cell(self : Tactics, cell : Int32) -> Unit {
             Some(from) => self.place(unit, reach, from, Some(other))
             None => {
               self.focus = Foe(other)
-              self.say(
+              self.notice.say(
                 if unit.kind == Cannon {
                   "この砲からは届きません。砲が撃てるのは、2〜3マス先だけです。"
                 } else {
@@ -184,7 +184,7 @@ fn Tactics::click_cell(self : Tactics, cell : Int32) -> Unit {
           if reach.can_stop(cell) {
             self.place(unit, reach, cell, None)
           } else {
-            self.refuse(
+            self.notice.refuse(
               "そこへは動けません。水色のマスを選ぶか、「取り消す」を押してください。",
             )
           }
@@ -204,7 +204,7 @@ fn Tactics::look_at(self : Tactics, cell : Int32, there : @sim.Troop?) -> Unit {
     Some(unit) if !unit.done => self.pick(unit)
     Some(_) => {
       self.focus = Ground(cell)
-      self.refuse(
+      self.notice.refuse(
         "この部隊は行動ずみです。次の番に、また動けます。",
       )
     }
@@ -249,12 +249,12 @@ fn Tactics::order(self : Tactics, order : @sim.Order) -> Unit {
   guard self.focus is Placed(unit, _, cell, _) else { return }
   if self.world.act(unit, cell, order) {
     self.focus = Nothing
-    self.notice_ticks = 0
+    self.notice.clear()
     if order is Wait {
       @kit.play(Tick)
     }
   } else {
-    self.refuse("ここでは、その行動はできません。")
+    self.notice.refuse("ここでは、その行動はできません。")
   }
 }
 
@@ -263,10 +263,10 @@ fn Tactics::build(self : Tactics, kind : @sim.UnitKind) -> Unit {
   guard self.focus is Shop(cell) else { return }
   let problem = self.world.build_problem(kind, cell)
   if problem != "" {
-    self.refuse(problem)
+    self.notice.refuse(problem)
   } else if self.world.build(kind, cell) {
     self.focus = Nothing
-    self.say(
+    self.notice.say(
       "\{unit_name(kind)}を作りました。動けるのは次の番からです。",
     )
   }

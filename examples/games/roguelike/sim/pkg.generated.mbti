@@ -259,8 +259,6 @@ pub(all) struct Record {
   mut trait_seen : Bool
 }
 
-type Rng
-
 #derive(Eq, @debug.Debug)
 pub(all) struct Room {
   x : Int32

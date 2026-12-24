@@ -100,7 +100,6 @@ fn Autochess::draw_bench(self : Autochess, canvas : @kit.Canvas) -> Unit {
         hotkey=Char('X'),
         color=0x7a4a3a,
       )
-      |> ignore
     None => {
       canvas.text(12.0, bench_y + 10.0, "控え", color=@kit.dim)
       let waiting = campaign.units.length() - campaign.fielded().length()
@@ -115,7 +114,7 @@ fn Autochess::draw_bench(self : Autochess, canvas : @kit.Canvas) -> Unit {
   for i in 0..<@sim.bench_size {
     let x = bench_x + i.to_double() * bench_cell
     let id = "bench_\{i}"
-    let over = self.screen == Play &&
+    let over = self.screen.current() == Play &&
       canvas.area(id, x, bench_y, bench_cell, bench_cell)
     canvas.rect(x + 1.0, bench_y + 1.0, 54.0, 54.0, 0x232c41)
     canvas.frame(
@@ -185,7 +184,6 @@ fn Autochess::draw_offer(
     selected=third,
     color=0x28334f,
   )
-  |> ignore
   draw_piece(canvas, kind, x + 24.0, y + 26.0, size=2.0)
   canvas.text(x + 46.0, y + 8.0, kind_name(kind), color=kind_color(kind))
   canvas.text(
@@ -382,7 +380,6 @@ fn Autochess::draw_actions(self : Autochess, canvas : @kit.Canvas) -> Unit {
       hotkey=Char('T'),
       color=0x6b5a2a,
     )
-    |> ignore
   }
   let x = 698.0
   let rerolls = campaign.open(Reroll)
@@ -400,7 +397,6 @@ fn Autochess::draw_actions(self : Autochess, canvas : @kit.Canvas) -> Unit {
     enabled=rerolls,
     hotkey=Char('R'),
   )
-  |> ignore
   let grows = campaign.open(Slots)
   canvas.button(
     "slot",
@@ -419,7 +415,6 @@ fn Autochess::draw_actions(self : Autochess, canvas : @kit.Canvas) -> Unit {
     enabled=grows && campaign.slot_cost() is Some(_),
     hotkey=Char('E'),
   )
-  |> ignore
   let empty = campaign.fielded().length() == 0
   let ready = campaign.can_fight()
   canvas.button(
@@ -439,5 +434,4 @@ fn Autochess::draw_actions(self : Autochess, canvas : @kit.Canvas) -> Unit {
     hotkey=Space,
     color=0x3c7a4e,
   )
-  |> ignore
 }

@@ -13,7 +13,7 @@ let sector_h : Int32 = 8
 ///|
 /// One room per sector, kept two cells off the far edges so that a bend always
 /// fits between neighbours.
-fn sector_room(rng : Rng, sector : Int32, tight : Bool) -> Room {
+fn sector_room(rng : @random.Rng, sector : Int32, tight : Bool) -> Room {
   let (left, top) = (
     sector % sectors_x * sector_w,
     sector / sectors_x * sector_h,
@@ -44,7 +44,7 @@ fn sector_links() -> Array[(Int32, Int32)] {
 ///|
 /// Cut a one-cell corridor between two rooms and return its mouths.
 fn dig(
-  rng : Rng,
+  rng : @random.Rng,
   cells : Array[Cell],
   a : Room,
   b : Room,
@@ -83,7 +83,7 @@ fn dig(
 
 ///|
 /// Pillars break an archer's line and give something to walk around.
-fn furnish(rng : Rng, cells : Array[Cell], room : Room) -> Unit {
+fn furnish(rng : @random.Rng, cells : Array[Cell], room : Room) -> Unit {
   if room.w < 6 || room.h < 4 || rng.percent(40) {
     return
   }
@@ -99,7 +99,7 @@ fn furnish(rng : Rng, cells : Array[Cell], room : Room) -> Unit {
 ///|
 /// A whole floor. Rooms are joined by a random tree plus a few loops, so there
 /// is usually a second way around; the vault is a leaf and never on the way.
-fn build(rng : Rng, depth : Int32) -> Floor {
+fn build(rng : @random.Rng, depth : Int32) -> Floor {
   let count = sectors_x * sectors_y
   let cells = Array::make(columns * rows, Rock)
   let links = sector_links()
@@ -223,7 +223,7 @@ fn build(rng : Rng, depth : Int32) -> Floor {
 
 ///|
 /// A free cell of a room, away from its center where stairs may be.
-fn Floor::spot_in(self : Floor, rng : Rng, room : Room) -> Int32 {
+fn Floor::spot_in(self : Floor, rng : @random.Rng, room : Room) -> Int32 {
   for _ in 0..<60 {
     let at = cell_at(room.x + rng.below(room.w), room.y + rng.below(room.h))
     if self.cells[at] == Ground &&
@@ -236,7 +236,7 @@ fn Floor::spot_in(self : Floor, rng : Rng, room : Room) -> Int32 {
 }
 
 ///|
-fn random_dose(rng : Rng) -> Item {
+fn random_dose(rng : @random.Rng) -> Item {
   let potion = rng.percent(55)
   let pool = effects.filter(effect => effect.is_potion() == potion)
   let mut roll = rng.below(
@@ -252,7 +252,7 @@ fn random_dose(rng : Rng) -> Item {
 }
 
 ///|
-fn populate(rng : Rng, floor : Floor) -> Unit {
+fn populate(rng : @random.Rng, floor : Floor) -> Unit {
   let depth = floor.depth
   let halls = floor.rooms.filter(room => {
     !room.contains(floor.start) && floor.vault != Some(room)

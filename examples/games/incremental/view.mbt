@@ -10,11 +10,11 @@ impl @kit.Game for Workshop with fn draw(self, canvas) {
     scene_y,
     @sim.sky_width,
     horizon,
-    enabled=self.screen == Play,
+    enabled=self.screen.current() == Play,
   )
   self.fx.draw(canvas)
   if on_sky &&
-    self.screen == Play &&
+    self.screen.current() == Play &&
     self.window == Closed &&
     !self.world.done() {
     self.draw_net(canvas)
@@ -28,21 +28,10 @@ impl @kit.Game for Workshop with fn draw(self, canvas) {
   self.draw_status(canvas)
   self.draw_chain(canvas)
   let pointed = self.draw_side(canvas)
-  let urgent = self.notice_ticks > 0
-  @kit.hint_bar(
-    canvas,
-    scene_x,
-    484.0,
-    @sim.sky_width,
-    50.0,
-    if urgent {
-      self.notice
-    } else {
-      self.hint()
-    },
-    color=if urgent { @kit.orange } else { @kit.sky },
-  )
-  match self.screen {
+  self.notice.bar(canvas, scene_x, 484.0, @sim.sky_width, 50.0, hint=() => {
+    self.hint()
+  })
+  match self.screen.current() {
     Title => self.draw_title(canvas)
     Over =>
       @kit.result_card(
@@ -106,7 +95,6 @@ fn Workshop::draw_title(self : Workshop, canvas : @kit.Canvas) -> Unit {
       },
       color=if self.sure { 0x8a3a3a } else { @kit.button_fill },
     )
-    |> ignore
     canvas.text(
       480.0,
       468.0,
@@ -180,9 +168,8 @@ fn Workshop::draw_status(self : Workshop, canvas : @kit.Canvas) -> Unit {
     62.0,
     30.0,
     "休む",
-    enabled=self.screen == Play,
+    enabled=self.screen.current() == Play,
   )
-  |> ignore
 }
 
 ///|

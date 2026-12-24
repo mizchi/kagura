@@ -12,7 +12,7 @@ fn Farm::use_window(self : Farm, frame : @kit.Frame) -> Unit {
     Evening(_) =>
       if frame.click == "next" {
         if world.status != Playing {
-          self.show(Over)
+          self.screen.show(Over)
         } else {
           self.window = if news(world.day) is Some(_) { News } else { Closed }
           @kit.play(Start)
@@ -133,7 +133,7 @@ fn Farm::show_work(self : Farm, job : @sim.Job, x : Int32, y : Int32) -> Unit {
         let (wx, wy) = to_screen(cell.0, cell.1)
         self.fx.burst(wx, wy, @kit.sky, count=4, speed=1.4)
       }
-      self.say(
+      self.notice.say(
         "散水機を置きました。まわりの\{@sim.around(x, y).length()}マスは、毎朝ひとりでに水がまかれます。",
       )
       if self.world.sprinklers == 0 {
@@ -143,7 +143,9 @@ fn Farm::show_work(self : Farm, job : @sim.Job, x : Int32, y : Int32) -> Unit {
     }
     TakeBack => {
       self.hand = SprinklerInHand
-      self.say("散水機を拾いました。別のマスに置けます。")
+      self.notice.say(
+        "散水機を拾いました。別のマスに置けます。",
+      )
       @kit.play(Place)
     }
     Tend(eggs, _) => {
@@ -155,7 +157,7 @@ fn Farm::show_work(self : Farm, job : @sim.Job, x : Int32, y : Int32) -> Unit {
         @kit.play(Place)
       }
       if self.world.fed < self.world.hens {
-        self.say(
+        self.notice.say(
           "餌の野草が足りず、\{self.world.hens - self.world.fed}羽は食べていません。食べなかった鶏は卵を産みません。",
         )
       } else {

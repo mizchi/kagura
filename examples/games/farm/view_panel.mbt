@@ -113,7 +113,6 @@ fn Farm::draw_side(self : Farm, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('Z'),
     color=0x4a4a86,
   )
-  |> ignore
 }
 
 ///|
@@ -143,7 +142,6 @@ fn Farm::draw_hands(
       hotkey=Char("123456"[i].unsafe_to_char()),
       color=0x2c3b4f,
     )
-    |> ignore
     let expired = hand is Seed(crop) && !crop.finishes(world.day)
     let color = if count == 0 {
       0xa9b4ca

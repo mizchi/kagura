@@ -11,7 +11,11 @@ fn check_screen(
   for text in canvas.texts() {
     assert_eq((@kit.missing_glyphs(text), text), ("", text))
   }
-  let hint = if game.notice_ticks > 0 { game.notice } else { game.hint() }
+  let hint = if game.notice.text() != "" {
+    game.notice.text()
+  } else {
+    game.hint()
+  }
   assert_true(@kit.wrap(hint, 586.0).length() <= 2)
   assert_eq(@kit.Game::snapshot(game), before)
   canvas
@@ -105,7 +109,7 @@ test "from the title to the first part of the lighthouse with the mouse alone" {
   game.press("buy_1")
   assert_eq(game.world.count(Helper), 1)
   // The next thing to buy introduces itself.
-  assert_true(game.notice.contains("磨き布"))
+  assert_true(game.notice.text().contains("磨き布"))
   for _ in 0..<400 {
     if game.world.floor_problem() == "" {
       break
@@ -118,7 +122,7 @@ test "from the title to the first part of the lighthouse with the mouse alone" {
   }
   game.press("floor")
   assert_eq(game.world.floor, 1)
-  assert_true(game.notice.contains("気球"))
+  assert_true(game.notice.text().contains("気球"))
   check_screen(game) |> ignore
 }
 
@@ -126,13 +130,13 @@ test "from the title to the first part of the lighthouse with the mouse alone" {
 test "refusals say why" {
   let game = go_on(stored(floor=1, dust=5.0))
   game.click("buy_2")
-  assert_true(game.notice.contains("足りません"))
-  assert_true(game.notice.contains("195"))
+  assert_true(game.notice.text().contains("足りません"))
+  assert_true(game.notice.text().contains("195"))
   game.click("floor")
-  assert_true(game.notice.contains("足りません"))
+  assert_true(game.notice.text().contains("足りません"))
   let game = go_on(stored(floor=4, dust=5.0e6, style=1))
   game.click("floor")
-  assert_true(game.notice.contains("夜明け"))
+  assert_true(game.notice.text().contains("夜明け"))
   check_screen(game) |> ignore
 }
 
@@ -171,7 +175,7 @@ test "a voyage is sent, returns, and is told of" {
   check_screen(game) |> ignore
   game.wait(40 * 60)
   assert_true(game.world.voyage is None)
-  assert_true(game.notice.contains("ほうき星"))
+  assert_true(game.notice.text().contains("ほうき星"))
   check_screen(game) |> ignore
 }
 
@@ -215,7 +219,7 @@ test "lighting the lamp ends the game, explains the time, and can be replayed" {
   assert_true(game.world.done())
   check_screen(game) |> ignore
   game.wait(300)
-  assert_true(game.screen == Over)
+  assert_true(game.screen.current() == Over)
   let lines = game.review()
   assert_true(lines[0].contains("12分0秒"))
   assert_true(lines[1].contains("はじめて"))
@@ -238,10 +242,10 @@ test "a stored night waits on the title and is only thrown away when sure" {
     .any(text => text.contains("灯台 2/7段")),
   )
   game.press("fresh")
-  assert_true(game.screen == Title)
+  assert_true(game.screen.current() == Title)
   check_screen(game) |> ignore
   game.press("fresh")
-  assert_true(game.screen == Play)
+  assert_true(game.screen.current() == Play)
   assert_eq(game.world.floor, 0)
   assert_eq(game.record, 36000)
   // The same from the pause menu.
@@ -274,7 +278,7 @@ test "holding a button keeps buying, and stops quietly" {
     @kit.Game::step(game, { ..@kit.Frame::idle(), down: true, hover: "buy_1", })
   }
   assert_true(game.world.count(Helper) > 4)
-  assert_true(!game.notice.contains("足りません"))
+  assert_true(!game.notice.text().contains("足りません"))
 }
 
 ///|

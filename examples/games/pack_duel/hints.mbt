@@ -1,7 +1,7 @@
 ///|
 /// The one thing worth telling the player now.
 fn PackDuel::hint(self : PackDuel) -> String {
-  match self.screen {
+  match self.screen.current() {
     Shop => self.shop_hint()
     Fight => self.fight_hint()
     _ => ""

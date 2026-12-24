@@ -39,7 +39,7 @@ pub fn rock_cost(floor : Int32) -> Int32 {
 ///|
 /// Everything is visible from the start: the puzzle is which way to dig, not
 /// what is hidden.
-fn Cave::new(rng : Rng, floor : Int32) -> Cave {
+fn Cave::new(rng : @random.Rng, floor : Int32) -> Cave {
   let cells : Array[CaveCell] = []
   for y in 0..<rows {
     for x in 0..<columns {
@@ -48,7 +48,7 @@ fn Cave::new(rng : Rng, floor : Int32) -> Cave {
       cells.push(
         if edge {
           Wall
-        } else if landing || rng.chance(26) {
+        } else if landing || rng.percent(26) {
           Open
         } else {
           Rock

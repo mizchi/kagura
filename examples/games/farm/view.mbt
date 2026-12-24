@@ -27,21 +27,8 @@ impl @kit.Game for Farm with fn draw(self, canvas) {
   )
   self.draw_status(canvas)
   self.draw_side(canvas)
-  let urgent = self.notice_ticks > 0
-  @kit.hint_bar(
-    canvas,
-    board_x,
-    488.0,
-    720.0,
-    46.0,
-    if urgent {
-      self.notice
-    } else {
-      self.hint()
-    },
-    color=if urgent { @kit.orange } else { @kit.sky },
-  )
-  if self.screen == Play && self.window is Closed && self.fade == 0 {
+  self.notice.bar(canvas, board_x, 488.0, 720.0, 46.0, hint=() => self.hint())
+  if self.screen.current() == Play && self.window is Closed && self.fade == 0 {
     let (x, y) = if self.by_keys {
       self.key_target()
     } else {
@@ -66,7 +53,7 @@ impl @kit.Game for Farm with fn draw(self, canvas) {
       alpha=1.0 - self.fade.to_double() / fade_ticks.to_double(),
     )
   }
-  match self.screen {
+  match self.screen.current() {
     Title => self.draw_title(canvas)
     Over => self.draw_result(canvas)
     Play => {

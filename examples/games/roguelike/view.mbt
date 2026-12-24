@@ -20,13 +20,13 @@ impl @kit.Game for Rogue with fn draw(self, canvas) {
   self.draw_log(canvas)
   let (hint, color) = self.hint()
   @kit.hint_bar(canvas, board_x, 494.0, 704.0, 42.0, hint, color~)
-  if self.screen == Play && self.world.status == Playing {
+  if self.screen.current() == Play && self.world.status == Playing {
     self.draw_cards(canvas, hovering)
     if self.world.perks > 0 {
       self.draw_perks(canvas)
     }
   }
-  match self.screen {
+  match self.screen.current() {
     Title => self.draw_title(canvas)
     Over => {
       let won = self.world.status == Won
@@ -49,7 +49,6 @@ impl @kit.Game for Rogue with fn draw(self, canvas) {
         "手帳を見る  [K]",
         hotkey=Char('K'),
       )
-      |> ignore
     }
     Play => ()
   }
@@ -93,7 +92,6 @@ fn Rogue::draw_title(self : Rogue, canvas : @kit.Canvas) -> Unit {
       "手帳を見る  [K]",
       hotkey=Char('K'),
     )
-    |> ignore
   }
 }
 

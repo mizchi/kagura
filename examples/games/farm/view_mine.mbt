@@ -172,5 +172,4 @@ fn Farm::draw_cave_side(
     "はしごで地上へ",
     color=0x5a5140,
   )
-  |> ignore
 }

@@ -13,8 +13,9 @@ fn Rogue::hint(self : Rogue) -> (String, Int32) {
     Playing => ()
   }
   let alarm = self.alarm()
-  if self.notice != "" && (self.refused || alarm == "") {
-    return (self.notice, @kit.orange)
+  // An answer to a command goes before any alarm.
+  if self.notice.text() != "" && (self.notice.is_warning() || alarm == "") {
+    return (self.notice.text(), @kit.orange)
   }
   if self.world.perks > 0 {
     return (

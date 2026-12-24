@@ -12,8 +12,8 @@ impl @kit.Game for ShipGame with fn draw(self, canvas) {
       }
   }
   self.draw_status(canvas)
-  let (hint, alarm) = if self.notice_ticks > 0 {
-    (self.notice, self.warning)
+  let (hint, alarm) = if self.notice.text() != "" {
+    (self.notice.text(), self.notice.is_warning())
   } else {
     self.hint()
   }
@@ -26,7 +26,7 @@ impl @kit.Game for ShipGame with fn draw(self, canvas) {
     hint,
     color=if alarm { @kit.orange } else { @kit.sky },
   )
-  match self.screen {
+  match self.screen.current() {
     Title =>
       @kit.title_card(
         canvas,
@@ -101,7 +101,6 @@ fn draw_lesson(canvas : @kit.Canvas, lesson : Lesson) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|

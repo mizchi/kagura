@@ -85,7 +85,7 @@ pub struct World {
   /// asks for it on every step.
   priv ground : Array[Int32]
   priv walks : Walks
-  priv rng : Rng
+  priv rng : @random.Rng
   priv mut next_id : Int32
 }
 
@@ -127,7 +127,7 @@ pub fn World::new(
     events: [],
     ground: Array::make(width * height, -1),
     walks: Walks::new(terrain, width, height),
-    rng: Rng::new(seed),
+    rng: @random.Rng::new(seed),
     next_id: 0,
   }
   for unit in stage.blue {

@@ -124,11 +124,11 @@ test "refusals say why" {
     game.click("shop_\{i}")
   }
   game.click("shop_4")
-  inspect(game.notice, content="金が足りません。")
+  inspect(game.notice.text(), content="金が足りません。")
   let unit = game.campaign.units[0]
   game.held = unit.id
   game.click("cell_5_0")
-  inspect(game.notice, content="右側は敵の陣地です。")
+  inspect(game.notice.text(), content="右側は敵の陣地です。")
   check_text(game)
 }
 
@@ -178,7 +178,7 @@ test "the order is aimed and given with two clicks, slowing the battle" {
   assert_eq(battle.tick - before, 10)
   game.click("cell_0_0")
   assert_true(battle.order is None)
-  assert_true(game.notice.contains("敵がいません"))
+  assert_true(game.notice.text().contains("敵がいません"))
   let foe = battle.living(Theirs)[0]
   game.click(cell_id(foe.column, foe.row))
   assert_true(battle.order is Some(Bolt))
@@ -192,7 +192,7 @@ test "losing explains why, offers another formation, and can be retried" {
   game.drag("shop_0", "cell_0_0")
   let mut rematched = false
   let mut battles = 0
-  while game.screen == Play {
+  while game.screen.current() == Play {
     if game.news is Some(_) {
       game.click("news")
     }
@@ -220,7 +220,7 @@ test "losing explains why, offers another formation, and can be retried" {
   check_text(game)
   assert_true(game.review().length() >= 2)
   game.click("retry")
-  assert_true(game.screen == Play)
+  assert_true(game.screen.current() == Play)
   assert_eq((game.campaign.round, game.campaign.units.length()), (1, 0))
 }
 

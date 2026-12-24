@@ -83,12 +83,12 @@ pub struct World {
   priv seeds : Array[Int32]
   priv basket : Array[Int32]
   priv caves : Array[Cave?]
-  priv rng : Rng
+  priv rng : @random.Rng
 }
 
 ///|
 pub fn World::new(seed : Int32) -> World {
-  let rng = Rng::new(seed)
+  let rng = @random.Rng::new(seed)
   let rain = Array::make(last_day + 2, false)
   rain[mine_opens] = true
   // Two more wet days, never next to each other or on the last day.

@@ -32,7 +32,6 @@ fn Tactics::draw_title(_self : Tactics, canvas : @kit.Canvas) -> Unit {
     "地図2から始める",
     size=1.0,
   )
-  |> ignore
   canvas.button(
     "map3",
     490.0,
@@ -42,7 +41,6 @@ fn Tactics::draw_title(_self : Tactics, canvas : @kit.Canvas) -> Unit {
     "地図3から始める",
     size=1.0,
   )
-  |> ignore
 }
 
 ///|
@@ -133,7 +131,6 @@ fn Tactics::draw_briefing(self : Tactics, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('1'),
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.button(
     "second",
     x + 350.0,
@@ -144,7 +141,6 @@ fn Tactics::draw_briefing(self : Tactics, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('2'),
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.text(
     x + 175.0,
     y + 362.0,

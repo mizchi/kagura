@@ -143,7 +143,7 @@ fn Pilot::fight(self : Pilot, battle : @sim.Battle) -> Unit raise {
 fn Pilot::act(self : Pilot) -> Unit raise {
   let game = self.game
   let voyage = game.voyage
-  match game.screen {
+  match game.screen.current() {
     Title => game.click("start")
     Teach => game.click("ready")
     Over => ()
@@ -224,7 +224,7 @@ fn Pilot::act(self : Pilot) -> Unit raise {
 /// Play until the result card, looking at every screen on the way.
 fn Pilot::play(self : Pilot) -> Unit raise {
   for look in 0..<4000 {
-    if self.game.screen is Over {
+    if self.game.screen.current() is Over {
       return
     }
     if look % 3 == 0 {

@@ -99,7 +99,6 @@ fn Factory::draw_brief(self : Factory, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|

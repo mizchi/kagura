@@ -10,7 +10,6 @@ fn Farm::draw_shop(self : Farm, canvas : @kit.Canvas) -> Unit {
   canvas.text(x + 368.0, y + 20.0, "\{world.money} コイン", color=@kit.gold)
   canvas.text(x + 500.0, y + 20.0, "体力 \{world.stamina}")
   canvas.button("close", x + w - 146.0, y + 10.0, 130.0, 36.0, "戻る [Esc]")
-  |> ignore
   let value = world.basket_value()
   canvas.button(
     "sell",
@@ -27,7 +26,6 @@ fn Farm::draw_shop(self : Farm, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('S'),
     color=0x7a6426,
   )
-  |> ignore
   let seeds = self.window is Seeds
   canvas.button(
     "tab_seeds",
@@ -39,7 +37,6 @@ fn Farm::draw_shop(self : Farm, canvas : @kit.Canvas) -> Unit {
     selected=seeds,
     hotkey=Char('1'),
   )
-  |> ignore
   let opens = @sim.Ware::Sprinkler.info().opens
   canvas.button(
     "tab_tools",
@@ -56,7 +53,6 @@ fn Farm::draw_shop(self : Farm, canvas : @kit.Canvas) -> Unit {
     selected=!seeds,
     hotkey=Char('2'),
   )
-  |> ignore
   if seeds {
     self.draw_seed_table(canvas, x, y + 100.0, w)
   } else {
@@ -181,7 +177,6 @@ fn Farm::draw_seed_table(
         enabled=world.seed_problem(crop, count) == "",
         color=0x3c7a4e,
       )
-      |> ignore
     }
   }
   let by_hand = world.hand_watered()
@@ -273,7 +268,6 @@ fn Farm::draw_ware_table(
       enabled=problem == "",
       color=0x3c7a4e,
     )
-    |> ignore
   }
   let copper = world.good_count(Copper)
   canvas.text(
@@ -292,5 +286,4 @@ fn Farm::draw_ware_table(
     enabled=copper > 0,
     color=0x7a5636,
   )
-  |> ignore
 }

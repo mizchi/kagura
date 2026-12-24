@@ -14,6 +14,8 @@ pub let button_fill : Int32
 
 pub fn char_width(Char) -> Double
 
+pub fn clock(Int32) -> String
+
 pub fn darken(Int32, Double) -> Int32
 
 pub let dim : Int32
@@ -56,6 +58,12 @@ pub fn save(String, String) -> Unit
 
 pub let sky : Int32
 
+pub fn slide(Double, Double, Double) -> Double
+
+pub fn spot_numbers(String, String) -> Array[Int32]
+
+pub fn tenths(Int32) -> String
+
 pub fn text_width(String, size? : Double) -> Double
 
 pub fn title_card(Canvas, title~ : String, goal~ : String, steps~ : Array[Step], controls~ : String, start? : String) -> Unit
@@ -63,6 +71,8 @@ pub fn title_card(Canvas, title~ : String, goal~ : String, steps~ : Array[Step],
 pub fn tooltip(Canvas, Double, Double, String, String, color? : Int32, width? : Double) -> Unit
 
 pub let violet : Int32
+
+pub fn window(Canvas, Double, Double, String, y? : Double, color? : Int32, border? : Int32, head? : Double) -> (Double, Double)
 
 pub fn wrap(String, Double, size? : Double) -> Array[String]
 
@@ -76,6 +86,22 @@ pub(all) enum Align {
   Right
 }
 
+pub(all) struct Board {
+  x : Double
+  y : Double
+  cell : Double
+  columns : Int32
+  rows : Int32
+}
+pub fn Board::area(Self, Canvas, String) -> Bool
+pub fn Board::cell_at(Self, Double, Double) -> (Int32, Int32)
+pub fn Board::center(Self, Int32, Int32) -> (Double, Double)
+pub fn Board::corner(Self, Int32, Int32) -> (Double, Double)
+pub fn Board::height(Self) -> Double
+pub fn Board::place(Self, Double, Double) -> (Double, Double)
+pub fn Board::point(Self, (Double, Double)) -> (Double, Double)
+pub fn Board::width(Self) -> Double
+
 pub struct Canvas {
   width : Double
   height : Double
@@ -84,7 +110,7 @@ pub struct Canvas {
 }
 pub fn Canvas::area(Self, String, Double, Double, Double, Double, enabled? : Bool) -> Bool
 pub fn Canvas::bar(Self, Double, Double, Double, Double, Double, Int32, back? : Int32) -> Unit
-pub fn Canvas::button(Self, String, Double, Double, Double, Double, String, enabled? : Bool, selected? : Bool, hotkey? : Key, color? : Int32, size? : Double) -> Bool
+pub fn Canvas::button(Self, String, Double, Double, Double, Double, String, enabled? : Bool, selected? : Bool, hotkey? : Key, color? : Int32, size? : Double) -> Unit
 pub fn Canvas::circle(Self, Double, Double, Double, Int32, alpha? : Double) -> Unit
 pub fn Canvas::frame(Self, Double, Double, Double, Double, Int32, line? : Double, alpha? : Double) -> Unit
 pub fn Canvas::line(Self, Double, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit
@@ -93,12 +119,14 @@ pub fn Canvas::new(width? : Double, height? : Double, tick? : Int32, pointer? : 
 pub fn Canvas::panel(Self, Double, Double, Double, Double, fill? : Int32, border? : Int32, alpha? : Double) -> Unit
 pub fn Canvas::paragraph(Self, Double, Double, Double, String, color? : Int32, size? : Double) -> Double
 pub fn Canvas::pointer(Self) -> (Double, Double)
+pub fn Canvas::points_at(Self, String) -> Bool
 pub fn Canvas::polygon(Self, Array[(Double, Double)], Int32, alpha? : Double) -> Unit
 pub fn Canvas::rect(Self, Double, Double, Double, Double, Int32, alpha? : Double) -> Unit
 pub fn Canvas::ring(Self, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit
 pub fn Canvas::shifted(Self, Double, Double, () -> Unit) -> Unit
 pub fn Canvas::spot_at(Self, Double, Double) -> Spot?
 pub fn Canvas::spots(Self) -> Array[Spot]
+pub fn Canvas::star(Self, Double, Double, Double, Int32, alpha? : Double) -> Unit
 pub fn Canvas::text(Self, Double, Double, String, color? : Int32, size? : Double, align? : Align, alpha? : Double) -> Unit
 pub fn Canvas::texts(Self) -> Array[String]
 pub fn Canvas::tile(Self, (Int32, Int32), Double, Double, Int32, size? : Double, alpha? : Double, flip? : Bool) -> Unit
@@ -150,15 +178,15 @@ pub(all) enum Key {
   Char(Char)
 }
 
-type Rng
-pub fn Rng::below(Self, Int32) -> Int32
-pub fn Rng::chance(Self, Double) -> Bool
-pub fn Rng::new(Int32) -> Self
-pub fn[T] Rng::pick(Self, Array[T]) -> T
-pub fn Rng::range(Self, Int32, Int32) -> Int32
-pub fn[T] Rng::shuffle(Self, Array[T]) -> Unit
-pub fn Rng::unit(Self) -> Double
-pub fn Rng::weighted(Self, Array[Int32]) -> Int32
+type Notice
+pub fn Notice::bar(Self, Canvas, Double, Double, Double, Double, hint~ : () -> String, color? : Int32) -> Unit
+pub fn Notice::clear(Self) -> Unit
+pub fn Notice::is_warning(Self) -> Bool
+pub fn Notice::new(ticks? : Int32) -> Self
+pub fn Notice::refuse(Self, String, ticks? : Int32) -> Unit
+pub fn Notice::say(Self, String, ticks? : Int32, warning? : Bool) -> Unit
+pub fn Notice::step(Self) -> Unit
+pub fn Notice::text(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Sound {
@@ -193,6 +221,13 @@ pub(all) struct Step {
   color : Int32
   text : String
 }
+
+type Trails[T]
+pub fn[T] Trails::add(Self[T], T) -> Unit
+pub fn[T] Trails::clear(Self[T]) -> Unit
+pub fn[T] Trails::each(Self[T], (T, Double) -> Unit) -> Unit
+pub fn[T] Trails::new(Int32) -> Self[T]
+pub fn[T] Trails::step(Self[T]) -> Unit
 
 // Type aliases
 

@@ -405,7 +405,6 @@ fn ShipGame::draw_crew_bar(
       hotkey=Char("ZXCV"[i].unsafe_to_char()),
       color=0x2c3b5c,
     )
-    |> ignore
     let up = sailor.up()
     canvas.tile(
       role_icon(sailor.role),
@@ -449,7 +448,6 @@ fn ShipGame::draw_crew_bar(
     "持ち場\n[B]",
     hotkey=Char('B'),
   )
-  |> ignore
 }
 
 ///|

@@ -8,6 +8,17 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Teach => "teach"
+    Over => "over"
+  }
+}
+
+///|
 /// A streak from the shield line to the room a shell got through to.
 priv struct Streak {
   from : (Double, Double)
@@ -20,17 +31,15 @@ priv struct Streak {
 priv struct ShipGame {
   mut seed : Int32
   mut voyage : @sim.Voyage
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut paused : Bool
   mut fast : Bool
   /// Index of the sailor waiting for an order, or -1.
   mut hand : Int32
   /// Row chosen on the chart.
   mut way : Int32
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// The notice is a refusal or bad news.
-  mut warning : Bool
   /// Steps since the battle was decided, to let the last moment be seen.
   mut ended : Int32
   fx : @kit.Fx
@@ -47,14 +56,12 @@ fn ShipGame::new(seed : Int32) -> ShipGame {
   {
     seed,
     voyage: @sim.Voyage::new(seed),
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     paused: false,
     fast: false,
     hand: -1,
     way: 0,
-    notice: "",
-    notice_ticks: 0,
-    warning: false,
+    notice: @kit.Notice::new(ticks=130),
     ended: 0,
     fx: @kit.Fx::new(),
     streaks: [],
@@ -69,27 +76,9 @@ fn ShipGame::new(seed : Int32) -> ShipGame {
 /// ask nothing.
 fn ShipGame::restart(self : ShipGame) -> Unit {
   self.voyage = @sim.Voyage::new(self.seed)
-  self.show(Play)
+  self.screen.show(Play)
   self.fx.clear()
   self.sail(0)
-}
-
-///|
-/// Replace the hint for two seconds, for refusals and one-time news.
-fn ShipGame::say(
-  self : ShipGame,
-  text : String,
-  warning~ : Bool = false,
-) -> Unit {
-  self.notice = text
-  self.notice_ticks = 130
-  self.warning = warning
-}
-
-///|
-fn ShipGame::refuse(self : ShipGame, text : String) -> Unit {
-  self.say(text, warning=true)
-  @kit.play(Deny)
 }
 
 ///|
@@ -122,19 +111,17 @@ impl @kit.Game for ShipGame with fn step(self, frame) {
   for i in 0..<self.ripples.length() {
     self.ripples[i] = (self.ripples[i] - 1).max(0)
   }
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
+  self.notice.step()
   if self.label_ticks > 0 {
     self.label_ticks -= 1
   } else {
     self.labels = 0
   }
-  match self.screen {
+  match self.screen.current() {
     Title => if frame.click == "start" { self.restart() }
     Teach =>
       if frame.click == "ready" {
-        self.show(Play)
+        self.screen.show(Play)
         @kit.play(Start)
       }
     Over =>
@@ -154,7 +141,7 @@ impl @kit.Game for ShipGame with fn step(self, frame) {
             @kit.play(Tick)
           }
         Trade => self.act_market(frame)
-        Arrived | Sunk => self.show(Over)
+        Arrived | Sunk => self.screen.show(Over)
       }
   }
 }
@@ -169,11 +156,11 @@ fn ShipGame::sail(self : ShipGame, row : Int32) -> Unit {
   if !self.voyage.sail(row) {
     return
   }
-  self.notice_ticks = 0
+  self.notice.clear()
   if self.voyage.stage == Fight {
     self.open_battle()
     if lesson(self.voyage.column) is Some(_) {
-      self.show(Teach)
+      self.screen.show(Teach)
     }
   }
   @kit.play(Start)
@@ -215,14 +202,14 @@ fn ShipGame::act_deals(self : ShipGame, frame : @kit.Frame) -> Unit {
     if frame.click == deal_id(i) {
       let problem = self.voyage.deal_problem(deal)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
         return
       }
       self.voyage.choose(i) |> ignore
       // A certain result was on the button already; only luck needs a page.
       if self.voyage.stage == News && deal.chances.length() == 1 {
         if self.voyage.news.length() > 0 {
-          self.say(self.gains_text(self.voyage.news) + "。")
+          self.notice.say(self.gains_text(self.voyage.news) + "。")
         }
         self.voyage.depart() |> ignore
         self.open_chart()
@@ -253,10 +240,12 @@ fn ShipGame::act_market(self : ShipGame, frame : @kit.Frame) -> Unit {
     if frame.click == ware_id(i) {
       let problem = self.voyage.buy_problem(ware)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
       } else {
         self.voyage.buy(ware) |> ignore
-        self.say(ware_name(ware) + "。" + self.ware_effect(ware) + "。")
+        self.notice.say(
+          ware_name(ware) + "。" + self.ware_effect(ware) + "。",
+        )
         @kit.play(Coin)
       }
       return
@@ -266,10 +255,10 @@ fn ShipGame::act_market(self : ShipGame, frame : @kit.Frame) -> Unit {
     if frame.click == sell_id(i) {
       let problem = self.voyage.sell_problem(i)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
       } else {
         self.voyage.sell(i) |> ignore
-        self.say(
+        self.notice.say(
           gun_name(gun.kind) +
           "を金貨 \{gun.kind.resale()} 枚で売りました。",
         )

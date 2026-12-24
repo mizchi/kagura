@@ -236,8 +236,6 @@ pub(all) struct Rival {
   bag : Bag
 }
 
-type Rng
-
 pub(all) struct Rules {
   partner_card : Bool
   rematch : Bool

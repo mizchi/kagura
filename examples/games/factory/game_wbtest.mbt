@@ -18,7 +18,7 @@ fn Factory::check(self : Factory, over~ : String = "") -> Array[String] raise {
   for text in canvas.texts() {
     assert_eq((@kit.missing_glyphs(text), text), ("", text))
   }
-  for text in [self.hint().0, self.notice] {
+  for text in [self.hint().0, self.notice.text()] {
     assert_true(@kit.wrap(text, 690.0).length() <= 2)
   }
   canvas.texts()
@@ -90,7 +90,7 @@ fn Factory::put(self : Factory, id : String, x : Int32, y : Int32) -> Unit {
 /// Run until the order is over, checking what is on the screen every second.
 fn Factory::finish(self : Factory) -> Unit raise {
   for _ in 0..<600 {
-    if self.screen != Play {
+    if self.screen.current() != Play {
       return
     }
     self.wait(60)
@@ -122,7 +122,7 @@ test "from the title to the second order with the mouse alone" {
   assert_true(game.world.miner_ready)
   assert_true(game.shows("採掘機"))
   game.finish()
-  assert_true(game.screen == Brief)
+  assert_true(game.screen.current() == Brief)
   assert_true(game.shows("鉄板 50個"))
   game.click("accept")
   assert_eq(game.world.order, 1)
@@ -192,7 +192,7 @@ test "a whole game through the screen, following the hints" {
   game.put("build_assembler", 17, 4)
   game.trace([(15, 3), (15, 4), (17, 4)])
   game.finish()
-  assert_true(game.world.status == Won && game.screen == Over)
+  assert_true(game.world.status == Won && game.screen.current() == Over)
   assert_true(game.shows("遅かった所: 電力"))
   game.click("retry")
   assert_eq((game.world.order, game.world.belts.length()), (0, 0))
@@ -206,11 +206,11 @@ test "losing says what was missing, and the order can be tried again" {
   game.click("accept")
   game.click("fast")
   game.finish()
-  assert_true(game.screen == Over && game.world.status == Lost)
+  assert_true(game.screen.current() == Over && game.world.status == Lost)
   assert_true(game.review()[0].contains("あと 50個"))
   assert_true(game.review()[2].contains("「炉」を置きましょう"))
   game.click("next")
-  assert_true(game.screen == Play)
+  assert_true(game.screen.current() == Play)
   assert_eq((game.world.order, game.world.trust), (1, 3))
   assert_true(game.world.belts.length() > 0)
 }
@@ -219,9 +219,12 @@ test "losing says what was missing, and the order can be tried again" {
 test "refusals say why" {
   let game = playing()
   let refused = (part : String) => {
-    assert_true(game.notice_ticks > 0)
-    assert_eq((game.notice.contains(part), game.notice), (true, game.notice))
-    game.notice_ticks = 0
+    assert_true(game.notice.text() != "")
+    assert_eq(
+      (game.notice.text().contains(part), game.notice.text()),
+      (true, game.notice.text()),
+    )
+    game.notice.clear()
   }
   game.trace([(8, 7), (8, 8)])
   game.trace([(8, 5), (9, 5)])

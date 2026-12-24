@@ -77,7 +77,7 @@ fn Rogue::act_level(self : Rogue, frame : @kit.Frame) -> Unit {
         @kit.play(LevelUp)
         self.advice = self.world.advice()
       } else {
-        self.refuse("回復はこれ以上伸びません。")
+        self.notice.refuse("回復はこれ以上伸びません。")
       }
     }
   }
@@ -157,7 +157,7 @@ fn Rogue::step_to(self : Rogue, to : Int32) -> Unit {
       self.startled = true
     }
   } else {
-    self.refuse("壁があって進めません。")
+    self.notice.refuse("壁があって進めません。")
   }
 }
 
@@ -182,11 +182,11 @@ fn Rogue::click_board(self : Rogue, x : Double, y : Double) -> Unit {
       self.turn(() => world.wait())
     }
   } else if !floor.known[at] {
-    self.refuse(
+    self.notice.refuse(
       "まだ見ていない場所です。「探索」で調べられます。",
     )
   } else if !floor.walkable(at) {
-    self.refuse("壁があって進めません。")
+    self.notice.refuse("壁があって進めません。")
   } else {
     self.start(Walking(at))
   }
@@ -217,7 +217,7 @@ fn Rogue::click_map(self : Rogue, x : Double, y : Double) -> Unit {
   match best {
     Some(at) => self.start(Walking(at))
     None =>
-      self.refuse(
+      self.notice.refuse(
         "まだ見ていない場所です。「探索」で調べられます。",
       )
   }
@@ -242,7 +242,7 @@ fn Rogue::press_stairs(self : Rogue) -> Unit {
     if floor.known[floor.down] {
       self.start(Walking(floor.down))
     } else {
-      self.refuse(
+      self.notice.refuse(
         "下り階段はまだ見つかっていません。「探索」で探せます。",
       )
     }
@@ -253,7 +253,7 @@ fn Rogue::press_stairs(self : Rogue) -> Unit {
   } else if world.vault_door() is Some(at) {
     self.start(Walking(at))
   } else {
-    self.refuse(
+    self.notice.refuse(
       "灯はまだ見つかっていません。「探索」で探せます。",
     )
   }
@@ -262,7 +262,9 @@ fn Rogue::press_stairs(self : Rogue) -> Unit {
 ///|
 fn Rogue::pick(self : Rogue, slot : Int32) -> Unit {
   if slot >= self.world.pack.length() {
-    self.refuse("\{slot_key(slot)}番には何も入っていません。")
+    self.notice.refuse(
+      "\{slot_key(slot)}番には何も入っていません。",
+    )
   } else if self.picked == slot {
     self.use_picked()
   } else {

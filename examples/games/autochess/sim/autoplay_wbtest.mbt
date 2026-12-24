@@ -114,7 +114,11 @@ let back_cells : Array[(Int32, Int32)] = [
 ]
 
 ///|
-fn Campaign::arrange(self : Campaign, policy : Policy, rng : Rng) -> Unit {
+fn Campaign::arrange(
+  self : Campaign,
+  policy : Policy,
+  rng : @random.Rng,
+) -> Unit {
   let team = best_team(self.units, self.slots, policy.bonds)
   let mut bench = 0
   for unit in self.units {
@@ -161,7 +165,11 @@ fn Campaign::rehearse(self : Campaign) -> Int32 {
 
 ///|
 /// Keep the best of several random swaps of position.
-fn Campaign::rearrange(self : Campaign, tries : Int32, rng : Rng) -> Unit {
+fn Campaign::rearrange(
+  self : Campaign,
+  tries : Int32,
+  rng : @random.Rng,
+) -> Unit {
   let mut best = self.rehearse()
   for _ in 0..<tries {
     if best > 0 {
@@ -307,7 +315,7 @@ fn Campaign::watch(self : Campaign, policy : Policy) -> Unit {
 /// that returns also shows that nobody gets stuck.
 fn autoplay(seed : Int32, policy : Policy) -> Campaign {
   let campaign = Campaign::new(seed)
-  let rng = Rng::new(seed + 31)
+  let rng = @random.Rng::new(seed + 31)
   while !(campaign.phase is (Cleared | Fallen)) {
     campaign.shopping(policy)
     campaign.arrange(policy, rng)
@@ -367,7 +375,7 @@ fn second_chances(seeds : Int32) -> (Int32, Int32) {
   let mut turned = 0
   for seed in 1..<=seeds {
     let campaign = Campaign::new(seed)
-    let rng = Rng::new(seed + 31)
+    let rng = @random.Rng::new(seed + 31)
     while !(campaign.phase is (Cleared | Fallen)) {
       campaign.shopping(sensible)
       campaign.arrange(sensible, rng)

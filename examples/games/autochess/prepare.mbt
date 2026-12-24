@@ -43,7 +43,7 @@ fn Autochess::prepare(self : Autochess, frame : @kit.Frame) -> Unit {
       if campaign.reroll() {
         @kit.play(Tick)
       } else {
-        self.refuse(
+        self.notice.refuse(
           "引き直しには\{@sim.reroll_cost}金が必要です。",
         )
       }
@@ -51,10 +51,10 @@ fn Autochess::prepare(self : Autochess, frame : @kit.Frame) -> Unit {
     "advance" => {
       let problem = campaign.advance_problem()
       if problem != "" {
-        self.refuse(problem + "。")
+        self.notice.refuse(problem + "。")
       } else if campaign.advance() {
         self.fx.pop(212.0, 32.0, "+\{@sim.advance_gold}金", @kit.gold)
-        self.say(
+        self.notice.say(
           "\{@sim.advance_gold}金を前借りしました。次の収入から同じ額を引きます。",
         )
         @kit.play(Coin)
@@ -65,7 +65,7 @@ fn Autochess::prepare(self : Autochess, frame : @kit.Frame) -> Unit {
       self.held = -1
       self.grab = ""
       self.pin = Nothing
-      self.notice_ticks = 0
+      self.notice.clear()
       self.fx.clear()
       campaign.fight()
       @kit.play(Start)
@@ -96,7 +96,7 @@ fn Autochess::pick(self : Autochess, id : String) -> Unit {
   if self.campaign.at(place) is Some(unit) {
     self.held = unit.id
     self.fresh = true
-    self.notice_ticks = 0
+    self.notice.clear()
     @kit.play(Tick)
   } else if place is Board(column, row) && column >= @sim.half {
     for i, post in self.campaign.enemy().posts {
@@ -156,7 +156,7 @@ fn Autochess::put(self : Autochess, id : String) -> Unit {
   }
   let problem = self.campaign.move_problem(unit, place)
   if problem != "" {
-    self.refuse(problem + "。")
+    self.notice.refuse(problem + "。")
     return
   }
   self.campaign.move_unit(unit, place) |> ignore
@@ -173,7 +173,7 @@ fn Autochess::buy(self : Autochess, index : Int32) -> Unit {
   let campaign = self.campaign
   let problem = campaign.buy_problem(index)
   if problem != "" {
-    self.refuse(problem + "。")
+    self.notice.refuse(problem + "。")
     return
   }
   self.pin = Nothing
@@ -186,7 +186,7 @@ fn Autochess::buy(self : Autochess, index : Int32) -> Unit {
     }
     self.fx.burst(x, y, @kit.gold, count=30, speed=4.0)
     self.fx.pop(x, y - 24.0, "★\{unit.stars}", @kit.gold, size=2.0)
-    self.say(
+    self.notice.say(
       "\{kind_name(unit.kind)}が3体そろい、★\{unit.stars}になりました。体力も攻撃も上がります。",
     )
     @kit.play(LevelUp)
@@ -207,7 +207,7 @@ fn Autochess::grow(self : Autochess) -> Unit {
   guard campaign.slot_cost() is Some(cost) else { return }
   if campaign.add_slot() {
     let waiting = campaign.units.length() > campaign.fielded().length()
-    self.say(
+    self.notice.say(
       "並べられる兵が\{campaign.slots}体になりました。" +
       (if waiting {
         "控えの兵を盤に置きます。"
@@ -217,7 +217,7 @@ fn Autochess::grow(self : Autochess) -> Unit {
     )
     @kit.play(LevelUp)
   } else {
-    self.refuse("枠を増やすには\{cost}金が必要です。")
+    self.notice.refuse("枠を増やすには\{cost}金が必要です。")
   }
 }
 

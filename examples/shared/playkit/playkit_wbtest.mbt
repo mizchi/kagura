@@ -22,8 +22,8 @@ impl Game for Probe with fn step(self, frame) {
 ///|
 impl Game for Probe with fn draw(_self, canvas) {
   canvas.area("cell", 0.0, 0.0, 50.0, 50.0) |> ignore
-  canvas.button("off", 100.0, 0.0, 50.0, 50.0, "off", enabled=false) |> ignore
-  canvas.button("go", 200.0, 0.0, 50.0, 50.0, "go", hotkey=Char('G')) |> ignore
+  canvas.button("off", 100.0, 0.0, 50.0, 50.0, "off", enabled=false)
+  canvas.button("go", 200.0, 0.0, 50.0, 50.0, "go", hotkey=Char('G'))
 }
 
 ///|
@@ -159,13 +159,80 @@ test "the baked font covers what the shared screens say" {
 }
 
 ///|
-test "the same seed replays" {
-  let (a, b) = (Rng::new(3), Rng::new(3))
-  for _ in 0..<20 {
-    assert_eq(a.below(100), b.below(100))
-  }
-  let c = Rng::new(4)
-  assert_true(
-    Array::makei(8, _ => c.below(1000)) != Array::makei(8, _ => a.below(1000)),
+test "a notice takes the hint's place until it runs out" {
+  let notice = Notice::new(ticks=2)
+  assert_eq(notice.text(), "")
+  notice.say("届きました。")
+  notice.step()
+  assert_eq(notice.text(), "届きました。")
+  assert_false(notice.is_warning())
+  notice.step()
+  assert_eq(notice.text(), "")
+  notice.refuse("足りません。", ticks=5)
+  assert_true(notice.is_warning())
+  let canvas = Canvas::new()
+  notice.bar(canvas, 0.0, 0.0, 400.0, 40.0, hint=() => "次の一手")
+  notice.clear()
+  assert_false(notice.is_warning())
+  notice.bar(canvas, 0.0, 0.0, 400.0, 40.0, hint=() => "次の一手")
+  debug_inspect(
+    canvas.texts(),
+    content=(
+      #|["足りません。", "次の一手"]
+    ),
   )
+}
+
+///|
+test "a board tells cells and points apart" {
+  let board = Board::{ x: 100.0, y: 40.0, cell: 20.0, columns: 5, rows: 3, }
+  assert_eq(board.corner(2, 1), (140.0, 60.0))
+  assert_eq(board.center(2, 1), (150.0, 70.0))
+  assert_eq(board.cell_at(150.0, 70.0), (2, 1))
+  assert_eq(board.cell_at(99.0, 40.0), (-1, 0))
+  assert_eq(board.point(board.place(123.0, 45.0)), (123.0, 45.0))
+  let canvas = Canvas::new(pointer=(199.0, 99.0))
+  assert_true(board.area(canvas, "board"))
+  assert_true(canvas.points_at("board"))
+}
+
+///|
+test "trails age and disappear" {
+  let trails : Trails[String] = Trails::new(4)
+  let seen : Array[(String, Double)] = []
+  trails.add("old")
+  trails.step()
+  trails.step()
+  trails.add("new")
+  trails.step()
+  trails.each((item, age) => seen.push((item, age)))
+  debug_inspect(seen, content="[(\"old\", 0.75), (\"new\", 0.25)]")
+  trails.step()
+  seen.clear()
+  trails.each((item, age) => seen.push((item, age)))
+  debug_inspect(seen, content="[(\"new\", 0.5)]")
+}
+
+///|
+test "numbers as text" {
+  assert_eq(tenths(125), "12.5")
+  assert_eq(tenths(5), "0.5")
+  assert_eq(clock(605), "10:05")
+  assert_eq(clock(59), "0:59")
+}
+
+///|
+test "numbers out of spot ids" {
+  assert_true(spot_numbers("cell_3_12", "cell_") is [3, 12])
+  assert_true(spot_numbers("item7", "item") is [7])
+  for other in ["cell_x", "cell_", "cell_1_", "bench_1"] {
+    assert_true(spot_numbers(other, "cell_") is [])
+  }
+}
+
+///|
+test "sliding stops exactly at the end" {
+  assert_eq(slide(0.0, 1.0, 0.4), 0.4)
+  assert_eq(slide(0.8, 1.0, 0.4), 1.0)
+  assert_eq(slide(1.0, 0.0, 0.25), 0.75)
 }

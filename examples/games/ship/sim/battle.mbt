@@ -58,7 +58,7 @@ pub struct Battle {
   mut clock : Int32
   /// Hull lost to each cause, in the order of `causes`.
   taken : Array[Int32]
-  priv rng : Rng
+  priv rng : @random.Rng
   priv mut next_id : Int32
 }
 
@@ -67,7 +67,7 @@ fn Battle::new(
   ship : Ship,
   kind : FoeKind,
   bounty~ : Bool = false,
-  rng~ : Rng,
+  rng~ : @random.Rng,
 ) -> Battle {
   ship.make_ready()
   {
@@ -402,10 +402,16 @@ fn Battle::run_shots(self : Battle) -> Unit {
 }
 
 ///|
+/// Whether a shell misses. A side that cannot dodge uses up no random number.
+fn Battle::dodged(self : Battle, percent : Int32) -> Bool {
+  percent > 0 && self.rng.percent(percent)
+}
+
+///|
 fn Battle::hit_foe(self : Battle, shot : Shot) -> Unit {
   let foe = self.foe
   // The wave is wide: it cannot be dodged.
-  if shot.shell != Wave && self.rng.percent(foe.dodge()) {
+  if shot.shell != Wave && self.dodged(foe.dodge()) {
     self.events.push(Dodged(true, shot.target))
     return
   }
@@ -432,7 +438,7 @@ fn Battle::hit_foe(self : Battle, shot : Shot) -> Unit {
 ///|
 fn Battle::hit_ship(self : Battle, shot : Shot) -> Unit {
   let ship = self.ship
-  if self.rng.percent(ship.dodge()) {
+  if self.dodged(ship.dodge()) {
     self.events.push(Dodged(false, shot.target))
     return
   }

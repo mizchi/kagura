@@ -245,7 +245,7 @@ test "exploring stops when an enemy comes into view and does not start again" {
       game.click("explore")
       assert_true(game.auto == Still)
       assert_eq(game.world.acts, acts)
-      assert_true(game.notice.contains("見えている間"))
+      assert_true(game.notice.text().contains("見えている間"))
       check_text(game)
     }
   }
@@ -268,7 +268,7 @@ test "an unknown item shows what it may be, and is named once used" {
   game.click("item0")
   game.click("use")
   assert_true(game.world.knows(effect))
-  assert_true(game.notice.contains(effect_name(effect)))
+  assert_true(game.notice.text().contains(effect_name(effect)))
   check_text(game)
 }
 
@@ -286,7 +286,7 @@ test "the small map walks to a known place, and only there" {
   let turn = game.world.turn
   game.point_map(@sim.cell_at(38, 22))
   assert_eq(game.world.turn, turn)
-  assert_true(game.notice.contains("まだ見ていない"))
+  assert_true(game.notice.text().contains("まだ見ていない"))
 }
 
 ///|
@@ -295,16 +295,19 @@ test "refusals say why" {
   game.click("start")
   game.click("stairs")
   inspect(
-    game.notice,
+    game.notice.text(),
     content="下り階段はまだ見つかっていません。「探索」で探せます。",
   )
   game.click_cell(@sim.cell_at(18, 9))
   inspect(
-    game.notice,
+    game.notice.text(),
     content="まだ見ていない場所です。「探索」で調べられます。",
   )
   game.press(Char('5'))
-  inspect(game.notice, content="5番には何も入っていません。")
+  inspect(
+    game.notice.text(),
+    content="5番には何も入っていません。",
+  )
   assert_eq(game.world.turn, 0)
 }
 
@@ -318,7 +321,7 @@ test "following the hints ends in the light or on a card that says why" {
     for _ in 0..<100 {
       @kit.Game::step(game, @kit.Frame::idle())
     }
-    assert_true(game.screen == Over)
+    assert_true(game.screen.current() == Over)
     check_text(game)
     let review = game.review()
     if game.world.status == Won {
@@ -335,7 +338,7 @@ test "following the hints ends in the light or on a card that says why" {
     // What was seen stays; the character does not.
     let facts = game.world.knowledge.facts()
     game.click("retry")
-    assert_true(game.screen == Play)
+    assert_true(game.screen.current() == Play)
     assert_eq(game.world.knowledge.facts(), facts)
     assert_eq((game.world.turn, game.world.level), (0, 1))
     check_text(game)

@@ -87,7 +87,7 @@ fn ShipGame::battle_hint(
   let foe = battle.foe
   if battle.outcome != Fighting {
     return (
-      if self.screen is Over {
+      if self.screen.current() is Over {
         "「もう一度」で、新しい航路に出ます。"
       } else {
         "戦いが終わりました。"

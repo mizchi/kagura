@@ -7,6 +7,16 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Over => "over"
+  }
+}
+
+///|
 /// What the detail panel describes when nothing is under the pointer.
 priv enum Pin {
   Nothing
@@ -16,7 +26,7 @@ priv enum Pin {
 ///|
 priv struct Autochess {
   mut campaign : @sim.Campaign
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   /// Id of the unit picked up, or -1.
   mut held : Int32
   /// The spot the pointer went down on, while it is down.
@@ -38,8 +48,7 @@ priv struct Autochess {
   mut frame : Int32
   /// Runs started, so a retry meets other enemies and shops.
   mut runs : Int32
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// Frames since the battle ended, to let the last blow be seen.
   mut ended : Int32
   /// Why the last battle was lost, kept for the final summary.
@@ -77,7 +86,7 @@ let report_delay : Int32 = 55
 fn Autochess::new() -> Autochess {
   {
     campaign: @sim.Campaign::new(@kit.host_seed()),
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     held: -1,
     grab: "",
     fresh: false,
@@ -92,8 +101,7 @@ fn Autochess::new() -> Autochess {
     speed: 1,
     frame: 0,
     runs: 0,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=170),
     ended: 0,
     clues: [],
     fx: @kit.Fx::new(),
@@ -106,13 +114,13 @@ fn Autochess::new() -> Autochess {
 fn Autochess::restart(self : Autochess) -> Unit {
   self.campaign = @sim.Campaign::new(@kit.host_seed() + self.runs)
   self.runs += 1
-  self.show(Play)
+  self.screen.show(Play)
   self.held = -1
   self.grab = ""
   self.pin = Nothing
   self.news = None
   self.aiming = None
-  self.notice_ticks = 0
+  self.notice.clear()
   self.ended = 0
   self.clues = []
   self.fx.clear()
@@ -120,27 +128,12 @@ fn Autochess::restart(self : Autochess) -> Unit {
 }
 
 ///|
-/// Replace the hint for a while, for refusals and one-time news.
-fn Autochess::say(self : Autochess, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 170
-}
-
-///|
-fn Autochess::refuse(self : Autochess, text : String) -> Unit {
-  self.say(text)
-  @kit.play(Deny)
-}
-
-///|
 impl @kit.Game for Autochess with fn step(self, frame) {
   self.frame += 1
   self.hover = frame.hover
   self.fx.step()
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
-  match self.screen {
+  self.notice.step()
+  match self.screen.current() {
     Title => if frame.click == "start" { self.restart() }
     Over => if frame.click == "retry" { self.restart() }
     Play =>
@@ -149,7 +142,7 @@ impl @kit.Game for Autochess with fn step(self, frame) {
         Fight => self.fight(frame)
         Report => self.report(frame)
         Cleared | Fallen => {
-          self.show(Over)
+          self.screen.show(Over)
           @kit.play(if self.campaign.phase == Cleared { Win } else { Lose })
         }
       }
@@ -179,7 +172,7 @@ fn Autochess::fight(self : Autochess, frame : @kit.Frame) -> Unit {
         if battle.command(order, column, row) {
           self.aiming = None
         } else {
-          self.refuse(
+          self.notice.refuse(
             match order {
               Bolt =>
                 "そこには敵がいません。敵を囲む位置を選びます。"
@@ -250,7 +243,7 @@ fn Autochess::report(self : Autochess, frame : @kit.Frame) -> Unit {
     "rematch" =>
       if self.campaign.rematch() {
         self.arrive()
-        self.say(
+        self.notice.say(
           "同じ敵ともう一度戦います。兵の位置を変えてみましょう。",
         )
         @kit.play(Start)
@@ -384,7 +377,7 @@ fn Autochess::react(self : Autochess) -> Unit {
 
 ///|
 impl @kit.Game for Autochess with fn snapshot(self) {
-  let screen = match self.screen {
+  let screen = match self.screen.current() {
     Title => "title"
     Play => if self.news is Some(_) { "news" } else { "play" }
     Over => "over"

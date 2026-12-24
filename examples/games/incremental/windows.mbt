@@ -43,7 +43,6 @@ fn draw_offers(
     let left = x + 24.0 + i.to_double() * 374.0
     let (top, w) = (156.0, 358.0)
     canvas.button(offer.id, left, top, w, 268.0, "", hotkey=offer.hotkey)
-    |> ignore
     canvas.tile(offer.icon, left + 18.0, top + 16.0, offer.color, size=3.0)
     canvas.text(
       left + 78.0,
@@ -194,7 +193,6 @@ fn Workshop::draw_voyages(self : Workshop, canvas : @kit.Canvas) -> Unit {
       "",
       hotkey=Char("123"[i].unsafe_to_char()),
     )
-    |> ignore
     canvas.tile(port_icon(port), left + 14.0, top + 12.0, @kit.violet, size=3.0)
     canvas.text(left + 74.0, top + 14.0, port_name(port), size=2.0)
     fn row(y : Double, name : String, value : String, color : Int32) {
@@ -260,7 +258,6 @@ fn Workshop::draw_voyages(self : Workshop, canvas : @kit.Canvas) -> Unit {
     color=@kit.dim,
   )
   canvas.button("close", 390.0, 434.0, 180.0, 36.0, "もどる  [Esc]")
-  |> ignore
 }
 
 ///|
@@ -345,7 +342,6 @@ fn Workshop::draw_dawn(self : Workshop, canvas : @kit.Canvas) -> Unit {
     46.0,
     "もう少し集める  [Esc]",
   )
-  |> ignore
   canvas.button(
     "accept",
     x + 410.0,
@@ -356,7 +352,6 @@ fn Workshop::draw_dawn(self : Workshop, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x9a5a34,
   )
-  |> ignore
 }
 
 ///|
@@ -394,7 +389,6 @@ fn Workshop::draw_menu(self : Workshop, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.button(
     "fresh",
     x + 130.0,
@@ -408,5 +402,4 @@ fn Workshop::draw_menu(self : Workshop, canvas : @kit.Canvas) -> Unit {
     },
     color=if self.sure { 0x8a3a3a } else { @kit.button_fill },
   )
-  |> ignore
 }

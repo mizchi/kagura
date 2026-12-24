@@ -9,6 +9,17 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Brief => "brief"
+    Over => "over"
+  }
+}
+
+///|
 /// What a click on a free cell does. Tracing always lays belts, except with
 /// `Take`.
 #derive(Eq)
@@ -22,7 +33,7 @@ priv enum Tool {
 ///|
 priv struct Factory {
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut tool : Tool
   /// Direction of the next belt or machine.
   mut hand : Int32
@@ -32,8 +43,7 @@ priv struct Factory {
   path : Array[(Int32, Int32)]
   mut paused : Bool
   mut fast : Bool
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// Steps since the order or the game ended, to let the moment be seen.
   mut ended : Int32
   mut quiet : Int32
@@ -54,15 +64,14 @@ fn Factory::new() -> Factory {
   let world = @sim.World::new(@kit.host_seed())
   {
     world,
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     tool: Lay,
     hand: world.home(),
     chosen: None,
     path: [],
     paused: false,
     fast: false,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=150),
     ended: 0,
     quiet: 0,
     fx: @kit.Fx::new(),
@@ -81,38 +90,23 @@ fn Factory::restart(self : Factory) -> Unit {
 
 ///|
 fn Factory::begin(self : Factory, tool : Tool) -> Unit {
-  self.show(Play)
+  self.screen.show(Play)
   self.tool = tool
   self.paused = false
   self.path.clear()
-  self.notice_ticks = 0
+  self.notice.clear()
   self.ended = 0
   @kit.play(Start)
 }
 
 ///|
-/// Replace the hint for two seconds, for refusals and one-time news.
-fn Factory::say(self : Factory, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 150
-}
-
-///|
-fn Factory::refuse(self : Factory, text : String) -> Unit {
-  self.say(text)
-  @kit.play(Deny)
-}
-
-///|
 impl @kit.Game for Factory with fn step(self, frame) {
   self.fx.step()
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
+  self.notice.step()
   if self.quiet > 0 {
     self.quiet -= 1
   }
-  match self.screen {
+  match self.screen.current() {
     Title => if frame.click == "start" { self.restart() }
     Brief =>
       if frame.click == "accept" {
@@ -145,7 +139,13 @@ impl @kit.Game for Factory with fn step(self, frame) {
         self.path.clear()
         self.ended += 1
         if self.ended > 70 {
-          self.show(if self.world.status == Between { Brief } else { Over })
+          self.screen.show(
+            if self.world.status == Between {
+              Brief
+            } else {
+              Over
+            },
+          )
         }
       }
       self.react()
@@ -227,11 +227,11 @@ fn Factory::release(self : Factory) -> Unit {
   }
   let problem = self.world.lay(path)
   if problem != "" {
-    self.refuse(problem)
+    self.notice.refuse(problem)
     return
   }
   self.chosen = None
-  self.notice_ticks = 0
+  self.notice.clear()
   for at in path {
     let (x, y) = center(at.0, at.1)
     self.fx.burst(x, y, 0xc9d3e6, count=2, speed=1.2)
@@ -248,15 +248,15 @@ fn Factory::click_cell(self : Factory, x : Int32, y : Int32) -> Unit {
       let onto_belt = here is Line(_)
       let problem = self.world.place(kind, x, y, self.hand)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
         return
       }
       self.chosen = Some((x, y))
-      self.notice_ticks = 0
+      self.notice.clear()
       self.fx.burst(px, py, kind_color(kind), count=12)
       @kit.play(Place)
       if onto_belt {
-        self.say(
+        self.notice.say(
           "ベルトの途中に入れました。流れてきた品物を受け取り、同じ向きへ出します。",
         )
       }
@@ -269,13 +269,13 @@ fn Factory::click_cell(self : Factory, x : Int32, y : Int32) -> Unit {
       @kit.play(Tick)
     }
     (_, Depot) =>
-      self.say(
+      self.notice.say(
         "納品所です。注文の品は注文に数え、ほかの品も売れて資金になります。",
       )
     (Lay, Free) => {
       let problem = self.world.place_belt(x, y, self.hand)
       if problem != "" {
-        self.refuse(problem)
+        self.notice.refuse(problem)
         return
       }
       self.chosen = None
@@ -331,7 +331,7 @@ fn Factory::press(
     "clear" =>
       if self.chosen is Some(at) && self.world.cell(at.0, at.1) is Line(belt) {
         let count = self.world.clear_line(belt)
-        self.say(
+        self.notice.say(
           "つながったベルトの上から、\{count}個を取り除きました。",
         )
         @kit.play(Tick)
@@ -348,7 +348,7 @@ fn Factory::press(
             self.fx.burst(x, y, @kit.gold, count=14)
             @kit.play(LevelUp)
           } else {
-            self.refuse(problem)
+            self.notice.refuse(problem)
           }
         }
       }
@@ -363,7 +363,7 @@ fn Factory::press(
           if id == make_id(item) {
             let problem = self.world.set_product(machine, item)
             if problem != "" {
-              self.refuse(problem)
+              self.notice.refuse(problem)
             } else {
               @kit.play(Tick)
             }
@@ -394,7 +394,7 @@ fn Factory::turn(self : Factory, over : (Int32, Int32)?) -> Unit {
   match target {
     Some(at) =>
       if !self.world.rotate(at.0, at.1) {
-        self.refuse("これには向きがありません。")
+        self.notice.refuse("これには向きがありません。")
         return
       }
     None => self.hand = (self.hand + 1) % 4
@@ -435,10 +435,10 @@ fn Factory::react(self : Factory) -> Unit {
           }
         }
       Unlocked(kind) => {
-        self.say(
+        self.notice.say(
           "最初の1個が届きました。「\{kind.name()}」が使えます。鉱石の上に増やすと、届く速さが上がります。",
+          ticks=420,
         )
-        self.notice_ticks = 420
         @kit.play(LevelUp)
       }
       Filled => {
@@ -450,10 +450,10 @@ fn Factory::react(self : Factory) -> Unit {
         self.fx.pop(368.0, 240.0, "期限切れ", @kit.bad, size=3.0)
         self.fx.shake(9.0)
         if trust > 0 {
-          self.say(
+          self.notice.say(
             "期限に間に合わず、信用が1減りました。期限は \{@sim.extension}秒 のびます。",
+            ticks=300,
           )
-          self.notice_ticks = 300
           @kit.play(Hurt)
         } else {
           @kit.play(Lose)

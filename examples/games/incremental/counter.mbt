@@ -76,7 +76,6 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     selected=blink,
     color=0x7a6426,
   )
-  |> ignore
   canvas.tile(
     (43, 20),
     x + 8.0,
@@ -135,7 +134,8 @@ fn Workshop::draw_good(
   let cost = world.cost(good)
   let full = count >= good.limit()
   let open = world.buy_problem(good) == ""
-  let hovered = canvas.button(buy_id(good), x, y, w, 40.0, "", enabled=open)
+  canvas.button(buy_id(good), x, y, w, 40.0, "", enabled=open)
+  let hovered = canvas.points_at(buy_id(good))
   canvas.text(x + 4.0, y + 12.0, "\{index + 1}", color=@kit.dim)
   draw_good_icon(canvas, good, x + 31.0, y + 20.0, open || count > 0)
   let name = if good.is_machine() || good == Cloth {
@@ -291,7 +291,6 @@ fn Workshop::draw_ship_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
         hotkey=Char('E'),
         color=0x6b4a86,
       )
-      |> ignore
       draw_boat(canvas, x + 30.0, y + 30.0, 1.0, 0xb5773f, 0xffe08a, 0.8)
       canvas.text(x + 60.0, y + 6.0, "遠征に出す [E]")
       canvas.text(
@@ -344,7 +343,6 @@ fn Workshop::draw_dawn_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('R'),
     color=0x9a5a34,
   )
-  |> ignore
   canvas.tile(
     (29, 12),
     x + 8.0,

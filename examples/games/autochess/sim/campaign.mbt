@@ -44,7 +44,7 @@ pub fn Income::total(self : Income) -> Int32 {
 
 ///|
 pub struct Campaign {
-  priv shop_rng : Rng
+  priv shop_rng : @random.Rng
   priv enemies : Array[Lineup]
   mut phase : Phase
   mut round : Int32
@@ -106,8 +106,8 @@ pub let advance_gold : Int32 = 3
 
 ///|
 pub fn Campaign::new(seed : Int32) -> Campaign {
-  let enemy_rng = Rng::new(seed + 7919)
-  let shop_rng = Rng::new(seed)
+  let enemy_rng = @random.Rng::new(seed + 7919)
+  let shop_rng = @random.Rng::new(seed)
   // The first shop is one that can form a front and a back.
   let first = [Blade, Blade, Shield, Archer, Spear]
   shop_rng.shuffle(first)

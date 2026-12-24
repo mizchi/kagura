@@ -7,6 +7,16 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Over => "over"
+  }
+}
+
+///|
 /// What goes on by itself until something happens or the player interrupts.
 #derive(Eq)
 priv enum Auto {
@@ -36,7 +46,7 @@ priv struct Rogue {
   /// The first attempt's; every retry derives its own.
   seed : Int32
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut auto : Auto
   /// Steps until the next automatic turn.
   mut beat : Int32
@@ -46,10 +56,7 @@ priv struct Rogue {
   mut picked : Int32
   /// Enemy the player clicked, whose details stay open.
   mut watched : Int32
-  mut notice : String
-  mut notice_ticks : Int32
-  /// The notice answers a command, so it goes before any warning.
-  mut refused : Bool
+  notice : @kit.Notice
   mut lesson : String
   taught : Array[Lesson]
   /// Why the last exploring stopped, if nothing has happened since.
@@ -84,15 +91,13 @@ fn Rogue::new(seed~ : Int32 = @kit.host_seed()) -> Rogue {
   let game = {
     seed,
     world,
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     auto: Still,
     beat: 0,
     reading: false,
     picked: -1,
     watched: -1,
-    notice: "",
-    notice_ticks: 0,
-    refused: false,
+    notice: @kit.Notice::new(ticks=150),
     lesson: "",
     taught: [],
     blocked: None,
@@ -122,7 +127,7 @@ fn Rogue::begin(self : Rogue, world : @sim.World) -> Unit {
   self.auto = Still
   self.picked = -1
   self.watched = -1
-  self.notice = ""
+  self.notice.clear()
   self.lesson = ""
   self.blocked = None
   self.advice = world.advice()
@@ -142,23 +147,8 @@ fn Rogue::begin(self : Rogue, world : @sim.World) -> Unit {
 fn Rogue::restart(self : Rogue) -> Unit {
   let seed = self.seed + self.world.knowledge.attempts * 7919
   self.begin(@sim.World::new(seed, knowledge=self.world.knowledge))
-  self.show(Play)
+  self.screen.show(Play)
   @kit.play(Start)
-}
-
-///|
-/// Replace the hint for two seconds, for refusals and one-time news.
-fn Rogue::say(self : Rogue, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 150
-  self.refused = false
-}
-
-///|
-fn Rogue::refuse(self : Rogue, text : String) -> Unit {
-  self.say(text)
-  self.refused = true
-  @kit.play(Deny)
 }
 
 ///|
@@ -174,12 +164,7 @@ fn Rogue::teach(self : Rogue, lesson : Lesson) -> Unit {
 impl @kit.Game for Rogue with fn step(self, frame) {
   self.fx.step()
   self.glide()
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-    if self.notice_ticks == 0 {
-      self.notice = ""
-    }
-  }
+  self.notice.step()
   if self.reading {
     if frame.click == "close" || frame.cancel || frame.key(Char('K')) {
       self.reading = false
@@ -193,10 +178,10 @@ impl @kit.Game for Rogue with fn step(self, frame) {
     @kit.play(Tick)
     return
   }
-  match self.screen {
+  match self.screen.current() {
     Title =>
       if frame.click == "start" {
-        self.show(Play)
+        self.screen.show(Play)
         @kit.play(Start)
       }
     Over => if frame.click == "retry" { self.restart() }
@@ -206,7 +191,7 @@ impl @kit.Game for Rogue with fn step(self, frame) {
       } else {
         self.ended += 1
         if self.ended > 50 {
-          self.show(Over)
+          self.screen.show(Over)
         }
       }
   }
@@ -220,11 +205,11 @@ fn Rogue::start(self : Rogue, auto : Auto) -> Unit {
   let acts = self.world.acts
   self.carry_on()
   // The first beat explains why nothing can start.
-  if self.auto == Still && self.world.acts == acts && self.notice == "" {
+  if self.auto == Still && self.world.acts == acts && self.notice.text() == "" {
     if self.blocked is Some(pause) {
       let why = refusal(pause)
       if why != "" {
-        self.refuse(why)
+        self.notice.refuse(why)
       }
     }
   }
@@ -273,7 +258,7 @@ fn Rogue::carry_on(self : Rogue) -> Unit {
 ///|
 /// Do something that takes a turn, then show what came of it.
 fn Rogue::turn(self : Rogue, act : () -> Bool) -> Unit {
-  self.notice = ""
+  self.notice.clear()
   self.blocked = None
   let lesson = self.lesson
   if !act() {

@@ -31,7 +31,7 @@ impl @kit.Game for Factory with fn draw(self, canvas) {
       |> ignore
     }
   }
-  if self.screen == Play {
+  if self.screen.current() == Play {
     self.draw_selection(canvas)
     if self.path.length() > 1 && self.tool != Take {
       self.draw_path(canvas)
@@ -55,13 +55,13 @@ impl @kit.Game for Factory with fn draw(self, canvas) {
     change != (0, 0) &&
     self.world.power_with(change.0, change.1) < 0.98 {
     (self.power_warning(change), @kit.orange)
-  } else if self.notice_ticks > 0 && self.path.length() < 2 {
-    (self.notice, @kit.orange)
+  } else if self.notice.text() != "" && self.path.length() < 2 {
+    (self.notice.text(), @kit.orange)
   } else {
     self.hint()
   }
   @kit.hint_bar(canvas, board_x, 486.0, 720.0, 46.0, text, color~)
-  match self.screen {
+  match self.screen.current() {
     Title => draw_title(canvas)
     Brief => self.draw_brief(canvas)
     Over =>
@@ -350,7 +350,7 @@ fn Factory::draw_machine(
   }
   draw_mark(canvas, mark, x + 11.0, y - 11.0)
   if machine.kind != Generator &&
-    self.screen == Play &&
+    self.screen.current() == Play &&
     !world.links(machine.x, machine.y, machine.direction) &&
     canvas.tick / 20 % 2 == 0 {
     canvas.frame(x - 20.0, y - 20.0, 40.0, 40.0, @kit.ink, line=3.0)

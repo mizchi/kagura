@@ -7,6 +7,16 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Over => "over"
+  }
+}
+
+///|
 /// What a click on the board means.
 priv enum Tool {
   Nothing
@@ -21,85 +31,64 @@ priv struct Trace {
   kind : @sim.TowerKind
   from : (Double, Double)
   to : (Double, Double)
-  mut age : Int32
 }
 
 ///|
 priv struct TowerDefense {
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut tool : Tool
   mut fast : Bool
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// Steps since the game ended, to let the last moment be seen.
   mut ended : Int32
   /// Tower kinds the player has built, so a new one can be marked.
   tried : Array[@sim.TowerKind]
   fx : @kit.Fx
-  traces : Array[Trace]
+  traces : @kit.Trails[Trace]
 }
 
 ///|
-let cell : Double = 48.0
-
-///|
-let board_x : Double = 8.0
-
-///|
-let board_y : Double = 48.0
+let board : @kit.Board = {
+  x: 8.0,
+  y: 48.0,
+  cell: 48.0,
+  columns: @sim.grid.columns,
+  rows: @sim.grid.rows,
+}
 
 ///|
 fn TowerDefense::new() -> TowerDefense {
   {
     world: @sim.World::new(),
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     tool: Place(Bow),
     fast: false,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=130),
     ended: 0,
     tried: [],
     fx: @kit.Fx::new(),
-    traces: [],
+    traces: @kit.Trails::new(14),
   }
 }
 
 ///|
 fn TowerDefense::restart(self : TowerDefense) -> Unit {
   self.world = @sim.World::new()
-  self.show(Play)
+  self.screen.show(Play)
   self.tool = Place(Bow)
-  self.notice_ticks = 0
+  self.notice.clear()
   self.ended = 0
   self.fx.clear()
   self.traces.clear()
 }
 
 ///|
-/// Replace the hint for two seconds, for refusals and one-time news.
-fn TowerDefense::say(self : TowerDefense, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 130
-}
-
-///|
-fn TowerDefense::refuse(self : TowerDefense, text : String) -> Unit {
-  self.say(text)
-  @kit.play(Deny)
-}
-
-///|
 impl @kit.Game for TowerDefense with fn step(self, frame) {
   self.fx.step()
-  for trace in self.traces {
-    trace.age += 1
-  }
-  self.traces.retain(trace => trace.age < 14)
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
-  match self.screen {
+  self.traces.step()
+  self.notice.step()
+  match self.screen.current() {
     Title =>
       if frame.click == "start" {
         self.restart()
@@ -119,7 +108,7 @@ impl @kit.Game for TowerDefense with fn step(self, frame) {
       } else {
         self.ended += 1
         if self.ended > 70 {
-          self.show(Over)
+          self.screen.show(Over)
         }
       }
       self.react()
@@ -139,7 +128,7 @@ fn TowerDefense::act(self : TowerDefense, frame : @kit.Frame) -> Unit {
     "call" => {
       let bonus = self.world.call_wave()
       if bonus > 0 {
-        self.say(
+        self.notice.say(
           "早く呼んだので \{bonus} ゴールドもらいました。",
         )
       }
@@ -155,7 +144,7 @@ fn TowerDefense::act(self : TowerDefense, frame : @kit.Frame) -> Unit {
       }
     "upgrade" =>
       if self.tool is Inspect(tower) && self.world.upgrade(tower) {
-        let (x, y) = to_screen(tower.center())
+        let (x, y) = board.point(tower.center())
         self.fx.burst(x, y, @kit.gold, count=14)
         @kit.play(LevelUp)
       }
@@ -183,8 +172,8 @@ fn TowerDefense::click_board(
   y : Double,
 ) -> Unit {
   let world = self.world
-  let (bx, by) = ((x - board_x) / cell, (y - board_y) / cell)
-  let (column, row) = (bx.floor().to_int(), by.floor().to_int())
+  let (bx, by) = board.place(x, y)
+  let (column, row) = board.cell_at(x, y)
   if self.tool is Throw {
     world.drop_boulder(bx, by) |> ignore
     self.tool = Nothing
@@ -206,18 +195,18 @@ fn TowerDefense::click_board(
   }
   let problem = world.build_problem(kind, column, row)
   if problem != "" {
-    self.refuse(problem)
+    self.notice.refuse(problem)
     return
   }
   let helped = world.gold < kind.stats(1).cost
   world.build(kind, column, row) |> ignore
   if helped {
-    self.say("足りない分を救援費で補いました。")
+    self.notice.say("足りない分を救援費で補いました。")
   }
   if !self.tried.contains(kind) {
     self.tried.push(kind)
   }
-  let (sx, sy) = to_screen((column.to_double() + 0.5, row.to_double() + 0.5))
+  let (sx, sy) = board.center(column, row)
   self.fx.burst(sx, sy, tower_color(kind))
   @kit.play(Place)
   if !world.affords(kind.stats(1).cost) {
@@ -250,53 +239,19 @@ fn TowerDefense::enemy_near(
 fn TowerDefense::react(self : TowerDefense) -> Unit {
   let mut shot = false
   for event in self.world.events {
-    match event {
-      Fired(kind, from, to) => {
-        self.traces.push({ kind, from, to, age: 0, })
-        if !shot {
-          shot = true
-          match kind {
-            Bow => @kit.play(Shoot)
-            Cannon => @kit.play(Hit, pitch=0.6)
-            Frost => @kit.play(Shoot, pitch=1.8)
-          }
+    if event is Fired(kind, from, to) {
+      self.traces.add({ kind, from, to, })
+      // One sound a step is enough for a volley.
+      if !shot {
+        shot = true
+        match kind {
+          Bow => @kit.play(Shoot)
+          Cannon => @kit.play(Hit, pitch=0.6)
+          Frost => @kit.play(Shoot, pitch=1.8)
         }
       }
-      Hurt(at, damage) =>
-        if damage >= 10 {
-          let (x, y) = to_screen(at)
-          self.fx.pop(x, y - 22.0, damage.to_string(), @kit.ink)
-        }
-      Killed(at, kind) => {
-        let (x, y) = to_screen(at)
-        self.fx.burst(x, y, enemy_color(kind), count=9)
-        self.fx.pop(x, y - 6.0, "+\{kind.stats().bounty}", @kit.gold)
-        @kit.play(Coin, pitch=0.8)
-      }
-      Leaked(harm) => {
-        let (x, y) = to_screen(@sim.road_point(@sim.road_length))
-        self.fx.pop(x - 20.0, y - 40.0, "耐久 -\{harm}", @kit.bad)
-        self.fx.shake(9.0)
-        @kit.play(Hurt)
-      }
-      Called(wave) =>
-        self.fx.pop(368.0, 250.0, "第\{wave}波", @kit.gold, size=3.0)
-      Cleared(earned, _) => {
-        self.fx.pop(
-          368.0,
-          250.0,
-          "防衛成功 +\{earned}",
-          @kit.good,
-          size=2.0,
-        )
-        @kit.play(LevelUp)
-      }
-      Boulder(at) => {
-        let (x, y) = to_screen(at)
-        self.fx.burst(x, y, 0xc9b79c, count=30, speed=5.0)
-        self.fx.shake(12.0)
-        @kit.play(Hit, pitch=0.4)
-      }
+    } else {
+      self.show_event(event)
     }
   }
   self.world.events.clear()
@@ -311,12 +266,45 @@ fn TowerDefense::react(self : TowerDefense) -> Unit {
 }
 
 ///|
-impl @kit.Game for TowerDefense with fn snapshot(self) {
-  let screen = self.screen.id()
-  "{\"screen\":\"\{screen}\",\"world\":\{self.world.snapshot()}}"
+fn TowerDefense::show_event(self : TowerDefense, event : @sim.Event) -> Unit {
+  let fx = self.fx
+  // The middle of the board, for news about the whole wave.
+  let (mx, my) = (368.0, 250.0)
+  match event {
+    Fired(_, _, _) => ()
+    Hurt(at, damage) =>
+      if damage >= 10 {
+        let (x, y) = board.point(at)
+        fx.pop(x, y - 22.0, damage.to_string(), @kit.ink)
+      }
+    Killed(at, kind) => {
+      let (x, y) = board.point(at)
+      fx.burst(x, y, enemy_color(kind), count=9)
+      fx.pop(x, y - 6.0, "+\{kind.stats().bounty}", @kit.gold)
+      @kit.play(Coin, pitch=0.8)
+    }
+    Leaked(harm) => {
+      let (x, y) = board.point(@sim.road_point(@sim.road_length))
+      fx.pop(x - 20.0, y - 40.0, "耐久 -\{harm}", @kit.bad)
+      fx.shake(9.0)
+      @kit.play(Hurt)
+    }
+    Called(wave) => fx.pop(mx, my, "第\{wave}波", @kit.gold, size=3.0)
+    Cleared(earned, _) => {
+      fx.pop(mx, my, "防衛成功 +\{earned}", @kit.good, size=2.0)
+      @kit.play(LevelUp)
+    }
+    Boulder(at) => {
+      let (x, y) = board.point(at)
+      fx.burst(x, y, 0xc9b79c, count=30, speed=5.0)
+      fx.shake(12.0)
+      @kit.play(Hit, pitch=0.4)
+    }
+  }
 }
 
 ///|
-fn to_screen(at : (Double, Double)) -> (Double, Double) {
-  (board_x + at.0 * cell, board_y + at.1 * cell)
+impl @kit.Game for TowerDefense with fn snapshot(self) {
+  let screen = self.screen.id()
+  "{\"screen\":\"\{screen}\",\"world\":\{self.world.snapshot()}}"
 }

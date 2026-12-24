@@ -172,7 +172,7 @@ pub fn drill(round : Int32) -> Int32 {
 ///|
 /// The team of a round. Half the runs see it upside down, so where to stand is
 /// read from the board rather than remembered.
-fn enemy_team(round : Int32, rng : Rng) -> Lineup {
+fn enemy_team(round : Int32, rng : @random.Rng) -> Lineup {
   let choices = lineups[round - 1]
   let team = choices[rng.below(choices.length())]
   if rng.below(2) == 0 {

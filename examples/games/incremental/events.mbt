@@ -42,14 +42,14 @@ fn Workshop::react(self : Workshop) -> Unit {
           size=2.0,
         )
         self.fx.shake(5.0)
-        self.say(floor_news(floor))
+        self.notice.say(floor_news(floor))
         @kit.play(if world.done() { Win } else { LevelUp })
         if world.done() {
           self.finish()
         }
       }
       Returned(voyage, haul) => {
-        self.say(voyage_news(world, voyage, haul), ticks=360)
+        self.notice.say(voyage_news(world, voyage, haul), ticks=360)
         let (x, y) = (scene_x + pier_x, scene_y + pier_y)
         if haul.success {
           self.fx.burst(x, y, @kit.violet, count=26, speed=3.6)
@@ -65,7 +65,7 @@ fn Workshop::react(self : Workshop) -> Unit {
         self.clear_counter()
         self.fx.pop(316.0, 210.0, "夜明け", @kit.gold, size=3.0)
         self.fx.pop(316.0, 262.0, "星の種 +\{seeds}", @kit.good, size=2.0)
-        self.say(
+        self.notice.say(
           "\{world.night}回目の夜です。種のおかげで、全部の稼ぎが\{tenths(world.blessing())}倍から始まります。",
           ticks=420,
         )
@@ -98,7 +98,7 @@ fn Workshop::greet_goods(self : Workshop) -> Unit {
       self.known.push(good)
       // The part of the lighthouse that brought it says so already.
       if good != Balloon {
-        self.say(good_news(good))
+        self.notice.say(good_news(good))
       }
       return
     }
@@ -153,7 +153,7 @@ fn Workshop::show_catch(
   )
   if world.chain == 2 && !self.told_chain {
     self.told_chain = true
-    self.say(
+    self.notice.say(
       "\{@sim.chain_catch}個以上まとめて取り続けると「連続」が伸び、値打ちが上がります。空振りすると切れます。",
       ticks=400,
     )

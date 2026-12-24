@@ -3,7 +3,7 @@
 /// are meant for, the rest are over before it lands.
 priv struct Hands {
   skill : Int32
-  rng : Rng
+  rng : @random.Rng
 }
 
 ///|
@@ -147,7 +147,7 @@ fn tally(
   let sum = { champions: 0, wins: 0, fights: 0, repeated: 0, }
   for seed in 1..<=seeds {
     let run = Run::new(seed, rules~)
-    let hands = { skill, rng: Rng::new(seed + 1000), }
+    let hands = { skill, rng: @random.Rng::new(seed + 1000), }
     let mut lost = false
     while !(run.phase is (Champion | Beaten)) {
       shop(run)

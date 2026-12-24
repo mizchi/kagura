@@ -176,9 +176,7 @@ fn Rogue::draw_item_card(
       hotkey=Enter,
       color=0x3c7a4e,
     )
-    |> ignore
     canvas.button("close", x + 204.0, top + 2.0, 112.0, 34.0, "やめる")
-    |> ignore
   }
 }
 
@@ -229,6 +227,5 @@ fn Rogue::draw_perks(self : Rogue, canvas : @kit.Canvas) -> Unit {
       enabled=!full,
       color=0x3c7a4e,
     )
-    |> ignore
   }
 }

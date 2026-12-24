@@ -39,7 +39,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     selected=busy,
     color=0x3c7a4e,
   )
-  |> ignore
   canvas.button(
     "rest",
     right,
@@ -54,7 +53,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('R'),
     selected=resting,
   )
-  |> ignore
   canvas.button(
     "stairs",
     left,
@@ -68,7 +66,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     },
     hotkey=Char('V'),
   )
-  |> ignore
   canvas.button(
     "wait",
     right,
@@ -78,7 +75,6 @@ fn Rogue::draw_side(self : Rogue, canvas : @kit.Canvas) -> Unit {
     "待つ [F]",
     hotkey=Char('F'),
   )
-  |> ignore
 }
 
 ///|
@@ -141,7 +137,6 @@ fn Rogue::draw_map(self : Rogue, canvas : @kit.Canvas) -> Unit {
     "手帳[K]",
     hotkey=Char('K'),
   )
-  |> ignore
 }
 
 ///|
@@ -296,7 +291,6 @@ fn Rogue::draw_weapon(self : Rogue, canvas : @kit.Canvas) -> Unit {
         hotkey=Char('T'),
         color=0x6a5426,
       )
-      |> ignore
     }
     None => {
       canvas.tile(

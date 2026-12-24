@@ -1,0 +1,7 @@
+import {
+}
+
+import {
+  "mizchi/kagura_core/random",
+  "moonbitlang/core/debug",
+} for "test"

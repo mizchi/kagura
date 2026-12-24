@@ -131,7 +131,6 @@ fn PackDuel::draw_report(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|

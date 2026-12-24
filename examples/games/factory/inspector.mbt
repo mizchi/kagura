@@ -84,7 +84,7 @@ fn Factory::draw_inspector(
     })
     for i, item in open {
       let left = side_x + 8.0 + i.to_double() * 68.0
-      let hovered = canvas.button(
+      canvas.button(
         make_id(item),
         left,
         388.0,
@@ -93,6 +93,7 @@ fn Factory::draw_inspector(
         "",
         selected=machine.product == item,
       )
+      let hovered = canvas.points_at(make_id(item))
       draw_item(canvas, item, left + 32.0, 402.0, size=9.0)
       if hovered && item.recipe().electric && !machine.electric {
         change = (@sim.electric_draw, 0)
@@ -110,7 +111,7 @@ fn Factory::draw_inspector(
   }
   if machine.kind != Generator && world.order >= 3 {
     let fixed = !machine.can_switch_drive()
-    let hovered = canvas.button(
+    canvas.button(
       "drive",
       side_x + 8.0,
       422.0,
@@ -127,6 +128,7 @@ fn Factory::draw_inspector(
       hotkey=Char('E'),
       color=0x62509a,
     )
+    let hovered = canvas.points_at("drive")
     if hovered && !fixed {
       change = if machine.electric {
         (-@sim.electric_draw, 0)
@@ -157,7 +159,6 @@ fn Factory::draw_edit(
     enabled=turns,
     hotkey=Char('R'),
   )
-  |> ignore
   canvas.button(
     "remove",
     side_x + 112.0,
@@ -167,7 +168,6 @@ fn Factory::draw_edit(
     "撤去 +\{refund}",
     color=0x6b3a3a,
   )
-  |> ignore
 }
 
 ///|
@@ -216,6 +216,5 @@ fn Factory::draw_belt_info(
     "上の品物を除く [C]",
     hotkey=Char('C'),
   )
-  |> ignore
   self.draw_edit(canvas, @sim.belt_cost, !belt.cross)
 }

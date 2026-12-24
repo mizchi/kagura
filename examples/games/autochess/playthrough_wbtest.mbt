@@ -121,7 +121,7 @@ fn Autochess::strike(self : Autochess) -> Unit {
 /// Play a run with the pointer only, looking at every screen on the way.
 fn Autochess::play_by_clicks(self : Autochess) -> Unit raise {
   let mut battles = 0
-  while self.screen == Play {
+  while self.screen.current() == Play {
     check_text(self)
     if self.news is Some(_) {
       self.click("news")

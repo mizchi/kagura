@@ -24,7 +24,7 @@ fn Guest::look(self : Guest) -> @kit.Canvas raise {
   for text in canvas.texts() {
     assert_eq((@kit.missing_glyphs(text), text), ("", text))
   }
-  if self.farm.screen == Play {
+  if self.farm.screen.current() == Play {
     let hint = self.farm.hint()
     if !self.hints.contains(hint) {
       self.hints.push(hint)
@@ -252,7 +252,7 @@ test "a guest who follows the hints buys the valley by clicks alone" {
     guest.day()
     assert_true(guest.farm.window is Evening(_))
     guest.press("next")
-    if guest.farm.screen == Over {
+    if guest.farm.screen.current() == Over {
       break
     }
     if guest.farm.window is News {
@@ -270,7 +270,7 @@ test "a guest who follows the hints buys the valley by clicks alone" {
 ///|
 /// Sleep through the days that are left.
 fn Guest::doze(self : Guest) -> Unit raise {
-  while self.farm.screen == Play {
+  while self.farm.screen.current() == Play {
     if self.farm.window is News {
       self.press("ok")
     }
@@ -292,7 +292,7 @@ test "doing nothing loses, the result says why, and it can be retried" {
     farm.review().any(line => line.contains("使わずに寝た体力")),
   )
   guest.press("retry")
-  assert_true(farm.screen == Play && farm.world.day == 1)
+  assert_true(farm.screen.current() == Play && farm.world.day == 1)
 }
 
 ///|
@@ -347,7 +347,7 @@ test "closed places say when they open" {
       (7, 1, "6日目"),
     ] {
     guest.touch(place.0, place.1)
-    assert_true(guest.farm.notice.contains(place.2))
+    assert_true(guest.farm.notice.text().contains(place.2))
   }
 }
 

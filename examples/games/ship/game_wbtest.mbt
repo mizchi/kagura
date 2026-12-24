@@ -5,7 +5,7 @@ fn in_battle(column : Int32) -> (ShipGame, @sim.Battle) raise {
   let game = pilot.game
   for _ in 0..<4000 {
     if game.voyage.column == column &&
-      game.screen is Play &&
+      game.screen.current() is Play &&
       game.voyage.battle is Some(battle) {
       return (game, battle)
     }
@@ -26,7 +26,7 @@ test "from the title to the first win with the mouse alone" {
   assert_eq(battle.clock, 0)
   check_text(game)
   game.click("fire")
-  assert_true(game.notice.contains("狙い"))
+  assert_true(game.notice.text().contains("狙い"))
   game.click("foe_magazine")
   for _ in 0..<40 {
     game.wait(60)
@@ -49,10 +49,10 @@ test "from the title to the first win with the mouse alone" {
   assert_eq(game.voyage.stage, Chart)
   check_text(game)
   game.click("sail")
-  assert_true(game.screen is Teach)
+  assert_true(game.screen.current() is Teach)
   check_text(game)
   game.click("ready")
-  assert_true(game.screen is Play)
+  assert_true(game.screen.current() is Play)
 }
 
 ///|
@@ -91,7 +91,7 @@ test "losing says what cost the most, and can be retried" {
   assert_true(lines[2].contains("いちばん船体を減らしたのは"))
   let before = game.seed
   game.click("retry")
-  assert_true(game.screen is Play)
+  assert_true(game.screen.current() is Play)
   assert_true(game.seed != before)
   assert_eq(game.voyage.ship.hull, @sim.start_hull)
   assert_eq(game.voyage.column, 0)
@@ -126,21 +126,21 @@ test "refusals say why" {
   game.click("foe_guns")
   game.click("room_sickbay")
   inspect(
-    game.notice,
+    game.notice.text(),
     content="先に、送る乗員をクリックします。",
   )
   game.click("flee")
   inspect(
-    game.notice,
+    game.notice.text(),
     content="まだ逃げる準備ができていません。機関に動力を入れると早くたまります。",
   )
   game.click("gun_1")
-  inspect(game.notice, content="まだ装填の途中です。")
+  inspect(game.notice.text(), content="まだ装填の途中です。")
   while battle.ship.power_problem(Guns) == "" {
     game.click("plus_guns")
   }
   game.click("plus_guns")
-  assert_true(game.notice != "" && game.warning)
+  assert_true(game.notice.text() != "" && game.notice.is_warning())
   check_text(game)
 }
 

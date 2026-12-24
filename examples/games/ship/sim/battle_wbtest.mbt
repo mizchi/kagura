@@ -14,7 +14,7 @@ fn fitted(guns : Array[GunKind]) -> Ship {
 ///|
 /// A battle where the enemy holds its fire, so that only our shells matter.
 fn quiet(ship : Ship, kind : FoeKind) -> Battle {
-  let battle = Battle::new(ship, kind, rng=Rng::new(7))
+  let battle = Battle::new(ship, kind, rng=@random.Rng::new(7))
   battle.foe.guns.clear()
   battle
 }
@@ -100,7 +100,7 @@ test "against two layers, volleys win in half the time" {
       // Strong enough to see the end of the slower fight.
       ship.hull = 1000
       ship.reactor += 5
-      let battle = Battle::new(ship, Hooker, rng=Rng::new(seed))
+      let battle = Battle::new(ship, Hooker, rng=@random.Rng::new(seed))
       { ..sensible(), volley, pace: 20, flee: 0, }.fight(battle)
       sum += battle.clock
     }
@@ -132,7 +132,7 @@ test "a wave opens the shield and a lance ignores it" {
 
 ///|
 test "hits on the gun room slow the enemy down" {
-  let battle = Battle::new(fitted([]), Ironclad, rng=Rng::new(3))
+  let battle = Battle::new(fitted([]), Ironclad, rng=@random.Rng::new(3))
   let gun = battle.foe.guns[0]
   let before = battle.foe.ticks_left(gun)
   battle.foe.room(Guns).unwrap().damage = 1
@@ -159,7 +159,7 @@ test "a broken room does less" {
 ///|
 test "the room shown before a shot is the room that is hit" {
   for seed in 1..<=8 {
-    let battle = Battle::new(Ship::new(), Skiff, rng=Rng::new(seed))
+    let battle = Battle::new(Ship::new(), Skiff, rng=@random.Rng::new(seed))
     let gun = battle.foe.guns[0]
     while !gun.aiming() {
       battle.step()
@@ -179,7 +179,7 @@ test "the room shown before a shot is the room that is hit" {
 ///|
 test "the threat shown for a gun counts the shells that come before its own" {
   for seed in 1..<=10 {
-    let battle = Battle::new(fitted([]), Swift, rng=Rng::new(seed))
+    let battle = Battle::new(fitted([]), Swift, rng=@random.Rng::new(seed))
     // Nothing is dodged, and one layer has to do for both guns.
     battle.ship.room(Engine).power = 0
     for gun in battle.foe.guns {
@@ -324,7 +324,7 @@ test "power moved to the engine dodges more and leaves sooner" {
 fn last_stand(seed : Int32, flee : Int32) -> Bool {
   let ship = fitted([Twin, Flamer])
   ship.hull = 7
-  let battle = Battle::new(ship, Swift, bounty=true, rng=Rng::new(seed))
+  let battle = Battle::new(ship, Swift, bounty=true, rng=@random.Rng::new(seed))
   { ..sensible(), flee, }.fight(battle)
   battle.outcome != Sunk
 }
@@ -346,7 +346,7 @@ test "with little hull left, fleeing saves ships that fighting loses" {
 
 ///|
 test "the flagship does not let us go, and sends boats when it is hurt" {
-  let battle = Battle::new(fitted([Twin]), Flagship, rng=Rng::new(2))
+  let battle = Battle::new(fitted([Twin]), Flagship, rng=@random.Rng::new(2))
   battle.ship.escape = 100.0
   assert_false(battle.flee())
   battle.foe.hull = battle.foe.max_hull / 2

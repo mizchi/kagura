@@ -7,6 +7,16 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Over => "over"
+  }
+}
+
+///|
 /// What is open on top of the valley.
 priv enum Window {
   Closed
@@ -23,7 +33,7 @@ priv enum Window {
 ///|
 priv struct Farm {
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut window : Window
   mut hand : @sim.Hand
   errands : Array[Errand]
@@ -44,8 +54,7 @@ priv struct Farm {
   /// Tool shown over the last worked cell, and for how much longer.
   mut swing : ((Int32, Int32), Double, Double)?
   mut swing_ticks : Int32
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// Steps of the fade that ends a day.
   mut fade : Int32
   fx : @kit.Fx
@@ -74,7 +83,7 @@ fn Farm::new() -> Farm {
   let world = @sim.World::new(@kit.host_seed())
   {
     world,
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     window: Closed,
     hand: Seed(Radish),
     errands: [],
@@ -88,8 +97,7 @@ fn Farm::new() -> Farm {
     pointer: (-1.0, -1.0),
     swing: None,
     swing_ticks: 0,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=170),
     fade: 0,
     fx: @kit.Fx::new(),
   }
@@ -98,12 +106,12 @@ fn Farm::new() -> Farm {
 ///|
 fn Farm::restart(self : Farm) -> Unit {
   self.world = @sim.World::new(@kit.host_seed())
-  self.show(Play)
+  self.screen.show(Play)
   self.window = Closed
   self.hand = Seed(Radish)
   self.stop()
   self.fade = 0
-  self.notice_ticks = 0
+  self.notice.clear()
   self.swing_ticks = 0
   self.fx.clear()
   self.jump_to_hero()
@@ -125,25 +133,16 @@ fn Farm::jump_to_hero(self : Farm) -> Unit {
 }
 
 ///|
-/// Replace the hint for a moment, for refusals and one-time news.
-fn Farm::say(self : Farm, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 170
-}
-
-///|
 fn Farm::refuse(self : Farm, text : String) -> Unit {
   self.stop()
-  self.say(text)
+  self.notice.say(text)
   @kit.play(Deny)
 }
 
 ///|
 impl @kit.Game for Farm with fn step(self, frame) {
   self.fx.step()
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
+  self.notice.step()
   if self.swing_ticks > 0 {
     self.swing_ticks -= 1
   }
@@ -153,7 +152,7 @@ impl @kit.Game for Farm with fn step(self, frame) {
   let slide = 1.0 / walk_ticks.to_double()
   self.hero_x = slide_to(self.hero_x, self.world.x.to_double(), slide)
   self.hero_y = slide_to(self.hero_y, self.world.y.to_double(), slide)
-  match self.screen {
+  match self.screen.current() {
     Title | Over =>
       if frame.click == "start" || frame.click == "retry" {
         self.restart()
@@ -345,7 +344,7 @@ fn Farm::end_day(self : Farm) -> Unit {
   self.stop()
   self.wait = 0
   self.fx.clear()
-  self.notice_ticks = 0
+  self.notice.clear()
   self.hand = self.sowable()
   self.jump_to_hero()
   if self.world.status != Playing {

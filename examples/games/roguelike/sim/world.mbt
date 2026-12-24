@@ -42,7 +42,7 @@ pub struct World {
   met : Array[MonsterKind]
   /// Turn on which the current danger began, or -1.
   mut alarm_since : Int32
-  priv rng : Rng
+  priv rng : @random.Rng
   priv seed : Int32
   /// Time left over from hasted actions, below one turn.
   priv mut clock : Int32
@@ -70,7 +70,7 @@ pub fn World::new(
   seed : Int32,
   knowledge~ : Knowledge = Knowledge::new(),
 ) -> World {
-  let rng = Rng::new(seed)
+  let rng = @random.Rng::new(seed)
   let potions = [0, 1, 2, 3, 4]
   let scrolls = [0, 1, 2, 3, 4]
   rng.shuffle(potions)

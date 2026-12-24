@@ -9,6 +9,17 @@ priv enum Screen {
 }
 
 ///|
+/// Its name in `flow/definition.mbt`.
+fn Screen::id(self : Screen) -> String {
+  match self {
+    Title => "title"
+    Play => "play"
+    Briefing => "briefing"
+    Over => "over"
+  }
+}
+
+///|
 /// What the player is looking at. Nothing here has happened in the rules yet,
 /// so every one of these can be backed out of.
 priv enum Focus {
@@ -26,14 +37,13 @@ priv enum Focus {
 priv struct Tactics {
   mut stage : Int32
   mut world : @sim.World
-  mut screen : Screen
+  screen : @scene_flow.SceneState[Screen]
   mut focus : Focus
   mut first : @sim.Side
   /// Extra infantry taken after a loss on this map.
   mut aid : Int32
   mut fast : Bool
-  mut notice : String
-  mut notice_ticks : Int32
+  notice : @kit.Notice
   /// "End turn" was pressed once with units left to move.
   mut leaving : Bool
   mut ended : Int32
@@ -53,13 +63,12 @@ fn Tactics::new() -> Tactics {
   {
     stage: 0,
     world,
-    screen: Title,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     focus: Nothing,
     first: Blue,
     aid: 0,
     fast: false,
-    notice: "",
-    notice_ticks: 0,
+    notice: @kit.Notice::new(ticks=200),
     leaving: false,
     ended: 0,
     cursor: -1,
@@ -81,7 +90,7 @@ fn Tactics::set_up(self : Tactics) -> Unit {
   )
   self.reel.reset(self.world)
   self.focus = Nothing
-  self.notice_ticks = 0
+  self.notice.clear()
   self.leaving = false
   self.ended = 0
   self.cursor = -1
@@ -92,9 +101,9 @@ fn Tactics::set_up(self : Tactics) -> Unit {
 ///|
 fn Tactics::begin(self : Tactics) -> Unit {
   self.set_up()
-  self.show(Play)
+  self.screen.show(Play)
   if self.aid > 0 {
-    self.say(
+    self.notice.say(
       "助けの歩兵が\{self.aid}体、本陣のそばに加わりました。",
     )
   }
@@ -110,31 +119,16 @@ fn Tactics::go_to(self : Tactics, stage : Int32) -> Unit {
     self.begin()
   } else {
     self.set_up()
-    self.show(Briefing)
+    self.screen.show(Briefing)
     @kit.play(Tick)
   }
 }
 
 ///|
-/// Replace the hint for a few seconds, for refusals and one-time news.
-fn Tactics::say(self : Tactics, text : String) -> Unit {
-  self.notice = text
-  self.notice_ticks = 200
-}
-
-///|
-fn Tactics::refuse(self : Tactics, text : String) -> Unit {
-  self.say(text)
-  @kit.play(Deny)
-}
-
-///|
 impl @kit.Game for Tactics with fn step(self, frame) {
   self.fx.step()
-  if self.notice_ticks > 0 {
-    self.notice_ticks -= 1
-  }
-  match self.screen {
+  self.notice.step()
+  match self.screen.current() {
     Title =>
       match frame.click {
         "start" => self.go_to(0)
@@ -208,7 +202,7 @@ fn Tactics::play(self : Tactics, frame : @kit.Frame) -> Unit {
     }
     self.ended += 1
     if self.ended > 70 {
-      self.show(Over)
+      self.screen.show(Over)
     }
     return
   }

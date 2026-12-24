@@ -118,7 +118,7 @@ fn Hand::shop(self : Hand) -> Unit raise {
 fn Hand::duel(self : Hand) -> Unit raise {
   self.click("fight")
   self.game.check_text()
-  while self.game.screen == Fight {
+  while self.game.screen.current() == Fight {
     if self.game.run.duel is Some(duel) &&
       duel.winner is None &&
       duel.mine.braces > 0 &&
@@ -161,14 +161,14 @@ test "from the title through the first win with clicks alone" {
   for _ in 0..<50 {
     hand.wait()
   }
-  assert_true(game.notice.contains("止めました"))
-  while game.screen == Fight {
+  assert_true(game.notice.text().contains("止めました"))
+  while game.screen.current() == Fight {
     hand.wait()
   }
   game.check_text()
   assert_eq(game.run.wins, 1)
   hand.click("next")
-  assert_true(game.screen == Shop)
+  assert_true(game.screen.current() == Shop)
   assert_eq(game.run.round, 2)
   game.check_text()
 }
@@ -200,8 +200,8 @@ test "a brace that comes too early is explained" {
   for _ in 0..<60 {
     hand.wait()
   }
-  assert_true(game.notice.contains("早すぎました"))
-  assert_true(game.notice_ticks > 0)
+  assert_true(game.notice.text().contains("早すぎました"))
+  assert_true(game.notice.text() != "")
   game.check_text()
 }
 
@@ -233,11 +233,11 @@ test "refusals say why" {
   hand.click("start")
   hand.click("offer_3")
   hand.click("cell_0_2")
-  inspect(game.notice, content="袋からはみ出します。")
+  inspect(game.notice.text(), content="袋からはみ出します。")
   hand.click("cell_0_0")
   hand.click("offer_1")
   inspect(
-    game.notice,
+    game.notice.text(),
     content="あと 1 ゴールド足りません。持っている道具を売ることもできます。",
   )
 }
@@ -247,7 +247,7 @@ test "a whole run by clicks ends in a win" {
   let hand = Hand::new(3)
   let game = hand.game
   hand.click("start")
-  while game.screen != Over {
+  while game.screen.current() != Over {
     hand.shop()
     game.check_text()
     hand.duel()
@@ -262,9 +262,9 @@ test "losing names the rival and a new run starts clean" {
   let hand = Hand::new(1)
   let game = hand.game
   hand.click("start")
-  while game.screen != Over {
+  while game.screen.current() != Over {
     hand.click("fight")
-    while game.screen == Fight {
+    while game.screen.current() == Fight {
       if game.lesson {
         hand.click("brace")
       }
@@ -277,7 +277,7 @@ test "losing names the rival and a new run starts clean" {
   assert_eq(game.run.losses, @sim.losses_allowed)
   inspect(game.review()[0], content="最後の相手は見習いでした。")
   hand.click("retry")
-  assert_true(game.screen == Shop)
+  assert_true(game.screen.current() == Shop)
   assert_eq((game.run.losses, game.run.round), (0, 1))
 }
 

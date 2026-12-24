@@ -22,99 +22,123 @@ fn[G : Game] Runner::follow(
     self.step()
     return line
   }
-  let words = script[line]
+  self.obey(script[line], problem => {
+    report_script_error("line \{line + 1}: \{problem}")
+  })
+  line + 1
+}
+
+///|
+fn[G : Game] Runner::obey(
+  self : Runner[G],
+  line : String,
+  report : (String) -> Unit,
+) -> Unit {
+  let words = line
     .split(" ")
     .map(word => word.to_owned())
     .filter(word => word != "")
     .to_array()
-  fn number(index : Int32, fallback : Int32) -> Int32 {
-    if index >= words.length() {
-      return fallback
-    }
-    let mut value = 0
-    for ch in words[index] {
-      if ch is ('0'..<='9') {
-        value = value * 10 + (ch.to_int() - '0')
-      }
-    }
-    value
-  }
-
-  fn point(id : String) -> (Double, Double)? {
-    let canvas = self.current()
-    for spot in canvas.spots() {
-      if spot.id == id {
-        let (x, y) = (spot.x + spot.w / 2.0, spot.y + spot.h / 2.0)
-        if !spot.enabled {
-          report_script_error("line \{line + 1}: \{id} is disabled")
-        } else if canvas.spot_at(x, y) is Some(top) && top.id != id {
-          report_script_error("line \{line + 1}: \{id} is covered by \{top.id}")
-        }
-        return Some((x, y))
-      }
-    }
-    report_script_error("line \{line + 1}: no spot \{id}")
-    None
-  }
-
-  fn tap(x : Double, y : Double) {
-    self.x = x
-    self.y = y
-    self.pressed = true
-    self.down = true
-    self.step()
-    self.released = true
-    self.down = false
-    self.step()
-  }
-
-  fn hold(key : Key, steps : Int32) {
-    self.held = [key]
-    self.fresh = [key]
-    for _ in 0..<steps {
-      self.step()
-    }
-    self.held = []
-    self.step()
-  }
-
   match words {
-    ["click", id] => if point(id) is Some((x, y)) { tap(x, y) }
-    ["at", _, _] => tap(number(1, 0).to_double(), number(2, 0).to_double())
-    ["hover", id] =>
-      if point(id) is Some((x, y)) {
-        self.x = x
-        self.y = y
-        self.step()
-      }
+    ["click", id] => if self.point_at(id, report) { self.tap() }
+    ["at", x, y] => {
+      self.move_to(number(x).to_double(), number(y).to_double())
+      self.tap()
+    }
+    ["hover", id] => if self.point_at(id, report) { self.step() }
     ["drag", from, to] =>
-      if point(from) is Some((x, y)) {
-        self.x = x
-        self.y = y
-        self.pressed = true
-        self.down = true
+      if self.point_at(from, report) {
+        self.press()
+        self.point_at(to, report) |> ignore
         self.step()
-        if point(to) is Some((x, y)) {
-          self.x = x
-          self.y = y
-        }
-        self.step()
-        self.released = true
-        self.down = false
+        self.release()
+      }
+    ["key", name] => self.hold(name, 1, report)
+    ["hold", name, steps] => self.hold(name, number(steps), report)
+    ["wait", steps] =>
+      for _ in 0..<number(steps) {
         self.step()
       }
-    ["key", name] | ["hold", name, _] =>
-      match key_from_name(name) {
-        Some(key) => hold(key, number(2, 1))
-        None => report_script_error("line \{line + 1}: no key \{name}")
-      }
-    ["wait", _] =>
-      for _ in 0..<number(1, 1) {
-        self.step()
-      }
-    _ => report_script_error("line \{line + 1}: cannot read \{script[line]}")
+    _ => report("cannot read \{line}")
   }
-  line + 1
+}
+
+///|
+/// The digits of a word as a number.
+fn number(word : String) -> Int32 {
+  word
+  .iter()
+  .filter(ch => ch is ('0'..<='9'))
+  .fold(init=0, (value, ch) => value * 10 + (ch.to_int() - '0'))
+}
+
+///|
+fn[G] Runner::move_to(self : Runner[G], x : Double, y : Double) -> Unit {
+  self.x = x
+  self.y = y
+}
+
+///|
+/// Move the pointer to the middle of a spot, and report one that would not
+/// answer there. Returns whether there is such a spot.
+fn[G : Game] Runner::point_at(
+  self : Runner[G],
+  id : String,
+  report : (String) -> Unit,
+) -> Bool {
+  let canvas = self.current()
+  guard canvas.spots().iter().find_first(spot => spot.id == id) is Some(spot) else {
+    report("no spot \{id}")
+    return false
+  }
+  let (x, y) = (spot.x + spot.w / 2.0, spot.y + spot.h / 2.0)
+  if !spot.enabled {
+    report("\{id} is disabled")
+  } else if canvas.spot_at(x, y) is Some(top) && top.id != id {
+    report("\{id} is covered by \{top.id}")
+  }
+  self.move_to(x, y)
+  true
+}
+
+///|
+fn[G : Game] Runner::press(self : Runner[G]) -> Unit {
+  self.pressed = true
+  self.down = true
+  self.step()
+}
+
+///|
+fn[G : Game] Runner::release(self : Runner[G]) -> Unit {
+  self.released = true
+  self.down = false
+  self.step()
+}
+
+///|
+fn[G : Game] Runner::tap(self : Runner[G]) -> Unit {
+  self.press()
+  self.release()
+}
+
+///|
+fn[G : Game] Runner::hold(
+  self : Runner[G],
+  name : String,
+  steps : Int32,
+  report : (String) -> Unit,
+) -> Unit {
+  guard key_from_name(name) is Some(key) else {
+    report("no key \{name}")
+    return
+  }
+  self.held = [key]
+  self.fresh = [key]
+  for _ in 0..<steps {
+    self.step()
+  }
+  self.held = []
+  self.step()
 }
 
 ///|

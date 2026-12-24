@@ -205,7 +205,6 @@ fn PackDuel::draw_brace(
     hotkey=Space,
     color=if now { 0xb06a1e } else { 0x2f6a8f },
   )
-  |> ignore
   canvas.button(
     "speed",
     330.0,
@@ -220,7 +219,6 @@ fn PackDuel::draw_brace(
     selected=self.fast,
     hotkey=Char('F'),
   )
-  |> ignore
 }
 
 ///|

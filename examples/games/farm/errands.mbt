@@ -38,7 +38,7 @@ fn Farm::click_cell(self : Farm, x : Int32, y : Int32) -> Unit {
       }
     None => {
       if world.floor == 0 && world.plot(x, y).crop is Some(crop) {
-        self.say(plant_status(world, crop, x, y))
+        self.notice.say(plant_status(world, crop, x, y))
         return
       }
       if self.closed_door(x, y) is Some(reason) {
@@ -169,7 +169,7 @@ fn Farm::follow(self : Farm, next : Errand) -> Unit {
       self.jump_to_hero()
       @kit.play(Place)
       if floor > 0 {
-        self.say(
+        self.notice.say(
           "地下\{floor}階に下りました。岩は1つ砕くのに体力 \{world.break_cost(floor)} です。",
         )
       }

@@ -86,7 +86,6 @@ fn draw_power(canvas : @kit.Canvas, ship : @sim.Ship) -> Unit {
       hotkey=Char("QWER"[i].unsafe_to_char()),
       color=if ship.power_problem(part) == "" { 0x3c7a4e } else { 0x2a3348 },
     )
-    |> ignore
     let h = (46.0 / room.level.to_double()).min(12.0)
     for k in 0..<room.level {
       let y = panel_y + 103.0 - (k + 1).to_double() * h
@@ -122,7 +121,6 @@ fn draw_power(canvas : @kit.Canvas, ship : @sim.Ship) -> Unit {
       hotkey=Char("ASDF"[i].unsafe_to_char()),
       color=0x3a4666,
     )
-    |> ignore
   }
 }
 
@@ -150,7 +148,6 @@ fn draw_gun(
     hotkey=Char("1234"[index].unsafe_to_char()),
     color=if ready { 0x4a4a35 } else { 0x232c43 },
   )
-  |> ignore
   let color = gun_color(gun.kind)
   canvas.text(x + 8.0, y + 8.0, "\{index + 1}", color=@kit.dim)
   canvas.tile(
@@ -263,7 +260,6 @@ fn draw_trigger(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
     selected=go && canvas.tick / 14 % 2 == 0,
     color=if go { 0xa8452f } else { 0x3a2f38 },
   )
-  |> ignore
 }
 
 ///|
@@ -344,7 +340,6 @@ fn ShipGame::draw_time(
     selected=self.paused,
     color=if self.paused { 0x3c7a4e } else { @kit.button_fill },
   )
-  |> ignore
   canvas.button(
     "speed",
     x,
@@ -359,7 +354,6 @@ fn ShipGame::draw_time(
     hotkey=Char('G'),
     selected=self.fast,
   )
-  |> ignore
   if !self.knows_power() {
     return
   }
@@ -377,7 +371,6 @@ fn ShipGame::draw_time(
     selected=full && canvas.tick / 14 % 2 == 0,
     color=if full { 0x2f6f5a } else { 0x232c43 },
   )
-  |> ignore
   canvas.text(
     x + w / 2.0,
     y + 6.0,

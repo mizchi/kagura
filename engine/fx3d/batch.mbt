@@ -143,6 +143,8 @@ pub fn Batch::ribbon(
 ///|
 /// Empty batches emit no command. A custom shader can override the default
 /// falloff while preserving the draw3d particle vertex and uniform layout.
+/// Turn depth writes off for `shader` with `set_shader_raster_state`; otherwise
+/// a glow hides the glows and trails drawn behind it.
 pub fn Batch::append_draw_command(
   self : Batch,
   commands : Array[@gfx.DrawTrianglesCommand],

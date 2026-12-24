@@ -1,5 +1,6 @@
 import {
   "mizchi/js_core" @core,
+  "mizchi/kagura_platform/regions",
   "mizchi/kagura_platform_web/input",
   "mizchi/kagura_platform_web/render",
   "mizchi/kagura_platform_web/diagnostics",

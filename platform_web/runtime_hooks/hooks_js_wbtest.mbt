@@ -601,9 +601,9 @@ test "js_webgpu_present is immediate when vsync is disabled" {
 ///|
 test "js_webgpu_present emits draw calls using new draw FFI" {
   test_setup_present_state(true, false, false)
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
 
-  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0)
+  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.8, 0.7, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.2, -0.6, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.9, -0.3, 1.0, 1.0)
@@ -621,9 +621,9 @@ test "js_webgpu_present emits draw calls using new draw FFI" {
 ///|
 test "js_webgpu_present renders multiple queued draw commands" {
   test_setup_present_state(true, false, false)
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
 
-  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0)
+  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.8, 0.7, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.2, -0.6, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.9, -0.3, 1.0, 1.0)
@@ -631,7 +631,7 @@ test "js_webgpu_present renders multiple queued draw commands" {
   js_gfx_draw_index(1, 1)
   js_gfx_draw_index(2, 2)
   js_gfx_draw_end()
-  js_gfx_draw_begin(3, 3, 0, 0, 255, 0, 255, 0, 0, 0)
+  js_gfx_draw_begin(3, 3, 0, 0, 255, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.6, 0.5, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.1, -0.7, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.7, -0.2, 1.0, 1.0)
@@ -650,8 +650,8 @@ test "js_webgpu_present renders multiple queued draw commands" {
 test "js_webgpu_present does not reconfigure context every frame" {
   test_setup_present_state(true, false, false)
 
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
-  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
+  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.8, 0.7, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.2, -0.6, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.9, -0.3, 1.0, 1.0)
@@ -663,8 +663,8 @@ test "js_webgpu_present does not reconfigure context every frame" {
   let configure_count = test_present_configure_count()
   assert_eq(configure_count, 1)
 
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
-  js_gfx_draw_begin(3, 3, 0, 0, 255, 0, 255, 0, 0, 0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
+  js_gfx_draw_begin(3, 3, 0, 0, 255, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.6, 0.5, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.1, -0.7, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.7, -0.2, 1.0, 1.0)
@@ -682,9 +682,9 @@ test "js_webgpu_present does not reconfigure context every frame" {
 test "js_webgpu_present reuses draw buffers and bind groups across frames" {
   test_setup_present_state(true, false, false)
 
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
 
-  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0)
+  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.8, 0.7, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.2, -0.6, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.9, -0.3, 1.0, 1.0)
@@ -699,9 +699,9 @@ test "js_webgpu_present reuses draw buffers and bind groups across frames" {
   assert_true(first_buffer_creates >= 3)
   assert_true(first_bind_group_creates >= 2)
 
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
 
-  js_gfx_draw_begin(3, 3, 0, 0, 255, 0, 255, 0, 0, 0)
+  js_gfx_draw_begin(3, 3, 0, 0, 255, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.6, 0.5, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.1, -0.7, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.7, -0.2, 1.0, 1.0)
@@ -723,9 +723,9 @@ test "uninstall releases cached webgpu buffers and textures" {
 
   install("#app")
 
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
 
-  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0)
+  js_gfx_draw_begin(3, 3, 0, 255, 0, 0, 255, 0, 0, 0, 0, 3, no_clips)
   js_gfx_draw_vertex(0, -0.8, 0.7, 0.0, 0.0)
   js_gfx_draw_vertex(1, -0.2, -0.6, 1.0, 0.0)
   js_gfx_draw_vertex(2, 0.9, -0.3, 1.0, 1.0)
@@ -751,7 +751,7 @@ test "uninstall releases cached webgpu buffers and textures" {
 test "uninstall invalidates an already queued GPU submission" {
   test_setup_present_state(true, true, true)
   install("#app")
-  js_webgpu_begin(0.0, 0.0, 0.0, 1.0)
+  js_webgpu_begin(0.0, 0.0, 0.0, 1.0, true)
   assert_true(js_webgpu_present())
   assert_eq(test_present_raf_queue_length(), 1)
   uninstall()

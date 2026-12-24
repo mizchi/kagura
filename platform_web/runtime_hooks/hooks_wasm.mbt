@@ -264,6 +264,7 @@ extern "wasm" fn host_gfx_begin(
   clear_g : Double,
   clear_b : Double,
   clear_a : Double,
+  clear_enabled : Int32,
 ) -> Unit = "kagura_web" "gfx_begin"
 
 ///|
@@ -296,6 +297,12 @@ extern "wasm" fn host_gfx_draw_begin(
   uniform_g : Int32,
   uniform_b : Int32,
   uniform_a : Int32,
+  dst_width : Int32,
+  dst_height : Int32,
+  clip_left : Int32,
+  clip_top : Int32,
+  clip_right : Int32,
+  clip_bottom : Int32,
 ) -> Unit = "kagura_web" "gfx_draw_begin"
 
 ///|
@@ -529,6 +536,7 @@ fn bridge_web_gfx_on_begin(
       pass.clear_color.g,
       pass.clear_color.b,
       pass.clear_color.a,
+      bool_to_int(pass.clear_enabled),
     )
     // Upload dirty textures to GPU
     let dirty = gpu_texture_dirty.val
@@ -606,22 +614,48 @@ fn bridge_web_gfx_on_draw(
       255
     }
     let vc = command.vertex_data.length() / 4
-    let ic = command.indices.length()
-    host_gfx_draw_begin(vc, ic, src_id, ur, ug, ub, ua)
-    for i = 0; i < vc; i = i + 1 {
-      let base = i * 4
-      host_gfx_draw_vertex(
-        i,
-        command.vertex_data[base],
-        command.vertex_data[base + 1],
-        command.vertex_data[base + 2],
-        command.vertex_data[base + 3],
+    let { width, height, .. } = command.dst
+    // The host draws all indices that it gets, so each clip is its own draw.
+    @regions.each_region(command, (first, count, clip) => {
+      if count == 0 {
+        return
+      }
+      let clip = clip.unwrap_or({
+        left: 0,
+        top: 0,
+        right: width,
+        bottom: height,
+      })
+      host_gfx_draw_begin(
+        vc,
+        count,
+        src_id,
+        ur,
+        ug,
+        ub,
+        ua,
+        width,
+        height,
+        clip.left,
+        clip.top,
+        clip.right,
+        clip.bottom,
       )
-    }
-    for i = 0; i < ic; i = i + 1 {
-      host_gfx_draw_index(i, command.indices[i])
-    }
-    host_gfx_draw_end()
+      for i = 0; i < vc; i = i + 1 {
+        let base = i * 4
+        host_gfx_draw_vertex(
+          i,
+          command.vertex_data[base],
+          command.vertex_data[base + 1],
+          command.vertex_data[base + 2],
+          command.vertex_data[base + 3],
+        )
+      }
+      for i in 0..<count {
+        host_gfx_draw_index(i, command.indices[first + i])
+      }
+      host_gfx_draw_end()
+    })
   }
 }
 

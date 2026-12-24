@@ -114,6 +114,7 @@ module 内に置く。共通 prebuild 変数を同じ module で解決できる�
 | --- | --- |
 | 時計・ファイル I/O・フレーム予約の契約 | `platform/services` |
 | バイト取得の契約（`fetch_bytes`） | `platform/fetch` |
+| `dst_regions` から切り抜き範囲への変換 | `platform/regions` |
 | 実時計・ファイルアクセス | `platform_native/services`、`platform_web/services` |
 | ブラウザ通信 | `platform_web/fetch` |
 | 画像デコード・アトラス | `engine/atlas` |

@@ -2,6 +2,7 @@
 
 `services/` defines injectable clocks, file access and frame scheduling;
 `fetch/` defines the injectable `fetch_bytes` loader.
+`regions/` turns the `dst_regions` of a draw command into clips for GPU renderers.
 They have no browser/OS FFI or graphics-device lifetime. Runtime integrations
 install implementations before constructing application state.
 

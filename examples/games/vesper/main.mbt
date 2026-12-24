@@ -71,6 +71,8 @@ fn main {
     fx_shader: @gfx.new_shader_handle(703, @fx3d.shader_wgsl),
     shader: @gfx.new_shader_handle(702, grain + "\n" + chancel),
   }
+  // Glows add up, so one must not hide another.
+  @hooks.set_shader_raster_state(a.fx_shader.id, depth_write=false)
   install(fn(k) { a.taps.push(k) }, fn(x, y) {
     a.dx += x
     a.dy += y

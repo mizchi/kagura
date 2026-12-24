@@ -65,9 +65,10 @@ test "descriptions fit where they are shown" {
     @testing.fits(kind.spell.name, 200.0, lines=1)
     @testing.fits(kind.spell.text, 226.0, lines=4)
   }
-  for item in @sim.items {
+  for i, item in @sim.items {
     @testing.fits(item.name, 182.0, lines=1)
-    @testing.fits(item.text, 182.0, lines=4)
+    // The cards of the spoils and the merchant have room for five.
+    @testing.fits(item_effect(i), 182.0, lines=5)
   }
   for relic in @sim.relics {
     @testing.fits(relic.name, 182.0, lines=1)

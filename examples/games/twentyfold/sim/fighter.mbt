@@ -36,7 +36,9 @@ pub(all) struct Force {
 }
 
 ///|
-/// The same force seen from the other side of the board.
+/// The same force on the other half of the board. Odd rows are shifted, so the
+/// two halves are no exact mirror images: posts in neighboring rows can end up a
+/// step nearer to each other or further apart.
 pub fn Force::mirrored(self : Force) -> Force {
   {
     ..self,
@@ -91,7 +93,9 @@ pub struct Fighter {
   /// Percent of extra attack speed that never changes.
   pace : Int32
   critical_from : Int32
+  /// Percent of the harm its attacks do that heals it, and of all harm it does.
   leech : Int32
+  thirst : Int32
   /// Percent less damage taken, and healed every second.
   ward : Int32
   regrowth : Int32
@@ -119,7 +123,7 @@ pub struct Fighter {
   /// Attacks that made it faster, and armor it has lost.
   mut momentum : Int32
   mut sundered : Int32
-  /// Its next attack roll is a natural 20.
+  /// Its next attack is at an advantage.
   mut blessed : Bool
   /// Times it can still get up, and at what percent of its hit points.
   mut rises : Int32
@@ -133,6 +137,18 @@ pub struct Fighter {
   mut dealt : Int32
   mut taken : Int32
   mut healed : Int32
+}
+
+///|
+/// How long something that hinders lasts on this one.
+fn Fighter::hindered(self : Fighter, ticks : Int32) -> Int32 {
+  if self.holds(calm_amulet) {
+    0
+  } else if self.quirk(Boss) {
+    ticks / 2
+  } else {
+    ticks
+  }
 }
 
 ///|
@@ -298,7 +314,8 @@ fn Fighter::new(
     } else {
       20
     },
-    leech: bonus(holds(blood_axe), 30) + bonus(banner.has(blood_cup), 10),
+    leech: bonus(holds(blood_axe), 30),
+    thirst: bonus(banner.has(blood_cup), 10),
     ward: bonus(born(Dwarf), banner.amount(Dwarf)),
     regrowth: banner.amount(Cleric) +
     bonus(holds(sprout_ring), 3) +

@@ -19,7 +19,7 @@ fn prize_face(prize : @sim.Prize) -> (Int32, String, String) {
         prize.text(),
         "旅の終わりまで続きます。",
       )
-    Item(item) => (item, @sim.items[item].name, @sim.items[item].text)
+    Item(item) => (item, @sim.items[item].name, item_effect(item))
     Relic(relic) =>
       (relic_icon(relic), @sim.relics[relic].name, @sim.relics[relic].text)
     Recruit(kind, _) =>

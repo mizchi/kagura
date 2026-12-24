@@ -35,12 +35,12 @@ export async function serveGame(port, options) {
   const clock = installClock(report);
   installRandom(createRandom(options.seed));
   installStorage();
-  installFiles(options.directory);
+  const readFile = installFiles(options.directory);
   installHeadlessViewport({width: options.width, height: options.height});
   globalThis.__kaguraHeadless = Object.assign(
     createHeadlessRequest({width: options.width, height: options.height, initialState: options.initialState}),
-    // Games that cannot wait for a promise read `assets/` from here.
-    {session: true, seed: options.seed, asset_root: options.directory});
+    // Games that cannot wait for a promise read `assets/` with this.
+    {session: true, seed: options.seed, read_file: readFile});
 
   let playtest, session, crashed = null, stopRequest = null;
 

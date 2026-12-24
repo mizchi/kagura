@@ -173,6 +173,11 @@
       "from": "merchant",
       "event": "title",
       "to": "title"
+    },
+    {
+      "from": "fight",
+      "event": "title",
+      "to": "title"
     }
   ]
 }

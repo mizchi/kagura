@@ -26,8 +26,8 @@ priv struct Result {
 }
 
 ///|
-/// Play a whole run. `watch` sees it at every stop, and again before a battle
-/// begins.
+/// Play a whole run. `watch` sees it at every stop, again before a battle
+/// begins, and once it is over.
 fn play(
   seed : Int32,
   difficulty : Int32,
@@ -101,6 +101,9 @@ fn play(
       }
       Ended(_) => ()
     }
+  }
+  if run.stage is Ended(_) {
+    watch(run)
   }
   {
     won: run.stage is Ended(true),

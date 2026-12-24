@@ -137,6 +137,30 @@ fn cell_areas(canvas : @kit.Canvas) -> Unit {
 }
 
 ///|
+/// The cell whose drawn hex the pointer is in. Spots are rectangles, and those
+/// of the cells reach into the hexes above and below.
+fn pointed_cell(id : String, x : Double, y : Double) -> String {
+  guard @kit.spot_numbers(id, "cell_") is [cell] else { return id }
+  // Measured as if the hexes were not flattened, the nearest middle is that of
+  // the hex around a point.
+  let flat = hex_w / 3.0.sqrt() / hex_r
+  let far = (cell : Int32) => {
+    let (cx, cy) = cell_point(cell)
+    (cx - x) * (cx - x) + (cy - y) * (cy - y) * flat * flat
+  }
+  let mut best = cell
+  // A key can press a spot while the pointer is elsewhere.
+  if far(cell) < hex_w * hex_w {
+    for other in @sim.neighbors(cell) {
+      if far(other) < far(best) {
+        best = other
+      }
+    }
+  }
+  "cell_\{best}"
+}
+
+///|
 /// What floats over a figure: hit points, focus, stars and items.
 priv struct Badge {
   hp : Double
@@ -425,12 +449,24 @@ fn explain_things(canvas : @kit.Canvas, run : @sim.Run, hover : String) -> Unit 
 }
 
 ///|
-fn item_text(item : Int32) -> String {
+/// What holding an item does. A magic item keeps the effects of its two runes.
+fn item_effect(item : Int32) -> String {
   let text = @sim.items[item].text
-  if item < @sim.rune_count {
-    text +
-    "\nもう1つのルーンと合わせると、魔法の品になります。"
+  guard @sim.parts(item) is Some((a, b)) else { return text }
+  let first = @sim.items[a].text
+  let runes = if a == b {
+    "\{first}が2つ"
   } else {
-    text
+    "\{first}、\{@sim.items[b].text}"
+  }
+  "\{text}\nルーンの分: \{runes}"
+}
+
+///|
+fn item_text(item : Int32) -> String {
+  if item < @sim.rune_count {
+    "\{item_effect(item)}\nもう1つのルーンと合わせると、魔法の品になります。"
+  } else {
+    item_effect(item)
   }
 }

@@ -205,7 +205,7 @@ fn Twentyfold::draw_fighter(
   let marks : Array[(Bool, String, Int32)] = [
     (fighter.stunned > 0, "眠", 0x7cc8ff),
     (fighter.blinded > 0, "暗", 0xb58ae6),
-    (fighter.blessed, "20", honey),
+    (fighter.blessed, "利", honey),
     (fighter.hasted > 0, "速", mint),
   ]
   for item in marks {

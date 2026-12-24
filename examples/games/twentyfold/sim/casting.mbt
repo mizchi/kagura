@@ -13,6 +13,19 @@ fn Fighter::resolve(self : Fighter) -> Int32 {
 }
 
 ///|
+fn Battle::saving_throw(
+  self : Battle,
+  target : Fighter,
+  caster : Fighter,
+) -> Roll {
+  roll_d20(
+    self.rng,
+    target.resolve() + self.banner(target.side).amount(Bard),
+    self.difficulty(caster),
+  )
+}
+
+///|
 /// Let the finished spell go.
 fn Battle::cast(self : Battle, caster : Fighter) -> Unit {
   let spell = caster.nature().spell
@@ -26,9 +39,7 @@ fn Battle::cast(self : Battle, caster : Fighter) -> Unit {
     }
   }
   if spell.drain > 0 && dealt > 0 && caster.alive() {
-    let gain = dealt * spell.drain / 100
-    self.restore(caster, gain)
-    self.events.push(Mended(caster.id, gain))
+    self.mend(caster, dealt * spell.drain / 100)
   }
   if caster.holds(echo_scroll) {
     caster.focus += caster.nature().focus * 40 / 100
@@ -189,7 +200,7 @@ fn Battle::apply(
     100
   }
   let saves = () => {
-    let roll = roll_d20(self.rng, target.resolve(), self.difficulty(caster))
+    let roll = self.saving_throw(target, caster)
     if roll.success {
       self.events.push(Resisted(target.id))
     }
@@ -197,7 +208,7 @@ fn Battle::apply(
   }
   match effect {
     Harm(dice) => {
-      let roll = roll_d20(self.rng, target.resolve(), self.difficulty(caster))
+      let roll = self.saving_throw(target, caster)
       let amount = force(dice, 0)
       let amount = if roll.success { amount / 2 } else { amount }
       self.harm(caster, target, amount, school, saved=roll.success)
@@ -208,9 +219,7 @@ fn Battle::apply(
       self.harm(caster, target, target.max_hp * percent / 100, school)
     }
     Mend(dice) => {
-      let amount = force(dice, caster.care)
-      self.restore(target, amount)
-      self.events.push(Mended(target.id, amount))
+      self.mend(target, force(dice, caster.care))
       0
     }
     Shield(dice) => {
@@ -226,14 +235,18 @@ fn Battle::apply(
       0
     }
     Blind(ticks) => {
-      if !target.holds(calm_amulet) && !saves() {
+      let ticks = target.hindered(ticks)
+      if ticks > 0 && !saves() {
         target.blinded = target.blinded.max(ticks)
       }
       0
     }
     Taunt(ticks) => {
-      target.taunted = ticks
-      target.taunter = caster.id
+      let ticks = target.hindered(ticks)
+      if ticks > 0 && !saves() {
+        target.taunted = ticks
+        target.taunter = caster.id
+      }
       0
     }
     Haste(percent, ticks) => {

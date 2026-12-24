@@ -40,6 +40,15 @@ fn Twentyfold::settle(self : Twentyfold, run : @sim.Run) -> Unit {
 fn Twentyfold::press(self : Twentyfold, run : @sim.Run, id : String) -> Unit {
   match id {
     "" => ()
+    "turn_bag" => {
+      let pages = (run.bag.length() + bag_page - 1) / bag_page
+      self.bag_shown = if self.bag_shown + 1 < pages {
+        self.bag_shown + 1
+      } else {
+        0
+      }
+      @kit.play(Tick)
+    }
     "reroll" =>
       if run.reroll() {
         @kit.play(Tick)

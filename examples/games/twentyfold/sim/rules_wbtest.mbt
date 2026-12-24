@@ -209,3 +209,148 @@ test "foes stand on their own half, each on a cell of its own" {
     }
   }
 }
+
+///|
+/// One fighter against another, both with room for whatever a test does.
+fn duel(
+  ours : Int32,
+  theirs : Int32,
+  relics~ : Array[Int32] = [],
+  held~ : Array[Int32] = [],
+  items~ : Array[Int32] = [],
+) -> (Battle, Fighter, Fighter) {
+  let force = (kind, cell, items, relics) => {
+    posts: [{ kind, stars: 1, cell, items, }],
+    relics,
+    health: 0,
+    damage: 0,
+  }
+  let battle = Battle::new(
+    force(ours, cell_at(3, 2), held, relics),
+    force(theirs, cell_at(4, 2), items, []),
+    seed=5,
+  )
+  (battle, battle.fighters[0], battle.fighters[1])
+}
+
+///|
+fn resisted(battle : Battle) -> Bool {
+  battle.events.iter().any(event => event is Resisted(_))
+}
+
+///|
+test "inspiration rolls two dice and keeps the better, once" {
+  let (battle, hero, foe) = duel(1, goblin)
+  let dice : Array[Int32] = []
+  for _ in 0..<40 {
+    battle.inspire(Ours)
+    let roll = battle.attack_roll(hero, foe)
+    assert_true(roll.spare > 0 && roll.die >= roll.spare)
+    dice.push(roll.die)
+    assert_eq(battle.attack_roll(hero, foe).spare, 0)
+  }
+  assert_true(dice.iter().any(die => die < 20))
+}
+
+///|
+test "the blood cup drinks from spells, the blood axe only from attacks" {
+  let drunk = (relics : Array[Int32], held : Array[Int32], spell : Bool) => {
+    let (battle, hero, foe) = duel(1, ogre, relics~, held~)
+    hero.hp = 1
+    if spell {
+      battle.harm(hero, foe, 40, Fire) |> ignore
+    } else {
+      battle.wound(hero, foe, 40, spell=false) |> ignore
+    }
+    hero.healed
+  }
+  assert_true(drunk([blood_cup], [], true) > 0)
+  assert_eq(drunk([blood_cup], [], false), 4)
+  assert_eq(drunk([], [blood_axe], true), 0)
+  assert_eq(drunk([], [blood_axe], false), 12)
+}
+
+///|
+test "healing shows what was really gained" {
+  let (battle, hero, _) = duel(1, goblin)
+  let shown = () => {
+    battle.events
+    .iter()
+    .filter_map(event => {
+      if event is Mended(_, gain) {
+        Some(gain)
+      } else {
+        None
+      }
+    })
+    .collect()
+  }
+  battle.mend(hero, 50)
+  assert_eq(shown(), [])
+  hero.hp -= 3
+  battle.mend(hero, 50)
+  assert_eq(shown(), [3])
+  battle.tick = tiring_at
+  hero.hp -= 3
+  battle.mend(hero, 50)
+  assert_eq(shown(), [3])
+}
+
+///|
+test "bards help with saving throws" {
+  let bards : Array[Post] = []
+  for kind, nature in roster {
+    if nature.traits.contains(Bard) {
+      bards.push({
+        kind,
+        stars: 1,
+        cell: cell_at(bards.length() % 4, bards.length()),
+        items: [],
+      })
+    }
+  }
+  let force = (posts : Array[Post]) => {
+    posts,
+    relics: [],
+    health: 0,
+    damage: 0,
+  }
+  let foes = force([{ kind: goblin, stars: 1, cell: cell_at(6, 2), items: [], }])
+  let bonus = (posts : Array[Post]) => {
+    let battle = Battle::new(force(posts), foes, seed=1)
+    let foe = battle.living(Theirs)[0]
+    battle.saving_throw(battle.fighters[0], foe).bonus
+  }
+  assert_eq(bonus(bards) - bonus([bards[0]]), Trait::Bard.amount(2))
+}
+
+///|
+test "what hinders is halved for a boss and kept off by the calm amulet" {
+  guard roster.search_by(one => one.quirks.contains(Boss)) is Some(boss) else {
+    fail("no boss")
+  }
+  for
+    who in (
+      [(goblin, [], 2), (boss, [], 1), (goblin, [calm_amulet], 0)] :
+      Array[(Int32, Array[Int32], Int32)]) {
+    let (kind, items, halves) = who
+    let (battle, hero, foe) = duel(1, kind, items~, relics=[hourglass])
+    assert_eq(foe.stunned, 60 * halves)
+    let mut saves = 0
+    for _ in 0..<60 {
+      foe.blinded = 0
+      foe.taunted = 0
+      battle.events.clear()
+      battle.apply(hero, foe, Blind(100), Fire) |> ignore
+      let saved = resisted(battle)
+      assert_eq(foe.blinded, if saved { 0 } else { 50 * halves })
+      battle.events.clear()
+      battle.apply(hero, foe, Taunt(100), Fire) |> ignore
+      let saved = resisted(battle)
+      assert_eq(foe.taunted, if saved { 0 } else { 50 * halves })
+      saves += saved.to_int()
+    }
+    // With the amulet there is nothing to resist.
+    assert_eq(saves > 0, halves > 0)
+  }
+}

@@ -403,6 +403,7 @@ pub struct Fighter {
   pace : Int32
   critical_from : Int32
   leech : Int32
+  thirst : Int32
   ward : Int32
   regrowth : Int32
   keen : Bool

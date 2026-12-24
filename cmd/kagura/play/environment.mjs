@@ -142,7 +142,10 @@ function fileResponse(url, status, bytes, type) {
   };
 }
 
-/** The game's own files are served from its directory and, as Vite does, from `public` in it. Nothing else is. */
+/**
+ * The game's own files are served from its directory and, as Vite does, from `public` in it. Nothing else is.
+ * Returns the same as a function, for games that cannot wait for a promise: the bytes, or null.
+ */
 export function installFiles(directory) {
   const root = realpathSync(directory);
   function find(base, asked) {
@@ -153,6 +156,7 @@ export function installFiles(directory) {
       return inside.startsWith('..' + sep) || inside === '..' || isAbsolute(inside) || !statSync(file).isFile() ? null : file;
     } catch { return null; }
   }
+  const serve = asked => find(root, asked) ?? find(resolve(root, 'public'), asked);
   define('fetch', async (input, options) => {
     const asked = String(input?.url ?? input);
     if (/^data:/i.test(asked)) {
@@ -162,8 +166,12 @@ export function installFiles(directory) {
     if ((options?.method ?? 'GET').toUpperCase() !== 'GET' || (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(asked) && !asked.startsWith('file:'))) {
       throw new TypeError(`A playtest has no network: ${asked}`);
     }
-    const file = find(root, asked) ?? find(resolve(root, 'public'), asked);
+    const file = serve(asked);
     if (!file) return fileResponse(asked, 404, new Uint8Array(), '');
     return fileResponse(asked, 200, new Uint8Array(readFileSync(file)), TYPES[file.split('.').at(-1).toLowerCase()] ?? 'application/octet-stream');
   });
+  return asked => {
+    const file = serve(asked);
+    return file ? new Uint8Array(readFileSync(file)) : null;
+  };
 }

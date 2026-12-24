@@ -19,18 +19,25 @@ fn sketch(
   stars : Int32,
   items : Array[Int32],
   open~ : Bool = false,
+  health~ : Int32 = 0,
 ) -> Sketch {
   let nature = @sim.roster[kind]
   {
     kind,
     stars,
     items,
-    hp: @sim.health_at(kind, stars).to_string(),
+    hp: (@sim.health_at(kind, stars) * (100 + health) / 100).to_string(),
     ac: nature.ac,
     hit: nature.hit + stars - 1,
     range: nature.range,
     open,
   }
+}
+
+///|
+/// A foe as it will enter the battle.
+fn foe_sketch(foes : @sim.Encounter, post : @sim.Post) -> Sketch {
+  sketch(post.kind, post.stars, post.items, health=foes.health)
 }
 
 ///|

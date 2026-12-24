@@ -29,36 +29,7 @@ fn Twentyfold::draw_title(self : Twentyfold, canvas : @kit.Canvas) -> Unit {
     color=cream,
   )
   |> ignore
-  let mut y = 322.0
-  if self.run is Some(run) {
-    knob(
-      canvas,
-      "resume",
-      110.0,
-      y,
-      430.0,
-      54.0,
-      "続きから  第\{run.floor + 1}階 \{@sim.floor_names[run.floor]}・\{@sim.difficulty_names[run.difficulty]}",
-      color=leaf,
-    )
-    y += 68.0
-  }
-  knob(
-    canvas,
-    "start",
-    110.0,
-    y,
-    430.0,
-    54.0,
-    if self.run is Some(_) {
-      "新しい旅に出る(いまの旅は消えます)"
-    } else {
-      "旅に出る  [Enter]"
-    },
-    hotkey=Enter,
-    color=berry,
-  )
-  y += 76.0
+  let y = self.draw_departures(canvas, 322.0) + 76.0
   canvas.text(110.0, y, "難易度", color=honey)
   for level, name in @sim.difficulty_names {
     knob(
@@ -95,6 +66,56 @@ fn Twentyfold::draw_title(self : Twentyfold, canvas : @kit.Canvas) -> Unit {
     "マウスかタッチで操作します。Mで音を消せます。",
     color=straw,
   )
+}
+
+///|
+/// The ways into the maze, from `y` down. Returns the top of the last one.
+fn Twentyfold::draw_departures(
+  self : Twentyfold,
+  canvas : @kit.Canvas,
+  y : Double,
+) -> Double {
+  let mut y = y
+  if self.run is Some(run) {
+    knob(
+      canvas,
+      "resume",
+      110.0,
+      y,
+      430.0,
+      54.0,
+      "続きから  第\{run.floor + 1}階 \{@sim.floor_names[run.floor]}・\{@sim.difficulty_names[run.difficulty]}  [Enter]",
+      hotkey=Enter,
+      color=leaf,
+    )
+    y += 68.0
+  }
+  // Enter never throws a saved run away, unless this button has the focus.
+  if self.run is Some(_) {
+    knob(
+      canvas,
+      "start",
+      110.0,
+      y,
+      430.0,
+      54.0,
+      "新しい旅に出る(いまの旅は消えます)",
+      color=berry,
+    )
+  } else {
+    knob(
+      canvas,
+      "start",
+      110.0,
+      y,
+      430.0,
+      54.0,
+      "旅に出る  [Enter]",
+      hotkey=Enter,
+      color=berry,
+    )
+  }
+  y
 }
 
 ///|

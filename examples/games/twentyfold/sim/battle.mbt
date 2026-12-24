@@ -135,7 +135,7 @@ fn Battle::open(self : Battle) -> Unit {
       fighter.hasted = 360
     }
     if self.banner(fighter.side.other()).has(hourglass) {
-      fighter.stunned = 120
+      fighter.stunned = fighter.hindered(120)
     }
     let mut cover = 0
     for other in self.fighters {
@@ -177,7 +177,7 @@ pub fn Battle::strength(self : Battle, side : Side) -> Int32 {
 
 ///|
 /// Spend a moment of inspiration: the next attack of everyone on this side is
-/// a natural 20.
+/// at an advantage.
 pub fn Battle::inspire(self : Battle, side : Side) -> Unit {
   for fighter in self.living(side) {
     fighter.blessed = true
@@ -558,7 +558,9 @@ fn Battle::flanked(self : Battle, fighter : Fighter, target : Fighter) -> Bool {
 /// How this attack would be rolled now.
 pub fn Battle::edge(self : Battle, fighter : Fighter, target : Fighter) -> Edge {
   Edge::of(
-    fighter.keen || (fighter.quirk(Pack) && self.flanked(fighter, target)),
+    fighter.keen ||
+    fighter.blessed ||
+    (fighter.quirk(Pack) && self.flanked(fighter, target)),
     fighter.blinded > 0 || target.elusive,
   )
 }
@@ -570,15 +572,13 @@ fn Battle::attack_roll(
   target : Fighter,
 ) -> Roll {
   let armor = target.armor()
-  if fighter.blessed {
-    fighter.blessed = false
-    return judge(20, 0, fighter.hit, armor, 20)
-  }
+  let edge = self.edge(fighter, target)
+  fighter.blessed = false
   let roll = roll_d20(
     self.rng,
     fighter.hit,
     armor,
-    edge=self.edge(fighter, target),
+    edge~,
     critical_from=fighter.critical_from,
     lucky=if fighter.holds(lucky_coin) { 6 } else { 0 },
   )
@@ -708,8 +708,9 @@ fn Battle::wound(
   target.taken += amount
   source.dealt += amount
   target.focus += (amount * 50 / target.max_hp).min(12)
-  if !spell && source.leech > 0 && source.alive() {
-    self.restore(source, amount * source.leech / 100)
+  if source.alive() {
+    let percent = source.thirst + (if spell { 0 } else { source.leech })
+    self.restore(source, amount * percent / 100) |> ignore
   }
   if target.hp <= 0 {
     target.hp = 0
@@ -764,22 +765,33 @@ fn Battle::fall(self : Battle, fighter : Fighter) -> Unit {
 }
 
 ///|
-fn Battle::restore(self : Battle, target : Fighter, amount : Int32) -> Unit {
+/// Heal, and return what was really gained.
+fn Battle::restore(self : Battle, target : Fighter, amount : Int32) -> Int32 {
   // The tired heal no more, or healers would never lose.
   if amount <= 0 || !target.alive() || self.tick >= tiring_at {
-    return
+    return 0
   }
   let gain = amount.min(target.max_hp - target.hp)
   target.hp += gain
   target.healed += gain
+  gain
+}
+
+///|
+/// Heal by a spell, which shows.
+fn Battle::mend(self : Battle, target : Fighter, amount : Int32) -> Unit {
+  let gain = self.restore(target, amount)
+  if gain > 0 {
+    self.events.push(Mended(target.id, gain))
+  }
 }
 
 ///|
 fn Battle::stun(self : Battle, target : Fighter, ticks : Int32) -> Unit {
-  if !target.alive() || target.untouched > 0 || target.holds(calm_amulet) {
+  let ticks = target.hindered(ticks)
+  if !target.alive() || target.untouched > 0 || ticks == 0 {
     return
   }
-  let ticks = if target.quirk(Boss) { ticks / 2 } else { ticks }
   target.stunned = target.stunned.max(ticks)
   target.swinging = 0
   self.events.push(Held(target.id))

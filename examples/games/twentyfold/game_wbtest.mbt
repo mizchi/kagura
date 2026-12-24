@@ -294,3 +294,90 @@ test "the end of a run is kept as soon as its last battle is decided" {
     assert_eq(game.record.cleared[0], cleared + won.to_int())
   }
 }
+
+///|
+test "a battle can be left for the title and begun again" {
+  let game = preparing()
+  @testing.press(game, "fight")
+  @testing.wait(game, 30)
+  @testing.press(game, "leave_run")
+  @testing.press(game, "to_title")
+  assert_eq(game.screen.id(), "title")
+  assert_true(current(game).stage is Prepare(_))
+}
+
+///|
+test "Enter on the title goes on with the run there is" {
+  let game = started()
+  let keyed = () => {
+    let canvas = @kit.Canvas::new()
+    game.draw_departures(canvas, 0.0) |> ignore
+    canvas
+    .spots()
+    .iter()
+    .filter(spot => spot.hotkey == Some(@kit.Key::Enter))
+    .map(spot => spot.id)
+    .collect()
+  }
+  assert_eq(keyed(), ["start"])
+  game.run = Some(@sim.Run::new(3, difficulty=0))
+  assert_eq(keyed(), ["resume"])
+}
+
+///|
+test "everything in a full bag can be reached" {
+  let game = preparing()
+  let run = current(game)
+  run.bag.clear()
+  assert_false(@testing.offers(game, "turn_bag"))
+  for i in 0..<(bag_page * 2 + 1) {
+    run.bag.push(i % @sim.rune_count)
+  }
+  let seen : Array[Int32] = []
+  for _ in 0..<3 {
+    for spot in @testing.look(game).spots() {
+      if @kit.spot_numbers(spot.id, "bag_") is [index] {
+        seen.push(index)
+      }
+    }
+    @testing.press(game, "turn_bag")
+  }
+  assert_eq(seen, Array::makei(run.bag.length(), i => i))
+  assert_eq(game.bag_shown, 0)
+  // Giving things away on the last page leads back to one that is left.
+  game.bag_shown = 2
+  run.bag.pop() |> ignore
+  assert_true(@testing.offers(game, "bag_\{bag_page}"))
+}
+
+///|
+test "the card of a foe shows the hit points it will have" {
+  let saved = at_the_last_door(40.0)
+  guard current(saved).stage is Prepare(foes) else { fail("no foes") }
+  @testing.press(saved, "fight")
+  guard saved.battle is Some(battle) else { fail("no battle") }
+  let shown = foes.posts.map(post => foe_sketch(foes, post).hp)
+  let real = battle.living(Theirs).map(one => one.max_hp.to_string())
+  assert_eq(shown, real)
+}
+
+///|
+test "a press takes the hex it is drawn in" {
+  let canvas = @kit.Canvas::new()
+  cell_areas(canvas)
+  let mut wrong = 0
+  for cell in 0..<@sim.cells {
+    let (x, y) = cell_point(cell)
+    // Just inside every corner of the hex. The outermost tips have no spot.
+    for corner in hex_points(x, y, 0.97) {
+      if canvas.spot_at(corner.0, corner.1) is Some(spot) {
+        assert_eq(pointed_cell(spot.id, corner.0, corner.1), "cell_\{cell}")
+        wrong += (spot.id != "cell_\{cell}").to_int()
+      }
+    }
+    assert_eq(pointed_cell("cell_\{cell}", -1.0, -1.0), "cell_\{cell}")
+  }
+  // The rectangles alone would not do.
+  assert_true(wrong > 0)
+  assert_eq(pointed_cell("seat_3", 10.0, 10.0), "seat_3")
+}

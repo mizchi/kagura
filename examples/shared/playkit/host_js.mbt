@@ -7,8 +7,10 @@ extern "js" fn is_headless() -> Bool =
 /// it cannot wait for a page's fetch. Empty when there is no such file.
 extern "js" fn read_now(path : String) -> Bytes =
   #| path => {
-  #|   const root = globalThis.__kaguraHeadless?.asset_root;
-  #|   try { return new Uint8Array(process.getBuiltinModule("node:fs").readFileSync(`${root}/${path}`)); }
+  #|   const host = globalThis.__kaguraHeadless;
+  #|   // `kagura play` decides which files a game may read.
+  #|   if (host?.read_file) return host.read_file(path) ?? new Uint8Array(0);
+  #|   try { return new Uint8Array(process.getBuiltinModule("node:fs").readFileSync(`${host.asset_root}/${path}`)); }
   #|   catch { return new Uint8Array(0); }
   #| }
 

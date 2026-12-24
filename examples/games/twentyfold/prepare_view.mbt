@@ -467,7 +467,7 @@ fn Twentyfold::draw_subject(
   } else if @kit.spot_numbers(self.hover, "cell_") is [cell] &&
     foe_at(run, cell) is Some(index) {
     let post = foes.posts[index]
-    draw_card(canvas, y, sketch(post.kind, post.stars, post.items))
+    draw_card(canvas, y, foe_sketch(foes, post))
   } else {
     match self.pin {
       Hero(id) if run.hero(id) is Some(hero) =>
@@ -478,12 +478,16 @@ fn Twentyfold::draw_subject(
         )
       Foe(index) if index < foes.posts.length() => {
         let post = foes.posts[index]
-        draw_card(canvas, y, sketch(post.kind, post.stars, post.items))
+        draw_card(canvas, y, foe_sketch(foes, post))
       }
       _ => draw_foes(canvas, y, foes)
     }
   }
 }
+
+///|
+/// How many things the bag shows at once.
+let bag_page : Int32 = 15
 
 ///|
 /// Runes and magic items nobody holds.
@@ -505,12 +509,26 @@ fn Twentyfold::draw_bag(
     )
     |> ignore
   }
-  for i, item in run.bag {
-    if i >= 15 {
-      break
-    }
-    let x = side_x + 13.0 + (i % 5).to_double() * 46.0
-    let y = y + 34.0 + (i / 5).to_double() * 48.0
+  let pages = (run.bag.length() + bag_page - 1) / bag_page
+  // Things given away can leave the last page empty.
+  let shown = self.bag_shown.min((pages - 1).max(0))
+  if pages > 1 {
+    knob(
+      canvas,
+      "turn_bag",
+      side_x + side_w - 96.0,
+      y + 6.0,
+      84.0,
+      24.0,
+      "\{shown + 1}/\{pages} 次へ",
+    )
+  }
+  let first = shown * bag_page
+  for i in first..<run.bag.length().min(first + bag_page) {
+    let item = run.bag[i]
+    let place = i - first
+    let x = side_x + 13.0 + (place % 5).to_double() * 46.0
+    let y = y + 34.0 + (place / 5).to_double() * 48.0
     let lit = canvas.area("bag_\{i}", x, y, 44.0, 46.0)
     canvas.rect(x, y, 43.0, 44.0, if lit { honey } else { paper_line })
     canvas.rect(x + 2.0, y + 2.0, 39.0, 40.0, paper_shade)
@@ -570,16 +588,10 @@ fn Twentyfold::explain_joining(
         x + 28.0,
         y + 20.0,
         @sim.items[made].name,
-        "\{name}の持つルーンと合わさります。\n\{@sim.items[made].text}",
+        "\{name}の持つルーンと合わさります。\n\{item_effect(made)}",
       )
     Some(_) =>
-      slip(
-        canvas,
-        x + 28.0,
-        y + 20.0,
-        "\{name}に渡す",
-        @sim.items[item].text,
-      )
+      slip(canvas, x + 28.0, y + 20.0, "\{name}に渡す", item_effect(item))
     None =>
       slip(
         canvas,

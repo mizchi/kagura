@@ -1,7 +1,8 @@
 ///|
 /// The screens of the game. The game and Studio share this declaration.
 ///
-/// A saved run may go on at any stop, so the title leads to all of them. The
+/// A saved run may go on at any stop, so the title leads to all of them, and
+/// every screen has a button back to the title. The
 /// camp, the merchant and the stories lead back to the map.
 pub fn definition() -> @scene_flow.Definition {
   let stops = [
@@ -33,6 +34,7 @@ pub fn definition() -> @scene_flow.Definition {
     )
     edges.push((stop, "title", "title"))
   }
+  edges.push(("fight", "title", "title"))
   {
     entry: "title",
     scenes: ["title", ..stops, "fight", "over"],

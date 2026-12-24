@@ -74,9 +74,17 @@ fn Sheet::load(self : Sheet) -> Unit {
           }
         })
       }
-      None => self.arrival = Failed
+      None => self.fail()
     }
   })
+}
+
+///|
+/// The game goes on without the picture, but whoever captures a frame of it
+/// hears that something is missing.
+fn Sheet::fail(self : Sheet) -> Unit {
+  self.arrival = Failed
+  report_script_error("cannot read the picture \{self.path}")
 }
 
 ///|
@@ -86,7 +94,7 @@ fn Sheet::decode(self : Sheet, bytes : Bytes) -> Unit {
   } noraise {
     spec => spec
   }
-  self.arrival = match spec {
+  match spec {
     Some(spec) => {
       @hooks.register_source_image_rgba8(
         self.id,
@@ -94,9 +102,9 @@ fn Sheet::decode(self : Sheet, bytes : Bytes) -> Unit {
         spec.height,
         spec.pixels_rgba8,
       )
-      Arrived
+      self.arrival = Arrived
     }
-    None => Failed
+    None => self.fail()
   }
 }
 

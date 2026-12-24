@@ -116,6 +116,8 @@ priv struct Twentyfold {
   mut ended : Int32
   /// Whether the next check of a story uses inspiration.
   mut inspired : Bool
+  /// Page of the bag on show.
+  mut bag_shown : Int32
   /// Whether giving up the run has to be confirmed.
   mut leaving : Bool
   mut quiet : Int32
@@ -181,6 +183,7 @@ fn Twentyfold::new() -> Twentyfold {
     since: 0,
     ended: 0,
     inspired: false,
+    bag_shown: 0,
     leaving: false,
     quiet: 0,
     pop_right: false,
@@ -263,6 +266,13 @@ fn Twentyfold::put_down(self : Twentyfold) -> Unit {
 
 ///|
 impl @kit.Game for Twentyfold with fn step(self, frame) {
+  let at = (id : String) => pointed_cell(id, frame.x, frame.y)
+  let frame = {
+    ..frame,
+    hover: at(frame.hover),
+    click: at(frame.click),
+    drop: at(frame.drop),
+  }
   self.frame += 1
   self.since += 1
   self.hover = frame.hover

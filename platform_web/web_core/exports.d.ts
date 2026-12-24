@@ -68,6 +68,8 @@ export function commandNeedsDepth(command:DrawPolicy):boolean;
 export function parseTextureBindings(source:string):{binding:number;type:'texture'|'sampler'}[];
 export function getInstanceCount(command:DrawPolicy|null):number;
 export function getResourceCacheKey(command:DrawPolicy|null):number;
+/** Move an edge of a clip from a target of `from` pixels to one of `to`. */
+export function scaleClipEdge(value:number,from:number,to:number):number;
 export function equalDwords(a:ArrayLike<number>|null,b:ArrayLike<number>|null,count?:number):boolean;
 export function instanceUniformShader(source:string,dwords:number):string;
 export interface GeometrySnapshot {vertexData:Float32Array;indices:Uint32Array;immutableGeometry:true;sharedGeometry?:true}

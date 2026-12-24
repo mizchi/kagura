@@ -441,3 +441,16 @@ test "build_input_debug_overlay with pressed keys" {
   // 2 crosshair + 2 key squares + 1 mouse button square = 5
   assert_eq(cmds.length(), 5)
 }
+
+///|
+test "regions of rectangles and lines cover every pixel they touch" {
+  let dst = @gfx.new_image_handle(1, 320, 240)
+  let shader = @gfx.new_shader_handle(1, "")
+  let color = @gfx.new_color(1.0, 1.0, 1.0, 1.0)
+  let rect = new_rect_fill_command(dst, shader, 10.6, 5.2, 5.6, 4.0, color, 0).dst_regions[0]
+  assert_eq((rect.x, rect.y, rect.width, rect.height), (10, 5, 7, 5))
+  let line = new_line_command(
+      dst, shader, 20.0, 50.0, 60.0, 50.0, 4.0, color, 0,
+    ).dst_regions[0]
+  assert_eq((line.x, line.y, line.width, line.height), (20, 48, 40, 4))
+}

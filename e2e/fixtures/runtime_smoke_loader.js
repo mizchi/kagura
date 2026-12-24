@@ -284,7 +284,8 @@ const run = async () => {
         }
         return 0;
       },
-      gfx_begin: (_kind, clearR, clearG, clearB, clearA) => {
+      gfx_begin: (_kind, clearR, clearG, clearB, clearA, clearEnabled = 1) => {
+        webState.webgpu.clearEnabled = Number(clearEnabled) !== 0;
         webState.frame.clear = [
           Number(clearR),
           Number(clearG),
@@ -295,7 +296,8 @@ const run = async () => {
         webState.frame.totalVertexCount = 0;
         webState.frame.totalIndexCount = 0;
       },
-      gfx_draw_begin: (vertexCount, indexCount, srcImageId, uniformR, uniformG, uniformB, uniformA) => {
+      gfx_draw_begin: (vertexCount, indexCount, srcImageId, uniformR, uniformG, uniformB, uniformA,
+        dstWidth = 0, dstHeight = 0, clipLeft = 0, clipTop = 0, clipRight = dstWidth, clipBottom = dstHeight) => {
         const vc = Number(vertexCount) | 0;
         const ic = Number(indexCount) | 0;
         webState.webgpu._currentDraw = {
@@ -306,6 +308,10 @@ const run = async () => {
           uniformG: (Number(uniformG) & 0xff) / 255.0,
           uniformB: (Number(uniformB) & 0xff) / 255.0,
           uniformA: (Number(uniformA) & 0xff) / 255.0,
+          dstWidth,
+          dstHeight,
+          clips: clipLeft !== 0 || clipTop !== 0 || clipRight !== dstWidth || clipBottom !== dstHeight
+            ? [0, ic, clipLeft, clipTop, clipRight, clipBottom] : [],
           _vertexCount: vc,
           _indexCount: ic,
         };

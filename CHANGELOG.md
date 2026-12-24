@@ -20,8 +20,8 @@ All notable changes to this project will be documented in this file.
   with `register_source_image_rgba8`, and read `runtime_source_image_size`,
   `runtime_source_image_pixel` and `runtime_source_image_generation`.
 
-- The native renderer now clips commands to their `dst_regions`, like the CPU
-  rasterizer; the browser still ignores them. A command for the whole screen has to
+- The native renderer and the browser now clip commands to their `dst_regions`, like
+  the CPU rasterizer. A command for the whole screen has to
   pass `dst.width` and `dst.height`. With a fixed size, a larger window is cut off.
 
 - `particle3d.ParticleManager` draws billboards as instances, up to 1,024 per command,
@@ -69,7 +69,8 @@ All notable changes to this project will be documented in this file.
 - `set_render_target_format`, `set_render_target_msaa` and `set_shader_raster_state`
   of `web_runtime_hooks`: HDR images, smooth edges, and culling and depth per shader,
   in the browser and on native.
-- The native renderer keeps the last frame when a pass has `clear_enabled=false`.
+- The native renderer and the browser keep the last frame when a pass has
+  `clear_enabled=false`, as with `screen_cleared_every_frame=false`.
 - `register_static_geometry` of `web_runtime_hooks` also works on native: the
   renderer keeps registered meshes on the GPU instead of sending them every frame.
 - `DrawnScene`: games that build their own draw commands can record what they drew

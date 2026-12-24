@@ -220,6 +220,7 @@ import {
 | [`mizchi/native_runtime_hooks`](../../platform_native/) | ネイティブのウィンドウ、描画、音声、フォントを起動時に接続する。 | [解説](../../platform_native/README.md) · [runtime_smoke_native](../../examples/smoke/runtime_smoke_native/) |
 | [`mizchi/kagura_platform`](../../platform/) | 独自ホストを作る。ウィンドウや画面の共通契約は `PlatformDriver` が持つ。 | [解説](../../platform/README.md) · [runtime_smoke](../../examples/smoke/runtime_smoke/) |
 | [`mizchi/kagura_platform/services`](../../platform/services/) | 時計、フレーム予約、ファイルの読み書きなどのホスト機能を注入する。 | [テスト](../../platform/services/services_wbtest.mbt) |
+| [`mizchi/kagura_platform/regions`](../../platform/regions/) | 独自のGPU描画を作る。描画コマンドの `dst_regions` を切り抜き範囲に変える。 | [テスト](../../platform/regions/regions_wbtest.mbt) |
 | [`mizchi/kagura_platform/fetch`](../../platform/fetch/) | 通信やファイルからのバイト列の取得、進捗、キャンセルを共通の型で扱う。 | [API](../../platform/fetch/pkg.generated.mbti) |
 | [`mizchi/kagura_engine`](../../engine/) | 内部実装。描画コマンドの実行、ヘッドレス描画、プロファイル表示を調べる。 | [解説](../../engine/README.md) · [draw2d_ui_demo](../../examples/demos-2d/draw2d_ui_demo/) |
 | [`mizchi/kagura_engine/runtime`](../../engine/runtime/) | 内部実装。フレーム駆動、時計、更新間の入力変化の受け渡しを調べる。 | [runtime_smoke](../../examples/smoke/runtime_smoke/) |

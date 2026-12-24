@@ -51,7 +51,7 @@ let tools : Array[Tool] = [
   {
     name: "play_start",
     title: "Start a game",
-    description: "Build a Kagura game and start it, paused at tick 0. Returns a session ID and what the game shows. Compile errors come back as the result. Runs with a fixed clock, a seeded Math.random, no network and no saved data, so the same script always plays the same way.",
+    description: "Build a Kagura game and start it, paused after its first tick. Returns a session ID and what the game shows. Compile errors come back as the result. Runs with a fixed clock, a seeded Math.random, no network and no saved data, so the same script always plays the same way.",
     properties: {
       "project": text_property(
         "Game directory, or an example name in a Kagura checkout. Default: the current directory.",

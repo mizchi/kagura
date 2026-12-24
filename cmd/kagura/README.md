@@ -45,6 +45,8 @@ WASD / 矢印キーで四角を動かす小さなゲームを起点に開発で�
 | `kagura studio` | チェックアウトの Studio を起動。既定ポート 5190 |
 | `kagura capture [url]` | HUD を含むプレイ画面だけを PNG に保存 |
 | `kagura profile [url]` | CPU/GPU の指標と Chrome CPU プロファイルを保存 |
+| `kagura play [project] [行]...` | ブラウザなしでゲームを操作し、変わったことを報告。[説明](#ゲームを操作して確かめる) |
+| `kagura mcp` | 同じ操作を MCP のツールとして AI エージェントへ公開 |
 | `kagura scene3d <check\|distance\|overlaps\|raycast> <snapshot.json>` | 3D シーンの snapshot を検査・問い合わせ（ブラウザ不要） |
 
 `dev` / `build` は省略時に現在地から親のプロジェクトを探します。
@@ -77,6 +79,72 @@ kagura studio
 リポジトリのルートではゲームを指定してください。実行パッケージは module のルートまたは `src` に置きます。
 サンプル用ビルドは HTML・JS・素材・共通ランタイムを揃えて出力し、前回の出力を成功後に置き換えます。
 無関係なファイルがある出力先は拒否します。
+
+## ゲームを操作して確かめる
+
+`kagura play` はゲームをビルドし、ブラウザも GPU も使わずに 1 tick ずつ進めます。
+操作と確認を 1 行ずつ渡すと、画面と状態の変化を文章で返します。
+
+```sh
+kagura play factory                                   # 最初の画面に何があるか
+kagura play factory "click start" "wait 60"           # 操作して、変わったことを見る
+kagura play factory "click start" "expect state screen == play" --save playtests/start.json
+kagura play --file playtests/start.json               # 保存した操作をテストとして実行
+```
+
+| 行 | 動作 |
+| --- | --- |
+| `click <対象>` / `hover` / `press` / `release` / `drag <対象> <対象>` | ポインターの操作。対象は UI ノードの id か文字、または `x,y` |
+| `key <名前>` / `hold <名前> <tick 数>` | キーを押す、押し続ける。`key shift+a` も可 |
+| `wait <tick 数>` | 何もせず進める。60 tick が 1 秒 |
+| `until <条件> [within <tick 数>]` | 条件が成り立つまで進める。既定の上限は 600 tick |
+| `expect <条件>` | 成り立たなければそこで止める |
+| `set <対象> <フィールド> <数値>` | ゲームが編集を許可したフィールドを変える |
+
+条件は `ui <id> [項目]`、`state <パス>`、`scene <パス> [項目]`、`field <対象> <名前>`、`tick` に
+`exists` / `missing` か、`==` `!=` `<` `<=` `>` `>=` `contains` と値を続けます。
+行を間違えると、全部の書き方を表示します。
+
+失敗した行があると終了コード 1 を返し、実際の値を示します。
+`--observe ui|state|scene|fields[:パス]` は終了時の内容を、`--screenshot` は画面を出力します。
+`--json` は同じ報告を JSON で返します。
+
+ゲームが公開したものだけを読めます。UI は `@ui` の snapshot、3D は `@scene3d` の snapshot、
+状態は [`@inspection.publish_state`](../../engine/inspection/README.md#状態を読めるようにする) で公開します。
+
+### 毎回同じ結果になる条件
+
+時計は tick で進み、`Math.random` と `crypto.getRandomValues` は `--seed`（既定 1）に従います。
+保存データは空から始まります。`fetch` はプロジェクト内のファイルだけを返し、ネットワークには接続しません。
+音は鳴りません。画面は 2D だけを描き、3D の描画命令があると警告します。3D の配置は `--observe scene` で読みます。
+
+`--save` は同じ操作をもう一度実行し、最後の画面と状態が一致することを確かめてからファイルに書きます。
+`--file <ファイル> --exact` はその画面と状態まで比較します。見た目を変えると一致しなくなるため、
+通常のテストには `expect` を書き、`--exact` を付けずに実行します。
+
+ゲームは別スレッドで動きますが、隔離環境ではありません。信頼できるプロジェクトだけを実行してください。
+
+### AI エージェントから使う
+
+`kagura mcp` は標準入出力の MCP サーバーです。`kagura new --web` は、これを登録した `.mcp.json` と、
+使い方を書いた `AGENTS.md` を生成します。手動で登録するときの設定は次のとおりです。
+
+```json
+{"mcpServers": {"kagura": {"command": "kagura", "args": ["mcp"]}}}
+```
+
+| ツール | 動作 |
+| --- | --- |
+| `play_start` | ビルドして開始し、画面と状態を返す。コンパイルエラーも結果として返す |
+| `play_act` | 行を実行し、変わったことを返す。`screenshot` で画面も返す |
+| `play_observe` | UI・状態・3D シーン・フィールドのどれかを詳しく読む |
+| `play_screenshot` | 画面を PNG で返す |
+| `play_reload` | コードの変更後に再ビルドし、同じ操作で同じ場面まで戻る。変更前との違いを返す |
+| `play_save` / `play_run` | 操作を保存する、保存した操作を実行する |
+| `play_stop` | 終了する |
+
+呼び出しの間、ゲームは止まっています。同時に開けるのは 4 つまでです。
+読み書きとゲームの実行は、サーバーを起動したディレクトリの中に限ります。
 
 ## 3D シーンの検査
 
@@ -138,6 +206,8 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 
 - `commands/`（`arguments.mbt` / `browser_arguments.mbt` / `scaffold.mbt`）: 型付きコマンド、引数検証、雛形の展開、JSON 境界
 - `../diagnostics/*.mbt`: フレーム統計、CDP 指標・トレース・CPU プロファイルの集計。JS backend で配布コードを生成
+- `../playtest/*.mbt`: 操作スクリプトの解釈、変化の比較、MCP の応答。JS backend で配布コードを生成
+- `play/`: ゲームを動かす Worker、時計・乱数・ファイルの差し替え、ビルドと標準入出力
 - `browser.mjs` / `performance.mjs`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
 - `templates/web/`: リリースパッケージを使う Web 雛形。`.template` を外して生成
 - `main_native.mbt` / `launcher_native.c`: `moon install` 用エントリと Node 起動の小さな FFI

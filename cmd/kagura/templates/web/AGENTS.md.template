@@ -1,0 +1,36 @@
+# __PROJECT_NAME__
+
+A MoonBit game built with Kagura. The rules live in `main.mbt`; `runtime/` is
+generated, so do not edit it.
+
+## Check a change
+
+```sh
+moon check --target js --deny-warn
+moon test --target js
+kagura play . "hold right 30" --screenshot output/frame.png
+```
+
+`kagura play` builds the game and runs it without a browser. It steps the game
+through the given lines and reports what changed, so use it after every change to
+the rules or the screen. Time and randomness are the same in every run.
+
+- `kagura play . help` lists the script lines.
+- `--save playtests/<name>.json` keeps a script as a test, and
+  `kagura play --file playtests/<name>.json` runs it. Put `expect` lines in it.
+- `.mcp.json` offers the same as tools (`play_start`, `play_act`, ...). The game
+  waits between calls.
+- The frame shows 2D only. Read 3D positions with `--observe scene`.
+
+## Let tools read the game
+
+A playtest can only check what the game publishes. Add
+`mizchi/kagura_engine/inspection` to the imports in `moon.pkg`, and call this once
+before `@engine.run`:
+
+```moonbit
+@inspection.publish_state(() => { "x": player.x, "y": player.y })
+```
+
+Then `expect state x > 400` works. Publish what a player would judge by: score,
+health, position, which screen is showing.

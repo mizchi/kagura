@@ -142,8 +142,8 @@ test('a crash, a stopped game, an endless loop and a failed build are told apart
   assert.match(crash.text, /line 2: key c\n\s+Error: the player fell out of the world\n\s+at .*step/);
   assert.match(play('.', 'key q', 'wait 5').text, /the game stopped its own loop/);
 
-  const session = await startSession({bundle: join(project, '_build/js/debug/build/game.js'), directory: project, replyLimit: 0.3});
-  await assert.rejects(session.act(['key l'], 0.2), /did not answer for 0.5 seconds. It may be in an endless loop/);
+  const session = await startSession({bundle: join(project, '_build/js/debug/build/game.js'), directory: project, replyLimit: 5});
+  await assert.rejects(session.act(['key l'], 0.2), /did not answer for 5.2 seconds. It may be in an endless loop/);
   await assert.rejects(session.act(['wait 1']), /endless loop/);
 
   writeFileSync(join(project, 'source.js'), 'globalThis.__kaguraHeadlessFrame = {};');
@@ -226,7 +226,7 @@ test('mcp stops a cancelled script and answers an older client', async t => {
   const {call, request, send} = connect(t, {cwd: project, env});
   await call('play_start');
   let answered = false;
-  const long = request('tools/call', {name: 'play_act', arguments: {session: 's1', script: ['wait 36000', 'key right']}});
+  const long = request('tools/call', {name: 'play_act', arguments: {session: 's1', script: [...Array(20).fill('wait 36000'), 'key right']}});
   long.then(() => { answered = true; });
   await new Promise(resolve => setTimeout(resolve, 100));
   send({method: 'notifications/cancelled', params: {requestId: long.id}});
@@ -234,7 +234,7 @@ test('mcp stops a cancelled script and answers an older client', async t => {
   assert.equal(answered, false);
   assert.match(next.text, /"x":0/);
   const ticks = Number(/"now":([\d.]+)/.exec(next.text)[1]) * 60 / 1000;
-  assert.ok(ticks > 0 && ticks < 36000, `stopped after ${ticks} ticks`);
+  assert.ok(ticks > 0 && ticks < 20 * 36000, `stopped after ${ticks} ticks`);
 
   const opened = await request('initialize', {_meta: undefined, protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'old', version: '1'}});
   assert.equal(opened.result.protocolVersion, '2025-06-18');

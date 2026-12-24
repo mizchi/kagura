@@ -99,6 +99,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
+  `push_instanced_*_with_color_optimization_and_view_projection` functions now split
+  the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
 - `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
   their unlit inside. Code that reversed the indices to work around this has to
   stop doing so.

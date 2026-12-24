@@ -614,35 +614,21 @@ fn push_entity_instanced_cmds(
   state.rebuild_entity_instance_scratch(region)
   let view_projection = camera.view_projection_matrix()
   // Telegraph ground discs (rendered first, below everything)
-  let telegraph_instances = state.entity_instance_scratch.telegraph_instances
-  if telegraph_instances.length() > 0 {
-    let dst_region = @gfx.new_dst_region(
-      0,
-      0,
-      dst.width,
-      dst.height,
-      state.meshes.telegraph_disc.indices.length(),
-    )
-    for inst in telegraph_instances {
-      cmds.push(
-        @draw3d.new_lit_colored_mesh_draw_command(
-          dst,
-          state.shader3d_colored,
-          dst_region,
-          0,
-          0,
-          0,
-          @gfx.BlendMode::from_int(1), // alpha blend
-          state.meshes.telegraph_disc,
-          inst.transform.to_mat4(),
-          view_projection,
-          state.lighting,
-          inst.color,
-          [],
-        ),
-      )
-    }
-  }
+  let disc = state.meshes.telegraph_disc
+  @web_hooks.register_static_geometry(disc.vertex_data, disc.indices)
+  push_entity_instances_if_any(
+    disc,
+    state.entity_instance_scratch.telegraph_instances,
+    view_projection,
+    state.lighting,
+    dst,
+    state.shader3d_colored,
+    state.shader3d_instanced,
+    state.shader3d_instanced_monochrome,
+    dst.width,
+    dst.height,
+    cmds,
+  )
   push_loot_beam_instance_cmds(
     state,
     view_projection,

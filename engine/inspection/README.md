@@ -1,5 +1,17 @@
 # ゲームと Inspector を接続する
 
+## 状態を読めるようにする
+
+`kagura play` や Studio に状態を見せるだけなら、`@engine.run` の前に 1 回呼びます。
+
+```moonbit
+@inspection.publish_state(() => { "score": game.score, "hp": game.hp })
+```
+
+渡した関数は、ツールが読むたびに呼ばれます。状態を変えないでください。JS 以外のターゲットでは何もしません。
+`kaguraSceneRuntime` に登録したゲームでは、そちらの状態が優先されます。
+値の編集も必要なら、次の `FieldControl` か `Inspector` を使います。
+
 ## フィールド単位のチューニング
 
 全状態の置換を持たないゲームは `new_field_control()` と `FieldControl::register_fields` を使える。これは明示的に組み込む API で、debug / release の両方で利用できる。既存の debug 専用 `Control` とは独立する。

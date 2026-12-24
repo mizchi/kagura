@@ -56,6 +56,10 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 
 ## 確かめる
 
+`kagura play <ゲーム> "click start" "wait 60"` で、実際の画面をブラウザなしで操作できます。
+ボタンとマスは id で指せます。`snapshot` の内容は `state` として読めます。
+ゲームの `playtests/` に保存した操作は `just play-tests` がまとめて実行します。
+
 画面のテストは `testing/` を使います。`moon.pkg` の `for "wbtest"` で import します。
 
 ```mbt nocheck

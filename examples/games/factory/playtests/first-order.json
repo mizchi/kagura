@@ -1,0 +1,21 @@
+{
+  "schema": "kagura.playtest",
+  "version": 1,
+  "project": "..",
+  "seed": 1,
+  "script": [
+    "click start",
+    "drag c_16_3 c_2_5",
+    "click fast",
+    "until state world.delivered >= 1 within 1200",
+    "expect state world.status == playing",
+    "until ui accept exists within 6000",
+    "click accept",
+    "until state world.order == 2 within 60",
+    "expect state world.trust == 3"
+  ],
+  "end": {
+    "tick": 825,
+    "digest": "sha256:7bb5e381785d5f0af248179a8809a4729023b91c2e031c250a4566c95aebe2bb"
+  }
+}

@@ -54,7 +54,7 @@ pub fn play(Sound, pitch? : Double) -> Unit
 
 pub fn result_card(Canvas, won~ : Bool, title~ : String, lines~ : Array[String], retry? : String, next? : String) -> Unit
 
-pub fn[G : Game] run(G, title~ : String, width? : Int32, height? : Int32) -> Unit
+pub fn[G : Game] run(G, title~ : String, width? : Int32, height? : Int32, sheets? : Array[Sheet]) -> Unit
 
 pub fn save(String, String) -> Unit
 
@@ -115,6 +115,7 @@ pub fn Canvas::bar(Self, Double, Double, Double, Double, Double, Int32, back? : 
 pub fn Canvas::button(Self, String, Double, Double, Double, Double, String, enabled? : Bool, selected? : Bool, hotkey? : Key, color? : Int32, size? : Double) -> Unit
 pub fn Canvas::circle(Self, Double, Double, Double, Int32, alpha? : Double) -> Unit
 pub fn Canvas::frame(Self, Double, Double, Double, Double, Int32, line? : Double, alpha? : Double) -> Unit
+pub fn Canvas::image(Self, Sheet, (Double, Double, Double, Double), Double, Double, Double, Double, tint? : Int32, alpha? : Double, flip? : Bool, turn? : Double, pivot? : (Double, Double)) -> Unit
 pub fn Canvas::line(Self, Double, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit
 pub fn Canvas::modal(Self, alpha? : Double) -> Unit
 pub fn Canvas::new(width? : Double, height? : Double, tick? : Int32, pointer? : (Double, Double), down? : Bool, focus? : String) -> Self
@@ -161,7 +162,7 @@ pub fn Fx::burst(Self, Double, Double, Int32, count? : Int32, speed? : Double) -
 pub fn Fx::clear(Self) -> Unit
 pub fn Fx::draw(Self, Canvas) -> Unit
 pub fn Fx::new() -> Self
-pub fn Fx::pop(Self, Double, Double, String, Int32, size? : Double) -> Unit
+pub fn Fx::pop(Self, Double, Double, String, Int32, size? : Double, outline? : Bool) -> Unit
 pub fn Fx::shake(Self, Double) -> Unit
 pub fn Fx::shaken(Self, Canvas, () -> Unit) -> Unit
 pub fn Fx::step(Self) -> Unit
@@ -189,6 +190,16 @@ pub fn Notice::refuse(Self, String, ticks? : Int32) -> Unit
 pub fn Notice::say(Self, String, ticks? : Int32, warning? : Bool) -> Unit
 pub fn Notice::step(Self) -> Unit
 pub fn Notice::text(Self) -> String
+
+pub struct Sheet {
+  path : String
+  width : Int32
+  height : Int32
+  // private fields
+}
+pub fn Sheet::new(String, Int32, Int32, smooth? : Bool) -> Self
+pub fn Sheet::ready(Self) -> Bool
+pub fn Sheet::settled(Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Sound {

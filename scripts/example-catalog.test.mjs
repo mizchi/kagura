@@ -24,7 +24,7 @@ test('the catalog separates code examples from one shared model asset project', 
     assert.ok(existsSync(join(catalogProjectDir(entry), entry.manifest)), entry.id);
     if (entry.category !== 'assets') assert.ok(code.includes(entry.id), entry.id);
   }
-  assert.deepEqual(catalog.filter(entry => entry.kind === 'game').map(entry => entry.id).sort(), ['autochess', 'belt_action', 'card_game', 'dungeon_rpg', 'emberwing', 'factory', 'farm', 'hacknslash_3d', 'incremental', 'iron_yard', 'pack_duel', 'roguelike', 'ship', 'tactics', 'tower_defense', 'vesper']);
+  assert.deepEqual(catalog.filter(entry => entry.kind === 'game').map(entry => entry.id).sort(), ['autochess', 'belt_action', 'card_game', 'dungeon_rpg', 'emberwing', 'factory', 'farm', 'hacknslash_3d', 'incremental', 'iron_yard', 'pack_duel', 'roguelike', 'ship', 'tactics', 'tower_defense', 'twentyfold', 'vesper']);
   assert.equal(models.kind, 'asset');
 });
 

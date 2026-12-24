@@ -1,0 +1,112 @@
+{
+  "model": "fal-ai/nano-banana-pro/edit",
+  "resolution": "2K",
+  "references": {
+    "story": [
+      "mizchi/art-lom-style original/grove.png",
+      "mizchi/art-lom-style original/oven.png"
+    ]
+  },
+  "look": "Use the attached pictures ONLY as the reference for technique and mood: a late 1990s Japanese PS1 storybook fantasy action RPG, hand-painted gouache translated into lush clusters of square pixels, warm plum-umber one-pixel outlines, small facets of light, soft dithering, luminous local color, whimsical rounded slightly wobbly silhouettes, folk-tale ornaments, brass, feathers, leaves and stitched cloth. Everything is an ORIGINAL design; do not draw the red-hat girl, the snail or the bear from the references, and no existing franchise characters. Never Western comic, never muscular realistic proportions, never grimdark.",
+  "key": "Flat solid pure magenta #FF00FF background everywhere. No grid lines, no cell borders, no ground, no cast shadows, no glow halos, no text, no numbers, no frames. No pink, no purple and no magenta on the subjects.",
+  "characters": "Game sprite sheet. A strict invisible grid of 4 columns and 2 rows, exactly one character per cell, each a tiny full-body Japanese chibi sprite only TWO heads tall: a very big round head, a small simple face with little dark dot eyes and a tiny mouth, short puffy limbs, oversized hat or hair and chunky boots. Each is centred in its cell and fully inside it with a wide empty margin on every side, all at the same scale, feet on the same baseline near the bottom of the cell, seen almost in profile facing RIGHT.",
+  "attack": "Redraw this exact sprite sheet with the SAME characters in the SAME cells, same order, same scale, same costume, same colors, same pixel grid and same flat magenta #FF00FF background, but every character is now caught mid-ATTACK, lunging or striking toward the RIGHT with a lively determined face: melee weapons swung forward, bows and guns drawn and firing, casters thrusting staff or hand forward, musicians playing with a hop, beasts pouncing and biting. Feet stay near the same baseline. Every character and weapon stays fully inside its own cell. No motion lines, no effects, no glow, no projectiles in flight, no grid lines, no text.",
+  "sheets": {
+    "heroes_a": {
+      "kind": "characters",
+      "reference": "story",
+      "text": "Row 1: (1) human boy mercenary with tousled brown hair, sky-blue scarf, small steel breastplate, kite shield and short sword. (2) dwarf shield-bearer: a round ball of orange beard under a big dented pot helmet, hiding behind a large round wooden shield. (3) elf scout girl with long leaf-shaped ears, straw-blonde bob, green leaf-hooded cape and a small bow. (4) halfling thief boy with an acorn-cap hat, patched teal vest, bare feet, a dagger and a little sack. Row 2: (5) chubby boar-folk orc boy with a round pig snout, tiny tusks, tufted brown mane, fur vest and a big stone axe on the shoulder. (6) dwarf priestess with huge red braids, cream robe with a brass sun, holding a wooden ladle-like mace. (7) little horned demon-folk girl apprentice wizard: pale skin, curled ram horns, thin tail, enormous navy pointed hat with stars, a candle flame on her staff. (8) human bard with a wide green hat and long feather, mustard cape, playing a round lute."
+    },
+    "heroes_b": {
+      "kind": "characters",
+      "reference": "heroes_a",
+      "text": "Row 1: (1) boar-folk orc huntress with a dark topknot, pig snout, bone necklace and a bow made of antlers. (2) old elf stargazer wizard with long leaf-shaped ears, floor-length silver beard, deep blue robe with golden constellations and a brass star globe on a rod. (3) blue dragon-folk lancer boy: big round dragon head with tiny horns, stubby tail, copper scale coat, long spear with a pennant. (4) plump halfling drummer with an orange bobble cap, a huge striped drum and two drumsticks. Row 2: (5) horned demon-folk thief girl with pale skin, short white hair, black hooded cape with a jagged hem, spade-tipped tail and one curved dagger. (6) human paladin girl with a short golden bob, white and gold coat over small armor, sun-shaped hair ornament and a big broad sword. (7) old bald dwarf berserker with a bushy gray beard down to his boots, bear-skin hood and two hatchets. (8) moonlight elf thief with long leaf-shaped ears, slate-blue skin, long white ponytail, teal scarf and twin crescent blades."
+    },
+    "heroes_c": {
+      "kind": "characters",
+      "reference": "heroes_a",
+      "text": "Row 1: (1) red dragon-folk priest: big round dragon head with little horns, white and orange vestment, swinging a brass censer with a small flame. (2) halfling bomber boy with goggles, red scarf, singed leather apron, holding a round black bomb with a face-like brass cap and a lit fuse. (3) big gentle boar-folk orc paladin with pig snout and white prayer sash, round iron armor like a bell, tower shield and mace. (4) horned demon-folk singer with pale skin, curled horns with gold rings, long black hair, layered dark-red dress and a small golden harp. Row 2: (5) human tactician wizard with round glasses, neat dark hair, ice-blue long coat with a fur collar, open book and a frost wand. (6) dwarf gunner girl with brass goggles, two brown braids, sooty coat, carrying a brass cannon bigger than herself. (7) elf moon priestess with long leaf-shaped ears, very long pale blue hair, white gown and a crescent moon staff. (8) tiny halfling hero with a red cape, acorn-shaped golden helmet and a greatsword twice his height."
+    },
+    "heroes_d": {
+      "kind": "characters",
+      "reference": "heroes_a",
+      "text": "Row 1: (1) stout black dragon-folk berserker with glowing orange belly scales, big round head with large horns, holding a spiked club like a giant matchstick. (2) ancient golden dragon-folk archmage with long whisker beard, tall crimson hat, wide-sleeved crimson and gold robe, staff topped with a small burning meteor stone. (3) fallen horned demon-folk knight with pale skin and long ash hair, black armor with gold trim, one single black feathered wing, a big black sword. (4) boar-folk orc war-priestess queen with pig snout, wild dark mane with feathers, gold crown and an enormous stone mallet. Row 2, townsfolk without weapons: (5) a round jolly badger tavern keeper in an apron holding a foaming wooden mug. (6) a traveling merchant cat with a huge backpack tower of pots, scrolls and a lantern. (7) an old turtle fortune teller with a teal shawl and a crystal ball. (8) a mole blacksmith with goggles, leather apron and a small hammer."
+    },
+    "monsters_a": {
+      "kind": "characters",
+      "reference": "heroes_a",
+      "text": "These are whimsical folk-tale dungeon monsters in the same sprite scale. Row 1: (1) mischievous little yellow-green goblin with enormous ears, a saucepan hat and a wooden sword. (2) goblin archer with enormous ears, a leaf mask and a crooked bow. (3) round fluffy gray wolf pup with a big jaw and a curled tail, on four legs. (4) fat brown rat with a striped scarf and huge front teeth. Row 2: (5) orange hobgoblin soldier with enormous ears, a barrel for armor, a pot-lid shield and a fork spear. (6) goblin shaman with a big carved wooden mask with feathers and a gourd staff. (7) round sleepy ogre as big as the cell allows, sack-cloth clothes, a tree trunk club with a sprouting leaf. (8) plump teal jelly slime with sleepy dot eyes and a small skull floating inside."
+    },
+    "monsters_b": {
+      "kind": "characters",
+      "reference": "heroes_a",
+      "text": "These are whimsical folk-tale dungeon monsters in the same sprite scale. Row 1: (1) little skeleton soldier with a big round skull, a bucket helmet and a chipped sword. (2) skeleton archer with a big round skull, a tattered straw hat and a bow made of ribs. (3) stuffed-doll zombie, gray-green patched cloth skin, one button eye, stitched mouth, arms out. (4) thin pale ghoul with a very long tongue and big claws, wearing a torn napkin. Row 2: (5) floating ghost in a torn dark blue sheet with two round white eyes and a small lantern. (6) necromancer with a goat-skull mask, long black coat and a candelabra staff with green flames. (7) big round fluffy black spider with eight yellow button eyes and striped socks. (8) squat stone gargoyle with small wings and moss on its head."
+    },
+    "monsters_c": {
+      "kind": "characters",
+      "reference": "heroes_a",
+      "text": "These are whimsical folk-tale dungeon monsters in the same sprite scale. Keep the flat magenta background. Row 1: (1) small fire cultist completely hidden in a dark red pointed hood with two glowing eye holes, holding a torch. (2) round orange salamander with a frilled collar of flames and a trident. (3) big shaggy minotaur with a tiny face between huge horns, a bell collar and a double axe. (4) living bonfire spirit: a stack of burning logs with a face, twig arms. Row 2: (5) mossy green troll shaped like a boulder with a long nose, a bird nest on its head. (6) chubby young red dragon on two short legs with tiny wings. (7) empty black armor knight with a blue flame instead of a head, and a greatsword. (8) small dark red imp with bat wings, a spade tail and a toasting fork."
+    },
+    "bosses": {
+      "kind": "bosses",
+      "reference": "heroes_a",
+      "text": "Boss sprite sheet. A strict invisible grid of 2 columns and 2 rows, one large whimsical folk-tale boss monster per cell, filling most of the cell but fully inside it, seen almost in profile facing RIGHT. (1) the goblin king: a huge round goblin with enormous ears and a stolen crown far too big, red cape made of a curtain, riding a wheeled throne built from pots, barrels and shields. (2) the lich of the sunken tomb: a tall floating skeleton sage with a cathedral-shaped crown, layered black and gold robes like a paper theatre, green candle flames around the hat brim, a big open book. (3) the red dragon of the forge: a colossal round-bellied dragon coiled on itself, a furnace door in its chest showing fire, brass chimney horns, small wise eyes, patterned wings. (4) a mimic: a storybook treasure chest with carved teeth, a long red tongue like a carpet, two round eyes in the dark inside and little lion feet."
+    },
+    "items": {
+      "kind": "icons",
+      "reference": "heroes_a",
+      "columns": 6,
+      "rows": 5,
+      "text": "Item icon sheet. A strict invisible grid of 6 columns and 5 rows, one storybook item icon per cell, each centred and filling about 75% of its cell, chunky readable silhouettes, no characters. Row 1, six rounded polished pebbles, each a different color with one simple ivory symbol painted on it: (1) red pebble, fist. (2) green pebble, feather. (3) orange pebble, heart. (4) blue pebble, open book. (5) white-gray pebble, eye. (6) golden pebble, crown. Row 2: (7) giant wooden mallet bound with rope. (8) slim sword with a hilt like swirling wind. (9) crescent axe with a red ribbon. (10) sword shaped like a tongue of flame. (11) golden sword with a sun hilt. (12) broad black cleaver with a skull tag. Row 3: (13) winged leather boots. (14) folded shadowy gray cloak with a clasp. (15) crooked dagger with a green bead. (16) long bow with vines. (17) lucky gold coin with a clover. (18) wide belt with a big brass buckle. Row 4: (19) armor made of green thorny leaves. (20) ring with a green gem shaped like a sprout. (21) big round shield with a lion face. (22) pointed blue wizard hat with stars. (23) wand with a brass star. (24) rolled scroll with golden ribbon, half open. Row 5: (25) silver amulet with a blue drop. (26) brass oil lamp with a white flame. (27) jeweled golden crown. (28) small pile of gold coins. (29) iron brazier with a red heart-shaped flame. (30) thick blue book with a bookmark."
+    },
+    "relics": {
+      "kind": "icons",
+      "reference": "items",
+      "columns": 6,
+      "rows": 4,
+      "text": "Item icon sheet. A strict invisible grid of 6 columns and 4 rows, one storybook relic icon per cell, each centred and filling about 75% of its cell, chunky readable silhouettes, no characters. Row 1: (1) worn ivory twenty-sided die. (2) clay pot overflowing with gold coins. (3) rolled contract with a red wax seal. (4) red dragon heart made of scales, tied with cord. (5) tattered red banner on a pole. (6) brass spyglass. Row 2: (7) glowing red stone in a brass clasp. (8) orange phoenix feather. (9) hourglass with golden sand. (10) black iron ring with a green eye. (11) silver goblet filled with red wine. (12) twin hand mirror. Row 3: (13) blacksmith anvil with a small hammer. (14) iron lantern with a warm flame. (15) tiny silver crown on a blue cushion. (16) curved war horn with brass bands. (17) round glass bottle of golden oil. (18) two golden dice. Row 4: (19) fanned playing cards with leaf suits. (20) folded map with a red cross. (21) wooden crate of red potions. (22) key made of bone. (23) black cat figurine. (24) mossy stone statue of a sleeping giant."
+    },
+    "emblems": {
+      "kind": "icons",
+      "reference": "",
+      "columns": 6,
+      "rows": 4,
+      "text": "Icon sheet of flat WHITE emblems on a perfectly flat solid pure magenta #FF00FF background, pixel art. A strict invisible grid of 6 columns and 4 rows, one emblem per cell, same magenta in every cell, no cell borders. Pure white bold rounded friendly silhouettes in the style of Japanese 1990s RPG menu icons, no outline, no shading, no gray, no black, only pure white shapes with small magenta cut-outs for detail, each centred and filling about 80% of its cell. Row 1: (1) round human face with a scarf. (2) a long leaf-shaped ear with a leaf. (3) bearded face under a round helmet. (4) acorn. (5) boar head with tusks. (6) two curled ram horns with a spade tail. Row 2: (7) round dragon head. (8) sword over a shield. (9) double-bladed axe. (10) sun over a shield. (11) hooded cape with a dagger. (12) bow and arrow. Row 3: (13) pointed wizard hat with a star. (14) open hand holding a round potion drop. (15) lute. (16) two crossed swords. (17) horned skull. (18) treasure chest. Row 4: (19) campfire. (20) question mark. (21) merchant scale. (22) crowned dragon skull. (23) twenty-sided die without numbers. (24) staircase going down."
+    },
+    "events": {
+      "kind": "scenes",
+      "reference": "story",
+      "text": "A sheet of storybook event illustrations: exactly 4 columns and 2 rows of equal rectangular panels separated by thin straight black gutters. Each panel is one small game scene without any people, no text, no letters. Row 1: (1) a mossy stone altar in a root-grown cave with an old sword stuck in it and white bell flowers. (2) a deep blue chasm in a cavern with a broken rope bridge and hanging lanterns. (3) a round iron vault door with brass suns and moons and blue glowing locks. (4) a wounded little fox knight resting against a wall beside a low torch. Row 2: (5) a moonlit underground spring with glowing mushrooms and lily pads. (6) a card table under a lamp where a plump horned devil in a waistcoat grins and offers two dice. (7) an enormous mossy giant asleep, blocking the door of a treasure room. (8) a round library with floating books and candles and a friendly transparent owl ghost."
+    },
+    "bg_mine": {
+      "kind": "scene",
+      "reference": "story",
+      "text": "A battle background for a side-view tactical game, full bleed 16:9. An old goblin-run mushroom mine: along the top quarter of the picture crooked timber props, brass lanterns, patched cloth awnings, a tiny ore cart, giant ochre and red mushrooms and hanging roots; the lower three quarters is one wide, open, EMPTY butter-ochre earth floor with a few faint flat cobbles, seen from a high raised camera, evenly lit, very low contrast, with small tufts and ferns only at the extreme left, right and bottom edges. No characters, no text, no grid."
+    },
+    "bg_crypt": {
+      "kind": "scene",
+      "reference": "story",
+      "text": "A battle background for a side-view tactical game, full bleed 16:9. A sunken moonlit tomb garden underground: along the top quarter of the picture leaning carved stone arches, sleepy statues, green candle flames, blue hydrangea and hanging ivy, a round window with a crescent moon; the lower three quarters is one wide, open, EMPTY pale blue-gray flagstone floor with thin puddles, seen from a high raised camera, evenly lit, very low contrast, with small flowers and roots only at the extreme left, right and bottom edges. Teal, slate and mint palette. No characters, no text, no grid."
+    },
+    "bg_forge": {
+      "kind": "scene",
+      "reference": "story",
+      "text": "A battle background for a side-view tactical game, full bleed 16:9. The dragon's forge under the mountain: along the top quarter of the picture an enormous brick hearth with curling lava streams, brass pipes and bellows, heaps of gold, carved dragon reliefs and hanging copper pots; the lower three quarters is one wide, open, EMPTY warm dark terracotta slab floor with faint glowing seams, seen from a high raised camera, evenly lit, very low contrast, with embers and small rubble only at the extreme left, right and bottom edges. Deep red, umber and amber palette. No characters, no text, no grid."
+    },
+    "bg_map": {
+      "kind": "scene",
+      "reference": "story",
+      "text": "Full bleed 16:9. Seen straight from above: a large hand-painted storybook dungeon map on cream paper lying on a wooden tavern table and filling almost the whole picture. Only near the edges of the paper there are small faded painted vignettes: mushrooms and mine carts on the left, blue arches and a moon at the top, a forge and a sleeping dragon on the right, ornamental leaf borders. The whole middle of the paper is plain empty cream. On the table edges a candle, a wooden mug, a few ivory dice, a feather. Warm and bright. No text, no letters, no path, no symbols in the middle."
+    },
+    "bg_title": {
+      "kind": "scene",
+      "reference": "story",
+      "text": "Title screen illustration, full bleed 16:9. A cross-section view of a storybook underground world at dusk: on the RIGHT half a gigantic softly glowing golden twenty-sided die, as big as a house, overgrown with roots, flowers and tiny stairs, windows and lanterns as if people live on it, standing in an underground valley with waterfalls; on a grassy ledge in the lower right a party of five tiny chibi adventurers seen from behind looks up at it: a dwarf with a round shield, an elf with a bow, a wizard with an enormous pointed hat, a chubby boar-folk warrior with an axe, a halfling with an acorn cap. The LEFT half is calm deep teal-blue cavern mist with faint distant towers and a few fireflies, nearly empty, for a menu. No text, no numbers on the die, no logo."
+    },
+    "logo": {
+      "kind": "logo",
+      "reference": "",
+      "text": "Game logo in pixel art on a flat solid pure magenta #FF00FF background, in the manner of a late 1990s Japanese PS1 storybook fantasy RPG. The Japanese title 「二十面の迷宮」 in one line of elegant hand-lettered cream and gold characters with slightly playful brush serifs and a dark plum outline, small golden leaves and vines growing from the strokes, a small golden twenty-sided die as an ornament above the middle, and below it the small word TWENTYFOLD in spaced antique ivory letters. Crisp square pixels. No glow, no shadow, no other text, no pink or purple."
+    }
+  }
+}

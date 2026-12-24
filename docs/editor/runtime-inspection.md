@@ -37,7 +37,7 @@ let camera = @devtools3d.view_camera(game.camera)
 
 初回の呼び出しで `globalThis.kaguraDevtoolsCamera` を登録する。呼ばないゲームでは **Free camera** を表示しない。`engine/devtools3d` を分けているのは、2D ゲームの配布物にカメラのコードを含めないため。観察用カメラは常に +Y を上とし、平行投影のカメラから切り替えた場合も透視投影になる。
 
-対応済みの example は `arena3d`、`vesper`、`emberwing`、`iron_yard`、`hacknslash_3d`、`particle_demo`、`physics3d_demo`、`postfx_demo`、`shadow3d_demo`、`skeletal_anim`、`collision3d_demo`。
+対応済みの example は `arena3d`、`vesper`、`emberwing`、`iron_yard`、`hacknslash_3d`、`particle_demo`、`physics3d_demo`、`postfx_demo`、`shadow3d_demo`、`skeletal_anim`、`collision3d_demo`、`ik_demo`、`pbr_demo`、`terrain_demo`。
 
 ## 描画ノードの座標
 
@@ -45,7 +45,7 @@ scene3d snapshot を公開するゲームでは、Render nodes で選んだノ�
 
 ## 3D オブジェクトの選択
 
-scene3d snapshot を公開するゲームでは、ゲーム画面の 3D オブジェクトをクリックして選択できる。対応済みの example は `arena3d`、`vesper`、`emberwing`、`iron_yard`、`hacknslash_3d`、`physics3d_demo`、`postfx_demo`、`shadow3d_demo`、`skeletal_anim`、`collision3d_demo`。`particle_demo` は粒子だけを描くので対象が無い。
+scene3d snapshot を公開するゲームでは、ゲーム画面の 3D オブジェクトをクリックして選択できる。対応済みの example は `arena3d`、`vesper`、`emberwing`、`iron_yard`、`hacknslash_3d`、`physics3d_demo`、`postfx_demo`、`shadow3d_demo`、`skeletal_anim`、`collision3d_demo`、`ik_demo`、`pbr_demo`、`terrain_demo`。`particle_demo` は粒子だけを描くので対象が無い。
 
 - 停止中は **Pick objects** が有効なら、画面のクリックで選択する。実行中のクリックはゲームの入力になる。
 - **Free camera** の間は、停止中かどうかに関係なくクリックで選択し、ドラッグで視点を動かす。

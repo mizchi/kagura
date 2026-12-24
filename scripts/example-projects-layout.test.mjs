@@ -10,7 +10,7 @@ const list = (target, mode) => execFileSync(process.execPath, [
 test('CI discovery preserves target filtering for flat and legacy source packages', () => {
   const js = list('js', 'check');
   assert.ok(js.includes('examples/games/arena3d'));
-  assert.ok(!js.includes('examples/demos-3d/terrain_demo'));
+  assert.ok(js.includes('examples/demos-3d/terrain_demo'));
   assert.ok(!js.includes('examples/smoke/runtime_smoke_native'));
   const nativeCheck = list('native', 'check');
   assert.ok(nativeCheck.includes('examples/demos-3d/terrain_demo'));

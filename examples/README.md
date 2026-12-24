@@ -21,7 +21,7 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 トップページ（`/`）が唯一の一覧で、旧 `/examples/` はそこへ転送する。生成元は `scripts/pages-game-gallery.mjs`。
 
 - 公開デモの説明・操作・画面サイズは `scripts/web-demo-data.mjs` の `DEMO_PAGES` に置く。追加すると `/<id>/` のビルドと一覧への掲載が同時に行われる。
-- `preview: "native"` の項目はブラウザで動かないため、`NATIVE_DEMOS` に置き、実行コマンド付きで載せる。
+- 掲載する example はブラウザで動くこと。native 専用の動作確認は `smoke/` と `experimental/` に置く。
 - `catalog.json` の項目が一覧のどこからも辿れない場合は `just pages-gallery-test` が失敗する。
 - ゲーム・デモ・Studio・IRON YARD の画面には一覧へ戻るリンクを出す。Studio は `studio/?example=<id>` で指定した example を開く。
 
@@ -112,6 +112,6 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | [Skeletal Animation](demos-3d/skeletal_anim/skeletal_anim.kgrprj) | 骨格・キーフレーム・アニメーションの再生を確認する |
 | [Sprite Anim](demos-2d/sprite_anim/sprite_anim.kgrprj) | 2D スプライトのフレームアニメーションを確認する |
 | [Survivor](games/survivor/survivor.kgrprj) | 自動攻撃・大量の敵・経験値とアップグレードの 2D ゲーム例 |
-| [Terrain Demo](demos-3d/terrain_demo/terrain_demo.kgrprj) | 高さデータによる地形メッシュ生成・描画を確認する |
+| [Terrain Demo](demos-3d/terrain_demo/terrain_demo.kgrprj) | 生成したダンジョンのメッシュ化・経路探索・インスタンス描画を確認する |
 | [UI Demo](demos-2d/ui_demo/ui_demo.kgrprj) | UI ツリー・レイアウト・フォーカス・ヒット判定を確認する |
 | [VESPER](games/vesper/) | 三人称カメラ、ロックオン、回避と盾受けを試す一対一のボス戦。起動は `just dev vesper` |

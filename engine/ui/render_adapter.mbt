@@ -44,11 +44,14 @@ pub impl UIRenderAdapter for SimpleUIRenderAdapter with fn build_draw_commands(
       1.0,
     ]
     let indices = [0, 1, 2, 2, 3, 0]
+    // All pixels that the rectangle touches, also in part.
+    let x = r.x.floor().to_int()
+    let y = r.y.floor().to_int()
     let region = @gfx.new_dst_region(
-      r.x.to_int(),
-      r.y.to_int(),
-      r.width.to_int(),
-      r.height.to_int(),
+      x,
+      y,
+      (r.x + r.width).ceil().to_int() - x,
+      (r.y + r.height).ceil().to_int() - y,
       6,
     )
     commands.push(

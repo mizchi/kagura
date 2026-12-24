@@ -1,5 +1,6 @@
 import {
   "mizchi/native_runtime_hooks/services" @native_services,
+  "mizchi/kagura_platform/regions",
   "mizchi/kagura_platform/services",
   "mizchi/kagura_platform_web/services" @host_services,
   "mizchi/kagura_platform_web" @platform_web,
@@ -24,6 +25,8 @@ options(
     "pointer_js.mbt": [ "js" ],
     "pointer_js_wbtest.mbt": [ "js" ],
     "pointer_other.mbt": [ "not", "js" ],
+    "draw_ranges_js.mbt": [ "js" ],
+    "draw_ranges_js_wbtest.mbt": [ "js" ],
     "geometry_js.mbt": [ "js" ],
     "geometry_js_wbtest.mbt": [ "js" ],
     "geometry_native.mbt": [ "native" ],

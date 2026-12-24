@@ -189,13 +189,15 @@ extern "js" fn js_webgpu_begin(
   clear_g : Double,
   clear_b : Double,
   clear_a : Double,
+  clear_enabled : Bool,
 ) -> Unit =
-  #| (r, g, b, a) => {
+  #| (r, g, b, a, clearEnabled) => {
   #|   const state = globalThis.__kaguraWebRuntime;
   #|   if (state == null) return;
   #|   const gpu = state.webgpu;
   #|   if (gpu == null) return;
   #|   gpu.clear = [r, g, b, a];
+  #|   gpu.clearEnabled = clearEnabled;
   #|   if (globalThis.__kaguraGfx?.beginDrawFrame) globalThis.__kaguraGfx.beginDrawFrame(gpu);
   #|   else gpu.commands = [];
   #|   gpu._currentDraw = null;
@@ -213,8 +215,11 @@ extern "js" fn js_gfx_draw_begin(
   dst_id : Int32,
   dst_width : Int32,
   dst_height : Int32,
+  first_index : Int32,
+  drawn_count : Int32,
+  clips : FixedArray[Int32],
 ) -> Unit =
-  #| (vertexCount, indexCount, srcImageId, uniformR, uniformG, uniformB, uniformA, dstId, dstW, dstH) => {
+  #| (vertexCount, indexCount, srcImageId, uniformR, uniformG, uniformB, uniformA, dstId, dstW, dstH, firstIndex, drawnCount, clips) => {
   #|   const state = globalThis.__kaguraWebRuntime;
   #|   if (state == null) return;
   #|   const gpu = state.webgpu;
@@ -230,6 +235,9 @@ extern "js" fn js_gfx_draw_begin(
   #|     dstImageId: dstId | 0,
   #|     dstWidth: Math.max(1, dstW | 0),
   #|     dstHeight: Math.max(1, dstH | 0),
+  #|     firstIndex,
+  #|     indexCount: drawnCount,
+  #|     clips,
   #|   };
   #| }
 
@@ -352,8 +360,9 @@ extern "js" fn js_gfx_custom_draw_submit(
   vertex_stride_hint : Int32,
   first_index : Int32,
   index_count : Int32,
+  clips : FixedArray[Int32],
 ) -> Unit =
-  #| (shaderId, shaderSource, vertexKey, indexKey, vertices, indices, uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount) => {
+  #| (shaderId, shaderSource, vertexKey, indexKey, vertices, indices, uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount, clips) => {
   #|   const gpu = globalThis.__kaguraWebRuntime?.webgpu;
   #|   if (!gpu) return;
   #|   const gfx = globalThis.__kaguraGfx;
@@ -369,11 +378,11 @@ extern "js" fn js_gfx_custom_draw_submit(
   #|     isCustom: true, shaderId, shaderSource, ...geometry,
   #|     uniformDwords: uniforms, srcImageIds: sources,
   #|     dstImageId: dstId, dstWidth: Math.max(1,dstW), dstHeight: Math.max(1,dstH),
-  #|     blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount,
+  #|     blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount, clips,
   #|   };
   #|   if (gfx?.enqueueCustomDraw) gfx.enqueueCustomDraw(gpu, command);
   #|   else if (gfx?.submitCustomDraw) gfx.submitCustomDraw(gpu, shaderId, shaderSource, geometry.vertexData, geometry.indices,
-  #|     uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount);
+  #|     uniforms, sources, dstId, dstW, dstH, blendMode, instanceCount, vertexStrideHint, firstIndex, indexCount, clips);
   #|   else (gpu.commands ??= []).push({...command, uniformDwords:new Int32Array(uniforms), srcImageIds:new Int32Array(sources)});
   #| }
 
@@ -750,6 +759,7 @@ fn bridge_web_gfx_on_begin(
       pass.clear_color.g,
       pass.clear_color.b,
       pass.clear_color.a,
+      pass.clear_enabled,
     )
     // Upload dirty textures to GPU
     let dirty = gpu_texture_dirty.val
@@ -800,6 +810,7 @@ fn bridge_web_gfx_on_draw(
   command : @gfx.DrawTrianglesCommand,
 ) -> Unit {
   if active {
+    let ranges = draw_ranges(command)
     if js_is_custom_shader(command.shader.source) {
       js_gfx_custom_draw_submit(
         command.shader.id,
@@ -816,8 +827,9 @@ fn bridge_web_gfx_on_draw(
         @gfx.BlendMode::to_int(command.blend),
         command.instance_count,
         command.vertex_stride_hint,
-        command.index_offset,
-        command.estimated_total_index_count(),
+        ranges.first,
+        ranges.count,
+        ranges.clips,
       )
     } else {
       // Default 2D pipeline path (backward compatible)
@@ -859,6 +871,9 @@ fn bridge_web_gfx_on_draw(
         command.dst.id,
         command.dst.width,
         command.dst.height,
+        ranges.first,
+        ranges.count,
+        ranges.clips,
       )
       for i = 0; i < vc; i = i + 1 {
         let base = i * 4

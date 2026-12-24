@@ -165,6 +165,33 @@ pub fn rect_fill_vertices(
 }
 
 ///|
+/// The whole pixels that the vertices (x, y, u, v) touch.
+fn covering_region(
+  vertices : Array[Double],
+  index_count : Int32,
+) -> @gfx.DstRegion {
+  let mut left = vertices[0]
+  let mut top = vertices[1]
+  let mut right = left
+  let mut bottom = top
+  for i = 4; i < vertices.length(); i = i + 4 {
+    left = left.min(vertices[i])
+    right = right.max(vertices[i])
+    top = top.min(vertices[i + 1])
+    bottom = bottom.max(vertices[i + 1])
+  }
+  let x = left.floor().to_int()
+  let y = top.floor().to_int()
+  @gfx.new_dst_region(
+    x,
+    y,
+    right.ceil().to_int() - x,
+    bottom.ceil().to_int() - y,
+    index_count,
+  )
+}
+
+///|
 /// Build a draw command for a filled rectangle using a solid color shader.
 pub fn new_rect_fill_command(
   dst : @gfx.ImageHandle,
@@ -181,7 +208,7 @@ pub fn new_rect_fill_command(
   @gfx.new_draw_triangles_command(
     dst,
     shader,
-    [@gfx.new_dst_region(x.to_int(), y.to_int(), w.to_int(), h.to_int(), 6)],
+    [covering_region(vertices, indices.length())],
     0,
     pipeline_id,
     0,
@@ -293,22 +320,10 @@ pub fn new_line_command(
 ) -> @gfx.DrawTrianglesCommand {
   let (vertices, indices) = line_vertices(x0, y0, x1, y1, width)
   let uniform = color_to_uniform_dwords(color)
-  let min_x = if x0 < x1 { x0 } else { x1 }
-  let min_y = if y0 < y1 { y0 } else { y1 }
-  let max_x = if x0 > x1 { x0 } else { x1 }
-  let max_y = if y0 > y1 { y0 } else { y1 }
   @gfx.new_draw_triangles_command(
     dst,
     shader,
-    [
-      @gfx.new_dst_region(
-        min_x.to_int(),
-        min_y.to_int(),
-        (max_x - min_x + width).to_int(),
-        (max_y - min_y + width).to_int(),
-        6,
-      ),
-    ],
+    [covering_region(vertices, indices.length())],
     0,
     pipeline_id,
     0,

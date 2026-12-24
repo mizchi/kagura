@@ -38,10 +38,23 @@ pub fn Grid::spread(
         continue
       }
       order.push(cell)
-      self.each_beside(cell, steps~, next => {
-        guard enter(next) is Some(price) else { return }
+      let x = cell % self.columns
+      let y = cell / self.columns
+      for step in steps {
+        let nx = x + step.0
+        let ny = y + step.1
+        if !self.contains(nx, ny) {
+          continue
+        }
+        let next = self.cell(nx, ny)
+        // No step costs less than 1, so most neighbors need no question.
+        let known = cost[next]
+        if known >= 0 && known <= level + 1 {
+          continue
+        }
+        guard enter(next) is Some(price) else { continue }
         let total = level + price
-        if total <= budget && (cost[next] < 0 || total < cost[next]) {
+        if total <= budget && (known < 0 || total < known) {
           cost[next] = total
           from[next] = cell
           while levels.length() <= total {
@@ -49,7 +62,7 @@ pub fn Grid::spread(
           }
           levels[total].push(next)
         }
-      })
+      }
     }
   }
   { start, cost, order, from, }

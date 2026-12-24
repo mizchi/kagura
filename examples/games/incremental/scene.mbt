@@ -98,7 +98,7 @@ fn Workshop::draw_ground(self : Workshop, canvas : @kit.Canvas) -> Unit {
   canvas.rect(28.0, 270.0, 14.0, 30.0, 0x57403a)
   canvas.rect(66.0, 332.0, 20.0, 32.0, 0x33231a)
   let busy = self.world.rush > 0 && canvas.tick / 8 % 2 == 0
-  canvas.rect(30.0, 326.0, 24.0, 18.0, if busy { @kit.gold } else { 0xffd98a })
+  canvas.rect(30.0, 326.0, 24.0, 18.0, if busy { ui.gold } else { 0xffd98a })
   canvas.rect(41.0, 326.0, 2.0, 18.0, 0x6b4a35)
   // Smoke while anything is working.
   if self.world.machine_rate() > 0.0 {
@@ -265,7 +265,7 @@ fn Workshop::draw_mill(self : Workshop, canvas : @kit.Canvas) -> Unit {
     canvas.line(x, y, x + cx * 38.0, y + cy * 38.0, 0xa77fd6, width=2.0)
     canvas.rect(x + cx * 38.0 - 5.0, y + cy * 38.0 - 5.0, 10.0, 10.0, 0xd9b8ff)
   }
-  canvas.circle(x, y, 7.0, @kit.gold)
+  canvas.circle(x, y, 7.0, ui.gold)
 }
 
 ///|
@@ -322,10 +322,10 @@ fn Workshop::draw_stars(self : Workshop, canvas : @kit.Canvas) -> Unit {
           (star.x, star.y + 6.0),
           (star.x - 80.0, star.y - 10.0),
         ],
-        @kit.gold,
+        ui.gold,
         alpha=0.5,
       )
-      canvas.circle(star.x, star.y, 14.0, @kit.gold, alpha=0.4)
+      canvas.circle(star.x, star.y, 14.0, ui.gold, alpha=0.4)
       small_star(canvas, star.x, star.y, 15.0, 0xffffff)
     }
   }
@@ -376,16 +376,16 @@ fn Workshop::draw_net(self : Workshop, canvas : @kit.Canvas) -> Unit {
   let color = if !ready {
     0x7d88a8
   } else if good || found.meteors > 0 {
-    @kit.gold
+    ui.gold
   } else {
-    @kit.ink
+    ui.ink
   }
   canvas.circle(px, py, radius, color, alpha=0.08)
   canvas.ring(px, py, radius, color, width=if good { 3.0 } else { 2.0 })
   draw_mesh(canvas, px, py, radius, color, 0.25)
   if !ready {
     let wound = 1.0 - world.winding.to_double() / world.net_ticks().to_double()
-    canvas.bar(px - 20.0, py + radius + 6.0, 40.0, 4.0, wound, @kit.sky)
+    canvas.bar(px - 20.0, py + radius + 6.0, 40.0, 4.0, wound, ui.sky)
   }
   if found.count > 0 {
     let above = py - radius - 20.0

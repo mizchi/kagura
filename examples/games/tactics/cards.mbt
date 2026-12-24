@@ -7,17 +7,17 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
     steps=[
       {
         icon: (30, 9),
-        color: team_color(Blue),
+        color: team_ink(Blue),
         text: "青い部隊をクリックして、水色のマスへ動かす。隣の敵を攻撃できます。",
       },
       {
         icon: (30, 14),
-        color: @kit.bad,
+        color: ui.bad,
         text: "攻撃する前に、与えるダメージと受ける反撃が数で出ます。運はありません。",
       },
       {
         icon: (6, 19),
-        color: team_color(Red),
+        color: team_ink(Red),
         text: "歩兵を建物の上に置き、「占領」を2回すると、自分のものになります。",
       },
     ],
@@ -31,13 +31,7 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
 /// What is new on this map, and the choice of who moves first.
 fn Tactics::draw_briefing(self : Tactics, canvas : @kit.Canvas) -> Unit {
   let w = 660.0
-  let (x, y) = @kit.window(
-    canvas,
-    w,
-    432.0,
-    map_title(self.stage),
-    border=@kit.panel_border,
-  )
+  let (x, y) = @kit.window(canvas, w, 432.0, map_title(self.stage))
   canvas.paragraph(
     x + 30.0,
     y + 70.0,
@@ -60,23 +54,23 @@ fn draw_lessons(
   let pitch = 46.0
   fn lesson(index : Int32, name : String, text : String) {
     let top = y + index.to_double() * pitch
-    canvas.text(x + 50.0, top - 1.0, name, color=@kit.gold)
+    canvas.text(x + 50.0, top - 1.0, name, color=ui.gold)
     canvas.text(x + 50.0, top + 18.0, text)
   }
 
   fn unit(index : Int32, kind : @sim.UnitKind) {
     let top = y + index.to_double() * pitch
-    draw_symbol(canvas, kind, x, top, 2.0, team_color(Blue))
+    draw_symbol(canvas, kind, x, top, 2.0, team_ink(Blue))
   }
 
   if stage == 1 {
-    canvas.tile((0, 19), x, y, unowned)
+    canvas.tile((0, 19), x, y, ui.dim)
     lesson(
       0,
       "家と資金",
       "家1つにつき、毎ターン \{@sim.income} の資金が入ります。",
     )
-    draw_factory(canvas, x, y + pitch, 2.0, team_color(Blue))
+    draw_factory(canvas, x, y + pitch, 2.0, team_ink(Blue))
     lesson(
       1, "工場", "青い工場をクリックすると、資金で部隊を作れます。",
     )
@@ -96,7 +90,7 @@ fn draw_lessons(
     let (right, top) = (x + 28.0, y + pitch * 2.0 + 4.0)
     canvas.polygon(
       [(right, top), (right, top + 24.0), (right - 24.0, top)],
-      @kit.bad,
+      ui.bad,
     )
     lesson(
       2, "赤い三角", "次の番に、敵の攻撃が届くマスです。砲は外に置きましょう。",
@@ -112,7 +106,7 @@ fn draw_sides(canvas : @kit.Canvas, x : Double, y : Double) -> Unit {
     y,
     "どちらで始めますか",
     align=Center,
-    color=@kit.dim,
+    color=ui.dim,
   )
   fn side(id : String, left : Double, key : Char, label : String) {
     canvas.button(
@@ -123,12 +117,12 @@ fn draw_sides(canvas : @kit.Canvas, x : Double, y : Double) -> Unit {
       46.0,
       "\{label}  [\{key}]",
       hotkey=Char(key),
-      color=0x3c7a4e,
+      color=ui.go,
     )
   }
 
   fn note(left : Double, text : String) {
-    canvas.text(left + 135.0, y + 88.0, text, align=Center, color=soft)
+    canvas.text(left + 135.0, y + 88.0, text, align=Center, color=ui.soft)
   }
 
   let right = x + 310.0

@@ -23,9 +23,9 @@ fn Workshop::draw_side(
       y += 45.0
     } else if !teased && good.is_machine() {
       teased = true
-      canvas.rect(side_x + 8.0, y, side_w - 16.0, 40.0, 0x161c2c)
-      canvas.tile((0, 10), side_x + 22.0, y + 4.0, 0x4a5678)
-      canvas.text(side_x + 62.0, y + 12.0, locked_reason(good), color=@kit.dim)
+      canvas.rect(side_x + 8.0, y, side_w - 16.0, 40.0, ui.well)
+      canvas.tile((0, 10), side_x + 22.0, y + 4.0, ui.dim)
+      canvas.text(side_x + 62.0, y + 12.0, locked_reason(good), color=ui.dim)
       y += 45.0
     }
   }
@@ -57,7 +57,7 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
       y + 30.0,
       "灯台が完成しました",
       align=Center,
-      color=@kit.gold,
+      color=ui.gold,
     )
     return
   }
@@ -74,18 +74,9 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     "",
     enabled=ready,
     selected=blink,
-    color=0x7a6426,
+    color=ui.boost,
   )
-  canvas.tile(
-    (43, 20),
-    x + 8.0,
-    y + 8.0,
-    if ready {
-      @kit.gold
-    } else {
-      0x9fa9c4
-    },
-  )
+  canvas.tile((43, 20), x + 8.0, y + 8.0, if ready { ui.gold } else { ui.dim })
   canvas.text(
     x + 48.0,
     y + 8.0,
@@ -95,17 +86,11 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     x + 48.0,
     y + 28.0,
     floor_promise(next),
-    color=if ready { @kit.ink } else { 0xb7c1dc },
+    color=if ready { ui.ink } else { ui.soft },
   )
   canvas.bar(x + 10.0, y + 50.0, w - 20.0, 20.0, world.dust / cost, 0x8a7430)
   canvas.text(x + 16.0, y + 52.0, floor_state(world))
-  canvas.text(
-    x + w - 16.0,
-    y + 52.0,
-    amount(cost),
-    align=Right,
-    color=@kit.gold,
-  )
+  canvas.text(x + w - 16.0, y + 52.0, amount(cost), align=Right, color=ui.gold)
 }
 
 ///|
@@ -139,7 +124,7 @@ fn Workshop::draw_good(
   let open = world.buy_problem(good) == ""
   canvas.button(buy_id(good), x, y, w, 40.0, "", enabled=open)
   let hovered = canvas.points_at(buy_id(good))
-  canvas.text(x + 4.0, y + 12.0, "\{index + 1}", color=@kit.dim)
+  canvas.text(x + 4.0, y + 12.0, "\{index + 1}", color=ui.dim)
   draw_good_icon(canvas, good, x + 31.0, y + 20.0, open || count > 0)
   let name = if good.is_machine() || good == Cloth {
     "\{good_name(good)} \{count}"
@@ -156,9 +141,9 @@ fn Workshop::draw_good(
         7.0,
         7.0,
         if i < count % @sim.milestone {
-          @kit.gold
+          ui.gold
         } else {
-          0x46527a
+          ui.off_edge
         },
       )
     }
@@ -167,7 +152,7 @@ fn Workshop::draw_good(
     x + 52.0,
     y + 21.0,
     self.effect(good),
-    color=if open { 0xd5def5 } else { @kit.dim },
+    color=if open { ui.soft } else { ui.dim },
   )
   draw_price(canvas, world, good, x + w - 8.0, y)
   hovered
@@ -183,7 +168,7 @@ fn draw_price(
   y : Double,
 ) -> Unit {
   if world.count(good) >= good.limit() {
-    canvas.text(right, y + 12.0, "最大", align=Right, color=@kit.gold)
+    canvas.text(right, y + 12.0, "最大", align=Right, color=ui.gold)
     return
   }
   let cost = world.cost(good)
@@ -193,14 +178,14 @@ fn draw_price(
     y + 3.0,
     amount(cost),
     align=Right,
-    color=if open { @kit.gold } else { 0xc9b98a },
+    color=if open { ui.gold } else { 0xc9b98a },
   )
   let (state, tone) = if open {
-    ("買える", @kit.good)
+    ("買える", ui.good)
   } else {
     match world.wait_for(cost) {
-      Some(wait) => (seconds(wait), @kit.dim)
-      None => ("", @kit.dim)
+      Some(wait) => (seconds(wait), ui.dim)
+      None => ("", ui.dim)
     }
   }
   canvas.text(right, y + 21.0, state, align=Right, color=tone)
@@ -227,7 +212,7 @@ fn draw_good_icon(
         if bright {
           color
         } else {
-          @kit.mix(color, @kit.panel_fill, 0.4)
+          @kit.mix(color, ui.panel, 0.4)
         },
       )
     }
@@ -318,25 +303,25 @@ fn Workshop::draw_ship_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
       )
     }
     Some(voyage) => {
-      canvas.rect(x, y, w, 48.0, 0x231c33)
-      canvas.frame(x, y, w, 48.0, 0x5b4a78, line=1.0)
-      canvas.tile(port_icon(voyage.port), x + 8.0, y + 8.0, @kit.violet)
+      canvas.rect(x, y, w, 48.0, ui.tip)
+      canvas.frame(x, y, w, 48.0, ui.edge, line=1.0)
+      canvas.tile(port_icon(voyage.port), x + 8.0, y + 8.0, ui.violet)
       canvas.text(x + 48.0, y + 5.0, "\{port_name(voyage.port)}へ遠征中")
       canvas.text(
         x + w - 8.0,
         y + 5.0,
         "成功 \{world.chance(voyage.port)}%",
         align=Right,
-        color=@kit.violet,
+        color=ui.violet,
       )
       let gone = 1.0 - voyage.left.to_double() / voyage.total.to_double()
-      canvas.bar(x + 48.0, y + 28.0, 180.0, 12.0, gone, @kit.violet)
+      canvas.bar(x + 48.0, y + 28.0, 180.0, 12.0, gone, ui.violet)
       canvas.text(
         x + w - 8.0,
         y + 26.0,
         seconds(voyage.left.to_double() / 60.0),
         align=Right,
-        color=@kit.dim,
+        color=ui.dim,
       )
     }
   }
@@ -358,30 +343,21 @@ fn Workshop::draw_dawn_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
     enabled=open,
     selected=world.needs_dawn() && canvas.tick / 20 % 2 == 0,
     hotkey=Char('R'),
-    color=0x9a5a34,
+    color=0x86482a,
   )
-  canvas.tile(
-    (29, 12),
-    x + 8.0,
-    y + 7.0,
-    if open {
-      @kit.gold
-    } else {
-      @kit.dim
-    },
-  )
+  canvas.tile((29, 12), x + 8.0, y + 7.0, if open { ui.gold } else { ui.dim })
   canvas.text(
     x + 48.0,
     y + 5.0,
     "夜明け [R]",
-    color=if open { @kit.ink } else { @kit.dim },
+    color=if open { ui.ink } else { ui.dim },
   )
   canvas.text(
     x + w - 8.0,
     y + 5.0,
     "種 +\{more}",
     align=Right,
-    color=if open { @kit.gold } else { @kit.dim },
+    color=if open { ui.gold } else { ui.dim },
   )
   let line = if open {
     "全部の稼ぎ \{tenths(world.blessing())}→\{tenths(world.blessing(more_seeds=more))}倍"
@@ -392,6 +368,6 @@ fn Workshop::draw_dawn_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
     x + 48.0,
     y + 25.0,
     line,
-    color=if open { 0xffe3c4 } else { @kit.dim },
+    color=if open { 0xffe3c4 } else { ui.dim },
   )
 }

@@ -26,10 +26,10 @@ fn kind_color(kind : @sim.Kind) -> Int32 {
 ///|
 fn mark_color(mark : @sim.Mark) -> Int32 {
   match mark {
-    Working => @kit.good
-    Hungry => @kit.gold
-    Stuck => @kit.bad
-    Dim => @kit.violet
+    Working => ui.good
+    Hungry => ui.gold
+    Stuck => ui.bad
+    Dim => ui.violet
   }
 }
 

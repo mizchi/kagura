@@ -7,13 +7,22 @@ pub fn open_box(
   w : Double,
   h : Double,
   y? : Double,
-  border~ : Int32 = panel_border,
+  border? : Int32,
   dim~ : Double = 0.72,
 ) -> (Double, Double) {
   canvas.modal(alpha=dim)
   let x = (canvas.width - w) / 2.0
   let y = y.unwrap_or(((canvas.height - h) / 2.0).round())
-  canvas.panel(x, y, w, h, border~)
+  let theme = canvas.theme
+  canvas.box(
+    theme.window_box,
+    x,
+    y,
+    w,
+    h,
+    fill=theme.panel,
+    border=border.unwrap_or(theme.edge),
+  )
   (x, y)
 }
 
@@ -25,20 +34,45 @@ pub fn window(
   h : Double,
   title : String,
   y? : Double,
-  color~ : Int32 = gold,
-  border~ : Int32 = color,
+  color? : Int32,
+  border? : Int32,
   head~ : Double = 22.0,
   dim~ : Double = 0.72,
 ) -> (Double, Double) {
-  let (x, y) = open_box(canvas, w, h, y?, border~, dim~)
-  canvas.text(
-    canvas.width / 2.0,
-    y + head,
-    title,
-    size=2.0,
-    align=Center,
-    color~,
-  )
+  let theme = canvas.theme
+  let (x, y) = open_box(canvas, w, h, y?, border?, dim~)
+  let middle = canvas.width / 2.0
+  let color = match theme.head {
+    Bare => color.unwrap_or(theme.gold)
+    Banner(fill) => {
+      canvas.rect(x + 12.0, y + 12.0, w - 24.0, head + 28.0, fill)
+      match color {
+        Some(color) => @skin.legible(color, on=fill)
+        // The gold of a light theme is too dark for its banner.
+        None =>
+          if @skin.contrast(theme.gold, fill) >= 4.5 {
+            theme.gold
+          } else {
+            theme.on(fill)
+          }
+      }
+    }
+    Rule(line) => {
+      let (at, arm) = (y + head + 35.0, (w / 2.0 - 60.0).min(220.0))
+      canvas.rect(middle - arm, at, arm * 2.0, 1.0, line)
+      canvas.polygon(
+        [
+          (middle - 5.0, at + 0.5),
+          (middle, at - 4.5),
+          (middle + 5.0, at + 0.5),
+          (middle, at + 5.5),
+        ],
+        line,
+      )
+      color.unwrap_or(theme.gold)
+    }
+  }
+  canvas.text(middle, y + head, title, size=2.0, align=Center, color~)
   (x, y)
 }
 
@@ -70,11 +104,12 @@ pub fn title_card(
   })
   let goal_lines = wrap(goal, w - 60.0).length().to_double()
   let h = 196.0 + goal_lines * 18.0 + rows
-  let (x, y) = window(canvas, w, h, title, border=panel_border)
+  let (x, y) = window(canvas, w, h, title)
   canvas.paragraph(x + 30.0, y + 70.0, w - 60.0, goal) |> ignore
   let mut top = y + 86.0 + goal_lines * 18.0
   for i, step in steps {
-    canvas.tile(step.icon, x + 34.0, top, step.color)
+    let color = canvas.theme.legible(step.color, ratio=3.0)
+    canvas.tile(step.icon, x + 34.0, top, color)
     let lines = texts[i]
     let tall = lines.length().to_double() * 18.0
     canvas.text(
@@ -84,7 +119,13 @@ pub fn title_card(
     )
     top += tall.max(32.0) + 12.0
   }
-  canvas.text(canvas.width / 2.0, top + 2.0, controls, align=Center, color=dim)
+  canvas.text(
+    canvas.width / 2.0,
+    top + 2.0,
+    controls,
+    align=Center,
+    color=canvas.theme.dim,
+  )
   canvas.button(
     "start",
     canvas.width / 2.0 - 110.0,
@@ -93,7 +134,7 @@ pub fn title_card(
     44.0,
     start + "  [Enter]",
     hotkey=Enter,
-    color=0x3c7a4e,
+    color=canvas.theme.go,
   )
 }
 
@@ -111,8 +152,8 @@ pub fn result_card(
   let w = 560.0
   let body = lines.map(line => wrap(line, w - 60.0)).flatten()
   let h = 168.0 + body.length().to_double() * 22.0
-  let color = if won { gold } else { bad }
-  let (x, y) = window(canvas, w, h, title, color~, head=24.0)
+  let color = if won { None } else { Some(canvas.theme.bad) }
+  let (x, y) = window(canvas, w, h, title, color?, head=24.0)
   for i, line in body {
     canvas.text(
       canvas.width / 2.0,
@@ -133,7 +174,7 @@ pub fn result_card(
         42.0,
         next + "  [Enter]",
         hotkey=Enter,
-        color=0x3c7a4e,
+        color=canvas.theme.go,
       )
     }
     None =>
@@ -145,7 +186,7 @@ pub fn result_card(
         42.0,
         retry + "  [Enter]",
         hotkey=Enter,
-        color=0x3c7a4e,
+        color=canvas.theme.go,
       )
   }
 }
@@ -159,13 +200,43 @@ pub fn hint_bar(
   w : Double,
   h : Double,
   text : String,
-  color~ : Int32 = sky,
+  color? : Int32,
 ) -> Unit {
-  canvas.rect(x, y, w, h, panel_fill)
-  canvas.rect(x, y, 5.0, h, color)
-  let lines = wrap(text, w - 30.0)
+  let theme = canvas.theme
+  let color = color.unwrap_or(theme.sky)
+  let middle = y + (h / 2.0).round()
+  let pointer = () => {
+    canvas.polygon(
+      [(x + 10.0, middle - 6.0), (x + 17.0, middle), (x + 10.0, middle + 6.0)],
+      color,
+    )
+  }
+  let indent = match theme.hint {
+    Stripe => {
+      canvas.rect(x, y, w, h, theme.panel)
+      canvas.rect(x, y, 5.0, h, color)
+      18.0
+    }
+    Arrow => {
+      canvas.panel(x, y, w, h)
+      pointer()
+      24.0
+    }
+    Lamp => {
+      canvas.panel(x, y, w, h)
+      canvas.circle(x + 14.0, middle, 5.0, color)
+      canvas.circle(x + 13.0, middle - 1.0, 2.0, @skin.lighten(color, 0.6))
+      26.0
+    }
+    Prompt => {
+      canvas.rect(x, y, w, 1.0, color)
+      pointer()
+      24.0
+    }
+  }
+  let lines = wrap(text, w - 12.0 - indent)
   let tall = lines.length().to_double() * 18.0 - 2.0
-  canvas.text(x + 18.0, y + ((h - tall) / 2.0).round(), lines.join("\n"))
+  canvas.text(x + indent, y + ((h - tall) / 2.0).round(), lines.join("\n"))
 }
 
 ///|
@@ -177,14 +248,16 @@ pub fn tooltip(
   y : Double,
   title : String,
   body : String,
-  color~ : Int32 = gold,
+  color? : Int32,
   width~ : Double = 260.0,
 ) -> Unit {
   let lines = wrap(body, width - 24.0)
   let h = 34.0 + lines.length().to_double() * 18.0
   let x = x.min(canvas.width - width - 6.0).max(6.0)
   let y = y.min(canvas.height - h - 6.0).max(6.0)
-  canvas.panel(x, y, width, h, fill=0x0f1522, border=color)
+  let theme = canvas.theme
+  let color = color.unwrap_or(theme.gold)
+  canvas.panel(x, y, width, h, fill=theme.tip, border=color)
   canvas.text(x + 12.0, y + 9.0, title, color~)
   canvas.text(x + 12.0, y + 29.0, lines.join("\n"))
 }

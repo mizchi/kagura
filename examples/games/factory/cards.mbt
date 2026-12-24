@@ -7,17 +7,17 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
     steps=[
       {
         icon: (24, 20),
-        color: @kit.ink,
+        color: ui.ink,
         text: "採掘機から納品所までなぞると、ベルトが引けて鉱石が流れます。",
       },
       {
         icon: kind_tile(Assembler),
-        color: @kit.gold,
+        color: ui.gold,
         text: "注文が進むと、炉、組立機、発電機が1つずつ増えます。使い方はその時に説明します。",
       },
       {
         icon: (39, 12),
-        color: @kit.orange,
+        color: ui.orange,
         text: "全体の速さは、いちばん遅い所で決まります。設備の印を見て、そこを直します。撤去すれば全額戻ります。",
       },
     ],
@@ -72,7 +72,7 @@ fn Factory::draw_brief(self : Factory, canvas : @kit.Canvas) -> Unit {
     "。",
     align=Center,
   )
-  canvas.rect(x + 30.0, y + 86.0, w - 60.0, 1.0, @kit.panel_border)
+  canvas.rect(x + 30.0, y + 86.0, w - 60.0, 1.0, ui.edge)
   draw_order_ahead(canvas, @sim.orders[next], x + 34.0, y + 100.0)
   draw_lesson(canvas, next, texts, x + 52.0, y + 196.0)
   canvas.button(
@@ -83,7 +83,7 @@ fn Factory::draw_brief(self : Factory, canvas : @kit.Canvas) -> Unit {
     42.0,
     "注文を受ける  [Enter]",
     hotkey=Enter,
-    color=0x3c7a4e,
+    color=ui.go,
   )
 }
 
@@ -94,13 +94,13 @@ fn draw_order_ahead(
   x : Double,
   y : Double,
 ) -> Unit {
-  canvas.text(x, y, "次の注文", color=@kit.dim)
+  canvas.text(x, y, "次の注文", color=ui.dim)
   canvas.text(x, y + 26.0, "\{order.item.name()} \{order.count}個", size=2.0)
   canvas.text(
     x,
     y + 66.0,
     "期限 \{@kit.clock(order.seconds)}   報酬 \{order.reward}",
-    color=@kit.dim,
+    color=ui.dim,
   )
   draw_recipe(canvas, order.item, x + 336.0, y + 36.0)
 }
@@ -122,7 +122,7 @@ fn draw_lesson(
         let product = @sim.orders[order].item
         draw_face(canvas, kind, product, x, top + 17.0, 0.3, true)
       }
-      None => canvas.circle(x, top + 17.0, 4.0, @kit.gold)
+      None => canvas.circle(x, top + 17.0, 4.0, ui.gold)
     }
     let tall = lines.length().to_double() * 18.0
     canvas.text(
@@ -160,18 +160,18 @@ fn draw_recipe(
   let mut left = x
   for i, input in recipe.inputs {
     if i > 0 {
-      canvas.text(left - 6.0, y - 8.0, "+", color=@kit.dim)
+      canvas.text(left - 6.0, y - 8.0, "+", color=ui.dim)
       left += 28.0
     }
     draw_item(canvas, input, left, y, size=14.0)
-    canvas.text(left, y + 24.0, input.name(), align=Center, color=@kit.dim)
+    canvas.text(left, y + 24.0, input.name(), align=Center, color=ui.dim)
     left += 40.0
   }
-  canvas.text(left - 10.0, y - 8.0, "→", color=@kit.dim)
+  canvas.text(left - 10.0, y - 8.0, "→", color=ui.dim)
   left += 36.0
   draw_face(canvas, recipe.kind, item, left, y, 0.3, true)
   left += 34.0
-  canvas.text(left - 10.0, y - 8.0, "→", color=@kit.dim)
+  canvas.text(left - 10.0, y - 8.0, "→", color=ui.dim)
   left += 32.0
   draw_item(canvas, item, left, y, size=14.0)
   canvas.text(left, y + 24.0, item.name(), align=Center)

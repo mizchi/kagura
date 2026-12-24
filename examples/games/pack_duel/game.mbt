@@ -197,7 +197,7 @@ fn PackDuel::click_shop(self : PackDuel, id : String) -> Unit {
         run.sell(id) |> ignore
         self.let_go()
         self.changed()
-        self.fx.pop(610.0, 330.0, "+\{piece.refund()}", @kit.gold)
+        self.fx.pop(610.0, 330.0, "+\{piece.refund()}", ui.gold)
         @kit.play(Coin)
       }
     _ =>

@@ -3,7 +3,7 @@ let grass : Int32 = 0x33483a
 
 ///|
 impl @kit.Game for Factory with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     self.draw_ground(canvas)
     self.draw_belts(canvas)
@@ -48,10 +48,10 @@ fn Factory::advice_line(
   if self.path.length() < 2 {
     if change != (0, 0) &&
       self.world.power_with(change.0, change.1) < @sim.enough_power {
-      return (self.power_warning(change), @kit.orange)
+      return (self.power_warning(change), ui.orange)
     }
     if self.notice.text() != "" {
-      return (self.notice.text(), @kit.orange)
+      return (self.notice.text(), ui.orange)
     }
   }
   self.hint()
@@ -60,13 +60,13 @@ fn Factory::advice_line(
 ///|
 fn draw_pause(canvas : @kit.Canvas) -> Unit {
   let w = board.width()
-  canvas.rect(board.x, board.y, w, 26.0, @kit.night, alpha=0.85)
+  canvas.rect(board.x, board.y, w, 26.0, ui.page, alpha=0.85)
   canvas.text(
     board.x + w / 2.0,
     board.y + 5.0,
     "一時停止中。止めたまま建てられます。",
     align=Center,
-    color=@kit.gold,
+    color=ui.gold,
   )
 }
 
@@ -138,10 +138,10 @@ fn Factory::draw_depot(self : Factory, canvas : @kit.Canvas) -> Unit {
   canvas.rect(x - 34.0, y - 30.0, 70.0, 68.0, 0x000000, alpha=0.35)
   canvas.rect(x - 35.0, y - 35.0, 70.0, 70.0, 0x6e5730)
   canvas.rect(x - 35.0, y - 35.0, 70.0, 20.0, 0x2a2214)
-  canvas.frame(x - 35.0, y - 35.0, 70.0, 70.0, @kit.gold)
+  canvas.frame(x - 35.0, y - 35.0, 70.0, 70.0, ui.gold)
   canvas.circle(x, y + 10.0, 21.0, 0x2a2214)
   draw_item(canvas, self.world.current().item, x, y + 10.0, size=13.0)
-  canvas.text(x, y - 32.0, "納品所", align=Center, color=@kit.gold)
+  canvas.text(x, y - 32.0, "納品所", align=Center, color=ui.gold)
 }
 
 ///|
@@ -164,27 +164,21 @@ fn Factory::draw_machine(
     machine.progress * @math.PI * 2.0,
     lit,
   )
-  canvas.rect(x - 15.0, y + 12.0, 30.0, 3.0, 0x10141f)
-  canvas.rect(
-    x - 15.0,
-    y + 12.0,
-    30.0 * machine.progress.min(1.0),
-    3.0,
-    @kit.sky,
-  )
+  canvas.rect(x - 15.0, y + 12.0, 30.0, 3.0, ui.well)
+  canvas.rect(x - 15.0, y + 12.0, 30.0 * machine.progress.min(1.0), 3.0, ui.sky)
   if machine.kind != Generator {
-    draw_exit(canvas, x, y, machine.direction, @kit.ink)
+    draw_exit(canvas, x, y, machine.direction, ui.ink)
   }
   if machine.electric {
-    canvas.circle(x - 11.0, y + 7.0, 6.0, @kit.night)
-    draw_bolt(canvas, x - 11.0, y + 7.0, 6.0, @kit.gold)
+    canvas.circle(x - 11.0, y + 7.0, 6.0, ui.page)
+    draw_bolt(canvas, x - 11.0, y + 7.0, 6.0, ui.gold)
   }
   draw_mark(canvas, mark, x + 11.0, y - 11.0)
   if machine.kind != Generator &&
     self.screen.current() == Play &&
     !world.links(machine.x, machine.y, machine.direction) &&
     canvas.tick / 20 % 2 == 0 {
-    canvas.frame(x - 20.0, y - 20.0, 40.0, 40.0, @kit.ink, line=3.0)
+    canvas.frame(x - 20.0, y - 20.0, 40.0, 40.0, ui.ink, line=3.0)
   }
 }
 
@@ -197,11 +191,11 @@ fn Factory::draw_status(
   change : (Int32, Int32),
 ) -> Unit {
   let world = self.world
-  canvas.tile((41, 4), 10.0, 6.0, @kit.gold)
-  canvas.text(46.0, 14.0, "資金 \{world.money}", color=@kit.gold)
-  canvas.text(160.0, 14.0, "信用", color=@kit.dim)
+  canvas.tile((41, 4), 10.0, 6.0, ui.gold)
+  canvas.text(46.0, 14.0, "資金 \{world.money}", color=ui.gold)
+  canvas.text(160.0, 14.0, "信用", color=ui.dim)
   for i in 0..<@sim.start_trust {
-    let color = if i < world.trust { @kit.bad } else { 0x3a4156 }
+    let color = if i < world.trust { ui.bad } else { ui.off_edge }
     canvas.tile((39, 10), 196.0 + i.to_double() * 26.0, 14.0, color, size=1.0)
   }
   if world.unlocked(Generator) {

@@ -1,6 +1,6 @@
 ///|
 impl @kit.Game for Rogue with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     self.draw_board(canvas)
     self.draw_marks(canvas)
@@ -92,19 +92,12 @@ fn draw_notes_button(canvas : @kit.Canvas, y : Double, h : Double) -> Unit {
 fn Rogue::draw_edges(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let right = view.x + view.width()
   let bottom = view.y + view.height()
-  canvas.rect(0.0, 0.0, 960.0, view.y, @kit.night)
-  canvas.rect(0.0, 0.0, view.x, 540.0, @kit.night)
-  canvas.rect(right, 0.0, 960.0 - right, 540.0, @kit.night)
-  canvas.rect(0.0, bottom, 960.0, 540.0 - bottom, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, view.y, ui.page)
+  canvas.rect(0.0, 0.0, view.x, 540.0, ui.page)
+  canvas.rect(right, 0.0, 960.0 - right, 540.0, ui.page)
+  canvas.rect(0.0, bottom, 960.0, 540.0 - bottom, ui.page)
   if self.world.danger() is (Grave | Lethal) {
-    canvas.frame(
-      view.x,
-      view.y,
-      view.width(),
-      view.height(),
-      @kit.bad,
-      line=3.0,
-    )
+    canvas.frame(view.x, view.y, view.width(), view.height(), ui.bad, line=3.0)
   }
 }
 
@@ -140,13 +133,13 @@ fn Rogue::draw_status(self : Rogue, canvas : @kit.Canvas) -> Unit {
   self.draw_health(canvas)
   canvas.text(190.0, 12.0, "レベル\{world.level}")
   let next = @sim.level_cost(world.level).to_double()
-  canvas.bar(256.0, 16.0, 44.0, 8.0, world.xp.to_double() / next, @kit.gold)
+  canvas.bar(256.0, 16.0, 44.0, 8.0, world.xp.to_double() / next, ui.gold)
   let (low, high) = world.attack_range()
   canvas.text(
     314.0,
     12.0,
     "攻撃 \{range_text(low, high)}",
-    color=if world.might > 0 { @kit.gold } else { @kit.ink },
+    color=if world.might > 0 { ui.gold } else { ui.ink },
   )
   canvas.text(414.0, 12.0, "守り \{world.armor}")
   self.draw_torch(canvas)
@@ -154,8 +147,8 @@ fn Rogue::draw_status(self : Rogue, canvas : @kit.Canvas) -> Unit {
   for
     status in [
       ("毒", world.poison, 0xb8e05a),
-      ("速", world.haste, @kit.sky),
-      ("力", world.might, @kit.gold),
+      ("速", world.haste, ui.sky),
+      ("力", world.might, ui.gold),
     ] {
     if status.1 > 0 {
       let text = "\{status.0}\{status.1}"
@@ -169,13 +162,13 @@ fn Rogue::draw_status(self : Rogue, canvas : @kit.Canvas) -> Unit {
 fn Rogue::draw_health(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let ratio = world.hp.to_double() / world.max_hp.to_double()
-  canvas.tile((39, 10), 8.0, 12.0, @kit.bad, size=1.0)
+  canvas.tile((39, 10), 8.0, 12.0, ui.bad, size=1.0)
   let color = if ratio < 0.34 {
-    @kit.bad
+    ui.bad
   } else if ratio < 0.67 {
-    0xb8902e
+    0x7d6016
   } else {
-    0x3f8f56
+    0x2f7a48
   }
   canvas.bar(28.0, 9.0, 150.0, 22.0, ratio, color)
   // What the fight in view is expected to cost.
@@ -183,7 +176,7 @@ fn Rogue::draw_health(self : Rogue, canvas : @kit.Canvas) -> Unit {
     let left = world.outlook().max(0).to_double() / world.max_hp.to_double()
     if left < ratio {
       let lost = 150.0 * (ratio - left)
-      canvas.rect(28.0 + 150.0 * left, 26.0, lost, 5.0, @kit.orange)
+      canvas.rect(28.0 + 150.0 * left, 26.0, lost, 5.0, ui.orange)
     }
   }
   canvas.text(103.0, 12.0, "HP \{world.hp}/\{world.max_hp}", align=Center)
@@ -193,11 +186,11 @@ fn Rogue::draw_health(self : Rogue, canvas : @kit.Canvas) -> Unit {
 fn Rogue::draw_torch(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let left = self.world.torch
   let low = left <= 150
-  let icon = if low { @kit.bad } else { @kit.orange }
+  let icon = if low { ui.bad } else { ui.orange }
   canvas.tile((4, 15), 474.0, 11.0, icon, size=1.0)
   let ratio = left.to_double() / @sim.start_torch.to_double()
-  let color = if low { @kit.bad } else { 0xd08a3a }
+  let color = if low { ui.bad } else { 0xd08a3a }
   canvas.bar(494.0, 14.0, 72.0, 12.0, ratio, color)
-  let ink = if low { @kit.bad } else { @kit.ink }
+  let ink = if low { ui.bad } else { ui.ink }
   canvas.text(572.0, 12.0, "\{left}", color=ink)
 }

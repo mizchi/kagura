@@ -71,7 +71,7 @@ fn Workshop::draw_lighthouse(self : Workshop, canvas : @kit.Canvas) -> Unit {
   let w = part_width(next)
   let y = tower_top(next)
   let full = (world.dust / @sim.floors[world.floor]).min(1.0)
-  let color = if world.floor_problem() == "" { @kit.gold } else { 0xb8c4e8 }
+  let color = if world.floor_problem() == "" { ui.gold } else { 0xb8c4e8 }
   canvas.rect(
     tower_x - w / 2.0,
     y + floor_height * (1.0 - full),

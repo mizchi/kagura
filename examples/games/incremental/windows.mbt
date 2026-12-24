@@ -61,7 +61,7 @@ fn Workshop::draw_voyages(self : Workshop, canvas : @kit.Canvas) -> Unit {
     428.0,
     "遠征の行き先",
     y=56.0,
-    color=@kit.violet,
+    color=ui.violet,
     head=18.0,
   )
   canvas.text(
@@ -79,14 +79,14 @@ fn Workshop::draw_voyages(self : Workshop, canvas : @kit.Canvas) -> Unit {
     382.0,
     "失敗すると: 星くず \{amount(world.salvage_dust())} と海図1枚。海図1枚で、全部の成功率がずっと \{@sim.chart_bonus} 上がります。",
     align=Center,
-    color=@kit.sky,
+    color=ui.sky,
   )
   canvas.text(
     480.0,
     404.0,
     "いま 月の石 \{world.stones}個 / 海図 \{world.charts}枚",
     align=Center,
-    color=@kit.dim,
+    color=ui.dim,
   )
   canvas.button("close", 390.0, 434.0, 180.0, 36.0, "もどる  [Esc]")
 }
@@ -103,24 +103,24 @@ fn draw_port(
   let (y, w) = (142.0, 248.0)
   let (left, right) = (x + 16.0, x + w - 16.0)
   canvas.button(port_id(port), x, y, w, 224.0, "", hotkey~)
-  canvas.tile(port_icon(port), x + 14.0, y + 12.0, @kit.violet, size=3.0)
+  canvas.tile(port_icon(port), x + 14.0, y + 12.0, ui.violet, size=3.0)
   canvas.text(x + 74.0, y + 14.0, port_name(port), size=2.0)
   let time = seconds(world.voyage_ticks(port).to_double() / 60.0)
-  canvas.text(left, y + 74.0, "かかる時間", color=0xb7c1dc)
-  canvas.text(right, y + 74.0, time, align=Right, color=@kit.ink)
+  canvas.text(left, y + 74.0, "かかる時間", color=ui.soft)
+  canvas.text(right, y + 74.0, time, align=Right, color=ui.ink)
   let chance = world.chance(port)
-  canvas.text(left, y + 98.0, "成功率", color=0xb7c1dc)
+  canvas.text(left, y + 98.0, "成功率", color=ui.soft)
   canvas.text(
     right,
     y + 98.0,
     "\{chance}%",
     align=Right,
     color=if chance >= 75 {
-      @kit.good
+      ui.good
     } else if chance >= 45 {
-      @kit.gold
+      ui.gold
     } else {
-      @kit.orange
+      ui.orange
     },
   )
   let { stones, haul, .. } = port.course()
@@ -130,9 +130,9 @@ fn draw_port(
   } else {
     ("星くず \{amount(world.voyage_dust(port))}", "稼ぎの\{haul}秒分")
   }
-  canvas.text(left, y + 130.0, "成功すると", color=0xb7c1dc)
-  canvas.text(right, y + 150.0, prize, align=Right, color=@kit.gold)
-  canvas.text(right, y + 170.0, worth, align=Right, color=0xb7c1dc)
+  canvas.text(left, y + 130.0, "成功すると", color=ui.soft)
+  canvas.text(right, y + 150.0, prize, align=Right, color=ui.gold)
+  canvas.text(right, y + 170.0, worth, align=Right, color=ui.soft)
 }
 
 ///|
@@ -154,16 +154,30 @@ fn Workshop::draw_dawn(self : Workshop, canvas : @kit.Canvas) -> Unit {
     align=Center,
   )
   let kept = kept_by_dawn(world)
-  draw_list(canvas, x + 24.0, "残るもの", @kit.good, 0x1c3328, kept)
+  draw_list(
+    canvas,
+    x + 24.0,
+    "残るもの",
+    ui.good,
+    @kit.mix(ui.panel, ui.good, 0.14),
+    kept,
+  )
   let lost = lost_by_dawn(world)
-  draw_list(canvas, x + 378.0, "消えるもの", @kit.bad, 0x35202a, lost)
+  draw_list(
+    canvas,
+    x + 378.0,
+    "消えるもの",
+    ui.bad,
+    @kit.mix(ui.panel, ui.bad, 0.14),
+    lost,
+  )
   canvas.text(
     480.0,
     324.0,
     "全部の稼ぎ \{tenths(world.blessing())}倍 → \{tenths(world.blessing(more_seeds=more))}倍",
     size=2.0,
     align=Center,
-    color=@kit.gold,
+    color=ui.gold,
   )
   let need = @sim.seeds_need(world.seeds + more + 1) - world.gathered
   let wait = match world.wait_for(world.dust + need) {
@@ -181,7 +195,7 @@ fn Workshop::draw_dawn(self : Workshop, canvas : @kit.Canvas) -> Unit {
     392.0,
     "種は、いちばん多く集めた夜の量で決まります。早くやり直しても得にはなりません。",
     align=Center,
-    color=@kit.dim,
+    color=ui.dim,
   )
   canvas.button(
     "close",
@@ -199,7 +213,7 @@ fn Workshop::draw_dawn(self : Workshop, canvas : @kit.Canvas) -> Unit {
     46.0,
     "種 +\{more} で夜明けへ  [Enter]",
     hotkey=Enter,
-    color=0x9a5a34,
+    color=0x86482a,
   )
 }
 
@@ -263,7 +277,7 @@ fn Workshop::draw_menu(self : Workshop, canvas : @kit.Canvas) -> Unit {
     400.0,
     "休憩中",
     y=70.0,
-    color=@kit.sky,
+    color=ui.sky,
     head=18.0,
   )
   for
@@ -278,14 +292,14 @@ fn Workshop::draw_menu(self : Workshop, canvas : @kit.Canvas) -> Unit {
     250.0,
     "星の種 \{world.seeds}個 / 月の石 \{world.stones}個 / 海図 \{world.charts}枚",
     align=Center,
-    color=@kit.gold,
+    color=ui.gold,
   )
   canvas.text(
     480.0,
     276.0,
     "進み具合は、このブラウザに自動で保存されます。",
     align=Center,
-    color=@kit.dim,
+    color=ui.dim,
   )
   canvas.button(
     "close",
@@ -295,7 +309,7 @@ fn Workshop::draw_menu(self : Workshop, canvas : @kit.Canvas) -> Unit {
     48.0,
     "つづける  [Enter]",
     hotkey=Enter,
-    color=0x3c7a4e,
+    color=ui.go,
   )
   self.draw_start_over(canvas, x + 130.0, 384.0, 300.0, 40.0)
 }
@@ -321,6 +335,6 @@ fn Workshop::draw_start_over(
     } else {
       "最初から始める"
     },
-    color=if self.sure { 0x8a3a3a } else { @kit.button_fill },
+    color=if self.sure { ui.stop } else { ui.button },
   )
 }

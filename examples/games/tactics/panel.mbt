@@ -5,10 +5,6 @@ let panel_x : Double = 736.0
 let panel_w : Double = 216.0
 
 ///|
-/// Longer explanations, a little quieter than what they explain.
-let soft : Int32 = 0xc5d0ea
-
-///|
 /// A button as wide as the panel.
 fn panel_button(
   canvas : @kit.Canvas,
@@ -19,7 +15,7 @@ fn panel_button(
   enabled~ : Bool = true,
   selected~ : Bool = false,
   hotkey? : @kit.Key,
-  color~ : Int32 = @kit.button_fill,
+  color~ : Int32 = ui.button,
 ) -> Unit {
   let (x, w) = (panel_x + 8.0, panel_w - 16.0)
   canvas.button(id, x, y, w, h, label, enabled~, selected~, hotkey?, color~)
@@ -89,7 +85,7 @@ fn Tactics::draw_turn_buttons(self : Tactics, canvas : @kit.Canvas) -> Unit {
     enabled=mine,
     selected=mine && (self.leaving || (ready == 0 && !self.can_shop())),
     hotkey=Space,
-    color=if self.leaving { 0x8a5a2a } else { 0x3c7a4e },
+    color=if self.leaving { 0x8a5a2a } else { ui.go },
   )
 }
 
@@ -102,13 +98,13 @@ fn Tactics::draw_log(
 ) -> Unit {
   let world = self.world
   let x = panel_x + 12.0
-  canvas.text(x, 20.0, title, color=team_color(world.turn))
+  canvas.text(x, 20.0, title, color=team_ink(world.turn))
   canvas.text(
     panel_x + panel_w - 12.0,
     20.0,
     "\{world.round}ターン目",
     align=Right,
-    color=@kit.dim,
+    color=ui.dim,
   )
   if world.turn == Blue {
     canvas.text(
@@ -117,7 +113,7 @@ fn Tactics::draw_log(
       "動ける部隊 \{self.ready().length()} / \{world.army(Blue).length()}",
     )
   }
-  canvas.text(x, 80.0, "敵がしたこと", color=@kit.dim)
+  canvas.text(x, 80.0, "敵がしたこと", color=ui.dim)
   if self.log.length() == 0 {
     canvas.text(
       x,
@@ -127,7 +123,7 @@ fn Tactics::draw_log(
       } else {
         "攻撃や占領はなし"
       },
-      color=@kit.dim,
+      color=ui.dim,
     )
   }
   let skipped = (self.log.length() - 6).max(0)
@@ -140,19 +136,19 @@ fn Tactics::draw_log(
 ///|
 /// What each kind of ground takes off a hit.
 fn draw_covers(canvas : @kit.Canvas, x : Double, y : Double) -> Unit {
-  canvas.text(x, y, "攻撃を減らす地形", color=@kit.dim)
+  canvas.text(x, y, "攻撃を減らす地形", color=ui.dim)
   let (first, second) = (y + 22.0, y + 46.0)
-  canvas.tile((3, 1), x, first, leaves, size=1.0)
+  canvas.tile((3, 1), x, first, ui.good, size=1.0)
   canvas.text(x + 22.0, first, "森 -1")
-  canvas.tile((0, 19), x, second, unowned, size=1.0)
+  canvas.tile((0, 19), x, second, ui.dim, size=1.0)
   canvas.text(x + 22.0, second, "家 -1")
   let x = x + 100.0
   canvas.polygon(
     [(x, first + 15.0), (x + 8.0, first + 1.0), (x + 16.0, first + 15.0)],
-    0xb39c82,
+    0x8a7358,
   )
   canvas.text(x + 22.0, first, "山 -2")
-  canvas.tile((6, 19), x, second, unowned, size=1.0)
+  canvas.tile((6, 19), x, second, ui.dim, size=1.0)
   canvas.text(x + 22.0, second, "本陣 -2")
 }
 
@@ -173,9 +169,9 @@ fn Tactics::draw_unit(
 ) -> Unit {
   let x = panel_x + 12.0
   let stats = unit.kind.stats()
-  draw_symbol(canvas, unit.kind, x, 20.0, 2.0, team_color(unit.side))
-  canvas.text(x + 42.0, 20.0, owner_name(unit.side), color=@kit.dim)
-  canvas.text(x + 42.0, 38.0, unit_name(unit.kind), color=team_color(unit.side))
+  draw_symbol(canvas, unit.kind, x, 20.0, 2.0, team_ink(unit.side))
+  canvas.text(x + 42.0, 20.0, owner_name(unit.side), color=ui.dim)
+  canvas.text(x + 42.0, 38.0, unit_name(unit.kind), color=team_ink(unit.side))
   canvas.text(x, 64.0, "耐久 \{unit.hp}/\{@sim.full_hp}")
   canvas.bar(
     x + 96.0,
@@ -184,9 +180,9 @@ fn Tactics::draw_unit(
     12.0,
     unit.hp.to_double() / @sim.full_hp.to_double(),
     if unit.hp <= 4 {
-      @kit.gold
+      ui.gold
     } else {
-      @kit.good
+      ui.good
     },
   )
   let reach = if stats.near == stats.far {
@@ -195,11 +191,11 @@ fn Tactics::draw_unit(
     "\{stats.near}〜\{stats.far}マス"
   }
   canvas.text(x, 86.0, "歩き \{stats.pace}   攻撃 \{reach}")
-  canvas.text(x, 112.0, unit_trait(unit.kind), color=soft)
+  canvas.text(x, 112.0, unit_trait(unit.kind), color=ui.soft)
   self.draw_matchups(canvas, unit, x)
   if unit.side == Blue && self.stage > 0 {
-    canvas.polygon([(x, 267.0), (x + 13.0, 267.0), (x + 13.0, 280.0)], @kit.bad)
-    canvas.text(x + 20.0, 266.0, "次の番に敵が届く", color=@kit.dim)
+    canvas.polygon([(x, 267.0), (x + 13.0, 267.0), (x + 13.0, 280.0)], ui.bad)
+    canvas.text(x + 20.0, 266.0, "次の番に敵が届く", color=ui.dim)
   }
   panel_button(
     canvas,
@@ -222,17 +218,17 @@ fn Tactics::draw_matchups(
   unit : @sim.Troop,
   x : Double,
 ) -> Unit {
-  canvas.text(x, 160.0, "与えるダメージ", color=@kit.dim)
+  canvas.text(x, 160.0, "与えるダメージ", color=ui.dim)
   for i, kind in self.kinds() {
     let left = x + i.to_double() * 49.0
-    canvas.rect(left, 180.0, 45.0, 58.0, 0x10141f)
+    canvas.rect(left, 180.0, 45.0, 58.0, ui.well)
     draw_symbol(
       canvas,
       kind,
       left + 6.0,
       182.0,
       2.0,
-      team_color(unit.side.other()),
+      team_ink(unit.side.other()),
     )
     let damage = @sim.strike(unit.kind, unit.hp, kind, 0)
     canvas.text(
@@ -241,15 +237,15 @@ fn Tactics::draw_matchups(
       damage.to_string(),
       align=Center,
       color=if damage >= 6 {
-        @kit.good
+        ui.good
       } else if damage <= 2 {
-        @kit.bad
+        ui.bad
       } else {
-        @kit.ink
+        ui.ink
       },
     )
   }
-  canvas.text(x, 244.0, "平地にいる相手への数", color=@kit.dim)
+  canvas.text(x, 244.0, "平地にいる相手への数", color=ui.dim)
 }
 
 ///|
@@ -277,8 +273,8 @@ fn Tactics::draw_orders(
     self.draw_forecast(canvas, unit, cell, target)
   } else {
     let x = panel_x + 12.0
-    draw_symbol(canvas, unit.kind, x, 20.0, 2.0, team_color(Blue))
-    canvas.text(x + 42.0, 20.0, unit_name(unit.kind), color=team_color(Blue))
+    draw_symbol(canvas, unit.kind, x, 20.0, 2.0, team_ink(Blue))
+    canvas.text(x + 42.0, 20.0, unit_name(unit.kind), color=team_ink(Blue))
     canvas.text(x + 42.0, 38.0, "耐久 \{unit.hp}/\{@sim.full_hp}")
     if can_capture {
       let left = self.claim_left(unit, cell)
@@ -287,10 +283,10 @@ fn Tactics::draw_orders(
         x,
         72.0,
         "占領の残り \{left} → \{after}",
-        color=@kit.gold,
+        color=ui.gold,
       )
     } else {
-      canvas.text(x, 72.0, "届く敵はいません", color=@kit.dim)
+      canvas.text(x, 72.0, "届く敵はいません", color=ui.dim)
     }
   }
   panel_button(
@@ -301,7 +297,7 @@ fn Tactics::draw_orders(
     "攻撃  [A]",
     enabled=target is Some(_),
     hotkey=Char('A'),
-    color=0x9c3b34,
+    color=ui.stop,
   )
   panel_button(
     canvas,
@@ -311,7 +307,7 @@ fn Tactics::draw_orders(
     "占領  [C]",
     enabled=can_capture,
     hotkey=Char('C'),
-    color=0x7a6426,
+    color=ui.boost,
   )
   panel_button(canvas, "wait", 264.0, 34.0, "待機  [W]", hotkey=Char('W'))
   panel_button(canvas, "cancel", 304.0, 34.0, "取り消す  [Esc]")
@@ -329,7 +325,7 @@ fn Tactics::draw_forecast(
   let world = self.world
   let x = panel_x + 12.0
   let forecast = world.forecast(unit, cell, target)
-  canvas.text(x, 20.0, "攻撃の結果", color=@kit.dim)
+  canvas.text(x, 20.0, "攻撃の結果", color=ui.dim)
   draw_change(canvas, target, 42.0, forecast.dealt)
   draw_change(canvas, unit, 86.0, forecast.taken)
   let theirs = world.cover(target.cell)
@@ -341,7 +337,7 @@ fn Tactics::draw_forecast(
     } else {
       "相手に地形の守りなし"
     },
-    color=@kit.dim,
+    color=ui.dim,
   )
   let own = world.cover(cell)
   canvas.text(
@@ -356,7 +352,7 @@ fn Tactics::draw_forecast(
     } else {
       "自分に地形の守りなし"
     },
-    color=@kit.dim,
+    color=ui.dim,
   )
 }
 
@@ -370,7 +366,7 @@ fn draw_change(
 ) -> Unit {
   let x = panel_x + 12.0
   let full = @sim.full_hp.to_double()
-  draw_symbol(canvas, unit.kind, x, y, 2.0, team_color(unit.side))
+  draw_symbol(canvas, unit.kind, x, y, 2.0, team_ink(unit.side))
   canvas.text(x + 42.0, y, "\{unit.hp} → \{unit.hp - loss}")
   canvas.text(
     x + 192.0,
@@ -383,7 +379,7 @@ fn draw_change(
       "-\{loss}"
     },
     align=Right,
-    color=if unit.side == Red { @kit.gold } else { @kit.bad },
+    color=if unit.side == Red { ui.gold } else { ui.bad },
   )
   canvas.bar(
     x + 42.0,
@@ -391,14 +387,14 @@ fn draw_change(
     150.0,
     10.0,
     unit.hp.to_double() / full,
-    @kit.bad,
+    ui.bad,
   )
   canvas.rect(
     x + 42.0,
     y + 20.0,
     150.0 * (unit.hp - loss).to_double() / full,
     10.0,
-    @kit.good,
+    ui.good,
   )
 }
 
@@ -410,13 +406,13 @@ fn Tactics::draw_shop(
 ) -> Unit {
   let world = self.world
   let x = panel_x + 12.0
-  canvas.text(x, 18.0, "部隊を作る", color=team_color(Blue))
+  canvas.text(x, 18.0, "部隊を作る", color=team_ink(Blue))
   canvas.text(
     panel_x + panel_w - 12.0,
     18.0,
     "資金 \{world.gold(Blue)}",
     align=Right,
-    color=@kit.gold,
+    color=ui.gold,
   )
   for i, kind in world.stage.market {
     let y = 42.0 + i.to_double() * 64.0
@@ -428,10 +424,10 @@ fn Tactics::draw_shop(
       y,
       56.0,
       "",
-      color=if fine { @kit.button_fill } else { @kit.disabled_fill },
+      color=if fine { ui.button } else { ui.off },
       hotkey=Char("1234"[i].unsafe_to_char()),
     )
-    let ink = if fine { @kit.lighten(team_color(Blue), 0.4) } else { @kit.dim }
+    let ink = if fine { team_ink(Blue) } else { ui.dim }
     draw_symbol(canvas, kind, panel_x + 16.0, y + 11.0, 2.0, ink)
     canvas.text(panel_x + 58.0, y + 9.0, unit_name(kind))
     let cost = kind.stats().cost
@@ -440,9 +436,9 @@ fn Tactics::draw_shop(
       y + 9.0,
       cost.to_string(),
       align=Right,
-      color=if world.gold(Blue) >= cost { @kit.gold } else { @kit.bad },
+      color=if world.gold(Blue) >= cost { ui.gold } else { ui.bad },
     )
-    canvas.text(panel_x + 58.0, y + 30.0, unit_use(kind), color=soft)
+    canvas.text(panel_x + 58.0, y + 30.0, unit_use(kind), color=ui.soft)
   }
   panel_button(canvas, "cancel", 304.0, 34.0, "もどる  [Esc]")
 }
@@ -452,7 +448,7 @@ fn Tactics::draw_shop(
 fn Tactics::draw_terrain(self : Tactics, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let x = panel_x + 12.0
-  canvas.rect(panel_x + 8.0, 350.0, panel_w - 16.0, 1.0, @kit.panel_border)
+  canvas.rect(panel_x + 8.0, 350.0, panel_w - 16.0, 1.0, ui.edge)
   let cell = if self.aim >= 0 {
     self.aim
   } else {
@@ -467,7 +463,7 @@ fn Tactics::draw_terrain(self : Tactics, canvas : @kit.Canvas) -> Unit {
       x,
       362.0,
       "マスに合わせると、\n地形の説明が出ます。",
-      color=@kit.dim,
+      color=ui.dim,
     )
     return
   }
@@ -480,6 +476,6 @@ fn Tactics::draw_terrain(self : Tactics, canvas : @kit.Canvas) -> Unit {
       None => "持ち主のない"
     }
   }
-  canvas.text(x, 360.0, owner + terrain_name(terrain), color=@kit.gold)
-  canvas.text(x, 382.0, terrain_note(terrain), color=soft)
+  canvas.text(x, 360.0, owner + terrain_name(terrain), color=ui.gold)
+  canvas.text(x, 382.0, terrain_note(terrain), color=ui.soft)
 }

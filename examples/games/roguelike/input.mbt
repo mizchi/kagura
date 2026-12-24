@@ -70,7 +70,7 @@ let perks : Array[@sim.Perk] = [Vigor, Strength, Breath]
 fn Rogue::act_level(self : Rogue, frame : @kit.Frame) -> Unit {
   guard @kit.spot_numbers(frame.click, "perk") is [i] else { return }
   if self.world.choose(perks[i]) {
-    self.note("\{perk_name(perks[i])}を伸ばしました。", @kit.gold)
+    self.note("\{perk_name(perks[i])}を伸ばしました。", ui.gold)
     @kit.play(LevelUp)
     self.advice = self.world.advice()
   } else {

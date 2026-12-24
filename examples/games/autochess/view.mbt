@@ -6,7 +6,7 @@ let their_ground : Int32 = 0x5a4038
 
 ///|
 impl @kit.Game for Autochess with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     self.draw_ground(canvas)
     match self.campaign.battle {
@@ -31,7 +31,7 @@ impl @kit.Game for Autochess with fn draw(self, canvas) {
         steps=[
           {
             icon: (42, 4),
-            color: @kit.gold,
+            color: ui.gold,
             text: "下の店で兵を買い、盤の左側に置く。「戦う」を押すと、右側の敵と戦います。",
           },
           {
@@ -41,7 +41,7 @@ impl @kit.Game for Autochess with fn draw(self, canvas) {
           },
           {
             icon: (40, 16),
-            color: @kit.orange,
+            color: ui.orange,
             text: "同じ兵が3体そろうと、1体の強い兵になります。",
           },
         ],
@@ -98,7 +98,7 @@ fn Autochess::draw_ground(self : Autochess, canvas : @kit.Canvas) -> Unit {
   }
   // Where the two sides meet.
   let (x, y) = board.corner(@sim.half, 0)
-  canvas.rect(x - 2.0, y, 4.0, board.height(), @kit.ink, alpha=0.35)
+  canvas.rect(x - 2.0, y, 4.0, board.height(), ui.ink, alpha=0.35)
 }
 
 ///|
@@ -142,7 +142,7 @@ fn Autochess::draw_formation(self : Autochess, canvas : @kit.Canvas) -> Unit {
     let (x, y) = board.center(post.column, post.row)
     draw_waiting(canvas, post.kind, post.stars, x, y, Theirs)
     if self.pin is Foe(chosen) && chosen == i {
-      outline(canvas, x, y, @kit.gold)
+      outline(canvas, x, y, ui.gold)
     }
   }
   for unit in campaign.fielded() {
@@ -151,7 +151,7 @@ fn Autochess::draw_formation(self : Autochess, canvas : @kit.Canvas) -> Unit {
     let alpha = if lifted { 0.35 } else { 1.0 }
     draw_waiting(canvas, unit.kind, unit.stars, x, y, Ours, alpha~)
     if unit.id == self.held {
-      outline(canvas, x, y, @kit.gold, line=3.0)
+      outline(canvas, x, y, ui.gold, line=3.0)
     }
   }
 }
@@ -171,9 +171,9 @@ fn Autochess::draw_seats(
     let suits = unit.kind.is_ranged() == (column < 2)
     let (fill, line) = if suits { (0.25, 0.9) } else { (0.06, 0.4) }
     let pointed = self.hover == cell_id(column, row)
-    tint(canvas, cell, @kit.good, if pointed { 0.45 } else { fill })
+    tint(canvas, cell, ui.good, if pointed { 0.45 } else { fill })
     let (x, y) = board.center(column, row)
-    outline(canvas, x, y, @kit.good, alpha=line)
+    outline(canvas, x, y, ui.good, alpha=line)
   }
 }
 
@@ -202,8 +202,8 @@ fn draw_stand(
   side : @sim.Side,
 ) -> Unit {
   let color = match side {
-    Ours => @kit.sky
-    Theirs => @kit.bad
+    Ours => ui.sky
+    Theirs => ui.bad
   }
   ellipse(canvas, x, y + 21.0, 27.0, 9.0, 0x000000, alpha=0.3)
   ellipse(canvas, x, y + 19.0, 25.0, 8.0, color, alpha=0.55)
@@ -238,10 +238,10 @@ fn Autochess::draw_threats(self : Autochess, canvas : @kit.Canvas) -> Unit {
 ///|
 fn threat_color(kind : @sim.Kind) -> Int32 {
   match kind {
-    Flame => @kit.orange
+    Flame => ui.orange
     Cannon => 0xe8d5a8
-    Shadow => @kit.violet
-    _ => @kit.bad
+    Shadow => ui.violet
+    _ => ui.bad
   }
 }
 

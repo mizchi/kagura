@@ -11,7 +11,7 @@ fn draw_room(
   hovered~ : Bool,
 ) -> Unit {
   let broken = room.level > 0 && room.damage >= room.level
-  let base = @kit.mix(0x2a3348, part_color(room.part), 0.14)
+  let base = @kit.mix(0x1d3c46, part_color(room.part), 0.14)
   let wall = if broken { @kit.mix(base, 0x000000, 0.45) } else { base }
   let fill = if hovered { @kit.lighten(wall, 0.1) } else { wall }
   canvas.rect(x, y, room_w, room_h, fill)
@@ -37,7 +37,7 @@ fn draw_room(
     canvas.line(cx + 9.0, y + 34.0, cx + 2.0, y + 46.0, 0x0a0d16, width=3.0)
     canvas.line(cx + 9.0, y + 34.0, cx + 18.0, y + 41.0, 0x0a0d16)
   }
-  canvas.frame(x, y, room_w, room_h, 0x0d111c)
+  canvas.frame(x, y, room_w, room_h, ui.page)
 }
 
 ///|
@@ -51,11 +51,11 @@ fn draw_pips(
   for i in 0..<room.level {
     let x = right - (room.level - i).to_double() * 8.0
     let color = if i < room.damage {
-      @kit.bad
+      ui.bad
     } else if i < room.power {
-      @kit.good
+      ui.good
     } else {
-      0x5a6480
+      ui.off_edge
     }
     canvas.rect(x, y, 6.0, 9.0, color)
     if i < room.damage {
@@ -92,17 +92,10 @@ fn draw_hazards(
   }
   if room.fire > 0.0 {
     let flames = 1 + (room.fire / 34.0).to_int()
-    canvas.rect(
-      x,
-      y,
-      room_w,
-      room_h,
-      @kit.orange,
-      alpha=0.1 + room.fire / 600.0,
-    )
+    canvas.rect(x, y, room_w, room_h, ui.orange, alpha=0.1 + room.fire / 600.0)
     for i in 0..<flames {
       let beat = (canvas.tick / 6 + i * 3) % 4
-      let color = if beat % 2 == 0 { @kit.orange } else { @kit.gold }
+      let color = if beat % 2 == 0 { ui.orange } else { ui.gold }
       canvas.tile(
         (28, 11),
         x + 8.0 + i.to_double() * 25.0,
@@ -148,10 +141,10 @@ fn ShipGame::draw_our_rooms(
     }
     draw_hazards(canvas, room, x, y)
     if room.level == 0 {
-      canvas.text(x + 5.0, y + 3.0, "空き部屋", color=0x8b96b0)
+      canvas.text(x + 5.0, y + 3.0, "空き部屋", color=ui.dim)
       continue
     }
-    canvas.text(x + 5.0, y + 3.0, part_name(room.part), color=0xd6deef)
+    canvas.text(x + 5.0, y + 3.0, part_name(room.part), color=ui.soft)
     draw_pips(canvas, room, x + room_w - 4.0, y + 6.0)
     let (note, hurt) = room_note(ship, room)
     canvas.text(
@@ -159,7 +152,7 @@ fn ShipGame::draw_our_rooms(
       y + 58.0,
       note,
       align=Center,
-      color=if hurt { 0xffb3b3 } else { soft },
+      color=if hurt { 0xffb3b3 } else { ui.soft },
     )
     if sending {
       canvas.frame(
@@ -167,7 +160,7 @@ fn ShipGame::draw_our_rooms(
         y,
         room_w,
         room_h,
-        @kit.gold,
+        ui.gold,
         line=if hovered { 4.0 } else { 2.0 },
         alpha=if canvas.tick / 16 % 2 == 0 { 1.0 } else { 0.6 },
       )
@@ -241,8 +234,8 @@ fn ShipGame::draw_people(
     let (x, y) = room_corner(raider.room)
     let bob = ((canvas.tick / 8 + i) % 2).to_double() * 2.0
     let left = x + 68.0 - (i % 3).to_double() * 16.0
-    canvas.tile(raider_icon, left, y + 23.0 - bob, @kit.bad, flip=true)
-    canvas.bar(left + 4.0, y + 19.0, 24.0, 3.0, raider.hp / 60.0, @kit.bad)
+    canvas.tile(raider_icon, left, y + 23.0 - bob, ui.bad, flip=true)
+    canvas.bar(left + 4.0, y + 19.0, 24.0, 3.0, raider.hp / 60.0, ui.bad)
   }
   for i, sailor in ship.crew {
     let (x, y) = sailor_spot(ship, i)
@@ -256,11 +249,11 @@ fn ShipGame::draw_people(
     canvas.rect(x + 8.0, y + 30.0, 16.0, 3.0, 0x000000, alpha=0.35)
     canvas.tile(role_icon(sailor.role), x, y - bob, color)
     if sailor.hp < 99.0 {
-      canvas.bar(x + 4.0, y - 5.0, 24.0, 3.0, sailor.hp / 100.0, @kit.good)
+      canvas.bar(x + 4.0, y - 5.0, 24.0, 3.0, sailor.hp / 100.0, ui.good)
     }
     if self.hand == i {
-      canvas.tile((25, 20), x + 8.0, y - 22.0, @kit.gold, size=1.0)
-      canvas.frame(x, y - 2.0, 32.0, 36.0, @kit.gold)
+      canvas.tile((25, 20), x + 8.0, y - 22.0, ui.gold, size=1.0)
+      canvas.frame(x, y - 2.0, 32.0, 36.0, ui.gold)
     }
   }
 }
@@ -270,10 +263,10 @@ fn draw_foe_rooms(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
   let foe = battle.foe
   if foe.room(Shield) is Some(_) && foe.room(Engine) is None {
     let (x, y) = foe_corner(Engine)
-    canvas.rect(x, y, room_w, room_h, 0x232a3b)
+    canvas.rect(x, y, room_w, room_h, 0x17303a)
     canvas.tile((9, 6), x + 14.0, y + 26.0, faded)
     canvas.tile((9, 6), x + 52.0, y + 26.0, faded)
-    canvas.frame(x, y, room_w, room_h, 0x0d111c)
+    canvas.frame(x, y, room_w, room_h, ui.page)
   }
   let calling = battle.target is None && canvas.tick / 16 % 2 == 0
   for room in foe.rooms {
@@ -281,17 +274,17 @@ fn draw_foe_rooms(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
     let hovered = canvas.area(foe_id(room.part), x, y, room_w, room_h)
     draw_room(canvas, room, x, y, hovered~)
     draw_hazards(canvas, room, x, y)
-    canvas.text(x + 5.0, y + 3.0, part_name(room.part), color=0xd6deef)
+    canvas.text(x + 5.0, y + 3.0, part_name(room.part), color=ui.soft)
     if room.part != Magazine {
       draw_pips(canvas, room, x + room_w - 4.0, y + 6.0)
     }
     let (note, color) = foe_note(foe, room)
     canvas.text(x + room_w / 2.0, y + 58.0, note, align=Center, color~)
     if battle.target == Some(room.part) {
-      canvas.frame(x, y, room_w, room_h, @kit.gold, line=3.0)
-      canvas.tile((22, 14), x + 48.0, y + 18.0, @kit.gold)
+      canvas.frame(x, y, room_w, room_h, ui.gold, line=3.0)
+      canvas.tile((22, 14), x + 48.0, y + 18.0, ui.gold)
     } else if calling || hovered {
-      canvas.frame(x, y, room_w, room_h, @kit.gold)
+      canvas.frame(x, y, room_w, room_h, ui.gold)
     }
   }
 }
@@ -301,25 +294,25 @@ fn foe_note(foe : @sim.Foe, room : @sim.Room) -> (String, Int32) {
   match room.part {
     Guns =>
       if room.damage == 0 {
-        ("装填 ふつう", soft)
+        ("装填 ふつう", ui.soft)
       } else if room.damage == 1 {
-        ("装填 3割減", @kit.gold)
+        ("装填 3割減", ui.gold)
       } else {
-        ("装填 半分", @kit.good)
+        ("装填 半分", ui.good)
       }
     Shield => {
       let limit = foe.shield_limit()
       if limit == 0 {
-        ("盾なし", @kit.good)
+        ("盾なし", ui.good)
       } else {
-        ("盾 \{limit}枚", if room.damage > 0 { @kit.gold } else { soft })
+        ("盾 \{limit}枚", if room.damage > 0 { ui.gold } else { ui.soft })
       }
     }
     Engine =>
       if foe.dodge() == 0 {
-        ("よけない", @kit.good)
+        ("よけない", ui.good)
       } else {
-        ("よけ \{foe.dodge()}%", soft)
+        ("よけ \{foe.dodge()}%", ui.soft)
       }
     _ => ("船体 -2", 0xffc9a3)
   }

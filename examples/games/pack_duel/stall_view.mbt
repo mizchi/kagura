@@ -4,12 +4,7 @@ fn PackDuel::draw_shelf(
   canvas : @kit.Canvas,
   held : @sim.Piece?,
 ) -> Unit {
-  canvas.text(
-    332.0,
-    302.0,
-    "置き場(戦いには出ません)",
-    color=@kit.dim,
-  )
+  canvas.text(332.0, 302.0, "置き場(戦いには出ません)", color=ui.dim)
   for index, slot in self.run.shelf {
     draw_slot(canvas, index, slot, held)
   }
@@ -30,7 +25,7 @@ fn PackDuel::draw_shelf(
     },
     enabled=refund > 0,
     hotkey=Char('X'),
-    color=0x7a6426,
+    color=ui.boost,
   )
 }
 
@@ -43,12 +38,8 @@ fn draw_slot(
 ) -> Unit {
   let (x, y) = (328.0 + index.to_double() * 50.0, 322.0)
   let over = canvas.area("shelf_\{index}", x, y, 48.0, 50.0)
-  canvas.rect(x, y, 48.0, 50.0, 0x10151f)
-  let border = if over && held is Some(_) {
-    @kit.good
-  } else {
-    @kit.panel_border
-  }
+  canvas.rect(x, y, 48.0, 50.0, ui.well)
+  let border = if over && held is Some(_) { ui.good } else { ui.edge }
   canvas.frame(x, y, 48.0, 50.0, border)
   guard slot is Some(piece) else { return }
   canvas.tile(
@@ -59,7 +50,7 @@ fn draw_slot(
     alpha=if held is Some(own) && own.id == piece.id { 0.3 } else { 1.0 },
   )
   if piece.level > 1 {
-    canvas.text(x + 12.0, y + 33.0, "★\{piece.level}", color=@kit.gold)
+    canvas.text(x + 12.0, y + 33.0, "★\{piece.level}", color=ui.gold)
   } else {
     draw_shape(canvas, piece.kind, x + 24.0, y + 42.0)
   }
@@ -82,7 +73,7 @@ fn draw_shape(
       y - h.to_double() * 4.0 + at.1.to_double() * 8.0,
       7.0,
       7.0,
-      0x8d99b5,
+      ui.dim,
     )
   }
 }
@@ -97,6 +88,11 @@ fn PackDuel::draw_offer(
   let (x, y) = (8.0 + index.to_double() * 129.0, 384.0)
   let price = offer.kind.spec().price
   let payable = price <= self.run.gold
+  let fill = if payable {
+    @kit.mix(kind_color(offer.kind), ui.button, 0.86)
+  } else {
+    @kit.mix(kind_color(offer.kind), ui.off, 0.92)
+  }
   canvas.button(
     "offer_\{index}",
     x,
@@ -107,19 +103,13 @@ fn PackDuel::draw_offer(
     enabled=!offer.sold,
     selected=self.held is Some({ source: Card(held), .. }) && held == index,
     hotkey=Char("12345"[index].unsafe_to_char()),
-    color=@kit.mix(kind_color(offer.kind), 0x1c2740, 0.8),
+    color=fill,
   )
   if offer.sold {
-    canvas.text(
-      x + 62.0,
-      y + 40.0,
-      "売り切れ",
-      align=Center,
-      color=@kit.dim,
-    )
+    canvas.text(x + 62.0, y + 40.0, "売り切れ", align=Center, color=ui.dim)
     return
   }
-  let alpha = if payable { 1.0 } else { 0.45 }
+  let alpha = if payable { 1.0 } else { 0.6 }
   canvas.tile(
     kind_icon(offer.kind),
     x + 7.0,
@@ -128,14 +118,14 @@ fn PackDuel::draw_offer(
     alpha~,
   )
   canvas.text(x + 46.0, y + 8.0, kind_name(offer.kind), alpha~)
-  canvas.tile((41, 4), x + 46.0, y + 27.0, @kit.gold, size=1.0, alpha~)
+  canvas.tile((41, 4), x + 46.0, y + 27.0, ui.gold, size=1.0, alpha~)
   canvas.text(
     x + 66.0,
     y + 27.0,
     price.to_string(),
-    color=if payable { @kit.gold } else { @kit.bad },
+    color=if payable { ui.gold } else { ui.bad },
   )
-  canvas.text(x + 8.0, y + 50.0, offer_line(offer.kind), color=0xc5d0ea, alpha~)
+  canvas.text(x + 8.0, y + 50.0, offer_line(offer.kind), color=ui.soft, alpha~)
   draw_shape(canvas, offer.kind, x + 24.0, y + 80.0)
   let tag = if self.run.news().contains(offer.kind) {
     "新しい"
@@ -144,7 +134,7 @@ fn PackDuel::draw_offer(
   } else {
     ""
   }
-  canvas.text(x + 118.0, y + 73.0, tag, align=Right, color=@kit.good)
+  canvas.text(x + 118.0, y + 73.0, tag, align=Right, color=ui.good)
 }
 
 ///|
@@ -187,6 +177,6 @@ fn PackDuel::draw_shop_buttons(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     44.0,
     "戦う [Enter]",
     hotkey=Enter,
-    color=0x3c7a4e,
+    color=ui.go,
   )
 }

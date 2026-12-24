@@ -74,7 +74,7 @@ fn ShipGame::draw_sailor_card(
     "",
     selected=self.hand == index,
     hotkey=letter("ZXCV", index),
-    color=0x2c3b5c,
+    color=ui.button,
   )
   canvas.tile(
     role_icon(sailor.role),
@@ -90,13 +90,13 @@ fn ShipGame::draw_sailor_card(
     x + 38.0,
     44.0,
     role_name(sailor.role),
-    color=if up { @kit.ink } else { @kit.dim },
+    color=if up { ui.ink } else { ui.dim },
   )
   if up {
-    let color = if sailor.hp < 40.0 { @kit.bad } else { @kit.good }
+    let color = if sailor.hp < 40.0 { ui.bad } else { ui.good }
     canvas.bar(x + 38.0, 66.0, 36.0, 6.0, sailor.hp / 100.0, color)
   } else {
-    canvas.text(x + 38.0, 61.0, seconds(sailor.down), color=@kit.bad)
+    canvas.text(x + 38.0, 61.0, seconds(sailor.down), color=ui.bad)
   }
 }
 
@@ -106,7 +106,7 @@ fn draw_foe_guns(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
   let foe = battle.foe
   let h = foe.guns.length().to_double() * 20.0 + 6.0
   let x = 718.0
-  canvas.rect(x, 38.0, 234.0, h, @kit.night, alpha=0.75)
+  canvas.rect(x, 38.0, 234.0, h, ui.page, alpha=0.75)
   for i, gun in foe.guns {
     let y = 41.0 + i.to_double() * 20.0
     let count = if gun.stats.count > 1 { " \{gun.stats.count}発" } else { "" }
@@ -118,14 +118,14 @@ fn draw_foe_guns(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
     )
     let ratio = gun.load / gun.stats.period.to_double()
     let aiming = gun.aiming()
-    let color = if aiming { @kit.bad } else { @kit.orange }
+    let color = if aiming { ui.bad } else { ui.orange }
     canvas.bar(x + 106.0, y + 5.0, 68.0, 9.0, ratio, color)
     canvas.text(
       x + 228.0,
       y + 1.0,
       seconds(foe.ticks_left(gun)),
       align=Right,
-      color=if aiming { @kit.bad } else { @kit.dim },
+      color=if aiming { ui.bad } else { ui.dim },
     )
   }
 }

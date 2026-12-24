@@ -4,11 +4,11 @@ let shop_w : Double = 840.0
 ///|
 fn Farm::draw_shop(self : Farm, canvas : @kit.Canvas) -> Unit {
   let world = self.world
-  let (x, y) = @kit.open_box(canvas, shop_w, 480.0, border=0x6fa9c9, dim=0.55)
-  canvas.tile((5, 20), x + 16.0, y + 12.0, 0xcdeeff)
-  canvas.text(x + 56.0, y + 20.0, "店", color=@kit.gold)
-  canvas.tile((41, 4), x + 330.0, y + 12.0, @kit.gold)
-  canvas.text(x + 368.0, y + 20.0, "\{world.money} コイン", color=@kit.gold)
+  let (x, y) = @kit.open_box(canvas, shop_w, 480.0, dim=0.55)
+  canvas.tile((5, 20), x + 16.0, y + 12.0, ui.sky)
+  canvas.text(x + 56.0, y + 20.0, "店", color=ui.gold)
+  canvas.tile((41, 4), x + 330.0, y + 12.0, ui.gold)
+  canvas.text(x + 368.0, y + 20.0, "\{world.money} コイン", color=ui.gold)
   canvas.text(x + 500.0, y + 20.0, "体力 \{world.stamina}")
   canvas.button(
     "close",
@@ -32,7 +32,7 @@ fn Farm::draw_shop(self : Farm, canvas : @kit.Canvas) -> Unit {
     },
     enabled=value > 0,
     hotkey=Char('S'),
-    color=0x7a6426,
+    color=ui.boost,
   )
   let seeds = self.window is Seeds
   canvas.button(
@@ -86,7 +86,7 @@ fn draw_seed_table(
   y : Double,
 ) -> Unit {
   for column in seed_columns {
-    canvas.text(x + column.1, y + 2.0, column.0, align=Center, color=@kit.dim)
+    canvas.text(x + column.1, y + 2.0, column.0, align=Center, color=ui.dim)
   }
   for i, crop in @sim.crops {
     draw_seed(canvas, world, crop, x, y + 24.0 + i.to_double() * 58.0)
@@ -105,23 +105,23 @@ fn draw_seed(
 ) -> Unit {
   let info = crop.info()
   let refusal = if info.opens > world.day {
-    Some(("\{info.opens}日目から売り出します", @kit.dim))
+    Some(("\{info.opens}日目から売り出します", ui.dim))
   } else if !crop.finishes(world.day) {
     let text = "\{info.nights}回寝る必要があり、最終日に間に合いません"
-    Some((text, @kit.bad))
+    Some((text, ui.bad))
   } else {
     None
   }
   let (fill, ink) = if refusal is None {
-    (0x25324a, @kit.ink)
+    (ui.inset(), ui.ink)
   } else {
-    (0x1c2230, @kit.dim)
+    (ui.off, ui.dim)
   }
   canvas.panel(x + 12.0, top, shop_w - 24.0, 52.0, fill~)
   draw_produce(canvas, crop, x + 40.0, top + 24.0)
   canvas.text(x + 66.0, top + 9.0, crop_name(crop), color=ink)
   let held = "持っている種 \{world.seed_count(crop)}"
-  canvas.text(x + 66.0, top + 29.0, held, color=@kit.dim)
+  canvas.text(x + 66.0, top + 29.0, held, color=ui.dim)
   match refusal {
     Some((text, color)) => {
       let middle = x + seed_columns[2].1
@@ -146,21 +146,21 @@ fn draw_seed_offer(
   }
 
   let info = crop.info()
-  let color = if world.money >= info.seed { @kit.gold } else { @kit.bad }
+  let color = if world.money >= info.seed { ui.gold } else { ui.bad }
   put(0, "\{info.seed}", color)
-  put(1, "\{world.day + info.nights}日目", @kit.ink)
+  put(1, "\{world.day + info.nights}日目", ui.ink)
   let price = if info.again > 0 {
     "\{info.price} ×\{crop.pickings(world.day)}回"
   } else {
     "\{info.price}"
   }
-  put(2, price, @kit.ink)
-  put(3, "体力\{info.nights * world.water_cost()}", @kit.sky)
+  put(2, price, ui.ink)
+  put(3, "体力\{info.nights * world.water_cost()}", ui.sky)
   let profit = crop.profit(world.day)
   let (gain, color) = if profit > 0 {
-    ("+\{profit}", @kit.good)
+    ("+\{profit}", ui.good)
   } else {
-    ("\{profit}", @kit.bad)
+    ("\{profit}", ui.bad)
   }
   put(4, gain, color)
   for i, count in [1, 5] {
@@ -172,7 +172,7 @@ fn draw_seed_offer(
       34.0,
       "\{count}つ",
       enabled=world.seed_problem(crop, count) == "",
-      color=go_on,
+      color=ui.go,
     )
   }
 }
@@ -194,7 +194,7 @@ fn draw_seed_advice(
     } else {
       "表の水やりは、1株が実るまでにかかる体力です。雨の日と、散水機の届く株では使いません。"
     },
-    color=@kit.dim,
+    color=ui.dim,
   )
   let held = sum(@sim.crops.map(crop => world.seed_count(crop)))
   let room = world.plantable() - held
@@ -206,7 +206,7 @@ fn draw_seed_advice(
     } else {
       "今日の体力で世話できるのは、持っている種の分までです。"
     },
-    color=if room > 0 { @kit.sky } else { @kit.orange },
+    color=if room > 0 { ui.sky } else { ui.orange },
   )
 }
 
@@ -225,7 +225,7 @@ fn draw_ware_table(
     x + 20.0,
     y + 334.0,
     "持っている銅 \{copper}個。銅はかごと一緒には売れません。",
-    color=good_color(Copper),
+    color=ui.legible(good_color(Copper)),
   )
   canvas.button(
     "sell_copper",
@@ -250,11 +250,7 @@ fn draw_ware_offer(
 ) -> Unit {
   let info = ware.info()
   let open = info.opens <= world.day
-  let (fill, ink) = if open {
-    (0x25324a, @kit.ink)
-  } else {
-    (0x1c2230, @kit.dim)
-  }
+  let (fill, ink) = if open { (ui.inset(), ui.ink) } else { (ui.off, ui.dim) }
   canvas.panel(x + 12.0, top, shop_w - 24.0, 56.0, fill~)
   draw_ware(canvas, ware, x + 24.0, top + 11.0)
   let owned = match ware {
@@ -264,13 +260,13 @@ fn draw_ware_offer(
   }
   canvas.text(x + 70.0, top + 9.0, ware_name(ware) + owned, color=ink)
   if open {
-    canvas.text(x + 70.0, top + 31.0, ware_note(world, ware), color=0xb9c6de)
+    canvas.text(x + 70.0, top + 31.0, ware_note(world, ware), color=ui.soft)
     let price = if info.copper > 0 {
       "\{info.cost}コインと銅\{info.copper}個"
     } else {
       "\{info.cost}コイン"
     }
-    canvas.text(x + 520.0, top + 9.0, price, align=Right, color=@kit.gold)
+    canvas.text(x + 520.0, top + 9.0, price, align=Right, color=ui.gold)
   }
   let problem = world.ware_problem(ware)
   canvas.button(
@@ -285,6 +281,6 @@ fn draw_ware_offer(
       problem
     },
     enabled=problem == "",
-    color=go_on,
+    color=ui.go,
   )
 }

@@ -91,11 +91,11 @@ fn draw_offers(
       top + 212.0,
       w - 36.0,
       offer.play,
-      color=0xc5d0ea,
+      color=ui.soft,
     )
     |> ignore
   }
-  canvas.text(480.0, 446.0, note, align=Center, color=@kit.dim)
+  canvas.text(480.0, 446.0, note, align=Center, color=ui.dim)
 }
 
 ///|
@@ -153,7 +153,7 @@ fn Workshop::draw_style_choice(self : Workshop, canvas : @kit.Canvas) -> Unit {
         id: "gears",
         title: "歯車の流儀",
         icon: (15, 11),
-        color: @kit.orange,
+        color: ui.orange,
         hotkey: Char('2'),
         facts: gears_facts,
         play: "仕組みが主役になります。網は、2倍速を切らさないために投げます。",
@@ -175,7 +175,7 @@ fn Workshop::draw_lens_choice(self : Workshop, canvas : @kit.Canvas) -> Unit {
         id: "meteors",
         title: "流れ星を呼ぶ",
         icon: (29, 11),
-        color: @kit.gold,
+        color: ui.gold,
         hotkey: Char('1'),
         facts: [
           "\{@sim.meteor_gap}秒ごとに、金の流れ星が空を横切る",
@@ -187,7 +187,7 @@ fn Workshop::draw_lens_choice(self : Workshop, canvas : @kit.Canvas) -> Unit {
         id: "harbor",
         title: "港を照らす",
         icon: (10, 19),
-        color: @kit.violet,
+        color: ui.violet,
         hotkey: Char('2'),
         facts: [
           "遠征の時間が半分になる。\n月なら \{@sim.Port::Moon.course().seconds}秒 → \{@sim.Port::Moon.course().seconds / 2}秒",

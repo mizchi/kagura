@@ -8,29 +8,30 @@ fn slot_key(slot : Int32) -> Int32 {
 /// The one line under the board: what to do now, or what is about to go wrong.
 fn Rogue::hint(self : Rogue) -> (String, Int32) {
   match self.world.status {
-    Lost => return ("HPが0になりました。", @kit.bad)
-    Won => return ("灯にたどり着きました。", @kit.gold)
+    Lost => return ("HPが0になりました。", ui.bad)
+    Won => return ("灯にたどり着きました。", ui.gold)
     Playing => ()
   }
   let alarm = self.alarm()
   // An answer to a command goes before any alarm.
   if self.notice.text() != "" && (self.notice.is_warning() || alarm == "") {
-    return (self.notice.text(), @kit.orange)
+    return (self.notice.text(), ui.orange)
   }
   if self.world.perks > 0 {
     return (
-      "レベルが上がりました。伸ばすものを1つ選びます。", @kit.gold,
+      "レベルが上がりました。伸ばすものを1つ選びます。",
+      ui.gold,
     )
   }
   if alarm == "" && self.lesson != "" && !(self.advice is Dodge(_)) {
-    return (self.lesson, @kit.gold)
+    return (self.lesson, ui.gold)
   }
   let color = if alarm != "" {
-    @kit.bad
+    ui.bad
   } else if self.world.foes().length() > 0 {
-    @kit.orange
+    ui.orange
   } else {
-    @kit.sky
+    ui.sky
   }
   (alarm + self.advise(), color)
 }

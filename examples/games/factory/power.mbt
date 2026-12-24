@@ -86,34 +86,28 @@ fn Factory::draw_power(
   let demand = world.demand() + change.0
   let supply = world.supply() + change.1
   let short = demand > supply
-  draw_bolt(canvas, 292.0, 22.0, 11.0, @kit.gold)
+  draw_bolt(canvas, 292.0, 22.0, 11.0, ui.gold)
   canvas.text(
     308.0,
     14.0,
     "電力 使用 \{shift(world.demand(), demand)} / 供給 \{shift(world.supply(), supply)}",
     color=if short {
-      @kit.bad
+      ui.bad
     } else if change == (0, 0) {
-      @kit.ink
+      ui.ink
     } else {
-      @kit.good
+      ui.good
     },
   )
   let full = demand.max(supply).max(12).to_double()
   let x = 540.0
   let length = (power : Int32) => 92.0 * power.to_double() / full
-  canvas.rect(x, 15.0, 92.0, 14.0, 0x10141f)
+  canvas.rect(x, 15.0, 92.0, 14.0, ui.well)
   canvas.rect(x, 15.0, length(supply), 14.0, 0x3f6b4b)
-  let color = if short { @kit.bad } else { @kit.gold }
+  let color = if short { ui.bad } else { ui.gold }
   canvas.rect(x, 18.0, length(demand), 8.0, color)
   if change.0 > 0 && canvas.tick / 12 % 2 == 0 {
-    canvas.rect(
-      x + length(world.demand()),
-      18.0,
-      length(change.0),
-      8.0,
-      @kit.ink,
-    )
+    canvas.rect(x + length(world.demand()), 18.0, length(change.0), 8.0, ui.ink)
   }
 }
 

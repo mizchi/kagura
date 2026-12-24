@@ -5,6 +5,7 @@ import {
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/runtime",
   "mizchi/kagura_ui" @ui,
+  "mizchi/kagura_ui/skin",
   "mizchi/renderer2d",
   "mizchi/web_runtime_hooks" @hooks,
   "moonbitlang/core/math",

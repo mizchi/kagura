@@ -173,16 +173,16 @@ fn Factory::react(self : Factory) -> Unit {
         if self.quiet == 0 {
           self.quiet = 14
           if wanted {
-            self.fx.burst(dx, dy, @kit.good, count=6)
+            self.fx.burst(dx, dy, ui.good, count=6)
             self.fx.pop(
               dx,
               dy - 34.0,
               "\{world.delivered}/\{world.current().count}",
-              @kit.good,
+              ui.good,
             )
             @kit.play(Coin)
           } else {
-            self.fx.pop(dx, dy - 34.0, "+\{item.price()}", @kit.gold)
+            self.fx.pop(dx, dy - 34.0, "+\{item.price()}", ui.gold)
           }
         }
       Unlocked(kind) => {
@@ -193,12 +193,12 @@ fn Factory::react(self : Factory) -> Unit {
         @kit.play(LevelUp)
       }
       Filled => {
-        self.fx.pop(368.0, 240.0, "注文達成", @kit.gold, size=3.0)
-        self.fx.burst(dx, dy, @kit.gold, count=40, speed=4.5)
+        self.fx.pop(368.0, 240.0, "注文達成", ui.gold, size=3.0)
+        self.fx.burst(dx, dy, ui.gold, count=40, speed=4.5)
         @kit.play(if world.status == Won { Win } else { LevelUp })
       }
       Missed(trust) => {
-        self.fx.pop(368.0, 240.0, "期限切れ", @kit.bad, size=3.0)
+        self.fx.pop(368.0, 240.0, "期限切れ", ui.bad, size=3.0)
         self.fx.shake(9.0)
         if trust > 0 {
           self.notice.say(

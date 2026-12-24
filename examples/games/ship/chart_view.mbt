@@ -57,9 +57,9 @@ fn draw_waters(canvas : @kit.Canvas) -> Unit {
     ],
     0x9c8a5a,
   )
-  canvas.tile((5, 19), 908.0, 150.0, @kit.ink)
+  canvas.tile((5, 19), 908.0, 150.0, ui.ink)
   canvas.tile((0, 21), 912.0, 200.0, 0xe0c9a6)
-  canvas.text(924.0, 128.0, "港", align=Center, color=@kit.night)
+  canvas.text(924.0, 128.0, "港", align=Center, color=ui.page)
 }
 
 ///|
@@ -80,7 +80,7 @@ fn draw_routes(
       nx,
       ny,
       if here {
-        @kit.gold
+        ui.gold
       } else {
         0x6b98a8
       },
@@ -107,7 +107,7 @@ fn draw_legend(canvas : @kit.Canvas) -> Unit {
   for mark in marks {
     let (kind, name) = mark
     canvas.tile(place_icon(kind), x, 312.0, place_color(kind), size=1.0)
-    canvas.text(x + 22.0, 312.0, name, color=soft)
+    canvas.text(x + 22.0, 312.0, name, color=ui.soft)
     x += 54.0 + @kit.text_width(name)
   }
 }
@@ -128,7 +128,7 @@ fn ShipGame::draw_place(
     self.draw_way(canvas, place.row, x, y)
   } else {
     if boss {
-      canvas.circle(x, y, 32.0, @kit.bad)
+      canvas.circle(x, y, 32.0, ui.bad)
     }
     let r = if boss { 29.0 } else { 23.0 }
     let (rim, water) = if past {
@@ -140,7 +140,7 @@ fn ShipGame::draw_place(
     canvas.circle(x, y, r - 2.0, water)
   }
   if here {
-    canvas.tile((10, 19), x - 24.0, y - 26.0, @kit.ink, size=3.0)
+    canvas.tile((10, 19), x - 24.0, y - 26.0, ui.ink, size=3.0)
     canvas.text(x, y + 28.0, "今ここ", align=Center)
     return
   }
@@ -170,7 +170,7 @@ fn ShipGame::draw_way(
   let hovered = canvas.area(way_id(row), x - 30.0, y - 30.0, 60.0, 60.0)
   let chosen = self.way == row
   let pulse = @math.sin(canvas.tick.to_double() / 12.0) * 2.0
-  canvas.circle(x, y, 27.0 + (if chosen { pulse } else { 0.0 }), @kit.gold)
+  canvas.circle(x, y, 27.0 + (if chosen { pulse } else { 0.0 }), ui.gold)
   canvas.circle(x, y, if hovered || chosen { 23.0 } else { 25.0 }, 0x22304a)
 }
 
@@ -193,7 +193,7 @@ fn ShipGame::draw_choice(self : ShipGame, canvas : @kit.Canvas) -> Unit {
     Bounty(foe) => "勝つと 金貨 \{@sim.prize(foe, true)} と良い品1つ"
     _ => ""
   }
-  canvas.text(90.0, 456.0, reward, color=@kit.gold)
+  canvas.text(90.0, 456.0, reward, color=ui.gold)
   canvas.button(
     "sail",
     716.0,
@@ -202,6 +202,6 @@ fn ShipGame::draw_choice(self : ShipGame, canvas : @kit.Canvas) -> Unit {
     66.0,
     "ここへ進む\n[Enter]",
     hotkey=Enter,
-    color=go_fill,
+    color=ui.go,
   )
 }

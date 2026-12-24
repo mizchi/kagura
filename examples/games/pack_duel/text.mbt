@@ -54,7 +54,7 @@ fn kind_color(kind : @sim.Kind) -> Int32 {
     Hourglass => 0xd9b3ff
     _ =>
       match kind.spec().class {
-        Weapon => if kind.mighty() { @kit.bad } else { 0xffb48a }
+        Weapon => if kind.mighty() { ui.bad } else { 0xffb48a }
         Guard => 0x8ec9ff
         Food => 0x8fe39a
         Helper => 0xffd98a
@@ -66,11 +66,11 @@ fn kind_color(kind : @sim.Kind) -> Int32 {
 ///|
 fn effect_color(effect : @sim.Effect) -> Int32 {
   match effect {
-    Damage => @kit.orange
-    Shield => @kit.sky
-    Speed => @kit.violet
+    Damage => ui.orange
+    Shield => ui.sky
+    Speed => ui.violet
     Venom => 0xb6e86a
-    Thorn => @kit.bad
+    Thorn => ui.bad
   }
 }
 

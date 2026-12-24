@@ -57,7 +57,7 @@ fn PackDuel::draw_report(self : PackDuel, canvas : @kit.Canvas) -> Unit {
       "負け"
     },
     y=44.0,
-    color=if won { @kit.gold } else { @kit.bad },
+    color=if won { ui.gold } else { ui.bad },
     head=16.0,
   )
   let rival = face(run.ladder[self.fought()].id)
@@ -74,8 +74,7 @@ fn PackDuel::draw_report(self : PackDuel, canvas : @kit.Canvas) -> Unit {
   } else {
     "賞金 \{@sim.income} と、立て直しの \{@sim.recovery} ゴールド。次も同じ相手なので、いま見た袋に備えられます。"
   }
-  canvas.paragraph(x + 24.0, y + 336.0, w - 48.0, pay, color=@kit.gold)
-  |> ignore
+  canvas.paragraph(x + 24.0, y + 336.0, w - 48.0, pay, color=ui.gold) |> ignore
   canvas.button(
     "next",
     370.0,
@@ -88,7 +87,7 @@ fn PackDuel::draw_report(self : PackDuel, canvas : @kit.Canvas) -> Unit {
       "次の店へ [Enter]"
     },
     hotkey=Enter,
-    color=0x3c7a4e,
+    color=ui.go,
   )
 }
 
@@ -101,13 +100,13 @@ fn draw_deeds(
   title : String,
   list : Array[Deed],
 ) -> Unit {
-  canvas.text(x, y, title, color=@kit.dim)
+  canvas.text(x, y, title, color=ui.dim)
   let w = 314.0
   let most = list.get(0).map_or(1.0, first => first.amount.to_double())
   for i, deed in list.iter().take(7) {
     let top = y + 26.0 + i.to_double() * 28.0
     let part = w * deed.amount.to_double() / most
-    canvas.rect(x, top - 3.0, w, 24.0, 0x10151f)
+    canvas.rect(x, top - 3.0, w, 24.0, ui.well)
     canvas.rect(x, top - 3.0, part, 24.0, deed.color, alpha=0.22)
     let color = kind_color(deed.kind)
     canvas.tile(kind_icon(deed.kind), x + 6.0, top, color, size=1.0)
@@ -119,7 +118,7 @@ fn draw_deeds(
       align=Right,
       color=deed.color,
     )
-    canvas.text(x + 264.0, top, deed.text, align=Right, color=0xc5d0ea)
+    canvas.text(x + 264.0, top, deed.text, align=Right, color=ui.soft)
   }
 }
 

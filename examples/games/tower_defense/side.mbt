@@ -6,7 +6,7 @@ fn TowerDefense::draw_side(self : TowerDefense, canvas : @kit.Canvas) -> Unit {
   if self.tool is Inspect(tower) {
     self.draw_inspector(canvas, tower, x, w)
   } else {
-    canvas.text(x + 12.0, 20.0, "塔を建てる", color=@kit.dim)
+    canvas.text(x + 12.0, 20.0, "塔を建てる", color=ui.dim)
     for i, kind in @sim.tower_kinds {
       self.draw_card(
         canvas,
@@ -59,7 +59,7 @@ fn TowerDefense::draw_side(self : TowerDefense, canvas : @kit.Canvas) -> Unit {
     },
     enabled=self.world.can_call(),
     hotkey=Space,
-    color=0x3c7a4e,
+    color=ui.go,
   )
 }
 
@@ -87,13 +87,13 @@ fn TowerDefense::draw_card(
     hotkey=Char("123"[index].unsafe_to_char()),
   )
   if !open {
-    canvas.tile((0, 10), x + 12.0, y + 16.0, @kit.dim)
-    canvas.text(x + 54.0, y + 16.0, tower_name(kind), color=@kit.dim)
+    canvas.tile((0, 10), x + 12.0, y + 16.0, ui.dim)
+    canvas.text(x + 54.0, y + 16.0, tower_name(kind), color=ui.dim)
     canvas.text(
       x + 54.0,
       y + 36.0,
       "第\{kind.unlocked_at()}波で解放",
-      color=@kit.dim,
+      color=ui.dim,
     )
     return
   }
@@ -104,11 +104,11 @@ fn TowerDefense::draw_card(
     y + 10.0,
     "\{cost}",
     align=Right,
-    color=if self.world.affords(cost) { @kit.gold } else { @kit.bad },
+    color=if self.world.affords(cost) { ui.gold } else { ui.bad },
   )
-  canvas.text(x + 54.0, y + 38.0, tower_trait(kind), color=0xc5d0ea)
+  canvas.text(x + 54.0, y + 38.0, tower_trait(kind), color=ui.soft)
   if kind != Bow && !self.tried.contains(kind) && canvas.tick / 20 % 2 == 0 {
-    canvas.text(x + 88.0, y + 10.0, "新しい", color=@kit.good)
+    canvas.text(x + 88.0, y + 10.0, "新しい", color=ui.good)
   }
 }
 
@@ -125,7 +125,7 @@ fn TowerDefense::draw_inspector(
     x + 54.0,
     28.0,
     "\{tower_name(tower.kind)}の塔 Lv\{tower.level}",
-    color=@kit.gold,
+    color=ui.gold,
   )
   draw_growth(canvas, tower, x)
   match tower.upgrade_cost() {
@@ -139,7 +139,7 @@ fn TowerDefense::draw_inspector(
         "強化 \{cost}  [U]",
         enabled=self.world.affords(cost),
         hotkey=Char('U'),
-        color=0x7a6426,
+        color=ui.boost,
       )
     None =>
       canvas.text(
@@ -147,7 +147,7 @@ fn TowerDefense::draw_inspector(
         156.0,
         "最大まで強化済み",
         align=Center,
-        color=@kit.gold,
+        color=ui.gold,
       )
   }
   canvas.button(
@@ -166,12 +166,12 @@ fn TowerDefense::draw_inspector(
 /// The tower's numbers, and what the next level makes of them.
 fn draw_growth(canvas : @kit.Canvas, tower : @sim.Tower, x : Double) -> Unit {
   fn row(y : Double, name : String, value : (@sim.TowerStats) -> String) {
-    canvas.text(x + 14.0, y, name, color=@kit.dim)
+    canvas.text(x + 14.0, y, name, color=ui.dim)
     canvas.text(x + 100.0, y, value(tower.stats()), align=Right)
     if tower.level < @sim.max_level {
       let next = tower.kind.stats(tower.level + 1)
-      canvas.text(x + 118.0, y, "→", color=@kit.dim)
-      canvas.text(x + 200.0, y, value(next), align=Right, color=@kit.good)
+      canvas.text(x + 118.0, y, "→", color=ui.dim)
+      canvas.text(x + 200.0, y, value(next), align=Right, color=ui.good)
     }
   }
 
@@ -191,12 +191,12 @@ fn TowerDefense::draw_forecast(
   if next >= @sim.waves.length() {
     return
   }
-  canvas.text(x + 12.0, 336.0, "次に来る敵", color=@kit.dim)
+  canvas.text(x + 12.0, 336.0, "次に来る敵", color=ui.dim)
   for i, group in @sim.waves[next] {
     let gx = x + 12.0 + (i % 2).to_double() * 100.0
     let gy = 356.0 + (i / 2).to_double() * 36.0
     canvas.tile(enemy_icon(group.kind), gx, gy, enemy_color(group.kind))
     canvas.text(gx + 36.0, gy, enemy_name(group.kind))
-    canvas.text(gx + 36.0, gy + 17.0, "\{group.count}体", color=@kit.dim)
+    canvas.text(gx + 36.0, gy + 17.0, "\{group.count}体", color=ui.dim)
   }
 }

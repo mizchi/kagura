@@ -207,8 +207,8 @@ fn Autochess::buy(self : Autochess, index : Int32) -> Unit {
   @kit.play(Place)
   if unit.stars > 1 {
     let (x, y) = place_center(unit.place)
-    self.fx.burst(x, y, @kit.gold, count=30, speed=4.0)
-    self.fx.pop(x, y - 24.0, "★\{unit.stars}", @kit.gold, size=2.0)
+    self.fx.burst(x, y, ui.gold, count=30, speed=4.0)
+    self.fx.pop(x, y - 24.0, "★\{unit.stars}", ui.gold, size=2.0)
     self.notice.say(
       "\{kind_name(unit.kind)}が3体そろい、★\{unit.stars}になりました。体力も攻撃も上がります。",
     )

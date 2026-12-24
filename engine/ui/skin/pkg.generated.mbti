@@ -1,0 +1,95 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_ui/skin"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn contrast(Int32, Int32) -> Double
+
+pub fn darken(Int32, Double) -> Int32
+
+pub fn legible(Int32, on~ : Int32, ratio? : Double) -> Int32
+
+pub fn lighten(Int32, Double) -> Int32
+
+pub fn mix(Int32, Int32, Double) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Box {
+  corner : Corner
+  strokes : Array[Stroke]
+  marks : Array[Mark]
+  shadow : Shadow?
+}
+pub fn Box::plain(line? : Double) -> Self
+pub fn Box::shapes(Self, Double, Double, Double, Double, fill~ : Int32, border~ : Int32, alpha? : Double) -> Array[Shape]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Corner {
+  Square
+  Round(Double)
+  Cut(Double)
+  Notch(Double)
+  Scoop(Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Line {
+  Solid
+  Dashed(Double, Double)
+  Corners(Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Mark {
+  Studs(radius~ : Double, inset~ : Double, tone~ : Tone)
+  Gems(radius~ : Double, inset~ : Double, tone~ : Tone)
+  Hazard(height~ : Double, inset~ : Double, tone~ : Tone)
+  Rows(pitch~ : Double, inset~ : Double, tone~ : Tone)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Shadow {
+  dx : Double
+  dy : Double
+  color : Int32
+  alpha : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Shape {
+  color : Int32
+  alpha : Double
+  points : Array[Double]
+  triangles : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Stroke {
+  inset : Double
+  width : Double
+  line : Line
+  tone : Tone
+  under : Tone
+}
+pub fn Stroke::bevel(Double, Double, inset? : Double) -> Self
+pub fn Stroke::new(Double, Tone, inset? : Double, line? : Line) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Tone {
+  Border
+  Fill
+  Shade(Double)
+  Between(Double)
+  Fixed(Int32)
+}
+pub fn Tone::resolve(Self, Int32, Int32) -> Int32
+
+// Type aliases
+
+// Traits

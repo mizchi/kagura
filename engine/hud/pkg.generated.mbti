@@ -3,6 +3,7 @@ package "mizchi/kagura_engine/hud"
 
 import {
   "mizchi/gfx",
+  "mizchi/kagura_ui/skin",
   "mizchi/text",
   "moonbitlang/core/debug",
 }
@@ -23,6 +24,7 @@ pub(all) struct HudContext {
   text_renderer : @text.TextRenderer?
 }
 pub fn HudContext::append_rect_batch_geometry(Self, Array[Double], Array[Int32], Double, Double, Double, Double) -> Unit
+pub fn HudContext::draw_box(Self, Array[@gfx.DrawTrianglesCommand], @skin.Box, Double, Double, Double, Double, fill~ : Int32, border~ : Int32, alpha? : Double) -> Unit
 pub fn HudContext::draw_rect(Self, Array[@gfx.DrawTrianglesCommand], Double, Double, Double, Double, @gfx.Color) -> Unit
 pub fn HudContext::draw_text(Self, Array[@gfx.DrawTrianglesCommand], String, Double, Double, Double, Int32) -> Unit
 pub fn HudContext::draw_text_centered(Self, Array[@gfx.DrawTrianglesCommand], String, Double, Double, Double, Int32) -> Unit

@@ -1,18 +1,6 @@
 ///|
-/// Buttons that lead on.
-let go_fill : Int32 = 0x3c7a4e
-
-///|
-/// Buttons that would only be refused now.
-let off_fill : Int32 = 0x232c43
-
-///|
-/// Words of less weight than `@kit.ink`.
-let soft : Int32 = 0xc5d0ea
-
-///|
 /// Pictures of what does not work now.
-let faded : Int32 = 0x5b6478
+let faded : Int32 = 0x547078
 
 ///|
 let spray : Int32 = 0xbfe6ff
@@ -20,9 +8,9 @@ let spray : Int32 = 0xbfe6ff
 ///|
 fn offer_fill(fine : Bool) -> Int32 {
   if fine {
-    0x2c4068
+    ui.button
   } else {
-    off_fill
+    ui.off
   }
 }
 
@@ -34,7 +22,7 @@ fn letter(row : String, index : Int32) -> @kit.Key {
 
 ///|
 impl @kit.Game for ShipGame with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   match self.voyage.battle {
     Some(battle) => self.draw_battle(canvas, battle)
     None =>
@@ -51,7 +39,7 @@ impl @kit.Game for ShipGame with fn draw(self, canvas) {
   } else {
     self.hint()
   }
-  let color = if urgent { @kit.orange } else { @kit.sky }
+  let color = if urgent { ui.orange } else { ui.sky }
   @kit.hint_bar(canvas, 8.0, 491.0, 944.0, 44.0, line, color~)
   match self.screen.current() {
     Title => draw_title(canvas)
@@ -77,7 +65,7 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
     steps=[
       {
         icon: (22, 14),
-        color: @kit.gold,
+        color: ui.gold,
         text: "敵の船の部屋をクリックして、狙いを決めます。部屋によって効果が違います。",
       },
       {
@@ -87,7 +75,7 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
       },
       {
         icon: (39, 12),
-        color: @kit.sky,
+        color: ui.sky,
         text: "いつでも一時停止して、止めたまま指示を出せます。",
       },
     ],
@@ -113,32 +101,32 @@ fn draw_lesson(canvas : @kit.Canvas, lesson : Lesson) -> Unit {
     42.0,
     "戦いへ  [Enter]",
     hotkey=Enter,
-    color=go_fill,
+    color=ui.go,
   )
 }
 
 ///|
 fn ShipGame::draw_status(self : ShipGame, canvas : @kit.Canvas) -> Unit {
   let ship = self.voyage.ship
-  canvas.rect(0.0, 0.0, 960.0, 34.0, 0x141b2b)
-  canvas.tile((39, 10), 8.0, 1.0, @kit.bad)
+  canvas.rect(0.0, 0.0, 960.0, 34.0, ui.well)
+  canvas.tile((39, 10), 8.0, 1.0, ui.bad)
   let low = ship.hull * 3 <= ship.max_hull
-  let color = if low { @kit.bad } else { @kit.good }
+  let color = if low { ui.bad } else { ui.good }
   draw_hull_bar(canvas, 44.0, ship.hull, ship.max_hull, color)
   canvas.text(
     202.0,
     9.0,
     "船体 \{ship.hull}/\{ship.max_hull}",
-    color=if low { @kit.bad } else { @kit.ink },
+    color=if low { ui.bad } else { ui.ink },
   )
-  canvas.tile((41, 4), 304.0, 1.0, @kit.gold)
-  canvas.text(342.0, 9.0, "金貨 \{self.voyage.coins}", color=@kit.gold)
+  canvas.tile((41, 4), 304.0, 1.0, ui.gold)
+  canvas.text(342.0, 9.0, "金貨 \{self.voyage.coins}", color=ui.gold)
   canvas.text(
     480.0,
     9.0,
     "区画 \{(self.voyage.column + 1).max(1)} / \{@sim.columns}",
     align=Center,
-    color=@kit.dim,
+    color=ui.dim,
   )
   if self.voyage.battle is Some({ foe, .. }) {
     canvas.text(
@@ -146,9 +134,9 @@ fn ShipGame::draw_status(self : ShipGame, canvas : @kit.Canvas) -> Unit {
       9.0,
       (if foe.bounty { "手ごわい" } else { "" }) + foe_name(foe.kind),
       align=Right,
-      color=if foe.bounty { @kit.bad } else { @kit.orange },
+      color=if foe.bounty { ui.bad } else { ui.orange },
     )
-    draw_hull_bar(canvas, 728.0, foe.hull, foe.max_hull, @kit.orange)
+    draw_hull_bar(canvas, 728.0, foe.hull, foe.max_hull, ui.orange)
     canvas.text(952.0, 9.0, "\{foe.hull.max(0)}/\{foe.max_hull}", align=Right)
   } else {
     canvas.text(
@@ -156,7 +144,7 @@ fn ShipGame::draw_status(self : ShipGame, canvas : @kit.Canvas) -> Unit {
       9.0,
       "動力 \{ship.reactor}   大砲 \{ship.guns.length()}門   乗員 \{ship.crew.length()}人",
       align=Right,
-      color=@kit.dim,
+      color=ui.dim,
     )
   }
 }

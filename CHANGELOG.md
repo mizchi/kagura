@@ -31,6 +31,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `kagura_ui/skin`: panel and button frames as triangles. Corners can be square,
+  round, cut, notched or scooped, lines stack and can be bevels, stitches or bare
+  corners, and rivets, stripes and shadows go on top. `contrast` and `legible` keep
+  text readable on any fill. `HudContext::draw_box` in `kagura_engine/hud` draws one.
+- The nine games in `examples/games` that share `playkit` each have their own theme:
+  colors, frames, window titles and hint bar. A game returns it from `Game::theme`.
 - `just character <name> "--image <picture>"`: turns a picture into a rigged,
   playable character. It generates the model, turns it to the front, rigs it and
   registers it in a game, and continues after an interruption without paying for a

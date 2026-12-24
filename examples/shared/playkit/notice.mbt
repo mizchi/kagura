@@ -70,10 +70,10 @@ pub fn Notice::bar(
   w : Double,
   h : Double,
   hint~ : () -> String,
-  color~ : Int32 = sky,
+  color? : Int32,
 ) -> Unit {
   match self.text() {
-    "" => hint_bar(canvas, x, y, w, h, hint(), color~)
-    text => hint_bar(canvas, x, y, w, h, text, color=orange)
+    "" => hint_bar(canvas, x, y, w, h, hint(), color?)
+    text => hint_bar(canvas, x, y, w, h, text, color=canvas.theme.orange)
   }
 }

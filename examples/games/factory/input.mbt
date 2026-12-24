@@ -157,7 +157,7 @@ fn Factory::take(self : Factory, at : (Int32, Int32)) -> Bool {
   }
   let (x, y) = board.center(at.0, at.1)
   self.fx.burst(x, y, 0x9aa5bd)
-  self.fx.pop(x, y - 8.0, "+\{back}", @kit.gold)
+  self.fx.pop(x, y - 8.0, "+\{back}", ui.gold)
   @kit.play(Coin, pitch=0.7)
   true
 }
@@ -222,7 +222,7 @@ fn Factory::switch_drive(self : Factory, machine : @sim.Machine) -> Unit {
     @kit.play(Coin, pitch=0.7)
   } else if self.done(self.world.electrify(machine)) {
     let (x, y) = board.center(machine.x, machine.y)
-    self.fx.burst(x, y, @kit.gold, count=14)
+    self.fx.burst(x, y, ui.gold, count=14)
     @kit.play(LevelUp)
   }
 }

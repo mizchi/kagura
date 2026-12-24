@@ -7,15 +7,15 @@ let side_w : Double = 424.0
 ///|
 fn Autochess::draw_status(self : Autochess, canvas : @kit.Canvas) -> Unit {
   let campaign = self.campaign
-  canvas.tile((39, 10), 8.0, 4.0, @kit.bad)
+  canvas.tile((39, 10), 8.0, 4.0, ui.bad)
   canvas.text(
     44.0,
     12.0,
     "耐久 \{campaign.health}",
-    color=if campaign.health <= 6 { @kit.bad } else { @kit.ink },
+    color=if campaign.health <= 6 { ui.bad } else { ui.ink },
   )
-  canvas.tile((42, 4), 122.0, 4.0, @kit.gold)
-  canvas.text(160.0, 12.0, "\{campaign.gold}金", color=@kit.gold)
+  canvas.tile((42, 4), 122.0, 4.0, ui.gold)
+  canvas.text(160.0, 12.0, "\{campaign.gold}金", color=ui.gold)
   draw_rounds(canvas, campaign)
   canvas.text(470.0, 12.0, "第\{campaign.round}戦")
   let fielded = campaign.fielded().length()
@@ -23,20 +23,20 @@ fn Autochess::draw_status(self : Autochess, canvas : @kit.Canvas) -> Unit {
     side_x + 12.0,
     12.0,
     "並べた兵 \{fielded} / \{campaign.slots}",
-    color=if fielded < campaign.slots { @kit.orange } else { @kit.ink },
+    color=if fielded < campaign.slots { ui.orange } else { ui.ink },
   )
   canvas.text(
     side_x + 160.0,
     12.0,
     "再戦 あと\{campaign.rematches}回",
-    color=@kit.dim,
+    color=ui.dim,
   )
   canvas.text(
     950.0,
     12.0,
     "敵: \{theme_name(campaign.enemy().theme)}",
     align=Right,
-    color=@kit.bad,
+    color=ui.bad,
   )
 }
 
@@ -46,13 +46,13 @@ fn draw_rounds(canvas : @kit.Canvas, campaign : @sim.Campaign) -> Unit {
   for i in 0..<@sim.last_round {
     let x = 230.0 + i.to_double() * 19.0
     let color = if i + 1 > campaign.round {
-      0x2b3448
+      ui.off_edge
     } else if i + 1 == campaign.round {
-      @kit.sky
+      ui.sky
     } else if campaign.losses[i] > 0 {
-      @kit.bad
+      ui.bad
     } else {
-      @kit.good
+      ui.good
     }
     let boss = i + 1 == @sim.last_round
     let (y, h) = if boss { (10.0, 20.0) } else { (14.0, 12.0) }
@@ -87,17 +87,12 @@ fn Autochess::draw_bench(self : Autochess, canvas : @kit.Canvas) -> Unit {
         52.0,
         "売る X\n+\{unit.refund()}金",
         hotkey=Char('X'),
-        color=0x7a4a3a,
+        color=ui.stop,
       )
     None => {
-      canvas.text(12.0, y + 10.0, "控え", color=@kit.dim)
+      canvas.text(12.0, y + 10.0, "控え", color=ui.dim)
       let waiting = campaign.units.length() - campaign.fielded().length()
-      canvas.text(
-        12.0,
-        y + 30.0,
-        "\{waiting}/\{@sim.bench_size}",
-        color=@kit.dim,
-      )
+      canvas.text(12.0, y + 30.0, "\{waiting}/\{@sim.bench_size}", color=ui.dim)
     }
   }
   for slot in 0..<@sim.bench_size {
@@ -115,8 +110,8 @@ fn Autochess::draw_bench_slot(
   let over = self.screen.current() == Play &&
     canvas.area("bench_\{slot}", left, top, bench.cell, bench.cell)
   let (x, y, side) = (left + 1.0, top + 1.0, bench.cell - 2.0)
-  canvas.rect(x, y, side, side, 0x232c41)
-  let line = if over { @kit.ink } else { @kit.panel_border }
+  canvas.rect(x, y, side, side, ui.well)
+  let line = if over { ui.ink } else { ui.edge }
   canvas.frame(x, y, side, side, line, line=1.0)
   guard self.campaign.at(Bench(slot)) is Some(unit) else { return }
   let (cx, cy) = bench.center(slot, 0)
@@ -125,7 +120,7 @@ fn Autochess::draw_bench_slot(
   draw_piece(canvas, unit.kind, cx, cy - 2.0, size=2.0, alpha~)
   draw_stars(canvas, unit.stars, cx, cy + 20.0)
   if unit.id == self.held {
-    canvas.frame(x, y, side, side, @kit.gold, line=3.0)
+    canvas.frame(x, y, side, side, ui.gold, line=3.0)
   }
 }
 
@@ -140,13 +135,13 @@ fn Autochess::draw_offer(
   let campaign = self.campaign
   let w = 132.0
   guard campaign.shop[index] is Some(kind) else {
-    canvas.panel(x, y, w, 110.0, fill=0x141a28)
+    canvas.panel(x, y, w, 110.0, fill=ui.tip)
     canvas.text(
       x + w / 2.0,
       y + 47.0,
       "売り切れ",
       align=Center,
-      color=@kit.dim,
+      color=ui.dim,
     )
     return
   }
@@ -162,7 +157,7 @@ fn Autochess::draw_offer(
     "",
     hotkey=Char("12345"[index].unsafe_to_char()),
     selected=third,
-    color=0x28334f,
+    color=ui.button,
   )
   draw_piece(canvas, kind, x + 24.0, y + 26.0, size=2.0)
   canvas.text(x + 46.0, y + 8.0, kind_name(kind), color=kind_color(kind))
@@ -171,7 +166,7 @@ fn Autochess::draw_offer(
     y + 8.0,
     "\{stats.cost}金",
     align=Right,
-    color=if campaign.gold >= stats.cost { @kit.gold } else { @kit.bad },
+    color=if campaign.gold >= stats.cost { ui.gold } else { ui.bad },
   )
   if campaign.open(Bonds) {
     draw_chip(canvas, stats.home, x + 46.0, y + 30.0)
@@ -179,21 +174,21 @@ fn Autochess::draw_offer(
   }
   // Copies towards the next star.
   for i in 0..<3 {
-    let color = if i < copies { @kit.gold } else { 0x46526f }
+    let color = if i < copies { ui.gold } else { ui.off_edge }
     canvas.rect(x + 97.0 + i.to_double() * 11.0, y + 36.0, 8.0, 8.0, color)
   }
   canvas.text(x + 8.0, y + 58.0, kind_role(kind))
   if third {
-    canvas.text(x + 8.0, y + 82.0, "買うと★2", color=@kit.gold)
+    canvas.text(x + 8.0, y + 82.0, "買うと★2", color=ui.gold)
   } else if copies == 1 {
-    canvas.text(x + 8.0, y + 82.0, "1体持っている", color=@kit.dim)
+    canvas.text(x + 8.0, y + 82.0, "1体持っている", color=ui.dim)
   }
   canvas.text(
     x + w - 6.0,
     y + 82.0,
     (index + 1).to_string(),
     align=Right,
-    color=@kit.dim,
+    color=ui.dim,
   )
 }
 
@@ -206,12 +201,7 @@ fn Autochess::draw_bonds(self : Autochess, canvas : @kit.Canvas) -> Unit {
     draw_locked(canvas, x, y, w, h, "特性", Bonds)
     return
   }
-  canvas.text(
-    x + 8.0,
-    y + 7.0,
-    "特性 違う兵2体か3体で",
-    color=@kit.dim,
-  )
+  canvas.text(x + 8.0, y + 7.0, "特性 違う兵2体か3体で", color=ui.dim)
   let kinds = campaign.fielded().map(unit => unit.kind)
   let counts = @sim.count_bonds(kinds)
   let after = self.bonds_after().unwrap_or(counts)
@@ -230,18 +220,18 @@ fn Autochess::draw_bonds(self : Autochess, canvas : @kit.Canvas) -> Unit {
         "\{after[i].min(need)}/\{need}"
       },
       color=if after[i] > counts[i] {
-        @kit.good
+        ui.good
       } else if after[i] < counts[i] {
-        @kit.bad
+        ui.bad
       } else {
-        @kit.dim
+        ui.dim
       },
     )
     canvas.text(
       x + 70.0,
       top + 2.0,
       bond_effect(bond, level.max(1)),
-      color=if level > 0 { @kit.ink } else { 0x6d7894 },
+      color=if level > 0 { ui.ink } else { ui.dim },
     )
   }
 }
@@ -257,13 +247,13 @@ fn draw_locked(
   name : String,
   feature : @sim.Feature,
 ) -> Unit {
-  canvas.tile(locked, x + w / 2.0 - 16.0, y + h / 2.0 - 34.0, 0x4a5675)
+  canvas.tile(locked, x + w / 2.0 - 16.0, y + h / 2.0 - 34.0, ui.dim)
   canvas.text(
     x + w / 2.0,
     y + h / 2.0 + 4.0,
     "\{name}は第\{feature.opens_at()}戦から",
     align=Center,
-    color=@kit.dim,
+    color=ui.dim,
   )
 }
 
@@ -308,15 +298,15 @@ fn Autochess::draw_enemy(
   w : Double,
 ) -> Unit {
   let { theme, posts, } = self.campaign.enemy()
-  canvas.text(x + 10.0, y + 10.0, "次の敵", color=@kit.dim)
-  canvas.text(x + 10.0, y + 32.0, theme_name(theme), color=@kit.bad)
+  canvas.text(x + 10.0, y + 10.0, "次の敵", color=ui.dim)
+  canvas.text(x + 10.0, y + 32.0, theme_name(theme), color=ui.bad)
   canvas.paragraph(x + 10.0, y + 58.0, w - 16.0, theme_advice(theme)) |> ignore
   let worst = @sim.harm_from(posts.length())
   canvas.text(
     x + 10.0,
     y + 166.0,
     "負けると耐久 -\{@sim.harm_from(1)}から-\{worst}",
-    color=if worst >= self.campaign.health { @kit.bad } else { @kit.dim },
+    color=if worst >= self.campaign.health { ui.bad } else { ui.dim },
   )
 }
 
@@ -342,7 +332,7 @@ fn Autochess::draw_numbers(
     draw_chip(canvas, stats.craft, x + w - 30.0, y + 8.0)
   }
   fn pair(left : Double, top : Double, name : String, value : String) {
-    canvas.text(left, top, name, color=@kit.dim)
+    canvas.text(left, top, name, color=ui.dim)
     canvas.text(left + 88.0, top, value, align=Right)
   }
 
@@ -381,7 +371,7 @@ fn Autochess::draw_actions(self : Autochess, canvas : @kit.Canvas) -> Unit {
       },
       enabled=campaign.advance_problem() == "",
       hotkey=Char('T'),
-      color=0x6b5a2a,
+      color=ui.boost,
     )
   }
   let x = 698.0
@@ -402,7 +392,7 @@ fn Autochess::draw_actions(self : Autochess, canvas : @kit.Canvas) -> Unit {
     },
     enabled=ready,
     hotkey=Space,
-    color=go_on,
+    color=ui.go,
   )
 }
 

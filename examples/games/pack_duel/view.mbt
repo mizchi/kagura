@@ -1,6 +1,6 @@
 ///|
 impl @kit.Game for PackDuel with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, 0x141a29)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.draw_status(canvas)
   match self.screen.current() {
     Fight | Report | Over if self.run.duel is Some(duel) =>
@@ -14,7 +14,7 @@ impl @kit.Game for PackDuel with fn draw(self, canvas) {
     944.0,
     46.0,
     hint=() => self.hint(),
-    color=if self.lesson { @kit.orange } else { @kit.sky },
+    color=if self.lesson { ui.orange } else { ui.sky },
   )
   match self.screen.current() {
     Title => draw_title(canvas)
@@ -55,7 +55,7 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
       },
       {
         icon: kind_icon(Hammer),
-        color: @kit.bad,
+        color: ui.bad,
         text: "戦いは自動。相手の赤い道具の大技だけは、「構える」を合わせて止めます。1戦に2回までです。",
       },
     ],
@@ -74,9 +74,9 @@ fn draw_marks(
   count : Int32,
   most : Int32,
 ) -> Unit {
-  canvas.text(x, 12.0, name, color=@kit.dim)
+  canvas.text(x, 12.0, name, color=ui.dim)
   for i in 0..<most {
-    let color = if i < count { color } else { 0x3a4460 }
+    let color = if i < count { color } else { ui.off_edge }
     canvas.tile(icon, x + 38.0 + i.to_double() * 20.0, 12.0, color, size=1.0)
   }
 }
@@ -84,22 +84,14 @@ fn draw_marks(
 ///|
 fn PackDuel::draw_status(self : PackDuel, canvas : @kit.Canvas) -> Unit {
   let { round, wins, losses, gold, .. } = self.run
-  canvas.text(12.0, 12.0, "第\{round}戦", color=@kit.ink)
-  draw_marks(
-    canvas,
-    100.0,
-    "勝ち",
-    (40, 16),
-    @kit.gold,
-    wins,
-    @sim.wins_needed,
-  )
+  canvas.text(12.0, 12.0, "第\{round}戦", color=ui.ink)
+  draw_marks(canvas, 100.0, "勝ち", (40, 16), ui.gold, wins, @sim.wins_needed)
   draw_marks(
     canvas,
     330.0,
     "負け",
     (38, 11),
-    @kit.bad,
+    ui.bad,
     losses,
     @sim.losses_allowed,
   )
@@ -109,11 +101,11 @@ fn PackDuel::draw_status(self : PackDuel, canvas : @kit.Canvas) -> Unit {
       436.0,
       12.0,
       "あと\{left}敗で終わり",
-      color=if left == 1 { @kit.bad } else { @kit.dim },
+      color=if left == 1 { ui.bad } else { ui.dim },
     )
   }
-  canvas.tile((41, 4), 832.0, 4.0, @kit.gold)
-  canvas.text(948.0, 12.0, "\{gold} ゴールド", align=Right, color=@kit.gold)
+  canvas.tile((41, 4), 832.0, 4.0, ui.gold)
+  canvas.text(948.0, 12.0, "\{gold} ゴールド", align=Right, color=ui.gold)
 }
 
 ///|

@@ -6,13 +6,7 @@ fn PackDuel::draw_shop(self : PackDuel, canvas : @kit.Canvas) -> Unit {
   canvas.panel(320.0, 40.0, 320.0, 338.0)
   canvas.panel(648.0, 40.0, 304.0, 338.0)
   canvas.text(20.0, 47.0, "あなたの袋")
-  canvas.text(
-    300.0,
-    47.0,
-    "体力 \{run.max_hp()}",
-    align=Right,
-    color=@kit.good,
-  )
+  canvas.text(300.0, 47.0, "体力 \{run.max_hp()}", align=Right, color=ui.good)
   self.draw_my_pack(canvas, held)
   draw_rival(canvas, run.rival())
   self.draw_outlook(canvas)
@@ -90,14 +84,14 @@ fn draw_pack_notes(canvas : @kit.Canvas, bag : @sim.Bag) -> Unit {
     } else {
       "空き \{free}マス"
     },
-    color=@kit.dim,
+    color=ui.dim,
   )
   canvas.text(
     300.0,
     330.0,
     "構え \{@sim.base_braces + bag.total(Charm)}回",
     align=Right,
-    color=@kit.dim,
+    color=ui.dim,
   )
   let armor = bag.total(Mail)
   if armor > 0 {
@@ -105,7 +99,7 @@ fn draw_pack_notes(canvas : @kit.Canvas, bag : @sim.Bag) -> Unit {
       20.0,
       352.0,
       "受けるダメージ 1回ごとに -\{armor}",
-      color=@kit.dim,
+      color=ui.dim,
     )
   }
 }
@@ -124,7 +118,7 @@ fn PackDuel::draw_partners(
     let color = match
       (held.kind.helps(piece.kind), piece.kind.helps(held.kind)) {
       (Some(effect), _) | (_, Some(effect)) => effect_color(effect)
-      _ => if self.run.can_join(held, piece) { @kit.gold } else { continue }
+      _ => if self.run.can_join(held, piece) { ui.gold } else { continue }
     }
     let shade = if canvas.tick / 14 % 2 == 0 {
       color
@@ -148,10 +142,10 @@ fn PackDuel::draw_target(
   attempt : @sim.Attempt,
 ) -> Unit {
   let (color, word) = match attempt.outcome {
-    Refused(_) => (@kit.bad, "置けません")
-    Put => (@kit.good, "")
-    Merged(level) => (@kit.gold, "重ねて★\{level}")
-    Swapped(_) => (@kit.orange, "入れ替え")
+    Refused(_) => (ui.bad, "置けません")
+    Put => (ui.good, "")
+    Merged(level) => (ui.gold, "重ねて★\{level}")
+    Swapped(_) => (ui.orange, "入れ替え")
   }
   let cells = match attempt.bag.find(attempt.id) {
     Some(placed) => placed.cells()
@@ -175,7 +169,7 @@ fn PackDuel::draw_target(
   if word != "" {
     let w = @kit.text_width(word) + 12.0
     let (x, y) = (168.0 - w / 2.0, my_board.y - 28.0)
-    canvas.panel(x, y, w, 22.0, fill=@kit.night, border=color)
+    canvas.panel(x, y, w, 22.0, fill=ui.page, border=color)
     canvas.text(x + w / 2.0, y + 3.0, word, align=Center, color~)
   }
 }
@@ -185,13 +179,13 @@ fn draw_rival(canvas : @kit.Canvas, rival : @sim.Rival) -> Unit {
   let { name, icon, color, advice, } = face(rival.id)
   canvas.tile(icon, 656.0, 41.0, color)
   canvas.text(692.0, 47.0, "次の相手 \{name}")
-  canvas.text(940.0, 47.0, "体力 \{rival.hp}", align=Right, color=@kit.good)
+  canvas.text(940.0, 47.0, "体力 \{rival.hp}", align=Right, color=ui.good)
   draw_cloth(canvas, rival.bag, foe_board)
   let focus = bag_areas(canvas, rival.bag, foe_board, "foe_")
   draw_pack(canvas, rival.bag, { ..plain(foe_board), focus, })
   let rates = rival.bag.rates()
   draw_rates(canvas, foe_board.x, 306.0, rates, rates)
-  canvas.paragraph(660.0, 330.0, 284.0, advice, color=0xffe3c4) |> ignore
+  canvas.paragraph(660.0, 330.0, 284.0, advice, color=ui.soft) |> ignore
 }
 
 ///|
@@ -203,15 +197,15 @@ fn PackDuel::draw_outlook(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     Some(preview) => preview.outlook
     None => now
   }
-  canvas.text(332.0, 67.0, "相手が倒れる", color=0xc5d0ea)
-  canvas.text(332.0, 87.0, "自分が倒れる", color=0xc5d0ea)
+  canvas.text(332.0, 67.0, "相手が倒れる", color=ui.soft)
+  canvas.text(332.0, 87.0, "自分が倒れる", color=ui.soft)
   for
     column in [
       (532.0, "構えなし", now.still, next.still),
       (630.0, "構え成功", now.braced, next.braced),
     ] {
     let (right, title, before, after) = column
-    canvas.text(right, 47.0, title, align=Right, color=@kit.dim)
+    canvas.text(right, 47.0, title, align=Right, color=ui.dim)
     // A change is green when it helps: a sooner win, a later loss.
     fn time(y : Double, before : Int32, after : Int32, sooner : Bool) {
       canvas.text(
@@ -220,11 +214,11 @@ fn PackDuel::draw_outlook(self : PackDuel, canvas : @kit.Canvas) -> Unit {
         "\{seconds(after)}秒",
         align=Right,
         color=if before == after {
-          @kit.ink
+          ui.ink
         } else if (after < before) == sooner {
-          @kit.good
+          ui.good
         } else {
-          @kit.bad
+          ui.bad
         },
       )
     }
@@ -232,14 +226,14 @@ fn PackDuel::draw_outlook(self : PackDuel, canvas : @kit.Canvas) -> Unit {
     time(67.0, before.to_win, after.to_win, true)
     time(87.0, before.to_lose, after.to_lose, false)
     let (word, color) = if after.wins() {
-      ("勝てる", @kit.good)
+      ("勝てる", ui.good)
     } else {
-      ("負ける", @kit.orange)
+      ("負ける", ui.orange)
     }
     canvas.text(right, 107.0, word, align=Right, color~)
   }
-  canvas.text(332.0, 107.0, "見込み", color=0xc5d0ea)
-  canvas.rect(328.0, 128.0, 304.0, 2.0, @kit.panel_border)
+  canvas.text(332.0, 107.0, "見込み", color=ui.soft)
+  canvas.rect(328.0, 128.0, 304.0, 2.0, ui.edge)
 }
 
 ///|
@@ -319,13 +313,13 @@ fn draw_piece_text(
     y,
     298.0,
     trait_line(piece.kind, piece.level),
-    color=0xc5d0ea,
+    color=ui.soft,
   )
   y += 4.0
   let help = help_texts(piece, bag, links)
   if help.length() > 0 && y < 246.0 {
     let lines = @kit.wrap(help.join("、"), 298.0)
-    canvas.text(332.0, y, lines[0], color=@kit.good)
+    canvas.text(332.0, y, lines[0], color=ui.good)
   }
 }
 
@@ -371,7 +365,7 @@ fn PackDuel::draw_news(self : PackDuel, canvas : @kit.Canvas) -> Unit {
       332.0,
       y,
       "道具にさわると説明が出ます",
-      color=@kit.dim,
+      color=ui.dim,
     )
     y += 26.0
     for
@@ -379,11 +373,11 @@ fn PackDuel::draw_news(self : PackDuel, canvas : @kit.Canvas) -> Unit {
         "矢印は、隣の道具を強めている印です。", "右の袋の赤い道具は大技を使います。戦いの中で「構える」と止められます。",
         "この店で買った物は、同じ値段で売れます。",
       ] {
-      y += canvas.paragraph(332.0, y, 298.0, line, color=0xc5d0ea) + 6.0
+      y += canvas.paragraph(332.0, y, 298.0, line, color=ui.soft) + 6.0
     }
     return
   }
-  canvas.text(332.0, y, "新しくできること", color=@kit.gold)
+  canvas.text(332.0, y, "新しくできること", color=ui.gold)
   y += 26.0
   if rule != "" {
     y += canvas.paragraph(332.0, y, 298.0, rule) + 8.0

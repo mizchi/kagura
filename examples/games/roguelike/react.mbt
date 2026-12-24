@@ -28,7 +28,7 @@ fn Rogue::react(self : Rogue) -> Unit {
     self.opened.push(world.depth)
   }
   if world.status == Won {
-    self.burst(world.at, @kit.gold, count=40, speed=4.0)
+    self.burst(world.at, ui.gold, count=40, speed=4.0)
     @kit.play(Win)
   }
 }
@@ -42,59 +42,59 @@ fn Rogue::react_to(self : Rogue, event : @sim.Event, wounds : Int32) -> Unit {
     Struck(kind, at, damage, fell) => self.show_blow(kind, at, damage, fell)
     Wounded(kind, damage) => self.show_wound(kind, damage, wounds)
     Shot(at) => {
-      self.burst(at, @kit.sky, count=4)
+      self.burst(at, ui.sky, count=4)
       @kit.play(Shoot)
     }
-    Aimed(at) => self.warn(at, "ねらい", @kit.orange)
-    Raised(_, at) => self.warn(at, "振り上げ", @kit.bad)
+    Aimed(at) => self.warn(at, "ねらい", ui.orange)
+    Raised(_, at) => self.warn(at, "振り上げ", ui.bad)
     Slammed(at, landed) => self.show_slam(at, landed)
-    Noticed(_, at) => if world.lit[at] { self.warn(at, "!", @kit.gold) }
+    Noticed(_, at) => if world.lit[at] { self.warn(at, "!", ui.gold) }
     Enraged(at) => {
-      self.warn(at, "走り出した", @kit.bad)
+      self.warn(at, "走り出した", ui.bad)
       self.note(
         "番人が走り出しました。もう歩いてはよけきれません。",
-        @kit.bad,
+        ui.bad,
       )
     }
     Followed(kind) =>
       self.note(
         "\{monster_name(kind)}が階段をついてきました。",
-        @kit.bad,
+        ui.bad,
       )
     Poisoned => self.fx.pop(px, py + 6.0, "毒", 0xb8e05a)
     Found(item) => self.react_found(item)
     Armored => {
-      self.fx.pop(px, py - 12.0, "守り+1", @kit.sky)
+      self.fx.pop(px, py - 12.0, "守り+1", ui.sky)
       self.note(
         "防具を身につけました。受ける傷が1ずつ減ります。",
-        @kit.sky,
+        ui.sky,
       )
       @kit.play(LevelUp)
     }
     Drank(effect) =>
       self.note(
         "\{item_name(world, effect)}を使いました。\{effect_text(effect)}",
-        @kit.violet,
+        ui.violet,
       )
     LearnedEffect(effect) => self.show_discovery(effect)
     LearnedTrait(kind) => {
       self.note(
         "手帳: \{monster_name(kind)}は\{monster_trait(kind)}",
-        @kit.violet,
+        ui.violet,
       )
       self.keep_notes()
     }
     Healed(amount) => {
-      self.fx.pop(px, py - 12.0, "+\{amount}", @kit.good, size=1.5)
-      self.fx.burst(px, py, @kit.good, count=16)
+      self.fx.pop(px, py - 12.0, "+\{amount}", ui.good, size=1.5)
+      self.fx.burst(px, py, ui.good, count=16)
     }
-    Burned(at) => self.burst(at, @kit.orange, count=16, speed=3.0)
+    Burned(at) => self.burst(at, ui.orange, count=16, speed=3.0)
     Jumped(_, to) => {
       self.jump_to_player()
-      self.burst(to, @kit.violet, count=20)
+      self.burst(to, ui.violet, count=20)
     }
     Leveled(level) => {
-      self.fx.pop(px, py - 34.0, "レベル\{level}", @kit.gold)
+      self.fx.pop(px, py - 34.0, "レベル\{level}", ui.gold)
       @kit.play(LevelUp)
     }
     Arrived(depth, first) => self.show_arrival(depth, first)
@@ -105,7 +105,7 @@ fn Rogue::react_to(self : Rogue, event : @sim.Event, wounds : Int32) -> Unit {
       self.auto = Still
       @kit.play(Hurt)
     }
-    Chilled => self.fx.pop(px, py - 12.0, "寒さ -1", @kit.sky)
+    Chilled => self.fx.pop(px, py - 12.0, "寒さ -1", ui.sky)
   }
 }
 
@@ -133,7 +133,7 @@ fn Rogue::show_blow(
   let (px, py) = self.center_of(self.world.at)
   let (x, y) = self.center_of(at)
   self.marks.add({ kind, at, fell, })
-  self.fx.pop(x, y - 12.0, "\{damage}", @kit.ink)
+  self.fx.pop(x, y - 12.0, "\{damage}", ui.ink)
   self.lunge = (
     (x - px).max(-1.0).min(1.0) * 9.0,
     (y - py).max(-1.0).min(1.0) * 9.0,
@@ -141,10 +141,10 @@ fn Rogue::show_blow(
   if fell {
     self.kills += 1
     self.fx.burst(x, y, monster_color(kind), count=14)
-    self.note("\{name}を倒しました。", @kit.good)
+    self.note("\{name}を倒しました。", ui.good)
     @kit.play(Coin)
   } else {
-    self.note("\{name}に\{damage}の傷を与えました。", @kit.ink)
+    self.note("\{name}に\{damage}の傷を与えました。", ui.ink)
     @kit.play(Hit)
   }
 }
@@ -159,12 +159,12 @@ fn Rogue::show_wound(
 ) -> Unit {
   let (x, y) = self.center_of(self.world.at)
   let left = x + before.to_double() * 30.0
-  self.fx.pop(left, y - 12.0, "-\{damage}", @kit.bad, size=1.5)
+  self.fx.pop(left, y - 12.0, "-\{damage}", ui.bad, size=1.5)
   self.fx.shake((damage.to_double() * 0.6).min(8.0))
   self.hurt_ticks = 16
   self.note(
     "\{monster_name(kind)}から\{damage}の傷を受けました。",
-    @kit.bad,
+    ui.bad,
   )
   @kit.play(if self.world.status == Lost { Lose } else { Hurt })
 }
@@ -172,10 +172,10 @@ fn Rogue::show_wound(
 ///|
 fn Rogue::show_slam(self : Rogue, at : Int32, landed : Bool) -> Unit {
   let (x, y) = self.center_of(at)
-  self.fx.burst(x, y, @kit.orange, count=10)
+  self.fx.burst(x, y, ui.orange, count=10)
   if !landed {
-    self.fx.pop(x, y - 12.0, "はずれ", @kit.good)
-    self.note("振り下ろしは当たりませんでした。", @kit.good)
+    self.fx.pop(x, y - 12.0, "はずれ", ui.good)
+    self.note("振り下ろしは当たりませんでした。", ui.good)
     @kit.play(Place)
   }
 }
@@ -187,7 +187,7 @@ fn Rogue::show_discovery(self : Rogue, effect : @sim.Effect) -> Unit {
   self.notice.say(
     "\{look_name(self.world, effect)}は\{effect_name(effect)}の\{item_noun(effect)}でした。\{effect_text(effect)}",
   )
-  self.fx.pop(x, y - 34.0, "分かった", @kit.violet)
+  self.fx.pop(x, y - 34.0, "分かった", ui.violet)
   self.keep_notes()
   @kit.play(LevelUp)
 }
@@ -203,7 +203,7 @@ fn Rogue::show_arrival(self : Rogue, depth : Int32, first : Bool) -> Unit {
     } else {
       "\{floor_name(depth)}にもどりました。"
     },
-    @kit.sky,
+    ui.sky,
   )
   @kit.play(Start)
 }
@@ -221,7 +221,7 @@ fn Rogue::react_found(self : Rogue, item : @sim.Item) -> Unit {
   let world = self.world
   match item {
     Dose(effect) => {
-      self.note("\{item_name(world, effect)}を拾いました。", @kit.gold)
+      self.note("\{item_name(world, effect)}を拾いました。", ui.gold)
       @kit.play(Coin)
     }
     Arm(_) => @kit.play(Place)

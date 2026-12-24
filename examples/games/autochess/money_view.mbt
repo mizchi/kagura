@@ -15,39 +15,39 @@ fn Autochess::draw_money(self : Autochess, canvas : @kit.Canvas) -> Unit {
     ""
   }
   let repay = if income.repay > 0 { " -返済\{income.repay}" } else { "" }
-  canvas.text(x + 10.0, y + 10.0, "次の収入", color=@kit.dim)
+  canvas.text(x + 10.0, y + 10.0, "次の収入", color=ui.dim)
   canvas.text(
     x + 82.0,
     y + 10.0,
     "\{income.base}\{interest} +勝ち\{income.outcome}\{repay}",
   )
-  canvas.text(x + 300.0, y + 10.0, "= \{income.total()}金", color=@kit.gold)
+  canvas.text(x + 300.0, y + 10.0, "= \{income.total()}金", color=ui.gold)
   canvas.text(
     x + w - 10.0,
     y + 10.0,
     "負け\{loss.total()}",
     align=Right,
-    color=@kit.dim,
+    color=ui.dim,
   )
   if !campaign.open(Interest) {
     canvas.text(
       x + 10.0,
       y + 40.0,
       "負けた時は、立て直しのために1金多くもらえます。",
-      color=0xc5d0ea,
+      color=ui.soft,
     )
     canvas.text(
       x + 10.0,
       y + 66.0,
       "利子は第\{@sim.Feature::Interest.opens_at()}戦から",
-      color=@kit.dim,
+      color=ui.dim,
     )
     return
   }
   draw_interest(canvas, x + 10.0, y + 34.0, gold, campaign.advanced)
   let (first, second) = self.money_advice(cost, gold)
-  canvas.text(x + 10.0, y + 78.0, first, color=0xc5d0ea)
-  canvas.text(x + 10.0, y + 98.0, second, color=@kit.dim)
+  canvas.text(x + 10.0, y + 78.0, first, color=ui.soft)
+  canvas.text(x + 10.0, y + 98.0, second, color=ui.dim)
 }
 
 ///|
@@ -63,18 +63,18 @@ fn draw_interest(
   let w = 240.0
   let top = @sim.interest_step * @sim.interest_cap
   let share = gold.to_double() / top.to_double()
-  let color = if advanced { 0x5a6378 } else { @kit.gold }
+  let color = if advanced { ui.off_edge } else { ui.gold }
   canvas.bar(x, y + 2.0, w, 14.0, share, color)
   for i in 1..<=@sim.interest_cap {
     let at = x + w * i.to_double() / @sim.interest_cap.to_double()
-    canvas.rect(at - 2.0, y, 2.0, 18.0, @kit.ink)
+    canvas.rect(at - 2.0, y, 2.0, 18.0, ui.ink)
     let need = i * @sim.interest_step
     canvas.text(
       at,
       y + 20.0,
       "\{need}金 +\{i}",
       align=Right,
-      color=if gold >= need && !advanced { @kit.gold } else { @kit.dim },
+      color=if gold >= need && !advanced { ui.gold } else { ui.dim },
     )
   }
 }

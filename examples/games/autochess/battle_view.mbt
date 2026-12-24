@@ -44,13 +44,13 @@ fn Autochess::draw_command(
     } else {
       "使えるのは1戦に1回です"
     },
-    color=@kit.dim,
+    color=ui.dim,
   )
   let (x, y, w) = (side_x, 42.0, side_w)
   canvas.panel(x, y, w, 438.0)
   draw_strength(canvas, battle, Ours, x + 10.0, y + 12.0, w - 20.0)
   draw_strength(canvas, battle, Theirs, x + 10.0, y + 36.0, w - 20.0)
-  canvas.text(x + 10.0, y + 70.0, "隊の働き", color=@kit.dim)
+  canvas.text(x + 10.0, y + 70.0, "隊の働き", color=ui.dim)
   draw_ledger(canvas, battle.team(Ours), x + 10.0, y + 92.0, w - 20.0, 56.0)
 }
 
@@ -70,8 +70,8 @@ fn Autochess::draw_order(
     Ward => Ward
   }
   let (id, key, color) = match order {
-    Bolt => ("bolt", 'Q', @kit.gold)
-    Ward => ("ward", 'W', @kit.good)
+    Bolt => ("bolt", 'Q', ui.gold)
+    Ward => ("ward", 'W', ui.good)
   }
   canvas.button(
     id,
@@ -83,10 +83,10 @@ fn Autochess::draw_order(
     enabled=ready,
     selected=self.aiming == Some(order),
     hotkey=Char(key),
-    color=0x40406a,
+    color=0x5a2f63,
   )
   let open = self.campaign.open(feature)
-  let ink = if ready { @kit.ink } else { @kit.dim }
+  let ink = if ready { ui.ink } else { ui.dim }
   canvas.tile(
     if open {
       feature_icon(feature)
@@ -98,7 +98,7 @@ fn Autochess::draw_order(
     if ready {
       color
     } else {
-      @kit.dim
+      ui.dim
     },
   )
   canvas.text(
@@ -109,7 +109,7 @@ fn Autochess::draw_order(
     } else {
       "\{name}は第\{feature.opens_at()}戦から"
     },
-    color=if ready { color } else { @kit.dim },
+    color=if ready { color } else { ui.dim },
   )
   canvas.text(x + 14.0, 362.0, effect, color=ink)
   canvas.text(x + 14.0, 384.0, extra, color=ink)
@@ -128,8 +128,8 @@ fn draw_strength(
   let whole = battle.full_strength(side)
   let left = battle.strength(side)
   let (name, color) = match side {
-    Ours => ("味方", @kit.good)
-    Theirs => ("敵", @kit.bad)
+    Ours => ("味方", ui.good)
+    Theirs => ("敵", ui.bad)
   }
   canvas.text(x, y, name, color~)
   canvas.bar(
@@ -159,8 +159,8 @@ fn draw_ledger(
   let bar_w = (w - 180.0) / 2.0 - 10.0
   let given_x = x + 180.0
   let taken_x = given_x + bar_w + 10.0
-  canvas.text(given_x, y - 22.0, "与えた", color=@kit.orange)
-  canvas.text(taken_x, y - 22.0, "受けた", color=@kit.sky)
+  canvas.text(given_x, y - 22.0, "与えた", color=ui.orange)
+  canvas.text(taken_x, y - 22.0, "受けた", color=ui.sky)
   for i, fighter in fighters {
     let y = y + i.to_double() * pitch
     draw_state(canvas, fighter, x, y)
@@ -171,12 +171,12 @@ fn draw_ledger(
     }
 
     let (label, color) = if fighter.healed > fighter.dealt {
-      ("回復 \{fighter.healed}", @kit.good)
+      ("回復 \{fighter.healed}", ui.good)
     } else {
-      (fighter.dealt.to_string(), @kit.orange)
+      (fighter.dealt.to_string(), ui.orange)
     }
     amount(given_x, fighter.dealt + fighter.healed, label, color)
-    amount(taken_x, fighter.taken, fighter.taken.to_string(), @kit.sky)
+    amount(taken_x, fighter.taken, fighter.taken.to_string(), ui.sky)
   }
 }
 
@@ -201,7 +201,7 @@ fn draw_state(
     x + 44.0,
     y,
     unit_name(fighter.kind, fighter.stars),
-    color=if alive { @kit.ink } else { @kit.dim },
+    color=if alive { ui.ink } else { ui.dim },
   )
   canvas.text(
     x + 44.0,
@@ -211,6 +211,6 @@ fn draw_state(
     } else {
       "\{fighter.fell_at / 60}秒で倒れた"
     },
-    color=if alive { @kit.good } else { @kit.bad },
+    color=if alive { ui.good } else { ui.bad },
   )
 }

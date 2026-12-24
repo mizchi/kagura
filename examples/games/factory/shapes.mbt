@@ -42,15 +42,15 @@ fn draw_item(
     IronPlate => draw_plate(canvas, x, y, size, 0xc4d0e0)
     CopperPlate => draw_plate(canvas, x, y, size, 0xf09a5c)
     Gear => {
-      draw_gear(canvas, x, y, size, 0.2, @kit.gold)
+      draw_gear(canvas, x, y, size, 0.2, ui.gold)
       canvas.circle(x, y, size * 0.32, 0x5b4718)
     }
     Motor => draw_motor(canvas, x, y, size)
     Clock => {
-      canvas.circle(x, y, size, @kit.gold)
-      canvas.circle(x, y, size * 0.76, @kit.ink)
-      canvas.line(x, y, x, y - size * 0.6, @kit.night, width=size * 0.2)
-      canvas.line(x, y, x + size * 0.45, y, @kit.night, width=size * 0.2)
+      canvas.circle(x, y, size, ui.gold)
+      canvas.circle(x, y, size * 0.76, ui.ink)
+      canvas.line(x, y, x, y - size * 0.6, ui.page, width=size * 0.2)
+      canvas.line(x, y, x + size * 0.45, y, ui.page, width=size * 0.2)
     }
   }
 }
@@ -95,7 +95,7 @@ fn draw_motor(
 ) -> Unit {
   let top = y - size * 0.7
   let shaft = (x + size * 0.5, y - size * 0.2)
-  canvas.rect(shaft.0, shaft.1, size * 0.6, size * 0.4, @kit.ink)
+  canvas.rect(shaft.0, shaft.1, size * 0.6, size * 0.4, ui.ink)
   canvas.rect(x - size * 0.95, top, size * 1.5, size * 1.4, 0x5f7ae0)
   for i in 0..<3 {
     let left = x - size * 0.75 + i.to_double() * size * 0.42
@@ -155,7 +155,7 @@ fn draw_mark(
   y : Double,
 ) -> Unit {
   let color = mark_color(mark)
-  canvas.circle(x, y, 7.0, @kit.night)
+  canvas.circle(x, y, 7.0, ui.page)
   match mark {
     Working =>
       canvas.polygon(
@@ -194,7 +194,7 @@ fn draw_exit(
 
   canvas.polygon(
     [corner(20.0, 0.0), corner(11.0, 8.0), corner(11.0, -8.0)],
-    @kit.night,
+    ui.page,
   )
   canvas.polygon(
     [corner(18.0, 0.0), corner(12.0, 5.5), corner(12.0, -5.5)],
@@ -253,19 +253,9 @@ fn draw_face(
     Generator => {
       canvas.circle(x, y - 2.0, 13.0, 0x2b2148)
       if lit {
-        canvas.ring(x, y - 2.0, 13.0, @kit.gold, alpha=0.7)
+        canvas.ring(x, y - 2.0, 13.0, ui.gold, alpha=0.7)
       }
-      draw_bolt(
-        canvas,
-        x,
-        y - 2.0,
-        11.0,
-        if lit {
-          @kit.gold
-        } else {
-          0x7a7192
-        },
-      )
+      draw_bolt(canvas, x, y - 2.0, 11.0, if lit { ui.gold } else { 0x7a7192 })
     }
   }
 }

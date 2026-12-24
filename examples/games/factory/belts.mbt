@@ -145,7 +145,7 @@ fn draw_belt(
     )
     for direction in outs {
       let (px, py) = on_belt(0, direction, 0.86)
-      draw_chevron(canvas, x + px, y + py, direction, @kit.gold)
+      draw_chevron(canvas, x + px, y + py, direction, ui.gold)
     }
   } else {
     let (px, py) = on_belt(ins[0], outs[0], phase)
@@ -166,7 +166,7 @@ fn draw_open_ends(
     if !world.links(belt.x, belt.y, direction) {
       let (px, py) = on_belt(0, direction, 0.96)
       let (w, h) = if direction % 2 == 0 { (6.0, 28.0) } else { (28.0, 6.0) }
-      canvas.rect(x + px - w / 2.0, y + py - h / 2.0, w, h, @kit.bad)
+      canvas.rect(x + px - w / 2.0, y + py - h / 2.0, w, h, ui.bad)
     }
   }
 }

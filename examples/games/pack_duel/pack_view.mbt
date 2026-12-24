@@ -105,11 +105,11 @@ fn draw_piece_back(
   let alpha = look.alpha(piece)
   let cell = look.board.cell
   let cells = piece.cells()
-  let fill = @kit.mix(color, 0x1a2133, 0.68)
+  let fill = @kit.mix(color, ui.panel, 0.68)
   let edge = if piece.kind.mighty() {
-    @kit.bad
+    ui.bad
   } else {
-    @kit.mix(color, 0x1a2133, 0.25)
+    @kit.mix(color, ui.panel, 0.25)
   }
   for at in cells {
     let (x, y) = look.board.corner(at.0, at.1)
@@ -221,7 +221,7 @@ fn draw_piece_front(
     top,
     width + 4.0,
     17.0,
-    @kit.night,
+    ui.page,
     alpha=0.75 * alpha,
   )
   canvas.text(
@@ -229,7 +229,7 @@ fn draw_piece_front(
     top,
     text,
     align=Right,
-    color=if better { @kit.good } else { @kit.ink },
+    color=if better { ui.good } else { ui.ink },
     alpha~,
   )
 }
@@ -245,20 +245,13 @@ fn draw_level(
   let first = piece.cells()[0]
   let (left, top) = look.board.corner(first.0, first.1)
   let width = piece.level.to_double() * 11.0 + 3.0
-  canvas.rect(
-    left + 5.0,
-    top + 5.0,
-    width,
-    13.0,
-    @kit.night,
-    alpha=0.75 * alpha,
-  )
+  canvas.rect(left + 5.0, top + 5.0, width, 13.0, ui.page, alpha=0.75 * alpha)
   for i in 0..<piece.level {
     canvas.star(
       left + 12.0 + i.to_double() * 11.0,
       top + 11.5,
       6.0,
-      @kit.gold,
+      ui.gold,
       inner=2.6 / 6.0,
       alpha~,
     )
@@ -355,7 +348,7 @@ fn draw_link_label(
     y - 11.0,
     width,
     22.0,
-    fill=@kit.night,
+    fill=ui.page,
     border=color,
   )
   canvas.text(x, y - 8.0, text, align=Center, color~)
@@ -412,15 +405,15 @@ fn draw_rates(
       y,
       @kit.tenths(then),
       color=if then > now {
-        @kit.good
+        ui.good
       } else if then < now {
-        @kit.bad
+        ui.bad
       } else {
-        @kit.ink
+        ui.ink
       },
     )
   }
-  canvas.text(x + 280.0, y, "/秒", align=Right, color=@kit.dim)
+  canvas.text(x + 280.0, y, "/秒", align=Right, color=ui.dim)
 }
 
 ///|

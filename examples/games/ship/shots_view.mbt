@@ -32,7 +32,7 @@ fn draw_threats(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
     canvas.rect(x + 2.0, top, room_w - 4.0, 19.0, color)
     canvas.text(x + room_w / 2.0, top + 2.0, label, align=Center)
     let mark = if canvas.tick / 10 % 2 == 0 { (25, 14) } else { (29, 14) }
-    let mark_color = if through == 0 { @kit.sky } else { @kit.bad }
+    let mark_color = if through == 0 { ui.sky } else { ui.bad }
     canvas.tile(mark, x + 28.0, y + 14.0, mark_color, size=3.0)
   }
 }
@@ -127,6 +127,6 @@ fn draw_ball(
   canvas.circle(x, y, 7.0, 0x0d111c)
   canvas.circle(x, y, 6.0, color)
   if burning {
-    canvas.tile((28, 11), x - 8.0, y - 14.0, @kit.gold, size=1.0)
+    canvas.tile((28, 11), x - 8.0, y - 14.0, ui.gold, size=1.0)
   }
 }

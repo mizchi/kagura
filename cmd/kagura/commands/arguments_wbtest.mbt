@@ -55,6 +55,8 @@ test "help never requires a project" {
 test "web scaffolding is explicit and rejects conflicting options" {
   assert_eq(parse_args(["new", "--web"]), Ok(NewWeb(".")))
   assert_eq(parse_args(["new", "my-game", "--web"]), Ok(NewWeb("my-game")))
+  assert_eq(parse_args(["new", "my-game", "--3d"]), Ok(NewStarter("my-game")))
+  assert_eq(parse_args(["new", "--web", "--3d"]), Ok(NewStarter(".")))
   assert_eq(
     parse_args(["new", "--web", "../my game"]),
     Ok(NewWeb("../my game")),
@@ -67,6 +69,9 @@ test "web scaffolding is explicit and rejects conflicting options" {
       ["new", "--web", "--port", "8080"],
       ["dev", "--web"],
       ["new", "--factory", "guard"],
+      ["new", "--3d", "--3d"],
+      ["new", "--3d", "--factory", "guard"],
+      ["dev", "--3d"],
       ["new", "--web", "--factory"],
       ["new", "--web", "--factory", "guard", "--factory", "other"],
     ] {

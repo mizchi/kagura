@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-A MoonBit game built with Kagura. The rules live in `main.mbt`; `runtime/` is
+A MoonBit game built with Kagura. It starts in `main.mbt`. `runtime/` is
 generated, so do not edit it.
 
 ## Check a change

@@ -72,7 +72,7 @@ function scaffoldProject(selector) {
   } while (true);
 }
 
-export async function executeRequest(request, {files = {}, runtime = {}, checkoutRoot, version, loadPlay} = {}) {
+export async function executeRequest(request, {files = {}, runtime = {}, assets = {}, checkoutRoot, version, loadPlay} = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Node.js 24 or later is required.');
   if (!request.ok) {
     console.error(`kagura: ${request.error}\nRun kagura --help for usage.`);
@@ -89,7 +89,7 @@ export async function executeRequest(request, {files = {}, runtime = {}, checkou
       files['package.json'] = JSON.stringify(projectPackage, null, 2) + '\n';
       files['.gitignore'] = (files['.gitignore'] ?? '') + '\n.factory-runs/\n';
     }
-    const output = createWebProject(request.directory, files, runtime);
+    const output = createWebProject(request.directory, files, {...runtime, ...assets});
     console.log(`Created ${output}\n\nNext: cd ${JSON.stringify(output)}\n      pnpm install${request.factory ? "\n      pnpm factory" : ""}\n      kagura dev`);
     return 0;
   }
@@ -123,7 +123,7 @@ export async function executeRequest(request, {files = {}, runtime = {}, checkou
   }
   const root = process.env.KAGURA_ROOT ?? checkoutRoot;
   if (!root || !existsSync(join(root, 'scripts/dev-server.mjs'))) {
-    throw new Error('No Kagura project found. Use kagura new --web. For checkout examples or Studio, set KAGURA_ROOT to the Kagura checkout.');
+    throw new Error('No Kagura project found. Use kagura new --web or --3d. For checkout examples or Studio, set KAGURA_ROOT to the Kagura checkout.');
   }
   if (request.command === 'studio') {
     return runProcess(process.execPath, [join(root, 'editor/studio/scripts/dev.mjs')], {

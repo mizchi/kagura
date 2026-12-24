@@ -1,0 +1,37 @@
+{
+  "format": "kagura.project",
+  "version": 1,
+  "name": "Character Starter",
+  "editor": {
+    "id": "kagura.example",
+    "apiVersion": 1
+  },
+  "scene": "editor/studio.json",
+  "resources": {},
+  "id": "mizchi.kagura.examples.character_starter",
+  "game": "character_starter",
+  "save": {
+    "namespace": "mizchi.kagura.examples.character_starter",
+    "version": 1
+  },
+  "runtime": {
+    "kind": "script",
+    "apiVersion": 1,
+    "targets": [
+      "js"
+    ],
+    "entry": "editor/dist/runtime.js"
+  },
+  "build": {
+    "package": ".",
+    "artifact": "character_starter.js"
+  },
+  "display": {
+    "width": 960,
+    "height": 600
+  },
+  "sceneSchema": {
+    "id": "kagura.example",
+    "version": 1
+  }
+}

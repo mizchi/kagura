@@ -7,6 +7,14 @@ let blend_seconds : Double = 0.16
 let jump_delay : Double = 0.08
 
 ///|
+/// What happens at the end of a motion started with `play`.
+pub(all) enum Playback {
+  Once // back to standing, walking and so on
+  Hold // stay in the last pose until `stop`
+  Loop // repeat until `stop`
+}
+
+///|
 /// A character from `just character`: a skinned model that picks its motion from
 /// how it moves. Physics stays with the game, which passes the velocity in.
 /// The mesh is posed on the CPU, so the bone count has no shader limit.
@@ -15,6 +23,7 @@ struct Avatar {
   asset : @scene3d.SkinnedMeshAsset
   clips : Map[Motion, @animation3d.AnimationClip]
   paces : Map[Motion, Double]
+  repertoire : Repertoire
   upper : Array[Bool]
   material : @scene3d.Material
   height : Double
@@ -27,6 +36,7 @@ struct Avatar {
   mut previous : Array[@transform3d.Transform3D]
   mut pose : Array[@transform3d.Transform3D]
   mut blend : Double
+  mut played : (String, Playback)?
   mut action : @animation3d.AnimationPlayer?
   mut air_time : Double
   mut heading : Double
@@ -34,11 +44,14 @@ struct Avatar {
 }
 
 ///|
-/// `image_id` is the source image the platform decodes the texture into.
+/// `image_id` is the source image the platform decodes the texture into. `library`
+/// provides the motions the model does not have, and `color` tints the model.
 pub fn Avatar::from_glb(
   data : Bytes,
   spec : AvatarSpec,
   image_id~ : Int32 = -1,
+  library? : MotionLibrary,
+  color? : @math3d.Vec4,
 ) -> Avatar raise AvatarError {
   let (graph, skeleton, clips, skin) = try {
     let (source, buffers) = @gltf.parse_glb(data)
@@ -50,32 +63,43 @@ pub fn Avatar::from_glb(
     raise AvatarError("\{spec.id}: the model has no bones")
   }
   let mut mesh = None
-  let mut color = @math3d.Vec4::new(1.0, 1.0, 1.0, 1.0)
+  let mut painted = @math3d.Vec4::new(1.0, 1.0, 1.0, 1.0)
   for _, node in graph.nodes {
     if node.mesh is Some(candidate) &&
       candidate.vertex_count() == skin.vertex_count {
       mesh = Some(candidate)
-      color = node.color
+      painted = node.color
       break
     }
   }
   guard mesh is Some(mesh) else {
     raise AvatarError("\{spec.id}: the skin has no mesh")
   }
+  let repertoire = Repertoire::new(skeleton, clips, library)
   let motions = winged_motions(skeleton)
   for motion, name in spec.motions {
-    guard clips.iter().find_first(clip => clip.name == name) is Some(clip) else {
+    guard repertoire.get(name) is Some(clip) else {
       raise AvatarError("\{spec.id}: the model has no motion \{name}")
     }
     motions[motion] = clip
+  }
+  let paces = spec.paces.copy()
+  for motion in ([Idle, Walk, Run, Jump, Action] : Array[Motion]) {
+    if !motions.contains(motion) && repertoire.get(motion.name()) is Some(clip) {
+      motions[motion] = clip
+    }
   }
   Avatar::new(
     skeleton,
     @scene3d.SkinnedMeshAsset::new(mesh, skin),
     motions,
     height=spec.height,
-    paces=spec.paces,
-    material=@scene3d.Material::new(color~, src_image_id=image_id),
+    paces~,
+    repertoire~,
+    material=@scene3d.Material::new(
+      color=color.unwrap_or(painted),
+      src_image_id=image_id,
+    ),
   )
 }
 
@@ -86,6 +110,7 @@ fn Avatar::new(
   clips : Map[Motion, @animation3d.AnimationClip],
   height~ : Double,
   paces~ : Map[Motion, Double] = Map([]),
+  repertoire~ : Repertoire = Repertoire::new(skeleton, [], None),
   material~ : @scene3d.Material = @scene3d.Material::new(),
 ) -> Avatar raise AvatarError {
   let rest = skeleton.bones.map(bone => bone.local_transform)
@@ -93,6 +118,16 @@ fn Avatar::new(
   let bounds = asset.skinned_mesh(0, skinning(skeleton, rest)).bounds()
   let extent = bounds.max_y - bounds.min_y
   guard extent > 0.0 else { raise AvatarError("the model has no height") }
+  let paces = paces.copy()
+  for motion in ([Walk, Run] : Array[Motion]) {
+    // A clip of the library runs at its own speed, which depends on the legs.
+    if !paces.contains(motion) &&
+      clips.get(motion) is Some(clip) &&
+      clip.name == motion.name() &&
+      stride_speed(skeleton, clip) is Some(speed) {
+      paces[motion] = speed / extent
+    }
+  }
   let winged = is_winged(skeleton)
   let root = bone_index(skeleton, "Hips").unwrap_or(0)
   let avatar = {
@@ -100,6 +135,7 @@ fn Avatar::new(
     asset,
     clips,
     paces,
+    repertoire,
     upper: bones_below(skeleton, if winged { "Neck" } else { "Spine" }),
     material,
     height,
@@ -121,6 +157,40 @@ fn Avatar::new(
     previous: rest,
     pose: rest,
     blend: 1.0,
+    played: None,
+    action: None,
+    air_time: 0.0,
+    heading: 0.0,
+    revision: 0,
+  }
+  avatar.enter(Idle)
+  avatar.blend = 1.0
+  avatar.apply()
+  avatar
+}
+
+///|
+/// Another character with the same body, in its own pose. Loading the model once
+/// and calling this for each further character saves the work of reading it.
+pub fn Avatar::variant(
+  self : Avatar,
+  height~ : Double = self.height,
+  color~ : @math3d.Vec4 = self.material.color,
+) -> Avatar {
+  let rest = self.skeleton.bones.map(bone => bone.local_transform)
+  let avatar = {
+    ..self,
+    asset: @scene3d.SkinnedMeshAsset::new(
+      self.asset.bind_mesh,
+      self.asset.skin_data,
+    ),
+    material: { ..self.material, color, },
+    height,
+    scale: self.scale * height / self.height,
+    player: None,
+    previous: rest,
+    pose: rest,
+    played: None,
     action: None,
     air_time: 0.0,
     heading: 0.0,
@@ -223,10 +293,19 @@ pub fn Avatar::face(self : Avatar, direction : @math3d.Vec3) -> Unit {
 }
 
 ///|
-/// Face `direction` and play the action over the current motion.
-pub fn Avatar::act(self : Avatar, direction : @math3d.Vec3) -> Unit {
+/// Face `direction` and play the action over the current motion. `motion` is the
+/// name of another clip to use for it.
+pub fn Avatar::act(
+  self : Avatar,
+  direction : @math3d.Vec3,
+  motion? : String,
+) -> Unit {
   self.face(direction)
-  if self.clips.get(Action) is Some(clip) {
+  let clip = match motion {
+    Some(name) => self.repertoire.get(name)
+    None => self.clips.get(Action)
+  }
+  if clip is Some(clip) {
     let player = @animation3d.AnimationPlayer::new(clip)
     player.set_looping(false)
     self.action = Some(player)
@@ -234,15 +313,56 @@ pub fn Avatar::act(self : Avatar, direction : @math3d.Vec3) -> Unit {
 }
 
 ///|
-fn Avatar::enter(self : Avatar, motion : Motion) -> Unit {
-  self.motion = motion
+/// Play a clip with the whole body instead of standing, walking or jumping. The
+/// game decides whether the character may move meanwhile. Returns false when
+/// neither the model nor the library has the clip.
+pub fn Avatar::play(
+  self : Avatar,
+  name : String,
+  playback~ : Playback = Once,
+) -> Bool {
+  guard self.repertoire.get(name) is Some(clip) else { return false }
+  let player = @animation3d.AnimationPlayer::new(clip)
+  player.set_looping(playback is Loop)
+  self.played = Some((name, playback))
+  self.action = None
+  self.start(Some(player))
+  true
+}
+
+///|
+/// The clip started with `play` that is still showing.
+pub fn Avatar::playing(self : Avatar) -> String? {
+  self.played.map(played => played.0)
+}
+
+///|
+/// Go back from `play` to standing, walking and so on.
+pub fn Avatar::stop(self : Avatar) -> Unit {
+  if self.played is Some(_) {
+    self.enter(self.motion)
+  }
+}
+
+///|
+/// Blend from the pose on screen into a new motion.
+fn Avatar::start(self : Avatar, player : @animation3d.AnimationPlayer?) -> Unit {
   self.previous = self.pose
   self.blend = 0.0
-  self.player = match self.clips.get(motion) {
-    Some(clip) => Some(@animation3d.AnimationPlayer::new(clip))
-    // A model without this motion keeps standing.
-    None => self.clips.get(Idle).map(@animation3d.AnimationPlayer::new)
-  }
+  self.player = player
+}
+
+///|
+fn Avatar::enter(self : Avatar, motion : Motion) -> Unit {
+  self.motion = motion
+  self.played = None
+  self.start(
+    match self.clips.get(motion) {
+      Some(clip) => Some(@animation3d.AnimationPlayer::new(clip))
+      // A model without this motion keeps standing.
+      None => self.clips.get(Idle).map(@animation3d.AnimationPlayer::new)
+    },
+  )
   if motion is Jump && self.apex is Some(apex) && self.player is Some(player) {
     player.set_time((apex - 0.2).max(0.0))
   }
@@ -279,10 +399,19 @@ pub fn Avatar::update(
   } else {
     Idle
   }
-  if next != self.motion {
+  if self.played is Some(_) {
+    // Shown again when the played clip ends.
+    self.motion = next
+  } else if next != self.motion {
     self.enter(next)
   }
-  if self.player is Some(player) {
+  if self.played is Some((_, playback)) && self.player is Some(player) {
+    player.update(dt)
+    if playback is Once &&
+      player.current_time() >= player.clip.duration - 1.0e-6 {
+      self.enter(next)
+    }
+  } else if self.player is Some(player) {
     let recorded = self.paces.get(self.motion)
     if (if recorded is None { natural_speed(self.motion) } else { recorded })
       is Some(natural) {
@@ -334,7 +463,7 @@ fn Avatar::apply(self : Avatar) -> Unit {
   if self.player is Some(player) {
     @animation3d.apply_node_poses(pose, player.sample())
   }
-  if self.motion is Jump {
+  if self.motion is Jump && self.played is None {
     // The game moves the body up; the clip must not do it a second time.
     pose[self.root] = pose[self.root].with_position(rest[self.root].position)
   }

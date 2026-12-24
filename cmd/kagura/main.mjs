@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Portable command logic is generated from MoonBit; Node owns host I/O.
 import {resolve} from 'node:path';
-import {parseCli, helpText, scaffoldFiles, factoryFiles, projectName} from './cli.generated.js';
+import {parseCli, helpText, scaffoldFiles, factoryFiles, starterFiles, projectName} from './cli.generated.js';
 import {executeRequest} from './host.mjs';
 import {readModuleManifest} from '../../scripts/moon-mod-manifest.mjs';
 
@@ -17,10 +17,11 @@ try {
       loadPlay: () => import('./play/play.mjs'),
     };
     if (request.ok && request.command === 'new') {
-      const {runtimeFiles} = await import('./generate.mjs');
+      const {runtimeFiles, starterAssets} = await import('./generate.mjs');
       const name = projectName(request.directory, process.cwd());
-      options.files = JSON.parse(request.factory ? factoryFiles(name, request.factory) : scaffoldFiles(name));
+      options.files = JSON.parse(request.starter ? starterFiles(name) : request.factory ? factoryFiles(name, request.factory) : scaffoldFiles(name));
       options.runtime = runtimeFiles();
+      if (request.starter) options.assets = starterAssets();
     }
     process.exitCode = await executeRequest(request, options);
   }

@@ -22,6 +22,7 @@ localStorage.setItem('best', '9');
 setInterval(() => { state.beats += 1; }, 100);
 fetch('assets/level.json').then(r => r.json()).then(level => { state.level = level.name; });
 fetch('../secret.txt').then(r => { state.secret = r.status; });
+fetch('/models/hero.txt').then(r => r.text()).then(name => { state.hero = name; });
 fetch('https://example.com/').catch(error => { console.warn(error.message); });
 let ticks = 0;
 const {width = 320, height = 200} = globalThis.__kaguraHeadless;
@@ -67,6 +68,8 @@ function fixture(t) {
   writeFileSync(join(project, 'moon.pkg'), 'pkgtype(kind: "executable")\n');
   writeFileSync(join(project, 'source.js'), GAME);
   writeFileSync(join(project, 'assets/level.json'), '{"name": "cave"}');
+  mkdirSync(join(project, 'public/models'), {recursive: true});
+  writeFileSync(join(project, 'public/models/hero.txt'), 'knight');
   writeFileSync(join(bin, 'moon'), MOON);
   chmodSync(join(bin, 'moon'), 0o755);
   const env = {...process.env, PATH: bin + delimiter + process.env.PATH};
@@ -88,6 +91,7 @@ test('play shows the game, runs a script and reports what changed', t => {
   assert.equal(shown.status, 0, shown.text);
   assert.match(shown.text, /go button "Go" at 60,20/);
   assert.match(shown.text, /"level":"cave"/, 'the game reads its own files');
+  assert.match(shown.text, /"hero":"knight"/, 'also those the dev server serves from public');
   assert.match(shown.text, /"secret":404/, 'but none outside its directory');
 
   const report = play('.', 'click Go', 'hold right 5', 'expect state x == 5', '--json', '--screenshot', 'out/frame.png');

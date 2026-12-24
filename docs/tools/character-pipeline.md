@@ -17,6 +17,8 @@ just dev arena3d
 
 環境変数 `FAL_KEY` / `FAL_API_KEY` / `FAL_AI` のいずれかに fal のキーを設定する。生成とリグ付けは課金される。既定の Tripo H3.5 を使うと、2026-12-23 の時点で 1 体あたり生成 $0.40 とリグ $0.20 だった。
 
+生成の前に、課金なしで試作を始められる。`kagura new my-game --3d` か `just dev character_starter` で、素体が歩く・走る・跳ぶ・殴る・転がるゲームが動く。見た目が決まったら、[試作したゲームのキャラクターを差し替える](#試作したゲームのキャラクターを差し替える) の手順で、このコマンドのモデルに替える。
+
 ## 工程
 
 | 工程 | 内容 | 残るファイル |
@@ -71,5 +73,17 @@ just dev arena3d
 ## ほかのゲームで使う
 
 `--game` で登録先を指定し、ゲーム側で `game/avatar3d` を使う。使い方は [avatar3d の README](../../game/avatar3d/README.md)、組み込みの例は `examples/games/arena3d/character.mbt` にある。
+
+### 試作したゲームのキャラクターを差し替える
+
+`kagura new --3d` で作ったゲームでは、`--game` に `public` までのパスを渡す。
+
+```sh
+just character knight "--image knight.png --game ../my-game/public"
+```
+
+ブラウザで `?character=knight` を付けて開くと、素体の代わりに騎士が動く。常に使う場合は、`public/assets/characters/index.json` の先頭に移す。待機・歩行・走り・ジャンプ・攻撃は登録時に付いた動きになり、しゃがみ・転がる・倒れるなどは共通モーションのまま動く。登録したモデルの `motions` を `{}` にすると、すべて共通モーションになる。`act` に動きの名前を渡さない攻撃も同じ規則で決まる。
+
+共通モーションは人型用で、ドラゴンには使えない。共通モーションと素体は Quaternius の [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)（CC0）から `scripts/build-mannequin.mjs` で作った。
 
 サービスごとの違いとリグの比較は [サービス別の整形パターン](../research/fal-3d-shaping-patterns.md) にまとめている。

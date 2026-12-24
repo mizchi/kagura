@@ -1,6 +1,10 @@
 ///|
-#borrow(script, payload)
-extern "C" fn launch_node(script : Bytes, payload : Bytes) -> Unit = "kagura_launch_node"
+#borrow(script, payload, assets)
+extern "C" fn launch_node(
+  script : Bytes,
+  payload : Bytes,
+  assets : Bytes,
+) -> Unit = "kagura_launch_node"
 
 ///|
 fn main {
@@ -12,17 +16,20 @@ fn main {
     return
   }
   let template = match command {
-    Ok(NewWeb(directory)) => Some((directory, None))
-    Ok(NewFactory(directory, kit)) => Some((directory, Some(kit)))
+    Ok(NewWeb(directory)) =>
+      Some((directory, name => @commands.project_files(name, None)))
+    Ok(NewStarter(directory)) => Some((directory, @commands.starter_files))
+    Ok(NewFactory(directory, kit)) =>
+      Some((directory, name => @commands.project_files(name, Some(kit))))
     _ => None
   }
   let files = match template {
-    Some((directory, factory)) => {
+    Some((directory, files_for)) => {
       let name = @commands.project_name(
         directory,
         @env.current_dir().unwrap_or("game"),
       )
-      @json.parse(@commands.project_files(name, factory)) catch {
+      @json.parse(files_for(name)) catch {
         _ => Json::null()
       }
     }
@@ -37,10 +44,20 @@ fn main {
     "request": request,
     "files": files,
     "extra": match command {
-      Ok(NewWeb(_) | NewFactory(_, _)) => Json(runtime_payload)
+      Ok(NewWeb(_) | NewStarter(_) | NewFactory(_, _)) => Json(runtime_payload)
       Ok(Play(_) | Mcp) => Json(play_payload)
       _ => Json::null()
     },
   }
-  launch_node(@utf8.encode(node_host), @utf8.encode(payload.stringify()))
+  launch_node(
+    @utf8.encode(node_host),
+    @utf8.encode(payload.stringify()),
+    @utf8.encode(
+      if command is Ok(NewStarter(_)) {
+        starter_payload
+      } else {
+        ""
+      },
+    ),
+  )
 }

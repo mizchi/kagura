@@ -142,9 +142,17 @@ function fileResponse(url, status, bytes, type) {
   };
 }
 
-/** The game's own files are served from its directory, and nothing else is. */
+/** The game's own files are served from its directory and, as Vite does, from `public` in it. Nothing else is. */
 export function installFiles(directory) {
   const root = realpathSync(directory);
+  function find(base, asked) {
+    try {
+      const path = asked.startsWith('file:') ? fileURLToPath(asked) : decodeURIComponent(asked.replace(/[?#].*$/s, '')).replace(/^\/+/, '');
+      const file = realpathSync(resolve(base, path));
+      const inside = relative(root, file);
+      return inside.startsWith('..' + sep) || inside === '..' || isAbsolute(inside) || !statSync(file).isFile() ? null : file;
+    } catch { return null; }
+  }
   define('fetch', async (input, options) => {
     const asked = String(input?.url ?? input);
     if (/^data:/i.test(asked)) {
@@ -154,13 +162,7 @@ export function installFiles(directory) {
     if ((options?.method ?? 'GET').toUpperCase() !== 'GET' || (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(asked) && !asked.startsWith('file:'))) {
       throw new TypeError(`A playtest has no network: ${asked}`);
     }
-    let file;
-    try {
-      const path = asked.startsWith('file:') ? fileURLToPath(asked) : decodeURIComponent(asked.replace(/[?#].*$/s, '')).replace(/^\/+/, '');
-      file = realpathSync(resolve(root, path));
-      const inside = relative(root, file);
-      if (inside.startsWith('..' + sep) || inside === '..' || isAbsolute(inside) || !statSync(file).isFile()) file = null;
-    } catch { file = null; }
+    const file = find(root, asked) ?? find(resolve(root, 'public'), asked);
     if (!file) return fileResponse(asked, 404, new Uint8Array(), '');
     return fileResponse(asked, 200, new Uint8Array(readFileSync(file)), TYPES[file.split('.').at(-1).toLowerCase()] ?? 'application/octet-stream');
   });

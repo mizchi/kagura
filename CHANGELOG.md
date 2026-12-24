@@ -45,11 +45,6 @@ All notable changes to this project will be documented in this file.
 - `kagura new --web --template 2d|3d`: a finished small game with rules, screens, tests
   and an `AGENTS.md` for coding agents. `--link <checkout>` builds it against the source
   of a checkout.
-- `kagura play`: plays a playkit game from a list of inputs, writes pictures, and prints
-  the texts, buttons, sounds, state and layout problems of each. It needs neither a
-  browser nor a GPU, also for `stage` games. `--browser` does the same in Chromium.
-  `--start <name>` begins at a moment that the game knows, so that a late one can be
-  seen without playing up to it.
 - `Mesh3D::cylinder`: cylinders and cones.
 - `kagura_playkit`: `Reel` shows the moves of a turn one after another, `Rehearsal`
   plays a game in a test with `kagura play` lines and gives the command that repeats
@@ -68,6 +63,23 @@ All notable changes to this project will be documented in this file.
 - `geom/vector`: `polygon_area`, `polygon_contains`, `segment_intersection` and
   `triangulate`. `Vec2`, `Vec3` and `Quaternion` implement `Eq`.
 - `physics2d` and `physics3d`: `wake` and `with_velocity` of a rigid body.
+- `kagura play [project] "click start" "until state score >= 10" ...`: plays a game
+  without a browser or a GPU and reports what changed on the screen, in its state and
+  in its 3D scene. Time, randomness and saved data are the same in every run. `--save`
+  writes the script as a test, `--file` runs it, and `--exact` also compares the final
+  frame and state. The line `shot <file.png>` writes a picture, and `--initial-state`
+  begins at a moment that the game knows by name. Games on `kagura_playkit` also get
+  their sounds and layout problems reported and their `stage` drawn, and `--browser`
+  plays the same lines in Chromium. The project has to use the engine of this release.
+- `kagura_core/playtest`: the script language of `kagura play`, for a game that plays
+  a script itself.
+- `kagura_engine.take_initial_state`: the initial state that was asked for, for a game
+  that chooses its own way to begin there.
+- `kagura mcp`: the same as Model Context Protocol tools for AI agents. The game waits
+  between calls, and `play_reload` rebuilds and returns to the same moment.
+  `kagura new --web` registers it in `.mcp.json` and explains it in `AGENTS.md`.
+- `kagura_engine/inspection.publish_state`: lets Studio and `kagura play` read a
+  game's state with one call.
 - `just character <name> "--image <picture>"`: turns a picture into a rigged,
   playable character. It generates the model, turns it to the front, rigs it and
   registers it in a game, and continues after an interruption without paying for a

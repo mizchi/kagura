@@ -16,6 +16,7 @@
   },
   "include": [
     "*.ts",
+    "play/*.ts",
     "e2e/*.ts",
     "../../scripts/link-project.ts",
     "../../scripts/kagura-scaffold.test.ts",

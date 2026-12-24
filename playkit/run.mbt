@@ -49,6 +49,9 @@ priv struct Runner[G] {
   mut owed_ms : Double
   /// The drawing for the current state, dropped by every step.
   mut canvas : Canvas?
+  playtest : @playtest.Playtest
+  /// What the script does next, after the pictures it asked for.
+  mut waiting : @playtest.Input?
 }
 
 ///|
@@ -78,6 +81,8 @@ fn[G] Runner::new(
     previous_ms: -1.0,
     owed_ms: 0.0,
     canvas: None,
+    playtest: @playtest.Playtest::new(width.to_double(), height.to_double()),
+    waiting: None,
   }
 }
 
@@ -253,19 +258,19 @@ pub fn[G : Game] run(
   let runner = Runner::new(game, width, height, title~)
   let script = headless_script()
   let mut line = 0
-  // A tool that plays the page line by line stops its clock.
-  let mut played = false
+  // A tool that plays the page stops its clock.
+  let mut played = waits_for_script()
   publish_probe(
     () => runner.game.snapshot(),
     () => spots_json(runner.current().spots()).stringify(),
     () => runner.tick,
-    () => runner.look(),
-    line => {
+    source => runner.read(source),
+    lines => {
       played = true
-      let mut problem = ""
-      runner.obey(line, found => problem = found)
-      problem
+      runner.begin(Array::from_fixed_array(lines))
+      runner.play_on().stringify()
     },
+    () => runner.play_on().stringify(),
   )
   @engine.run(
     update=input => {
@@ -298,10 +303,6 @@ pub fn[G : Game] run(
       }
     },
     draw=ctx => {
-      // The pictures were taken while the script ran.
-      if wants_only_shots() {
-        return []
-      }
       let canvas = runner.current()
       publish_ui(() => canvas.ui_snapshot(title))
       canvas.commands(ctx)
@@ -311,18 +312,6 @@ pub fn[G : Game] run(
     title~,
     canvas="#app",
   )
-}
-
-///|
-/// The screen in words, for a tool that cannot see it.
-fn[G : Game] Runner::look(self : Runner[G]) -> String {
-  let canvas = self.current()
-  let report : Json = {
-    "texts": Json::array(canvas.texts().map(text => Json(text))),
-    "spots": spots_json(canvas.spots()),
-    "problems": Json::array(canvas.problems().map(text => Json(text))),
-  }
-  report.stringify()
 }
 
 ///|

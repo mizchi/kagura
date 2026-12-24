@@ -8,7 +8,7 @@
 moon install ./cmd/kagura
 kagura new my-game --web          # or --template 3d
 cd my-game && pnpm install
-kagura play                       # a picture without a browser: output/play.png
+kagura play "shot output/play.png"   # a picture, without a browser
 kagura dev                        # http://127.0.0.1:8080
 ```
 

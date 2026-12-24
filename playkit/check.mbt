@@ -1,6 +1,6 @@
 ///|
 fn Note::left_edge(self : Note) -> Double {
-  if self.button {
+  if self.role is Button {
     self.x + (self.w - self.text_w) / 2.0
   } else {
     self.x
@@ -9,7 +9,7 @@ fn Note::left_edge(self : Note) -> Double {
 
 ///|
 fn Note::top_edge(self : Note) -> Double {
-  if self.button {
+  if self.role is Button {
     self.y + (self.h - self.text_h) / 2.0
   } else {
     self.y
@@ -36,7 +36,7 @@ pub fn Canvas::problems(self : Canvas) -> Array[String] {
       top + note.text_h > self.height {
       problems.push("text leaves the screen: \{note.text}")
     }
-    if note.button && note.text_w > note.w {
+    if note.role is Button && note.text_w > note.w {
       problems.push("label is wider than button \{note.id}: \{note.text}")
     }
   }

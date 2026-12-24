@@ -176,8 +176,12 @@ test('each start brings its own game and nothing of the others', () => {
   assert.match(factory['main.mbt'], /@engine\.run/);
   const starter = JSON.parse(starterFiles('game'));
   for (const file of ['main.mbt', 'game.mbt', 'moon.mod', 'README.md', 'index.html', 'web.ts', 'vite.config.ts']) assert.ok(starter[file], file);
-  for (const file of ['rules.mbt', 'game_wbtest.mbt', 'AGENTS.md']) assert.equal(factory[file], undefined, file);
-  for (const file of ['rules.mbt', 'AGENTS.md', 'CLAUDE.md']) assert.equal(starter[file], undefined, file);
+  for (const file of ['rules.mbt', 'game_wbtest.mbt']) assert.equal(factory[file], undefined, file);
+  for (const file of ['rules.mbt', 'CLAUDE.md']) assert.equal(starter[file], undefined, file);
+  // Instructions for an agent fit what the project is built on, and all get the tools.
+  for (const files of [flat, solid]) assert.match(files['AGENTS.md'], /@kit/);
+  for (const files of [factory, starter]) assert.match(files['AGENTS.md'], /@inspection\.publish_state/);
+  for (const files of [flat, solid, factory, starter]) assert.deepEqual(JSON.parse(files['.mcp.json']).mcpServers.kagura.args, ['mcp']);
   for (const files of [flat, solid, factory, starter]) assert.doesNotMatch(JSON.stringify(files), /__[A-Z_]+__/);
 });
 

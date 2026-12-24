@@ -5,7 +5,6 @@ import {pathToFileURL} from 'node:url';
 import {readFactoryKit} from './factory-kit.ts';
 import {runProcess} from './process.ts';
 import {captureWeb, profileWeb} from './browser.ts';
-import {playGame} from './play.ts';
 import type {ParseReply} from './cli.generated.js';
 import {analyzeScene3d} from '../inspect3d/inspect3d.generated.js';
 
@@ -20,6 +19,9 @@ export interface HostOptions {
   assets?: ProjectFiles;
   /** The Kagura checkout that this CLI was started from, if any. */
   checkoutRoot?: string;
+  version?: string;
+  /** `kagura play` and `kagura mcp`, which the installed CLI carries separately. */
+  loadPlay?: () => Promise<typeof import('./play/play.ts')>;
 }
 
 export function createWebProject(destination: string, files: ProjectFiles, runtime: ProjectFiles): string {
@@ -93,7 +95,8 @@ function scaffoldProject(selector: string | null): string | null {
 }
 
 /** Do what the command line asked for. Returns the exit code. */
-export async function executeRequest(request: ParseReply, {files = {}, runtime = {}, assets = {}, checkoutRoot}: HostOptions = {}): Promise<number> {
+export async function executeRequest(request: ParseReply,
+  {files = {}, runtime = {}, assets = {}, checkoutRoot, version, loadPlay}: HostOptions = {}): Promise<number> {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Node.js 24 or later is required.');
   if (!request.ok) {
     console.error(`kagura: ${request.error}\nRun kagura --help for usage.`);
@@ -130,6 +133,11 @@ export async function executeRequest(request: ParseReply, {files = {}, runtime =
     console.log(request.json ? JSON.stringify(reply.value, null, 2) : reply.text);
     return reply.exitCode;
   }
+  if (request.command === 'play' || request.command === 'mcp') {
+    if (!loadPlay) throw new Error(`This build of the CLI has no ${request.command}`);
+    const {runPlayCommand} = await loadPlay();
+    return runPlayCommand(request, {root: process.env.KAGURA_ROOT ?? checkoutRoot, version});
+  }
   if (request.command === 'capture') {
     await captureWeb(request);
     return 0;
@@ -137,17 +145,6 @@ export async function executeRequest(request: ParseReply, {files = {}, runtime =
   if (request.command === 'profile') {
     await profileWeb({...request, outDir: request.output ?? undefined});
     return 0;
-  }
-  if (request.command === 'play') {
-    let project = scaffoldProject(request.project);
-    if (!project && request.project && existsSync(join(resolve(request.project), 'moon.mod'))) project = resolve(request.project);
-    const root = process.env.KAGURA_ROOT ?? checkoutRoot;
-    if (!project && request.project && root && existsSync(join(root, 'scripts/web-project.mjs'))) {
-      const {resolveWebProject} = await importFrom<typeof import('../../scripts/web-project.mjs')>(root, 'scripts/web-project.mjs');
-      project = resolveWebProject(request.project).directory;
-    }
-    if (!project && !request.url) throw new Error('No Kagura project found. Run it in a project made by kagura new --web, or name one.');
-    return playGame(project, request);
   }
   if (request.command === 'help') throw new Error('Help is printed by the command itself');
   const outDir = request.command === 'build' && request.outDir != null ? resolve(request.outDir) : undefined;

@@ -324,8 +324,8 @@ test "a script names spots whose ids have spaces" {
   let game = Pair::{ said: [], }
   let play = Rehearsal::new(game)
   play.play("click cell 2")
-  play.play("drag cell 1 cell 2")
-  play.play("drag 10 10 110 10")
+  play.play("drag \"cell 1\" \"cell 2\"")
+  play.play("drag 10,10 110,10")
   debug_inspect(
     game.said,
     content=(
@@ -352,18 +352,58 @@ test "a rehearsal fails like the tool, and gives the command that repeats it" {
   play.play("click go")
   play.play("hold right 3")
   play.play("shot win.png")
-  assert_eq((game.clicks, game.steps), (1, 6))
+  // One step before the first line, as in `kagura play`.
+  assert_eq((game.clicks, game.steps), (1, 7))
   assert_eq(
     play.command(seed=4),
     "kagura play --seed 4 \"click go\" \"hold right 3\" \"shot win.png\"",
   )
-  let refused = try {
-    play.play("click nowhere")
-    false
-  } catch {
-    _ => true
+  for line in ["click nowhere", "click off", "clik go"] {
+    let refused = try {
+      play.play(line)
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused)
   }
-  assert_true(refused)
+}
+
+///|
+test "a line with quotes reaches the shell whole" {
+  assert_eq(shell_word("click go"), "\"click go\"")
+  assert_eq(
+    shell_word("until screen contains \"it's over\""),
+    "'until screen contains \"it'\\''s over\"'",
+  )
+}
+
+///|
+test "a page plays up to each picture and is told what became of its script" {
+  let runner = probe()
+  runner.begin(["shot a.png", "click go", "shot b.png", "wait 2"])
+  assert_true(
+    runner.play_on() is { "shots": [String("a.png")], "report": Null, .. },
+  )
+  assert_eq(runner.tick, 1)
+  assert_true(
+    runner.play_on() is { "shots": [String("b.png")], "report": Null, .. },
+  )
+  assert_eq(runner.tick, 3)
+  assert_true(
+    runner.play_on()
+    is {
+      "shots": [],
+      "report": {
+        "ok": true,
+        "tick": 5,
+        "changes": [String("state : 0 -> 1")],
+        "screen_problems": [],
+        ..
+      },
+      ..
+    },
+  )
 }
 
 ///|
@@ -416,15 +456,14 @@ impl Game for Passing with fn draw(self, canvas) {
 ///|
 test "a script can wait for a text that only passes" {
   let game : Passing = { fx: Fx::new(), tick: 0, }
-  Rehearsal::new(game).play("until 60 耐久 -1")
+  Rehearsal::new(game).play("until screen contains \"耐久 -1\" within 60")
   assert_eq(game.tick, 5)
 }
 
 ///|
 test "a disabled spot says that it was refused" {
   let runner = probe()
-  runner.move_to(120.0, 20.0)
-  runner.tap()
+  assert_true(runner.obey("click 120,20") == "")
   assert_eq((runner.game.clicks, runner.game.refused), (0, ["off"]))
 }
 
@@ -453,7 +492,7 @@ test "a bot that gets nowhere fails instead of running for ever" {
   }
   assert_true(message.contains("not over after 100 steps"))
   assert_true(message.contains("The screen shows: off | go"))
-  assert_eq(game.steps, 120)
+  assert_eq(game.steps, 121)
 }
 
 ///|
@@ -477,7 +516,7 @@ impl Game for Beam with fn draw(_, _) {
 test "press keeps the button down until release" {
   let game : Beam = { held: 0, }
   let play = Rehearsal::new(game)
-  for line in ["move 5 5", "press", "wait 9", "release", "wait 5"] {
+  for line in ["press 5,5", "wait 9", "release", "wait 5"] {
     play.play(line)
   }
   assert_eq(game.held, 10)

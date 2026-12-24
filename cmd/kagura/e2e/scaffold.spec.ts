@@ -49,11 +49,12 @@ test('moon-installed CLI creates, develops, reloads and builds a standalone Web 
     run(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', project], project);
     run('moon', ['check', '.', '--target', 'js', '--deny-warn'], project);
     run('moon', ['test', '.', '--target', 'js'], project);
-    const script = ['shot title.png', 'click start', 'hold right 30', 'press', 'release', 'shot play.png', 'until 3000 もう一度', 'shot result.png'];
+    const script = ['shot title.png', 'click start', 'hold right 30', 'shot play.png',
+      'until screen contains もう一度 within 3000', 'expect ui retry exists', 'shot result.png'];
     const played = run(executable, ['play', ...script], project).stdout;
-    expect(played).toMatch(/title\.png[^]*buttons: start[^]*play\.png[^]*sounds: +Start[^]*result\.png[^]*buttons: retry/);
-    expect(played).not.toContain('problem:');
-    expect(run(executable, ['play', '--start', 'last'], project).stdout).toContain('"taken":7');
+    expect(played).toMatch(/^ok, now at tick \d+\n[^]*retry: new[^]*sounds: +Start[^]*title\.png, tick 1\n[^]*play\.png[^]*result\.png/);
+    expect(played).not.toContain('problems on the screen');
+    expect(run(executable, ['play', '--initial-state', 'last'], project).stdout).toContain('"taken":7');
     const inBrowser = run(executable, ['play', '--browser', ...script], project).stdout;
     expect(inBrowser).toBe(played); // The same steps give the same game with and without a GPU.
 

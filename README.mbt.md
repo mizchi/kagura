@@ -88,7 +88,7 @@ moon install ./cmd/kagura
 kagura new my-game --web
 cd my-game
 pnpm install
-kagura play                 # output/play.png, without a browser
+kagura play "shot output/play.png"   # a picture, without a browser
 kagura dev
 kagura build
 ```
@@ -103,12 +103,14 @@ depends on the published Kagura packages, without local path dependencies;
 Use `--3d` instead of `--web` for a 3D game with a playable mannequin and shared
 motions ([contents and requirements](cmd/kagura/README.md#3d-の雛形)).
 
-`kagura play "click start" "hold right 40" "shot play.png"` plays the game without a
-browser or a GPU, in two or three seconds, and prints the texts, buttons, sounds, state
-and layout problems of each picture. `--browser` plays the same lines in Chromium.
-
 Starting with 0.6.0, the CLI shares the root `mizchi/kagura` module and release
 version. Install it with `moon install mizchi/kagura/cmd/kagura@0.8.0`.
+
+`kagura play "click start" "hold right 40" "shot play.png"` plays a game without a
+browser or a GPU, in two or three seconds, and reports what changed on the screen and
+in its state. `kagura mcp` offers the same to AI agents over MCP. A script can be
+saved and run as a test, and `--browser` plays it in Chromium.
+[Play a game from the command line](cmd/kagura/README.md#ゲームを操作して確かめる) (Japanese)
 
 For examples and Studio in this checkout:
 

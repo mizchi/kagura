@@ -19,8 +19,9 @@ the title in `index.html`. Write new code in MoonBit; if the page itself needs a
 1. Rewrite the three files in one go, for the smallest version that can be won and lost.
 2. `moon test . --target js` compiles and tests in a second. Keep the `.`.
 3. `kagura play "click start" "hold right 40" "shot shots/play.png"` plays it without a
-   browser in two seconds, and prints each picture's texts, buttons, sounds, state and layout
-   problems. Look at the picture. Fix. Repeat.
+   browser in two seconds, and prints what changed on the screen and in the state, the sounds
+   and layout problems. Without lines it prints the first screen: texts, buttons and state.
+   Look at the picture. Fix. Repeat.
 4. Tune the numbers with a test that plays many seeds with a simple bot, not by hand. To get
    pictures of a win, let the bot play through `@kit.Rehearsal` with `shot` lines among its
    steps, print `play.command(seed~)`, and run what it printed:
@@ -29,20 +30,26 @@ the title in `index.html`. Write new code in MoonBit; if the page itself needs a
    on the real WebGPU page with `kagura play --browser ...`, or the bot's with
    `... | sed "s/play/play --browser/" | sh`. It starts and stops its own server.
 
-Script lines, 60 steps to a second. `click` needs a button that a player could press.
+Script lines, 60 steps to a second. A target is the id of a button or area, or `x,y`.
 
 ```text
-click <id>          hover <id>        key <enter|space|left|a|...>      wait <steps>
-at <x> <y>          move <x> <y>      hold <right|up+space> <steps>     shot <file.png>
-drag <id> <id>      drag <x> <y> <x> <y>       until <at most steps> <text on the screen>
-press               release                    (hold the button down between the two)
+click <target>      hover <target>    key <enter|space|left|a|...>      wait <steps>
+press <target>      release           hold <right|up+space> <steps>     shot <file.png>
+drag <target> <target>                until <condition> within <steps>  expect <condition>
 ```
 
-Ids may have spaces. `click` takes 2 steps, and `hold` one more than its number, for letting go.
-The first line that fails ends the script with exit code 1 and a picture in `output/stopped.png`.
-Options: `--seed 7`, `--store saves.json`, `--browser`, and `--start <name>` to begin at a moment that
-`Game::jump` in `main.mbt` knows. Give a new enemy, stage or weather a name there, and look at it in
-two seconds instead of playing up to it: `kagura play --start boss "wait 60"`.
+`until screen contains "Wave 2" within 1200` waits for text on the screen, and `expect state score >= 10`
+reads what `Game::snapshot` returns. Quote an id with spaces in `drag`: `drag "card 3" "cell 1 2"`.
+`kagura play help` lists everything. `click` takes 2 steps, and `hold` one more than its number, for
+letting go. The first line that fails ends the script with exit code 1, and with a picture in
+`output/stopped.png` when the script takes pictures.
+
+Options: `--seed 7`, `--store saves.json`, `--browser`, and `--initial-state <name>` to begin at a moment
+that `Game::jump` in `main.mbt` knows. Give a new enemy, stage or weather a name there, and look at it in
+two seconds instead of playing up to it: `kagura play --initial-state boss "wait 60" "shot boss.png"`.
+`--save playtests/win.json` keeps a script as a test, and `kagura play --file playtests/win.json` runs it.
+`.mcp.json` offers all this to AI agents as tools: `play_start`, `play_act` and others, with the game
+waiting between calls.
 
 ## playkit (`@kit`): screen, input, sound
 

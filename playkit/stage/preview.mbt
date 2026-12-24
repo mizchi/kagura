@@ -169,13 +169,14 @@ fn sunlit(
 }
 
 ///|
-/// Show the solids without a GPU, as the picture the canvas shows.
+/// Show the solids without a GPU, as the picture the canvas shows. They are
+/// painted when somebody looks.
 fn Stage::preview(self : Stage, items : Array[Item]) -> Unit {
-  @hooks.register_source_image_rgba8(
+  register_preview(
     picture_id,
     self.view.width.to_int(),
     self.view.height.to_int(),
-    self.paint(items),
+    () => Bytes::from_array(self.paint(items).map(value => value.to_byte())),
   )
 }
 

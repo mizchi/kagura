@@ -220,7 +220,7 @@ pub fn[T] Reel::step(Self[T]) -> T?
 
 type Rehearsal[G]
 pub fn[G] Rehearsal::command(Self[G], seed~ : Int32, start? : String) -> String
-pub fn[G] Rehearsal::new(G, width? : Int32, height? : Int32, limit? : Int32) -> Self[G]
+pub fn[G : Game] Rehearsal::new(G, width? : Int32, height? : Int32, limit? : Int32) -> Self[G]
 pub fn[G : Game] Rehearsal::play(Self[G], String) -> Unit raise
 
 #derive(Eq, @debug.Debug)

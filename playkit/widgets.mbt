@@ -23,6 +23,22 @@ pub fn Canvas::area(
     button: false,
   }
   self.spots.push(spot)
+  self.notes.push({
+    id,
+    path: "canvas>area[\{self.areas}]",
+    x: spot.x,
+    y: spot.y,
+    w,
+    h,
+    text: "",
+    text_w: 0.0,
+    text_h: 0.0,
+    role: Area,
+    focused: false,
+    enabled,
+    covered: false,
+  })
+  self.areas += 1
   spot.contains(self.pointer_x, self.pointer_y)
 }
 
@@ -57,7 +73,7 @@ pub fn Canvas::button(
   let focused = self.focus == id
   let note : Note = {
     id,
-    path: "canvas>button[\{self.notes.length()}]",
+    path: "canvas>button[\{self.notes.length() - self.areas}]",
     x: spot.x,
     y: spot.y,
     w,
@@ -65,7 +81,7 @@ pub fn Canvas::button(
     text: label,
     text_w: text_width(label, size~),
     text_h: label.split("\n").count().to_double() * 18.0 * size - 2.0 * size,
-    button: true,
+    role: Button,
     focused,
     enabled,
     covered: false,
@@ -142,4 +158,5 @@ pub fn Canvas::modal(self : Canvas, alpha~ : Double = 0.72) -> Unit {
   )
   self.spots.clear()
   self.notes.clear()
+  self.areas = 0
 }

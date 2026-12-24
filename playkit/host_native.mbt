@@ -18,15 +18,16 @@ fn publish_probe(
   _snapshot : () -> String,
   _spots : () -> String,
   _tick : () -> Int32,
-  _look : () -> String,
-  _play : (String) -> String,
+  _read : (String) -> String,
+  _play : (FixedArray[String]) -> String,
+  _play_on : () -> String,
 ) -> Unit {
   ()
 }
 
 ///|
-fn publish_shot(_file : String, _png : Bytes, _ui : String) -> Unit {
-  ()
+fn waits_for_script() -> Bool {
+  false
 }
 
 ///|
@@ -35,13 +36,8 @@ fn host_heard(_ : String) -> Unit {
 }
 
 ///|
-fn wants_only_shots() -> Bool {
-  false
-}
-
-///|
-fn headless_textures() -> Array[@engine.HeadlessTexture] {
-  []
+fn take_heard() -> String {
+  "[]"
 }
 
 ///|
@@ -57,7 +53,7 @@ pub fn host_seed() -> Int32 {
 
 ///|
 pub fn host_start() -> String {
-  ""
+  @engine.take_initial_state().unwrap_or("")
 }
 
 ///|

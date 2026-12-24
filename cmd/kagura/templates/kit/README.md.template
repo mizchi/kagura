@@ -7,7 +7,7 @@ Requires Node.js 24+, pnpm, MoonBit, and a WebGPU browser to play.
 ```sh
 pnpm install
 kagura dev                  # http://127.0.0.1:8080, reloads when a file changes
-kagura play                 # a picture of the game without a browser: output/play.png
+kagura play "shot output/play.png"   # a picture of the game, without a browser
 moon test . --target js     # the rules and the screens
 kagura build                # dist/
 ```

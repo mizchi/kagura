@@ -28,7 +28,7 @@ cli-build:
     node cmd/kagura/build.ts
 
 cli-check:
-    moon check cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target js --deny-warn
+    moon check cmd/kagura/commands cmd/diagnostics cmd/inspect3d cmd/playtest --target js --deny-warn
     moon check cmd/kagura cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target native --deny-warn
     node cmd/kagura/build.ts --check
     just typecheck
@@ -38,8 +38,8 @@ typecheck:
     pnpm exec tsc -p cmd/kagura
 
 cli-test: cli-build
-    moon test cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target js
-    node --test scripts/kagura-cli.test.mjs scripts/kagura-scaffold.test.ts scripts/kagura-scene3d.test.mjs scripts/kagura-diagnostics.test.mjs scripts/profile-web.test.mjs scripts/web-demo-package.test.mjs
+    moon test cmd/kagura/commands cmd/diagnostics cmd/inspect3d cmd/playtest core/playtest --target js
+    node --test scripts/kagura-cli.test.mjs scripts/kagura-scaffold.test.ts scripts/kagura-scene3d.test.mjs scripts/kagura-play.test.mjs scripts/kagura-diagnostics.test.mjs scripts/profile-web.test.mjs scripts/web-demo-package.test.mjs
 
 cli-install: cli-build
     moon install ./cmd/kagura
@@ -767,6 +767,18 @@ render example extra="":
 #   just frame-vrt ui_demo      # just one example's entries
 frame-vrt extra="":
     node scripts/frame-vrt.mjs {{extra}}
+
+# Play every saved playtest: examples/*/*/playtests/*.json. No browser, no GPU.
+# Save one with `just kagura play <example> "..." --save <file>`.
+play-tests:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    failed=0
+    for file in examples/*/*/playtests/*.json; do
+      echo "== $file"
+      node cmd/kagura/main.ts play --file "$file" || failed=1
+    done
+    exit $failed
 
 # Re-pin the frame baselines after an intended visual change. Read the diff
 # first -- `just frame-vrt` prints which UI node moved.

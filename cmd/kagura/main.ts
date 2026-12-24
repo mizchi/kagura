@@ -3,13 +3,19 @@
 import {resolve} from 'node:path';
 import {type ParseReply, parseCli, helpText, scaffoldFiles, factoryFiles, starterFiles, projectName} from './cli.generated.js';
 import {executeRequest, type HostOptions} from './host.ts';
+import {readModuleManifest} from '../../scripts/moon-mod-manifest.mjs';
 
 try {
   const request: ParseReply = JSON.parse(parseCli(process.argv.slice(2)));
   if (request.ok && request.command === 'help') {
     console.log(helpText());
   } else {
-    const options: HostOptions = {checkoutRoot: resolve(import.meta.dirname, '../..')};
+    const checkoutRoot = resolve(import.meta.dirname, '../..');
+    const options: HostOptions = {
+      checkoutRoot,
+      version: readModuleManifest(checkoutRoot).version,
+      loadPlay: () => import('./play/play.ts'),
+    };
     if (request.ok && request.command === 'new') {
       const {runtimeFiles, starterAssets} = await import('./generate.ts');
       const name = projectName(request.directory, process.cwd());

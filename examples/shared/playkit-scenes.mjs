@@ -3,9 +3,9 @@
  * optionally the saves to start from.
  *
  * The frame VRT and the Pages thumbnails both show it, so a change that stops a
- * game from being played this far fails there. `script.mbt` lists the verbs; the
+ * game from being played this far fails there. `kagura play . help` lists the verbs; the
  * seed is 1. Keep a scene under half a minute of `wait` (1800 steps): the
- * thumbnails play it in real time. `play.mjs --store file.json` writes a save.
+ * thumbnails play it in real time. `kagura play --store file.json` writes a save.
  */
 export const PLAYKIT_SCENES = {
   tower_defense: {

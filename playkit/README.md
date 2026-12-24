@@ -38,7 +38,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `trails.mbt` | 弾の軌跡のように、起きたあと少しの間だけ残る表示 |
 | `reel.mbt` | 1手で起きたことを順番に見せる列。規則は先に全部進め、画面があとから追う |
 | `check.mbt` | 1画面の点検。読めない文字、画面からはみ出した文字、重なった文字、ボタンより長い見出し |
-| `script.mbt` | `kagura play` が渡す操作の列を1行ずつ実行する |
+| `script.mbt` | `kagura play` と同じ操作の列を、ゲームの中で実行する。解釈は [`kagura_core/playtest`](../core/playtest/) |
 | `rehearsal.mbt` | テストの中で同じ操作の列を使って遊び、同じ操作を繰り返す `kagura play` の命令を作る |
 | `icons/` | 名前つきの絵。`@icons.ghost` のように使う |
 | `stage/` | 立体の表示。箱・玉・柱・床を置くと、光と影がつく。画面の点と床の上の点を互いに変換できる |
@@ -63,6 +63,10 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 
 ## 確かめる
 
+`kagura play <ゲーム> "click start" "wait 60"` で、実際の画面をブラウザなしで操作できます。
+ボタンとマスは id で指せます。`snapshot` の内容は `state` として読めます。
+ゲームの `playtests/` に保存した操作は `just play-tests` がまとめて実行します。
+
 画面のテストは `testing/` を使います。`moon.pkg` の `for "wbtest"` で import します。
 
 ```mbt nocheck
@@ -74,18 +78,18 @@ test "足すボタンで増える" {
 ```
 
 ```sh
-# ブラウザを使わずに操作して撮る。文字・ボタン・鳴らした音・状態・見つけた問題も出る
-kagura play tower_defense "click start" "at 512 168" "wait 60" "shot output/play/td.png"
+# ブラウザを使わずに操作して撮る。画面と状態の変化、鳴らした音、見つけた問題も出る
+kagura play tower_defense "click start" "click 512,168" "wait 60" "shot output/play/td.png"
 
-# 文字あふれや重なりをさらに検査する
-just ui-check output/play/td.snapshot.json
+# 押せるものの id と、画面の文字の一覧
+kagura play tower_defense "click start" --observe ui
 
 # 同じ操作を Chromium の WebGPU で行う(先に just dev tower_defense)
 kagura play --url http://127.0.0.1:8080/ "click start" "shot output/play/browser.png"
 ```
 
-操作の書き方は `kagura play --help` にあります。`click` はゲームと同じ当たり判定を通ります。無い部品、押せない部品、ほかの部品に隠れた部品を指定すると、そこで止まり、終了コードが 1 になります。`--store file.json` を付けると、その保存データから始め、終わりに書き戻します。
-`--start boss` を付けると、ゲームは `@kit.host_start()` でその名前を受け取り、途中の場面から始められます。
+操作の書き方は [CLI の説明](../cmd/kagura/README.md#ゲームを操作して確かめる)にあり、`kagura play . help` でも出ます。`click` はゲームと同じ当たり判定を通ります。
+`--initial-state boss` を付けると、ゲームは `@kit.host_start()` でその名前を受け取り、途中の場面から始められます。
 
 難しさは、簡単なボットに何十回も遊ばせて調べます。`Rehearsal` で遊ばせると、勝った回の操作をそのまま画面で見られます。
 
@@ -99,7 +103,8 @@ println(play.command(seed=3)) // kagura play --seed 3 "click start" "hold right 
 
 規則で `sin` や `atan2` を使うと、末尾の桁が Node とブラウザで違うため、長い操作の結果が `--browser` でずれることがあります。
 
-動いているページは `globalThis.playkit` を公開します。`state()`、`spots()`、`look()`、`heard()` で読み、`play("click start")` で時計を止めて1行だけ進めます。
+動いているページは `globalThis.playkit` を公開します。`state()`、`spots()`、`tick()` で読みます。
+`play(["click start"])` は時計を止めて操作の列を進め、`{shots, report}` を返します。`shot` の行があると、そこで待ちます。撮ったあと `resume()` を呼ぶと、続きを進めます。
 
 `examples/shared/playkit-scenes.mjs` に、各ゲームの中盤まで進める操作の列があります。画像テスト(`just frame-vrt <ゲーム>`)と公開ページのサムネイルが、同じ列を使います。サムネイルの撮影は本物のマウスイベントで操作し、クリックの間にもゲームの時計が進むので、一時停止中や手番の間に操作し、最後に `wait` で見せ場へ進む形にします。
 

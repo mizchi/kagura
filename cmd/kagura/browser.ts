@@ -96,9 +96,12 @@ export async function captureWeb({url = 'http://localhost:8080/', output = 'outp
   } finally { await browser.close(); }
 }
 
-/** Open a game page for `use(page, problems)`; page errors collect in `problems`. */
-export async function openGamePage<Result>({url, dependencyRoot = process.cwd(), storage = {}, timeout = 30000,
-  viewport = {width: 1280, height: 800}}: PageOptions & {url: string; storage?: Record<string, string>},
+/**
+ * Open a game page for `use(page, problems)`; page errors collect in `problems`.
+ * `storage` and `globals` are there before the page's own scripts.
+ */
+export async function openGamePage<Result>({url, dependencyRoot = process.cwd(), storage = {}, globals = {}, timeout = 30000,
+  viewport = {width: 1280, height: 800}}: PageOptions & {url: string; storage?: Record<string, string>; globals?: Record<string, unknown>},
   use: (page: Page, problems: string[]) => Promise<Result>): Promise<Result> {
   const browser = await launchBrowser({dependencyRoot});
   try {
@@ -110,9 +113,10 @@ export async function openGamePage<Result>({url, dependencyRoot = process.cwd(),
       problems.push(`console: ${message.text()}`);
     });
     page.setDefaultTimeout(timeout);
-    await page.addInitScript(entries => {
-      for (const [key, value] of entries) localStorage.setItem(key, value);
-    }, Object.entries(storage));
+    await page.addInitScript(({storage, globals}) => {
+      for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+      Object.assign(globalThis, globals);
+    }, {storage, globals});
     await page.goto(url);
     return await use(page, problems);
   } finally { await browser.close(); }

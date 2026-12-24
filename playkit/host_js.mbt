@@ -16,29 +16,30 @@ extern "js" fn publish_probe(
   snapshot : () -> String,
   spots : () -> String,
   tick : () -> Int32,
-  look : () -> String,
-  play : (String) -> String,
+  read : (String) -> String,
+  play : (FixedArray[String]) -> String,
+  play_on : () -> String,
 ) -> Unit =
-  #| (snapshot, spots, tick, look, play) => {
+  #| (snapshot, spots, tick, read, play, playOn) => {
+  #|   const state = () => JSON.parse(snapshot());
   #|   globalThis.playkit = {
-  #|     state: () => JSON.parse(snapshot()), spots: () => JSON.parse(spots()), tick,
-  #|     /** What the screen says: texts, buttons, and problems found by looking. */
-  #|     look: () => JSON.parse(look()),
-  #|     /** Freeze the clock and play one script line now. Returns what went wrong, or "". */
-  #|     play,
-  #|     /** The sounds asked for since the last time this was called. */
-  #|     heard: () => (globalThis.__playkitHeard ??= []).splice(0),
+  #|     state, spots: () => JSON.parse(spots()), tick,
+  #|     /** JSON text of what a playtest reads; see `core/playtest`. */
+  #|     read,
+  #|     /**
+  #|      * Stop the clock for good and play script lines now. Returns `{shots, report}`.
+  #|      * Take the `shots`, then call `resume` until there is a `report`.
+  #|      */
+  #|     play: lines => JSON.parse(play(lines)), resume: () => JSON.parse(playOn()),
   #|   };
+  #|   // Studio and `kagura play` read this one.
+  #|   globalThis.kaguraGame = { snapshot: state };
   #| }
 
 ///|
-/// Pictures taken by the script, with what the game said at that moment.
-extern "js" fn publish_shot(file : String, png : Bytes, ui : String) -> Unit =
-  #| (file, png, ui) => {
-  #|   const { state, tick, look } = globalThis.playkit;
-  #|   (globalThis.__playkitShots ??= []).push(
-  #|     { file, png, ui, state: state(), tick: tick(), look: look(), heard: globalThis.playkit.heard() });
-  #| }
+/// Whether a tool opened the page to play a script, so that no time passes before.
+extern "js" fn waits_for_script() -> Bool =
+  #| () => globalThis.__playkitWaits === true
 
 ///|
 /// Remember which sounds the game asked for, so a tool can tell without ears.
@@ -49,14 +50,9 @@ extern "js" fn host_heard(name : String) -> Unit =
   #| }
 
 ///|
-/// `kagura play` collects shots; the tools that render a last frame do not.
-extern "js" fn wants_only_shots() -> Bool =
-  #| () => globalThis.__kaguraHeadless != null && Array.isArray(globalThis.__playkitShots)
-
-///|
-fn headless_textures() -> Array[@engine.HeadlessTexture] {
-  @engine.headless_textures()
-}
+/// The names since the last time, as a JSON list.
+extern "js" fn take_heard() -> String =
+  #| () => JSON.stringify((globalThis.__playkitHeard ??= []).splice(0))
 
 ///|
 extern "js" fn canvas_css(axis : String) -> Double =
@@ -73,37 +69,46 @@ fn canvas_css_size(width : Int32, height : Int32) -> (Double, Double) {
 }
 
 ///|
-/// The page's `?seed=`, or a different number every visit. Headless runs always
-/// get 1 so a capture is reproducible.
+/// The page's `?seed=`, or a different number every visit. Headless runs get 1
+/// unless the request names a seed, so a capture is reproducible.
 pub extern "js" fn host_seed() -> Int32 =
   #| () => {
-  #|   if (globalThis.__kaguraHeadless) return Number(globalThis.__playkitSeed ?? 1) | 0;
+  #|   if (globalThis.__kaguraHeadless) return Number(globalThis.__playkitSeed ?? globalThis.__kaguraHeadless.seed ?? 1) | 0;
   #|   const asked = Number(new URLSearchParams(globalThis.location?.search ?? "").get("seed"));
   #|   return Number.isInteger(asked) && asked > 0 ? asked | 0 : 1 + Math.floor(Math.random() * 1e6);
   #| }
 
 ///|
-/// The name given to `kagura play --start`, or the page's `?start=`. "" for the
-/// beginning. A game that knows the name can begin at that moment.
-pub extern "js" fn host_start() -> String =
-  #| () => {
-  #|   if (globalThis.__kaguraHeadless) return String(globalThis.__playkitStart ?? "");
-  #|   return new URLSearchParams(globalThis.location?.search ?? "").get("start") ?? "";
-  #| }
+/// The page's `?initial-state=`.
+extern "js" fn page_initial_state() -> String =
+  #| () => new URLSearchParams(globalThis.location?.search ?? "").get("initial-state") ?? ""
 
 ///|
-/// Text saved under this key in the browser, or "". Headless runs start with
-/// whatever the tool put in `globalThis.__playkitStore`, normally nothing.
+/// The name given to `kagura play --initial-state`, or in the page's
+/// `?initial-state=`. "" for the beginning. A game that knows the name can begin
+/// at that moment.
+pub fn host_start() -> String {
+  if is_headless() {
+    @engine.take_initial_state().unwrap_or("")
+  } else {
+    page_initial_state()
+  }
+}
+
+///|
+/// Text saved under this key in the browser, or "". A tool that draws one frame
+/// may bring saves in `globalThis.__playkitStore`; `kagura play` has a storage of
+/// its own.
 pub extern "js" fn load(key : String) -> String =
   #| key => {
-  #|   if (globalThis.__kaguraHeadless) return globalThis.__playkitStore?.[key] ?? "";
+  #|   if (globalThis.__playkitStore) return globalThis.__playkitStore[key] ?? "";
   #|   try { return globalThis.localStorage?.getItem(key) ?? ""; } catch { return ""; }
   #| }
 
 ///|
 pub extern "js" fn save(key : String, value : String) -> Unit =
   #| (key, value) => {
-  #|   if (globalThis.__kaguraHeadless) return void ((globalThis.__playkitStore ??= {})[key] = value);
+  #|   if (globalThis.__playkitStore) return void (globalThis.__playkitStore[key] = value);
   #|   try { globalThis.localStorage?.setItem(key, value); } catch { /* storage is optional */ }
   #| }
 

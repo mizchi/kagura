@@ -1,0 +1,42 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura/cmd/playtest"
+
+// Values
+pub fn begin_script(@mizchi/kagura_core/playtest.Playtest, FixedArray[String], (String) -> String) -> Unit
+
+pub fn compare_games(String, String) -> String
+
+pub fn create_mcp_server(String) -> McpServer
+
+pub fn create_playtest(Double, Double) -> @mizchi/kagura_core/playtest.Playtest
+
+pub fn create_random(Int32) -> () -> Double
+
+pub fn describe_game((String) -> String, String, String) -> String
+
+pub fn game_facts((String) -> String) -> String
+
+pub fn mcp_tool_result(McpServer, String, Bool, String, Bool) -> String
+
+pub fn next_input(@mizchi/kagura_core/playtest.Playtest, (String) -> String, (String, String, Double) -> String, (String) -> String) -> String
+
+pub fn receive_mcp(McpServer, String) -> String
+
+pub fn record_crash(@mizchi/kagura_core/playtest.Playtest, String) -> Unit
+
+pub fn report_to_text(String) -> String
+
+pub fn script_history(@mizchi/kagura_core/playtest.Playtest) -> FixedArray[String]
+
+pub fn script_report(@mizchi/kagura_core/playtest.Playtest, (String) -> String) -> String
+
+pub fn stop_script(@mizchi/kagura_core/playtest.Playtest, String) -> Unit
+
+// Errors
+
+// Types and methods
+type McpServer
+
+// Type aliases
+
+// Traits

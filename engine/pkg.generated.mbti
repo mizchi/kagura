@@ -22,8 +22,6 @@ pub fn default_headless_input() -> HeadlessInput
 
 pub fn headless_frame_png(HeadlessFrame) -> Bytes?
 
-pub fn headless_textures() -> Array[HeadlessTexture]
-
 pub fn is_native_gpu_capture() -> Bool
 
 pub fn parse_headless_keys(String) -> Array[Int32]
@@ -49,6 +47,8 @@ pub fn set_lifecycle_hooks_if_absent(LifecycleHooks, readiness? : () -> StartupR
 pub fn start(update~ : (@kagura_core.InputSnapshot) -> Unit, draw~ : (EngineContext) -> Array[@gfx.DrawTrianglesCommand], on_frame? : () -> Unit, after_render? : (Double, Double) -> Unit, audio_ctx? : @kagura_audio.MixerAudioContext, audio_frames_per_tick? : Int32, width? : Int32, height? : Int32, title? : String, canvas? : String, on_error? : (RunFailure) -> Unit) -> RunSession
 
 pub fn[T : EngineGame] start_game(T, on_frame? : () -> Unit, after_render? : (Double, Double) -> Unit, audio_ctx? : @kagura_audio.MixerAudioContext, audio_frames_per_tick? : Int32, width? : Int32, height? : Int32, title? : String, canvas? : String, on_error? : (RunFailure) -> Unit) -> RunSession
+
+pub fn take_initial_state() -> String?
 
 // Errors
 pub suberror InitialStateError {

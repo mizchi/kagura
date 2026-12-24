@@ -3,6 +3,7 @@ import {
   "mizchi/geom/vector",
   "mizchi/gfx",
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/playtest",
   "mizchi/kagura_core/random",
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/runtime",

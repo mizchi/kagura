@@ -205,6 +205,8 @@ import {
 | [`mizchi/kagura_core/statistics`](../../core/statistics/) | フレーム間隔を集計し、平均だけでは見えにくい遅いフレームをパーセンタイルで調べる。 | [API](../../core/statistics/pkg.generated.mbti) |
 | [`mizchi/kagura/cmd/diagnostics`](../../cmd/diagnostics/) | CLI のプロファイルからフレーム統計と Chrome の計測結果を集計する。 | [テスト](../../cmd/diagnostics/performance_wbtest.mbt) |
 | [`mizchi/kagura/cmd/inspect3d`](../../cmd/inspect3d/) | CLI で 3D シーンのスナップショットを解析し、検査結果をまとめる。 | [テスト](../../cmd/inspect3d/inspect3d_wbtest.mbt) |
+| [`mizchi/kagura_core/playtest`](../../core/playtest/) | `kagura play` の操作スクリプトを解釈し、次の 1 tick の入力を返す。画面・状態の変化も比べる。CLI・MCP・playkit が同じものを使う。 | [書き方](../../cmd/kagura/README.md) · [テスト](../../core/playtest/playtest_wbtest.mbt) |
+| [`mizchi/kagura/cmd/playtest`](../../cmd/playtest/) | 操作スクリプトを CLI のホストから使う窓口。同じ操作を MCP のツールとして AI エージェントへ公開する。 | [解説](../../cmd/kagura/README.md) · [テスト](../../cmd/playtest/mcp_wbtest.mbt) |
 | [`mizchi/kagura/cmd/kagura`](../../cmd/kagura/) | CLI 実行用。ゲームの雛形生成、開発サーバー、撮影、性能計測を起動する。 | [解説](../../cmd/kagura/README.md) |
 | [`mizchi/kagura/cmd/kagura/commands`](../../cmd/kagura/commands/) | CLI の引数を解釈し、ゲームの雛形に含めるファイルを作る。 | [テスト](../../cmd/kagura/commands/arguments_wbtest.mbt) |
 

@@ -145,7 +145,7 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 }
 
 ///|
-/// What `kagura play` prints under each picture.
+/// What `kagura play` prints as the state, and what `expect state left > 0` reads.
 impl @kit.Game for Game with fn snapshot(self) {
   let state : Json = {
     "taken": self.world.taken,
@@ -156,8 +156,8 @@ impl @kit.Game for Game with fn snapshot(self) {
 }
 
 ///|
-/// `kagura play --start last` begins at the last coin instead of being played up to there. Add
-/// a name for each moment that takes long to reach.
+/// `kagura play --initial-state last` begins at the last coin instead of being
+/// played up to there. Add a name for each moment that takes long to reach.
 fn Game::jump(self : Game, start : String) -> Unit {
   match start {
     "" => ()

@@ -15,3 +15,7 @@ import {
 }
 
 supported_targets = "js+native"
+
+options(
+  targets: { "preview_js.mbt": [ "js" ], "preview_native.mbt": [ "native" ] },
+)

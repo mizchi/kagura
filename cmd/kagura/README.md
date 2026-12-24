@@ -44,13 +44,14 @@ kagura build                      # dist/ に静的サイトを出力
 | --- | --- |
 | `kagura new [directory] --web [--template 2d\|3d] [--link checkout]` | Web ゲームを生成。省略時は現在地 |
 | `kagura new [directory] --3d [--link checkout]` | 素体を操作する 3D ゲームを生成。[内容](#3d-の雛形) |
-| `kagura play [project] ["操作"]...` | 操作して画像を撮り、画面の中身を文字で出す（ブラウザ不要） |
 | `kagura new [directory] --web --factory <guard またはキットのパス>` | ゲームと差し替え可能な制作パイプラインを生成。[レシピとキット](../../docs/design/game-factory.md) |
 | `kagura dev [project]` | MoonBit の変更監視とブラウザの再読み込み。既定ポート 8080 |
 | `kagura build [project]` | JS release と静的サイトを `<project>/dist/` に出力 |
 | `kagura studio` | チェックアウトの Studio を起動。既定ポート 5190 |
 | `kagura capture [url]` | HUD を含むプレイ画面だけを PNG に保存 |
 | `kagura profile [url]` | CPU/GPU の指標と Chrome CPU プロファイルを保存 |
+| `kagura play [project] [行]...` | ブラウザなしでゲームを操作し、変わったことを報告。[説明](#ゲームを操作して確かめる) |
+| `kagura mcp` | 同じ操作を MCP のツールとして AI エージェントへ公開 |
 | `kagura scene3d <check\|distance\|overlaps\|raycast> <snapshot.json>` | 3D シーンの snapshot を検査・問い合わせ（ブラウザ不要） |
 
 `dev` / `build` は省略時に現在地から親のプロジェクトを探します。
@@ -97,40 +98,88 @@ kagura studio
 サンプル用ビルドは HTML・JS・素材・共通ランタイムを揃えて出力し、前回の出力を成功後に置き換えます。
 無関係なファイルがある出力先は拒否します。
 
-## 操作して撮る
+## ゲームを操作して確かめる
 
-playkit で作ったゲームを、ブラウザも GPU も使わずに操作して撮ります。ビルドを含めて2〜3秒です。
+`kagura play` はゲームをビルドし、ブラウザも GPU も使わずに 1 tick ずつ進めます。
+操作と確認を 1 行ずつ渡すと、画面と状態の変化を文章で返します。
 
 ```sh
-kagura play "shot shots/title.png" "click start" "hold right+up 40" "shot shots/play.png"
+kagura play factory                                   # 最初の画面に何があるか
+kagura play factory "click start" "wait 60"           # 操作して、変わったことを見る
+kagura play factory "click start" "expect state screen == play" --save playtests/start.json
+kagura play --file playtests/start.json               # 保存した操作をテストとして実行
+kagura play "click start" "hold right+up 40" "shot shots/play.png"   # 今いるプロジェクトで、画像も撮る
 ```
 
-```text
-shots/play.png  (step 43)
-  texts:   コイン 1/8 | 残り 0:39
-  sounds:  Start, Coin
-  state:   {"taken":1,"left":2358,"won":false}
-```
+空白を含む操作の行から始めると、プロジェクト名は省略でき、現在地から親へ探します。
 
-空白を含む引数が操作、含まない引数がプロジェクトです。操作は1秒を60とする刻みで進みます。
-
-| 操作 | 動作 |
+| 行 | 動作 |
 | --- | --- |
-| `click <id>` / `hover <id>` | ボタンや範囲を押す・指す。プレイヤーが押せないものは失敗 |
-| `at <x> <y>` / `move <x> <y>` | 960×540 の座標を押す・指す |
-| `drag <id> <id>` / `drag <x> <y> <x> <y>` | 押したまま動かして離す |
-| `press` / `release` | ボタンを押したままにする・離す。間に `move` や `wait` や `shot` を挟める |
-| `key <名前>` / `hold <名前[+名前]> <刻み>` | 1回押す・押し続ける。`enter` `space` `escape` `left` `a` など |
-| `wait <刻み>` / `until <刻み> <文字>` | 待つ・画面にその文字が出るまで待つ |
-| `shot <file.png>` | 撮る。1つも無ければ、最後に `output/play.png` へ撮る |
+| `click <対象>` / `hover` / `press` / `release` / `drag <対象> <対象>` | ポインターの操作。対象は UI ノードの id か文字、または `x,y` |
+| `key <名前>` / `hold <名前> <tick 数>` | キーを押す、押し続ける。`key shift+a`、`hold right+up 40` も可 |
+| `wait <tick 数>` | 何もせず進める。60 tick が 1 秒 |
+| `until <条件> [within <tick 数>]` | 条件が成り立つまで進める。既定の上限は 600 tick |
+| `expect <条件>` | 成り立たなければそこで止める |
+| `set <対象> <フィールド> <数値>` | ゲームが編集を許可したフィールドを変える |
+| `shot <file.png>` | その時点の画面を撮る。途中で止まったときは `output/stopped.png` にも撮る |
 
-読めない文字、画面からはみ出した文字、重なった文字、ボタンより長い見出しを `problem:` で知らせます。
-操作が失敗すると、そこで止まり、その画面を `output/stopped.png` に撮って終了コード 1 を返します。
-`click` は2刻み、`hold` は指定した数に離す1刻みを足した時間が進みます。id には空白を使えます。
-`--seed`（既定 1）で乱数の種、`--store saves.json` で保存データを渡します。
-`--start <名前>` は、ゲームが `@kit.host_start()` で受け取る開始場面の名前です。後半の場面を、そこまで遊ばずに確かめられます（雛形の `Game::jump` が例）。
+条件は `ui <id> [項目]`、`state <パス>`、`scene <パス> [項目]`、`field <対象> <名前>`、`screen`（画面の文字全部）、`tick` に
+`exists` / `missing` か、`==` `!=` `<` `<=` `>` `>=` `contains` と値を続けます。
+行を間違えるか `kagura play . help` とすると、全部の書き方を表示します。
+
+失敗した行があると終了コード 1 を返し、実際の値を示します。
+`--observe ui|state|scene|fields[:パス]` は終了時の内容を、`--screenshot` は画面を出力します。
+`--json` は同じ報告を JSON で返します。
+`--initial-state <名前>` は、ゲームが名前で知っている場面から始めます。後半の場面を、そこまで遊ばずに確かめられます。
+`--store saves.json` は、保存データをファイルから読んで始め、終わりに書き戻します。
+
+ゲームが公開したものだけを読めます。UI は `@ui` の snapshot、3D は `@scene3d` の snapshot、
+状態は [`@inspection.publish_state`](../../engine/inspection/README.md#状態を読めるようにする) で公開します。
+
+### playkit のゲーム
+
+[playkit](../../playkit/README.md) で作ったゲームは、画面の文字とボタン、`snapshot` の状態を最初から公開しています。
+鳴らした音と、読めない文字・はみ出した文字・重なった文字などの表示の問題も報告します。
+`stage` の立体は、CPU が描いて画像に入れます。
+`--initial-state` の名前は `@kit.host_start()` で受け取ります（雛形の `Game::jump` が例）。
+
 `--browser` は同じ操作を Chromium の WebGPU で行い、開発サーバーの起動と停止も引き受けます。
 `--url` は起動済みのページに対して行います。どちらもプロジェクトの `@playwright/test` を使います（雛形には入っています）。
+`sin` や `atan2` を規則に使うゲームは、末尾の桁が Node とブラウザで違うため、長い操作の結果が変わることがあります。
+
+### 毎回同じ結果になる条件
+
+時計は tick で進み、`Math.random` と `crypto.getRandomValues` は `--seed`（既定 1）に従います。
+保存データは、`--store` が無ければ空から始まります。`fetch` はプロジェクト内のファイルだけを返し、ネットワークには接続しません。
+音は鳴りません。playkit の `stage` 以外の 3D は画面に描かず、描画命令があると警告します。3D の配置は `--observe scene` で読みます。
+
+`--save` は同じ操作をもう一度実行し、最後の画面と状態が一致することを確かめてからファイルに書きます。
+`--file <ファイル> --exact` はその画面と状態まで比較します。見た目を変えると一致しなくなるため、
+通常のテストには `expect` を書き、`--exact` を付けずに実行します。
+
+ゲームは別スレッドで動きますが、隔離環境ではありません。信頼できるプロジェクトだけを実行してください。
+
+### AI エージェントから使う
+
+`kagura mcp` は標準入出力の MCP サーバーです。`kagura new --web` は、これを登録した `.mcp.json` と、
+使い方を書いた `AGENTS.md` を生成します。手動で登録するときの設定は次のとおりです。
+
+```json
+{"mcpServers": {"kagura": {"command": "kagura", "args": ["mcp"]}}}
+```
+
+| ツール | 動作 |
+| --- | --- |
+| `play_start` | ビルドして開始し、画面と状態を返す。コンパイルエラーも結果として返す |
+| `play_act` | 行を実行し、変わったことを返す。`shot` の行と `screenshot` の画面も返す |
+| `play_observe` | UI・状態・3D シーン・フィールドのどれかを詳しく読む |
+| `play_screenshot` | 画面を PNG で返す |
+| `play_reload` | コードの変更後に再ビルドし、同じ操作で同じ場面まで戻る。変更前との違いを返す |
+| `play_save` / `play_run` | 操作を保存する、保存した操作を実行する |
+| `play_stop` | 終了する |
+
+呼び出しの間、ゲームは止まっています。同時に開けるのは 4 つまでです。
+読み書きとゲームの実行は、サーバーを起動したディレクトリの中に限ります。
 
 ## 3D シーンの検査
 
@@ -192,6 +241,9 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 
 - `commands/`（`arguments.mbt` / `browser_arguments.mbt` / `scaffold.mbt`）: 型付きコマンド、引数検証、雛形の展開、JSON 境界
 - `../diagnostics/*.mbt`: フレーム統計、CDP 指標・トレース・CPU プロファイルの集計。JS backend で配布コードを生成
+- `../../core/playtest/*.mbt`: 操作スクリプトの解釈と変化の比較。playkit も同じものを使う
+- `../playtest/*.mbt`: それをホストに渡す窓口と MCP の応答。JS backend で配布コードを生成
+- `play/`: ゲームを動かす Worker、時計・乱数・ファイルの差し替え、ビルドと標準入出力、ブラウザでの実行
 - `browser.ts` / `performance.ts`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
 - `templates/web/`: リリースパッケージを使う Web 雛形。`.template` を外して生成
 - `main_native.mbt` / `launcher_native.c`: `moon install` 用エントリと Node 起動の小さな FFI

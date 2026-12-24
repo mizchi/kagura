@@ -97,3 +97,12 @@ pub fn[T] InitialStates::create_for_capture(
   applied_initial_state.val = name
   state
 }
+
+///|
+/// The name of the initial state the host asks for, for a game that chooses its
+/// own way to begin there. Taking it counts as having applied it.
+pub fn take_initial_state() -> String? {
+  let name = requested_initial_state()
+  applied_initial_state.val = name
+  name
+}

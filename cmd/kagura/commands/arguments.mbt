@@ -14,6 +14,7 @@ pub enum Command {
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)
   Play(PlayOptions)
+  Mcp
 }
 
 ///|
@@ -25,7 +26,9 @@ fn known_command(name : String) -> Bool {
   name == "new" ||
   name == "capture" ||
   name == "profile" ||
-  name == "scene3d"
+  name == "scene3d" ||
+  name == "play" ||
+  name == "mcp"
 }
 
 ///|
@@ -71,6 +74,13 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   }
   if command == "play" {
     return parse_play_args(args)
+  }
+  if command == "mcp" {
+    return match args {
+      ["mcp"] => Ok(Mcp)
+      ["mcp", "--help" | "-h"] => Ok(Help(Some(command)))
+      _ => Err("mcp takes no arguments")
+    }
   }
   let mut project : String? = None
   let mut port : Int32? = None
@@ -281,6 +291,7 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
     Ok(Profile(options)) => browser_request("profile", options)
     Ok(Scene3D(options)) => scene3d_request(options)
     Ok(Play(options)) => play_request(options)
+    Ok(Mcp) => { "ok": true, "command": "mcp" }
   }
   reply.stringify()
 }
@@ -294,8 +305,6 @@ pub fn help_text() -> String {
     #|Usage:
     #|  kagura new [directory] --web [--template 2d|3d] [--link checkout] [--factory guard|kit-directory]
     #|  kagura new [directory] --3d [--link checkout]
-    #|  kagura play [project] ["script line"]... [--seed 1] [--start name] [--store saves.json]
-    #|              [--browser | --url page]
     #|  kagura dev [project] [--port 8080] [--host 127.0.0.1]
     #|  kagura build [project] [--out-dir directory]
     #|  kagura studio [--port 5190] [--host 127.0.0.1]
@@ -305,7 +314,11 @@ pub fn help_text() -> String {
     #|  kagura scene3d distance <snapshot.json> <path-a> <path-b> [--json]
     #|  kagura scene3d overlaps <snapshot.json> [--tolerance 0.01] [--json]
     #|  kagura scene3d raycast <snapshot.json> --from x,y,z --direction x,y,z [--json]
-    #|  kagura help [new|play|dev|build|studio|capture|profile|scene3d]
+    #|  kagura play [project] [line]... [--observe source[:path]] [--screenshot frame.png] [--save test.json]
+    #|  kagura play --file test.json [--exact]
+    #|  kagura play [project] [line]... --browser | --url page
+    #|  kagura mcp
+    #|  kagura help [new|play|mcp|dev|build|studio|capture|profile|scene3d]
     #|
     #|project: example name or MoonBit project directory; defaults to the current project.
     #|new --web: generate a small finished Web game in an empty directory (default: current directory).
@@ -316,15 +329,6 @@ pub fn help_text() -> String {
     #|           Then: pnpm install, kagura dev.
     #|new --3d: the same with a character that walks, jumps and fights, and with motions
     #|          that other human models can use (CC0). See the README.md it writes.
-    #|play: build the game, play the script lines and write the pictures it asks for, in about a second
-    #|      and without a browser or a GPU. Prints what the screen says, the game's state and what
-    #|      looks broken. For games made with kagura_playkit. Lines, 60 steps to a second:
-    #|        click <id>, at <x> <y>, move <x> <y>, hover <id>, drag <id> <id>, drag <x> <y> <x> <y>,
-    #|        press, release,
-    #|        key <name>, hold <name[+name]> <steps>, wait <steps>, until <steps> <text>, shot <file.png>
-    #|      kagura play "shot title.png" "key enter" "hold right+up 40" "shot play.png"
-    #|      --start begins at a moment that the game knows by name, for a look at what comes late.
-    #|      --browser plays the same lines in Chromium with WebGPU. --url does so on a running page.
     #|dev: watch MoonBit sources and serve the game with browser reload.
     #|build: compile a JS release and package a static website in <project>/dist.
     #|       --out-dir is relative to the calling directory.
@@ -339,6 +343,17 @@ pub fn help_text() -> String {
     #|         two nodes, each with every mesh below it. overlaps: intersecting mesh pairs.
     #|         --tolerance: overlap depth that still counts as resting contact (default 0.01).
     #|         raycast: meshes hit along a ray, nearest first.
+    #|play: run a game step by step without a browser, and report what changed. Lines such as
+    #|         "click start", "hold right+up 40", "until state score >= 10", "expect ui title exists",
+    #|         "shot play.png". A wrong line lists all of them; so does the line help.
+    #|         Without lines: what the game shows after its first tick.
+    #|         Exits 1 when a line fails. --save writes the script as a test; --exact also compares the
+    #|         final frame and state. --observe reads ui, state, scene or fields at the end.
+    #|         --initial-state begins at a moment that the game knows by name. --store reads saved data
+    #|         from a file and writes it back. Also --seed 1, --width, --height, --no-build and --json.
+    #|         --browser plays the same lines in Chromium with WebGPU, and --url on a running page. Both
+    #|         are for games made with kagura_playkit.
+    #|mcp: the same as tools for an AI agent (Model Context Protocol over stdio).
     #|Browser tools accept --url (default http://localhost:8080/), --timeout 30000 and --headed.
     #|Install browser tools in the calling project: pnpm add -D @playwright/test; pnpm exec playwright install chromium.
     #|PORT supplies the server port when --port is omitted. Ctrl+C stops the server and watchers.

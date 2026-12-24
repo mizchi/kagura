@@ -7,6 +7,8 @@
 /// `globalThis.__kaguraHeadlessFrame` instead of a swapchain. Nothing here
 /// reaches for `node:` or a DOM global, so importing the built bundle in a
 /// browser behaves exactly as before -- the request object is simply absent.
+/// A request with `session: true` instead leaves the game paused on
+/// `globalThis.__kaguraHeadlessSession` for `kagura play` to step.
 ///
 /// JS target only -- see `targets` in `moon.pkg`.
 
@@ -120,9 +122,7 @@ extern "js" fn js_headless_texture_pixels(index : Int32) -> Bytes =
   #| }
 
 ///|
-/// The images registered so far, for a caller that renders its own frame with
-/// `render_headless_frame`.
-pub fn headless_textures() -> Array[HeadlessTexture] {
+fn collect_headless_textures() -> Array[HeadlessTexture] {
   let textures : Array[HeadlessTexture] = []
   for index in 0..<js_headless_texture_count() {
     let width = js_headless_texture_field(index, "width")
@@ -131,7 +131,10 @@ pub fn headless_textures() -> Array[HeadlessTexture] {
     if width <= 0 || height <= 0 || bytes.length() < width * height * 4 {
       continue
     }
-    let pixels = Array::makei(bytes.length(), i => bytes[i].to_int())
+    let pixels : Array[Int32] = []
+    for i in 0..<bytes.length() {
+      pixels.push(bytes[i].to_int())
+    }
     textures.push({
       id: js_headless_texture_field(index, "image_id"),
       width,
@@ -179,8 +182,14 @@ fn try_run_headless(
     frames~,
     input~,
     input_at=tick => headless_sequence_input(tick, input),
-    textures_at=headless_textures,
+    textures_at=collect_headless_textures,
   )
+  publish_headless_frame(frame)
+  true
+}
+
+///|
+fn publish_headless_frame(frame : HeadlessFrame) -> Unit {
   match headless_frame_png(frame) {
     Some(png) =>
       js_publish_headless_frame(
@@ -195,6 +204,70 @@ fn try_run_headless(
       )
     None => js_publish_headless_failure("failed to encode the frame as PNG")
   }
+}
+
+///|
+extern "js" fn js_headless_session_requested() -> Bool =
+  #| () => globalThis.__kaguraHeadless?.session === true
+
+///|
+/// Hand the paused game to a playtest host. `step` takes one input step in the
+/// `inputs` format above and is false once the game has stopped itself; `render`
+/// publishes `__kaguraHeadlessFrame` for the last draw.
+extern "js" fn js_publish_headless_session(
+  step : (String) -> Bool,
+  render : () -> Unit,
+  ticks : () -> Int32,
+) -> Unit =
+  #| (step, render, ticks) => {
+  #|   globalThis.__kaguraHeadlessSession = Object.freeze({
+  #|     apiVersion: 1,
+  #|     step: input => step(JSON.stringify(input)),
+  #|     render: () => { render(); return globalThis.__kaguraHeadlessFrame; },
+  #|     ticks,
+  #|   });
+  #| }
+
+///|
+/// `__kaguraHeadless.session` asks for a game that waits to be stepped instead
+/// of one finished frame. Returns false when nobody asked.
+fn try_start_headless_session(
+  run : RunSession,
+  update~ : (@core.InputSnapshot) -> Unit,
+  draw~ : (EngineContext) -> Array[@gfx.DrawTrianglesCommand],
+  on_frame? : () -> Unit,
+  width~ : Int32,
+  height~ : Int32,
+) -> Bool {
+  if !js_headless_session_requested() {
+    return false
+  }
+  if requested_initial_state() != applied_initial_state.val {
+    js_publish_headless_failure(
+      "Requested initial state was not applied by the game",
+    )
+    run.stop()
+    return true
+  }
+  let width = js_headless_int("width", width)
+  let height = js_headless_int("height", height)
+  js_publish_headless_viewport(width, height)
+  run.ready()
+  let session = HeadlessSession::new(update~, draw~, on_frame?, width~, height~)
+  js_publish_headless_session(
+    json => {
+      if run.is_active() {
+        session.step(parse_headless_input_step(json))
+      }
+      run.is_active()
+    },
+    () => {
+      publish_headless_frame(
+        session.render(textures=collect_headless_textures()),
+      )
+    },
+    () => session.ticks(),
+  )
   true
 }
 
@@ -215,6 +288,11 @@ fn headless_sequence_input(
   if json == "" {
     return headless_input_snapshot(fallback)
   }
+  parse_headless_input_step(json)
+}
+
+///|
+fn parse_headless_input_step(json : String) -> @core.InputSnapshot {
   let step : HeadlessInputStep = @json.from_json(@json.parse(json)) catch {
     error => abort("Invalid headless input step: " + error.to_string())
   }

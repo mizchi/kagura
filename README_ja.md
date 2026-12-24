@@ -129,7 +129,7 @@ moon install ./cmd/kagura
 kagura new my-game --web
 cd my-game
 pnpm install
-kagura play                 # output/play.png。ブラウザなしで撮る
+kagura play "shot output/play.png"   # ブラウザなしで撮る
 kagura dev
 kagura build
 ```
@@ -143,7 +143,8 @@ kagura build
 `--web` の代わりに `--3d` を付けると、素体を操作する 3D ゲームになります（[内容と条件](cmd/kagura/README.md#3d-の雛形)）。
 
 `kagura play "click start" "hold right 40" "shot play.png"` は、ブラウザも GPU も使わずに2〜3秒で操作して撮り、
-画像ごとに文字・ボタン・鳴らした音・状態・表示の問題を出します。`--browser` で同じ操作を Chromium で行います。
+画面と状態の変化、鳴らした音、表示の問題を文字で出します。操作はテストとして保存でき、`--browser` で同じ操作を Chromium で行います。
+`kagura mcp` は同じことを MCP のツールとして AI エージェントに公開します（[説明](cmd/kagura/README.md#ゲームを操作して確かめる)）。
 
 0.6.0 から CLI はルートの `mizchi/kagura` モジュールとバージョンを共有します。
 `moon install mizchi/kagura/cmd/kagura@0.8.0` でインストールできます。

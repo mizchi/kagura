@@ -368,12 +368,13 @@ test "a press takes the hex it is drawn in" {
   let mut wrong = 0
   for cell in 0..<@sim.cells {
     let (x, y) = cell_point(cell)
-    // Just inside every corner of the hex. The outermost tips have no spot.
+    // Just inside every corner of the hex.
     for corner in hex_points(x, y, 0.97) {
-      if canvas.spot_at(corner.0, corner.1) is Some(spot) {
-        assert_eq(pointed_cell(spot.id, corner.0, corner.1), "cell_\{cell}")
-        wrong += (spot.id != "cell_\{cell}").to_int()
+      guard canvas.spot_at(corner.0, corner.1) is Some(spot) else {
+        fail("nothing at a corner of cell_\{cell}")
       }
+      assert_eq(pointed_cell(spot.id, corner.0, corner.1), "cell_\{cell}")
+      wrong += (spot.id != "cell_\{cell}").to_int()
     }
     assert_eq(pointed_cell("cell_\{cell}", -1.0, -1.0), "cell_\{cell}")
   }

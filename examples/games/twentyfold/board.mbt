@@ -131,7 +131,8 @@ fn draw_field(canvas : @kit.Canvas, ours_lit~ : Bool = false) -> Unit {
 fn cell_areas(canvas : @kit.Canvas) -> Unit {
   for cell in 0..<@sim.cells {
     let (x, y) = cell_point(cell)
-    canvas.area("cell_\{cell}", x - hex_w / 2.0, y - row_h / 2.0, hex_w, row_h)
+    // From tip to tip. `pointed_cell` settles where two of them overlap.
+    canvas.area("cell_\{cell}", x - hex_w / 2.0, y - hex_r, hex_w, hex_r * 2.0)
     |> ignore
   }
 }

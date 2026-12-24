@@ -131,8 +131,7 @@ test "ParticleManager::draw clears scratch after emitters expire" {
   )
   let cmds = pm.draw(@gfx.new_image_handle(1, 640, 480), camera, 640, 480, 0)
   assert_eq(cmds.length(), 1)
-  assert_true(pm.vertex_scratch.length() > 0)
-  assert_true(pm.index_scratch.length() > 0)
+  assert_eq(pm.instance_scratch.length(), 1)
 
   pm.update(1.0)
   let empty_cmds = pm.draw(
@@ -143,8 +142,7 @@ test "ParticleManager::draw clears scratch after emitters expire" {
     1,
   )
   assert_eq(empty_cmds.length(), 0)
-  assert_eq(pm.vertex_scratch.length(), 0)
-  assert_eq(pm.index_scratch.length(), 0)
+  assert_eq(pm.instance_scratch.length(), 0)
 }
 
 ///|
@@ -196,4 +194,66 @@ test "ParticleManager::append_draw_commands appends into existing command array"
 
   assert_eq(cmds.length(), 2)
   assert_true(cmds[1].indices.length() > 0)
+}
+
+///|
+test "instanced billboards match the billboard mesh in order across draws" {
+  let pm = ParticleManager::new(999)
+  for x in [0.0, 1.0, 2.0] {
+    pm.spawn({
+      ..default_emitter_config(),
+      position: @math3d.Vec3::new(x, 0.5, 0.0),
+      spawn_rate: 1000.0,
+      max_particles: 500,
+      lifetime_min: 1.0,
+    })
+  }
+  pm.update(0.0)
+  pm.update(0.25)
+  let camera = @camera3d.Camera3D::new_perspective(
+    @math3d.Vec3::new(1.0, 2.0, 3.0),
+    @math3d.Vec3::zero(),
+    @math3d.Vec3::unit_y(),
+    0.7853981633974483,
+    640.0 / 480.0,
+    0.1,
+    100.0,
+  )
+  let cmds = pm.draw(@gfx.new_image_handle(1, 640, 480), camera, 640, 480, 0)
+  assert_eq(cmds.map(cmd => cmd.instance_count), [1024, 476])
+  let view = camera.view_matrix().elements
+  let right = @math3d.Vec3::new(view[0], view[4], view[8])
+  let up = @math3d.Vec3::new(view[1], view[5], view[9])
+  let expected : Array[Double] = []
+  for be in pm.emitters {
+    let (vertices, _) = build_billboard_vertices(be.emitter, right, up)
+    expected.append(vertices)
+  }
+  let mut at = 0
+  for cmd in cmds {
+    let value = i => {
+      Float::reinterpret_from_int(cmd.uniform_dwords[i]).to_double()
+    }
+    // Expand the quad as the vertex shader does.
+    for i in 0..<cmd.instance_count {
+      let p = 24 + i * 8
+      for corner in 0..<4 {
+        let half = value(p + 3)
+        let sx = cmd.vertex_data[corner * 8] * half
+        let sy = cmd.vertex_data[corner * 8 + 1] * half
+        for axis in 0..<3 {
+          let world = value(p + axis) +
+            sx * value(16 + axis) +
+            sy * value(20 + axis)
+          assert_true((world - expected[at + axis]).abs() < 1.0e-5)
+        }
+        for channel in 0..<4 {
+          let color = value(p + 4 + channel)
+          assert_true((color - expected[at + 3 + channel]).abs() < 1.0e-6)
+        }
+        at += 8
+      }
+    }
+  }
+  assert_eq(at, expected.length())
 }

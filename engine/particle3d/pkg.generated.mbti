@@ -25,8 +25,7 @@ pub(all) struct BurstEmitter {
 pub(all) struct ParticleManager {
   mut emitters : Array[BurstEmitter]
   particle_shader : @gfx.ShaderHandle
-  mut vertex_scratch : Array[Double]
-  mut index_scratch : Array[Int32]
+  instance_scratch : Array[Array[Int32]]
 }
 pub fn ParticleManager::append_draw_commands(Self, Array[@gfx.DrawTrianglesCommand], @gfx.ImageHandle, @camera3d.Camera3D, Int32, Int32, Int32) -> Unit
 pub fn ParticleManager::draw(Self, @gfx.ImageHandle, @camera3d.Camera3D, Int32, Int32, Int32) -> Array[@gfx.DrawTrianglesCommand]

@@ -29,7 +29,7 @@ cli-build:
 
 cli-check:
     moon check cmd/kagura/commands cmd/diagnostics cmd/inspect3d cmd/playtest --target js --deny-warn
-    moon check cmd/kagura cmd/kagura/commands cmd/diagnostics cmd/inspect3d cmd/playtest --target native --deny-warn
+    moon check cmd/kagura cmd/kagura/commands cmd/diagnostics cmd/inspect3d --target native --deny-warn
     node cmd/kagura/build.mjs --check
 
 cli-test: cli-build

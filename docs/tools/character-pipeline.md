@@ -58,7 +58,7 @@ just dev arena3d
 | ジャンプ | 0.08 秒を超えて宙にいる | `human_000171` | 同上（羽ばたき） |
 | 攻撃 | 射撃したとき。上半身だけに重ねる | `human_000108` | 同上（かみつき） |
 
-人型の動きを変えるには `scripts/character-pipeline-utils.mjs` の `CHARACTER_KINDS` を書き換える。番号は `hyper3d/rigging/animations` で一覧できる。リグのサービスにドラゴン用の動きがないため、ドラゴンは骨の名前を手がかりに Kagura 側で動かしている。
+人型の動きを変えるには `scripts/character-pipeline-utils.mjs` の `CHARACTER_KINDS` を書き換える。番号は `hyper3d/rigging/animations` で一覧できる。動画の動きを使うには [動画からキャラクターの動きを作る](./motion-capture.md) を参照。リグのサービスにドラゴン用の動きがないため、ドラゴンは骨の名前を手がかりに Kagura 側で動かしている。
 
 ## うまくいかないとき
 

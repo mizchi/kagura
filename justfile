@@ -840,6 +840,12 @@ dev name:
 character name="" options="":
     node scripts/character-pipeline.mjs {{name}} {{options}}
 
+# YouTube or local video -> motion of a character made by `just character`.
+#   just motion stroll "--url https://www.youtube.com/watch?v=... --from 1 --to 6 --character knight --as walk"
+# Guide: docs/tools/motion-capture.md
+motion name="" options="":
+    node scripts/motion-pipeline.mjs {{name}} {{options}}
+
 fal-trellis-demo-generate image="" extra="":
     test -n "{{image}}"
     node examples/experimental/fal_trellis_demo/scripts/fal_trellis_asset.mjs --image {{image}} {{extra}}

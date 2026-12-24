@@ -20,6 +20,8 @@ avatar.view(key="player", position=feet_position)
 - `update` picks standing, walking, running or jumping, blends for 0.16 seconds and
   turns the character to where it moves. The thresholds are in body heights per
   second, so tall and short characters change pace at matching speeds.
+- A walk or run from `just motion` was made at its own speed. The list keeps it in
+  `paces`, in body heights per second, so that the feet do not slide.
 - Being off the ground for up to 0.08 seconds counts as a bump, not a jump.
 - `act` faces the given direction and plays the action over the current motion. Only
   the bones from `Spine` up (from `Neck` up for dragons) take part, so the legs keep

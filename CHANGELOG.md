@@ -26,6 +26,9 @@ All notable changes to this project will be documented in this file.
   playable character. It generates the model, turns it to the front, rigs it and
   registers it in a game, and continues after an interruption without paying for a
   finished job again.
+- `just motion <name> "--url <video> --character <id> --as walk"`: takes the motion of
+  a person from a YouTube or local video and gives it to such a character. vlmkit cuts
+  the video into timed frames, and the pose is read on the local machine.
 - `kagura_game/avatar3d`: plays such a character. It picks standing, walking,
   running and jumping from the velocity, blends between them, and shows an action on
   the upper body. Dragons get built-in motions because the rigging service has none.

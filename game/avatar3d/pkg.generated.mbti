@@ -37,6 +37,7 @@ pub(all) struct AvatarSpec {
   model : String
   height : Double
   motions : Map[Motion, String]
+  paces : Map[Motion, Double]
 }
 
 #derive(Eq, Hash, @debug.Debug)

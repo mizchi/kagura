@@ -14,6 +14,7 @@ struct Avatar {
   skeleton : @skeleton3d.Skeleton
   asset : @scene3d.SkinnedMeshAsset
   clips : Map[Motion, @animation3d.AnimationClip]
+  paces : Map[Motion, Double]
   upper : Array[Bool]
   material : @scene3d.Material
   height : Double
@@ -73,6 +74,7 @@ pub fn Avatar::from_glb(
     @scene3d.SkinnedMeshAsset::new(mesh, skin),
     motions,
     height=spec.height,
+    paces=spec.paces,
     material=@scene3d.Material::new(color~, src_image_id=image_id),
   )
 }
@@ -83,6 +85,7 @@ fn Avatar::new(
   asset : @scene3d.SkinnedMeshAsset,
   clips : Map[Motion, @animation3d.AnimationClip],
   height~ : Double,
+  paces~ : Map[Motion, Double] = Map([]),
   material~ : @scene3d.Material = @scene3d.Material::new(),
 ) -> Avatar raise AvatarError {
   let rest = skeleton.bones.map(bone => bone.local_transform)
@@ -96,6 +99,7 @@ fn Avatar::new(
     skeleton,
     asset,
     clips,
+    paces,
     upper: bones_below(skeleton, if winged { "Neck" } else { "Spine" }),
     material,
     height,
@@ -279,7 +283,9 @@ pub fn Avatar::update(
     self.enter(next)
   }
   if self.player is Some(player) {
-    if natural_speed(self.motion) is Some(natural) {
+    let recorded = self.paces.get(self.motion)
+    if (if recorded is None { natural_speed(self.motion) } else { recorded })
+      is Some(natural) {
       player.set_speed((pace / natural).clamp(min=0.6, max=1.6))
     }
     player.update(dt)

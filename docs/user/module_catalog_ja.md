@@ -104,7 +104,7 @@ import {
 | [`mizchi/kagura_core/collision3d/convex`](../../core/collision3d/convex/) | 回転した凸形状やその集合の距離と交差を求める。 | [テスト](../../core/collision3d/convex/distance_wbtest.mbt) |
 | [`mizchi/kagura_core/physics3d`](../../core/physics3d/) | 質量や反発を考慮して剛体同士の接触や関節の拘束を解く。 | [physics3d_demo](../../examples/demos-3d/physics3d_demo/) |
 | [`mizchi/kagura_game/character3d`](../../game/character3d/) | 接地を調べ、衝突の勢いを残しながらキャラクターを目標速度へ加速させる。 | [解説](../../game/character3d/README.md) · [arena3d](../../examples/games/arena3d/) |
-| [`mizchi/kagura_game/avatar3d`](../../game/avatar3d/) | 画像から作った骨付きモデルを、移動速度に合わせて歩行・走り・ジャンプに切り替えて動かす。 | [解説](../../game/avatar3d/README.md) · [作り方](../tools/character-pipeline.md) · [arena3d](../../examples/games/arena3d/) |
+| [`mizchi/kagura_game/avatar3d`](../../game/avatar3d/) | 画像から作った骨付きモデルを、移動速度に合わせて歩行・走り・ジャンプに切り替えて動かす。 | [解説](../../game/avatar3d/README.md) · [作り方](../tools/character-pipeline.md) · [動画から動きを作る](../tools/motion-capture.md) · [arena3d](../../examples/games/arena3d/) |
 | [`mizchi/kagura_game/projectile3d`](../../game/projectile3d/) | 予告付きビームの軌道と発射時刻を表示・判定で共有する。ダメージと命中履歴はゲーム側で持つ。 | [解説](../../game/projectile3d/README.md) · [emberwing](../../examples/games/emberwing/sim/) |
 
 ## 2D 描画と画像

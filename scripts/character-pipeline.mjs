@@ -224,8 +224,10 @@ async function main() {
     "register",
     `${relative(process.cwd(), paths.model)}: ${finished.triangles} triangles, ${finished.joints.length} bones, ${finished.clips.length} motions, ${(finished.bytes.length / 1e6).toFixed(1)} MB`,
   );
+  // A project of `kagura new --3d` keeps its assets in public/.
   const game = basename(resolve(options.game));
-  log("play", `just dev ${game}, then open http://127.0.0.1:8080/?character=${options.name}`);
+  const start = game === "public" ? `kagura dev ${dirname(resolve(options.game))}` : `just dev ${game}`;
+  log("play", `${start}, then open http://127.0.0.1:8080/?character=${options.name}`);
 }
 
 main().catch((error) => {

@@ -22,6 +22,8 @@ pub fn project_slug(String) -> String
 
 pub fn scaffold_files(String) -> String
 
+pub fn starter_files(String) -> String
+
 // Errors
 
 // Types and methods
@@ -46,6 +48,7 @@ pub enum Command {
   Build(String?, String?)
   Studio(Int32?, String)
   NewWeb(String)
+  NewStarter(String)
   NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)

@@ -92,6 +92,9 @@ kagura dev
 kagura build
 ```
 
+Use `--3d` instead of `--web` for a 3D game with a playable mannequin and shared
+motions ([contents and requirements](cmd/kagura/README.md#3d-の雛形)).
+
 `kagura new --web` uses the current empty directory. The template includes the
 browser runtime and Vite setup and depends on the published Kagura packages,
 without local path dependencies.

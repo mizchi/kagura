@@ -105,7 +105,7 @@ import {
 | [`mizchi/kagura_core/collision3d/convex`](../../core/collision3d/convex/) | 回転した凸形状やその集合の距離と交差を求める。 | [テスト](../../core/collision3d/convex/distance_wbtest.mbt) |
 | [`mizchi/kagura_core/physics3d`](../../core/physics3d/) | 質量や反発を考慮して剛体同士の接触や関節の拘束を解く。 | [physics3d_demo](../../examples/demos-3d/physics3d_demo/) |
 | [`mizchi/kagura_game/character3d`](../../game/character3d/) | 接地を調べ、衝突の勢いを残しながらキャラクターを目標速度へ加速させる。 | [解説](../../game/character3d/README.md) · [arena3d](../../examples/games/arena3d/) |
-| [`mizchi/kagura_game/avatar3d`](../../game/avatar3d/) | 画像から作った骨付きモデルを、移動速度に合わせて歩行・走り・ジャンプに切り替えて動かす。 | [解説](../../game/avatar3d/README.md) · [作り方](../tools/character-pipeline.md) · [動画から動きを作る](../tools/motion-capture.md) · [arena3d](../../examples/games/arena3d/) |
+| [`mizchi/kagura_game/avatar3d`](../../game/avatar3d/) | 画像から作った骨付きモデルを、移動速度に合わせて歩行・走り・ジャンプに切り替えて動かす。 | [解説](../../game/avatar3d/README.md) · [作り方](../tools/character-pipeline.md) · [動画から動きを作る](../tools/motion-capture.md) · [character_starter](../../examples/demos-3d/character_starter/) · [arena3d](../../examples/games/arena3d/) |
 | [`mizchi/kagura_game/projectile3d`](../../game/projectile3d/) | 予告付きビームの軌道と発射時刻を表示・判定で共有する。ダメージと命中履歴はゲーム側で持つ。 | [解説](../../game/projectile3d/README.md) · [emberwing](../../examples/games/emberwing/sim/) |
 
 ## 2D 描画と画像
@@ -145,6 +145,7 @@ import {
 | [`mizchi/anim3d/playback`](../../core/anim3d/playback/) | モーションの再生時刻、速度、停止、ループだけを管理する。 | [テスト](../../core/anim3d/playback/timeline_wbtest.mbt) |
 | [`mizchi/anim3d/spring`](../../core/anim3d/spring/) | 固定時間刻みで目標値に慣性をつけて追従させる。構えを途中で解除しても速度を引き継ぐ。 | [vesper](../../examples/games/vesper/) · [テスト](../../core/anim3d/spring/spring_test.mbt) |
 | [`mizchi/anim3d/animation3d`](../../core/anim3d/animation3d/) | キーフレームから姿勢を取り出し、走りと待機などのクリップを混ぜる。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
+| [`mizchi/anim3d/retarget3d`](../../core/anim3d/retarget3d/) | ある骨格用のモーションを、骨の名前が同じ別の体格の骨格に合わせて作り直す。 | [テスト](../../core/anim3d/retarget3d/retarget_wbtest.mbt) |
 | [`mizchi/anim3d/skeleton3d`](../../core/anim3d/skeleton3d/) | ボーン階層とウェイトでメッシュを変形し、スキニング用のデータを作る。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
 | [`mizchi/anim3d/ik3d`](../../core/anim3d/ik3d/) | 実験API。足先や手先を目標位置に合わせる。二関節 IK と FABRIK を選べる。 | [ik_demo](../../examples/demos-3d/ik_demo/) |
 

@@ -395,6 +395,22 @@ const RAW_DEMO_PAGES = [
     height: 480,
   },
   {
+    name: "character_starter",
+    title: "Character Starter",
+    group: "3D Rendering",
+    summary: "A mannequin that runs, jumps, punches and rolls. The same game as kagura new --3d.",
+    start: "Loads directly into the scene.",
+    controls: [
+      "WASD / arrow keys: run (Shift: walk)",
+      "Space: jump, F: punch, R: roll, C: crouch",
+      "Drag or Q/E: look around",
+    ],
+    tags: ["Animation", "3D"],
+    sourcePath: "examples/demos-3d/character_starter/game.mbt",
+    width: 960,
+    height: 600,
+  },
+  {
     name: "physics3d_demo",
     title: "Physics 3D",
     group: "Physics",

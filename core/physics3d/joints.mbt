@@ -3,11 +3,7 @@ let joint_pi3d : Double = 3.14159265358979323846
 
 ///|
 fn rotate_by_quat(v : @math3d.Vec3, q : @math3d.Quaternion) -> @math3d.Vec3 {
-  // Rotate vector v by quaternion q: q * v * q^-1
-  let qv = @math3d.Quaternion::new(0.0, v.x, v.y, v.z)
-  let conj = @math3d.Quaternion::new(q.w, -q.x, -q.y, -q.z)
-  let result = q.multiply(qv).multiply(conj)
-  @math3d.Vec3::new(result.x, result.y, result.z)
+  q.rotate_vec3(v)
 }
 
 // ============================================================

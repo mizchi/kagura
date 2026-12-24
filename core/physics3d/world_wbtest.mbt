@@ -412,6 +412,127 @@ test "ball joint keeps points together 3d" {
 }
 
 ///|
+/// A fixed body and a ball with the given rotations, placed so that `anchor_b`
+/// is `gap` away from `anchor_a` in the world.
+fn turned_bodies3d(
+  turn_a : @math3d.Quaternion,
+  turn_b : @math3d.Quaternion,
+  anchor_a : @math3d.Vec3,
+  anchor_b : @math3d.Vec3,
+  gap : @math3d.Vec3,
+  gravity : @math3d.Vec3,
+) -> PhysicsWorld {
+  let ball = SphereShape(offset=@math3d.Vec3::zero(), radius=0.3)
+  let world = PhysicsWorld::new(gravity, 4.0)
+  world.add_body({
+    ..RigidBody::new_static(0, @math3d.Vec3::zero(), ball),
+    rotation: turn_a,
+  })
+  let position = turn_a
+    .rotate_vec3(anchor_a)
+    .add(gap)
+    .sub(turn_b.rotate_vec3(anchor_b))
+  world.add_body({
+    ..RigidBody::new_dynamic(1, position, 1.0, ball),
+    rotation: turn_b,
+  })
+  world
+}
+
+///|
+test "joints turn their anchors with the bodies 3d" {
+  let turn_a = @math3d.Quaternion::from_axis_angle(
+    @math3d.Vec3::new(1.0, 2.0, 3.0),
+    0.7,
+  )
+  let turn_b = @math3d.Quaternion::from_axis_angle(
+    @math3d.Vec3::new(-2.0, 1.0, 0.5),
+    1.9,
+  )
+  let anchor_a = @math3d.Vec3::new(1.0, 2.0, 3.0)
+  let anchor_b = @math3d.Vec3::new(-0.3, 0.2, 0.4)
+  let still = @math3d.Vec3::zero()
+  let ball = turned_bodies3d(
+    turn_a,
+    turn_b,
+    anchor_a,
+    anchor_b,
+    @math3d.Vec3::zero(),
+    still,
+  )
+  ball.add_ball_joint({
+    body_a_id: 0,
+    body_b_id: 1,
+    local_anchor_a: anchor_a,
+    local_anchor_b: anchor_b,
+    hertz: 30.0,
+    damping_ratio: 1.0,
+  })
+  let gap = @math3d.Vec3::new(0.0, 0.0, 0.5)
+  let distance = turned_bodies3d(turn_a, turn_b, anchor_a, anchor_b, gap, still)
+  distance.add_distance_joint({
+    body_a_id: 0,
+    body_b_id: 1,
+    local_anchor_a: anchor_a,
+    local_anchor_b: anchor_b,
+    rest_length: gap.length(),
+    hertz: 30.0,
+    damping_ratio: 1.0,
+  })
+  // Both joints are satisfied from the start, so nothing has to move.
+  for world in [ball, distance] {
+    let start = world.bodies[1].position
+    for _ in 0..<60 {
+      world.step(1.0 / 60.0)
+    }
+    let moved = world.bodies[1].position.sub(start).length()
+    assert_true(moved < 1.0e-9, msg="moved by \{moved}")
+  }
+}
+
+///|
+test "a ball joint holds a body that swings on an off-center anchor 3d" {
+  let turn_a = @math3d.Quaternion::from_axis_angle(@math3d.Vec3::unit_z(), 0.7)
+  let turn_b = @math3d.Quaternion::from_axis_angle(@math3d.Vec3::unit_z(), 1.9)
+  let anchor_a = @math3d.Vec3::new(1.0, 2.0, 0.0)
+  let anchor_b = @math3d.Vec3::new(-0.3, 0.2, 0.0)
+  let world = turned_bodies3d(
+    turn_a,
+    turn_b,
+    anchor_a,
+    anchor_b,
+    @math3d.Vec3::zero(),
+    @math3d.Vec3::new(0.0, -9.8, 0.0),
+  )
+  world.add_ball_joint({
+    body_a_id: 0,
+    body_b_id: 1,
+    local_anchor_a: anchor_a,
+    local_anchor_b: anchor_b,
+    hertz: 30.0,
+    damping_ratio: 1.0,
+  })
+  let hinge = turn_a.rotate_vec3(anchor_a)
+  let start = world.bodies[1].position
+  let mut swing = 0.0
+  for frame in 0..<600 {
+    world.step(1.0 / 60.0)
+    let body = world.bodies[1]
+    let gap = body.position
+      .add(body.rotation.rotate_vec3(anchor_b))
+      .sub(hinge)
+      .length()
+    assert_true(gap < 0.05, msg="gap \{gap} at frame \{frame}")
+    let moved = body.position.sub(start).length()
+    if moved > swing {
+      swing = moved
+    }
+  }
+  // It has to swing for the check above to mean anything.
+  assert_true(swing > 0.3)
+}
+
+///|
 test "bullet sphere does not tunnel through thin wall 3d" {
   let world = PhysicsWorld::new(@math3d.Vec3::zero(), 10.0)
   world.add_body(

@@ -23,12 +23,31 @@ fn Side::index(self : Side) -> Int32 {
 }
 
 ///|
+fn Side::name(self : Side) -> String {
+  match self {
+    Blue => "blue"
+    Red => "red"
+  }
+}
+
+///|
 #derive(Eq, Debug)
 pub(all) enum UnitKind {
   Infantry
   Rocketeer
   Tank
   Cannon
+}
+
+///|
+/// Name used in snapshots and spot ids.
+pub fn UnitKind::name(self : UnitKind) -> String {
+  match self {
+    Infantry => "infantry"
+    Rocketeer => "rocketeer"
+    Tank => "tank"
+    Cannon => "cannon"
+  }
 }
 
 ///|
@@ -47,6 +66,12 @@ pub(all) struct UnitStats {
 }
 
 ///|
+/// Whether something this many cells away can be struck.
+fn UnitStats::strikes(self : UnitStats, gap : Int32) -> Bool {
+  gap >= self.near && gap <= self.far
+}
+
+///|
 pub fn UnitKind::stats(self : UnitKind) -> UnitStats {
   match self {
     Infantry => { cost: 100, pace: 3, near: 1, far: 1, foot: true, }
@@ -58,7 +83,7 @@ pub fn UnitKind::stats(self : UnitKind) -> UnitStats {
 
 ///|
 /// Damage a full-strength unit does on open ground, out of `full_hp`.
-pub fn UnitKind::power(self : UnitKind, target : UnitKind) -> Int32 {
+fn UnitKind::power(self : UnitKind, target : UnitKind) -> Int32 {
   match (self, target) {
     (Infantry, Infantry) => 6
     (Infantry, Rocketeer) => 7
@@ -122,10 +147,6 @@ pub fn Terrain::cover(self : Terrain) -> Int32 {
     Plain | River | Bridge => 0
   }
 }
-
-///|
-/// Larger than any pace.
-let blocked : Int32 = 99
 
 ///|
 /// Steps spent entering, or None where the unit cannot go.

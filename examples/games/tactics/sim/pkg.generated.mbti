@@ -2,6 +2,7 @@
 package "mizchi/tactics/sim"
 
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
@@ -54,7 +55,7 @@ pub(all) enum Order {
 }
 
 pub struct Reach {
-  cost : Array[Int32]
+  walk : @grid2d.Reach
   cells : Array[Int32]
   // private fields
 }
@@ -125,7 +126,7 @@ pub(all) enum UnitKind {
   Tank
   Cannon
 }
-pub fn UnitKind::power(Self, Self) -> Int32
+pub fn UnitKind::name(Self) -> String
 pub fn UnitKind::stats(Self) -> UnitStats
 
 pub(all) struct UnitStats {
@@ -138,8 +139,7 @@ pub(all) struct UnitStats {
 
 pub struct World {
   stage : Stage
-  width : Int32
-  height : Int32
+  grid : @grid2d.Grid
   terrain : Array[Terrain]
   owners : Array[Side?]
   claims : Array[Int32]
@@ -159,9 +159,8 @@ pub fn World::base(Self, Side) -> Int32
 pub fn World::build(Self, UnitKind, Int32) -> Bool
 pub fn World::build_problem(Self, UnitKind, Int32) -> String
 pub fn World::can_capture(Self, Troop, Int32) -> Bool
-pub fn World::cell_at(Self, Int32, Int32) -> Int32
+pub fn World::can_strike(Self, Troop, Int32, Troop) -> Bool
 pub fn World::cover(Self, Int32) -> Int32
-pub fn World::distance(Self, Int32, Int32) -> Int32
 pub fn World::end_turn(Self) -> Unit
 pub fn World::forecast(Self, Troop, Int32, Troop) -> Forecast
 pub fn World::gold(Self, Side) -> Int32
@@ -169,7 +168,6 @@ pub fn World::houses(Self, Side) -> Int32
 pub fn World::new(Stage, first? : Side, bonus? : Bool, aid? : Int32, seed? : Int32) -> Self
 pub fn World::reach(Self, Troop) -> Reach
 pub fn World::snapshot(Self) -> @json.Json
-pub fn World::spot(Self, Int32) -> (Int32, Int32)
 pub fn World::strength(Self, Side) -> Int32
 pub fn World::tally(Self, Side) -> Tally
 pub fn World::targets(Self, Troop, Int32) -> Array[Troop]

@@ -160,11 +160,11 @@ test "a bolt breaks a charge and ignores armor" {
   while flame.charging == 0 {
     battle.step()
   }
-  assert_false(battle.command(Bolt, 1, 1))
-  assert_true(battle.command(Bolt, 6, 2))
+  assert_false(battle.command(Bolt, grid.cell(1, 1)))
+  assert_true(battle.command(Bolt, grid.cell(6, 2)))
   assert_eq((flame.charging, flame.stunned), (0, bolt_stun))
   assert_eq(flame.taken, battle.bolt_damage)
-  assert_false(battle.command(Bolt, 6, 2))
+  assert_false(battle.command(Bolt, grid.cell(6, 2)))
 }
 
 ///|
@@ -172,7 +172,7 @@ test "a ward heals and halves what comes next" {
   let battle = Battle::new([post(Blade, 3, 0)], [post(Blade, 4, 0)], round=8)
   let ours = battle.fighters[0]
   ours.hp = 100
-  assert_true(battle.command(Ward, 3, 0))
+  assert_true(battle.command(Ward, grid.cell(3, 0)))
   assert_true(ours.hp > 100)
   assert_eq(battle.wound(ours, 40, false, Blade), 20)
 }
@@ -235,7 +235,7 @@ test "every enemy stands on its own cell of its own side" {
   for choices in lineups {
     for team in choices {
       for i, one in team.posts {
-        assert_true(one.column >= half && one.column < columns)
+        assert_true(one.column >= half && one.column < grid.columns)
         for other in team.posts[i + 1:] {
           assert_true(one.column != other.column || one.row != other.row)
         }

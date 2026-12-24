@@ -73,17 +73,12 @@ fn Tactics::next_unit(self : Tactics) -> Unit {
   }
   let ready = self.ready()
   guard ready.length() > 0 else { return }
-  let current = match self.focus {
-    Picked(unit, _) => unit.id
-    _ => -1
+  let next = match self.focus {
+    Picked(unit, _) =>
+      ready.search_by(other => other.id == unit.id).map_or(0, i => i + 1)
+    _ => 0
   }
-  let mut index = 0
-  for i, unit in ready {
-    if unit.id == current {
-      index = (i + 1) % ready.length()
-    }
-  }
-  self.pick(ready[index])
+  self.pick(ready[next % ready.length()])
 }
 
 ///|
@@ -99,7 +94,7 @@ fn Tactics::back_out(self : Tactics) -> Unit {
   self.leaving = false
   match self.focus {
     Placed(unit, reach, _, _) => {
-      self.reel.put_back(self.world, unit)
+      self.reel.put_back(unit)
       self.focus = Picked(unit, reach)
     }
     _ => self.focus = Nothing
@@ -115,7 +110,7 @@ fn Tactics::place(
   cell : Int32,
   target : @sim.Troop?,
 ) -> Unit {
-  self.reel.put_back(self.world, unit)
+  self.reel.put_back(unit)
   if cell != unit.cell {
     self.reel.try_walk(unit, reach.path(cell))
   }
@@ -129,68 +124,97 @@ fn Tactics::place(
 
 ///|
 fn Tactics::click_cell(self : Tactics, cell : Int32) -> Unit {
-  let world = self.world
-  let there = world.unit_at(cell)
-  match self.focus {
-    Placed(unit, reach, at, target) => {
-      if there is Some(foe) && foe.side == Red {
-        if world.targets(unit, at).iter().any(other => other.id == foe.id) {
-          if target is Some(chosen) && chosen.id == foe.id {
-            self.order(Attack(foe))
-          } else {
-            self.focus = Placed(unit, reach, at, Some(foe))
-            @kit.play(Tick)
-          }
-        } else {
-          self.notice.refuse(
-            "ここからは、その敵に届きません。「取り消す」で動きなおせます。",
-          )
-        }
-        return
-      }
+  let there = self.world.unit_at(cell)
+  match (self.focus, there) {
+    (Placed(unit, reach, at, target), Some(foe)) if foe.side == Red =>
+      self.choose_target(unit, reach, at, target, foe)
+    (Placed(unit, reach, at, target), _) =>
       if cell == at {
-        if target is None && !world.can_capture(unit, at) {
-          self.order(Wait)
-        } else {
-          self.notice.say(
-            "右の「攻撃」「占領」「待機」から、行動を選んでください。",
-          )
-        }
+        self.settle_here(unit, at, target)
       } else if reach.can_stop(cell) {
         self.place(unit, reach, cell, None)
       } else {
         self.notice.refuse(undecided)
       }
-    }
-    Picked(unit, reach) =>
-      match there {
-        Some(other) if other.side == Red =>
-          match self.approach(unit, reach, other) {
-            Some(from) => self.place(unit, reach, from, Some(other))
-            None => {
-              self.focus = Foe(other)
-              self.notice.say(
-                if unit.kind == Cannon {
-                  "この砲からは届きません。砲が撃てるのは、2〜3マス先だけです。"
-                } else {
-                  "その敵には、この番では届きません。代わりに、敵の届く範囲を赤で出しました。"
-                },
-              )
-              @kit.play(Deny)
-            }
-          }
-        Some(other) if other.id != unit.id && !other.done => self.pick(other)
-        _ =>
-          if reach.can_stop(cell) {
-            self.place(unit, reach, cell, None)
-          } else {
-            self.notice.refuse(
-              "そこへは動けません。水色のマスを選ぶか、「取り消す」を押してください。",
-            )
-          }
+    (Picked(unit, reach), Some(foe)) if foe.side == Red =>
+      self.go_for(unit, reach, foe)
+    (Picked(unit, _), Some(other)) if other.id != unit.id && !other.done =>
+      self.pick(other)
+    (Picked(unit, reach), _) =>
+      if reach.can_stop(cell) {
+        self.place(unit, reach, cell, None)
+      } else {
+        self.notice.refuse(
+          "そこへは動けません。水色のマスを選ぶか、「取り消す」を押してください。",
+        )
       }
     _ => self.look_at(cell, there)
   }
+}
+
+///|
+/// An enemy was clicked with an order open: aim at it, or strike the one
+/// already aimed at.
+fn Tactics::choose_target(
+  self : Tactics,
+  unit : @sim.Troop,
+  reach : @sim.Reach,
+  at : Int32,
+  target : @sim.Troop?,
+  foe : @sim.Troop,
+) -> Unit {
+  if !self.world.can_strike(unit, at, foe) {
+    self.notice.refuse(
+      "ここからは、その敵に届きません。「取り消す」で動きなおせます。",
+    )
+  } else if target is Some(chosen) && chosen.id == foe.id {
+    self.order(Attack(foe))
+  } else {
+    self.focus = Placed(unit, reach, at, Some(foe))
+    @kit.play(Tick)
+  }
+}
+
+///|
+/// The tried destination was clicked again: wait there when nothing else can be
+/// done.
+fn Tactics::settle_here(
+  self : Tactics,
+  unit : @sim.Troop,
+  at : Int32,
+  target : @sim.Troop?,
+) -> Unit {
+  if target is None && !self.world.can_capture(unit, at) {
+    self.order(Wait)
+  } else {
+    self.notice.say(
+      "右の「攻撃」「占領」「待機」から、行動を選んでください。",
+    )
+  }
+}
+
+///|
+/// An enemy was clicked with a unit in hand: walk up to it, or show how far it
+/// can strike when it is out of reach.
+fn Tactics::go_for(
+  self : Tactics,
+  unit : @sim.Troop,
+  reach : @sim.Reach,
+  foe : @sim.Troop,
+) -> Unit {
+  if self.approach(unit, reach, foe) is Some(from) {
+    self.place(unit, reach, from, Some(foe))
+    return
+  }
+  self.focus = Foe(foe)
+  self.notice.say(
+    if unit.kind == Cannon {
+      "この砲からは届きません。砲が撃てるのは、2〜3マス先だけです。"
+    } else {
+      "その敵には、この番では届きません。代わりに、敵の届く範囲を赤で出しました。"
+    },
+  )
+  @kit.play(Deny)
 }
 
 ///|
@@ -233,8 +257,8 @@ fn Tactics::approach(
   let mut best : Int32? = None
   let mut top = -1000
   for cell in reach.cells {
-    if world.targets(unit, cell).iter().any(other => other.id == target.id) {
-      let score = world.cover(cell) * 20 - reach.cost[cell]
+    if world.can_strike(unit, cell, target) {
+      let score = world.cover(cell) * 20 - reach.walk.cost[cell]
       if score > top {
         top = score
         best = Some(cell)

@@ -66,8 +66,7 @@ pub(all) struct Forecast {
 ///|
 pub struct World {
   stage : Stage
-  width : Int32
-  height : Int32
+  grid : @grid2d.Grid
   terrain : Array[Terrain]
   owners : Array[Side?]
   /// Capture work left per building.
@@ -99,8 +98,7 @@ pub fn World::new(
   aid~ : Int32 = 0,
   seed~ : Int32 = 1,
 ) -> World {
-  let width = stage.rows[0].length()
-  let height = stage.rows.length()
+  let grid = stage.grid()
   let terrain : Array[Terrain] = []
   let owners : Array[Side?] = []
   for row in stage.rows {
@@ -112,11 +110,10 @@ pub fn World::new(
   }
   let world = {
     stage,
-    width,
-    height,
+    grid,
     terrain,
     owners,
-    claims: Array::make(width * height, full_claim),
+    claims: Array::make(grid.size(), full_claim),
     units: [],
     funds: [stage.funds, stage.funds],
     first,
@@ -125,20 +122,20 @@ pub fn World::new(
     winner: None,
     tallies: Array::makei(2, _ => { built: 0, lost: 0, taken: 0, dealt: 0, }),
     events: [],
-    ground: Array::make(width * height, -1),
-    walks: Walks::new(terrain, width, height),
+    ground: Array::make(grid.size(), -1),
+    walks: Walks::new(grid, terrain),
     rng: @random.Rng::new(seed),
     next_id: 0,
   }
   for unit in stage.blue {
-    world.place(Blue, unit.0, world.cell_at(unit.1, unit.2)) |> ignore
+    world.place(Blue, unit.0, grid.cell(unit.1, unit.2)) |> ignore
   }
   for unit in stage.red {
-    world.place(Red, unit.0, world.cell_at(unit.1, unit.2)) |> ignore
+    world.place(Red, unit.0, grid.cell(unit.1, unit.2)) |> ignore
   }
   if bonus && stage.extra is Some((blue, red)) {
     let (x, y) = if first == Blue { red } else { blue }
-    world.place(first.other(), Infantry, world.cell_at(x, y)) |> ignore
+    world.place(first.other(), Infantry, grid.cell(x, y)) |> ignore
   }
   for _ in 0..<aid {
     world.reinforce()
@@ -155,7 +152,10 @@ fn World::reinforce(self : World) -> Unit {
   for cell, ground in self.terrain {
     if ground == Plain &&
       self.ground[cell] < 0 &&
-      (best < 0 || self.distance(cell, home) < self.distance(best, home)) {
+      (
+        best < 0 ||
+        self.grid.manhattan(cell, home) < self.grid.manhattan(best, home)
+      ) {
       best = cell
     }
   }
@@ -173,23 +173,6 @@ pub fn World::base(self : World, side : Side) -> Int32 {
     }
   }
   0
-}
-
-///|
-pub fn World::cell_at(self : World, x : Int32, y : Int32) -> Int32 {
-  y * self.width + x
-}
-
-///|
-/// Column and row.
-pub fn World::spot(self : World, cell : Int32) -> (Int32, Int32) {
-  (cell % self.width, cell / self.width)
-}
-
-///|
-pub fn World::distance(self : World, a : Int32, b : Int32) -> Int32 {
-  let ((ax, ay), (bx, by)) = (self.spot(a), self.spot(b))
-  (ax - bx).abs() + (ay - by).abs()
 }
 
 ///|
@@ -287,7 +270,7 @@ pub fn World::forecast(
   ).min(target.hp)
   let left = target.hp - dealt
   let reach = target.kind.stats()
-  let gap = self.distance(from, target.cell)
+  let gap = self.grid.manhattan(from, target.cell)
   // Cannons are set up for distance; nobody answers them and they answer nobody.
   let answers = left > 0 && gap == 1 && reach.near == 1
   let taken = if answers {
@@ -306,9 +289,19 @@ pub fn World::targets(self : World, unit : Troop, from : Int32) -> Array[Troop] 
     return []
   }
   self.units.filter(other => {
-    let gap = self.distance(from, other.cell)
-    other.side != unit.side && gap >= stats.near && gap <= stats.far
+    other.side != unit.side &&
+    stats.strikes(self.grid.manhattan(from, other.cell))
   })
+}
+
+///|
+pub fn World::can_strike(
+  self : World,
+  unit : Troop,
+  from : Int32,
+  target : Troop,
+) -> Bool {
+  self.targets(unit, from).iter().any(other => other.id == target.id)
 }
 
 ///|
@@ -334,8 +327,7 @@ pub fn World::act(
   guard reach.can_stop(to) else { return false }
   let allowed = match order {
     Wait => true
-    Attack(target) =>
-      self.targets(unit, to).iter().any(other => other.id == target.id)
+    Attack(target) => self.can_strike(unit, to, target)
     Capture => self.can_capture(unit, to)
   }
   guard allowed else { return false }
@@ -488,15 +480,10 @@ fn World::begin_turn(self : World) -> Unit {
 ///|
 pub fn World::snapshot(self : World) -> Json {
   let units : Array[Json] = self.units.map(unit => {
-    let (x, y) = self.spot(unit.cell)
+    let (x, y) = self.grid.place(unit.cell)
     let value : Json = {
       "side": unit.side.name(),
-      "kind": match unit.kind {
-        Infantry => "infantry"
-        Rocketeer => "rocketeer"
-        Tank => "tank"
-        Cannon => "cannon"
-      },
+      "kind": unit.kind.name(),
       "x": x,
       "y": y,
       "hp": unit.hp,
@@ -515,13 +502,5 @@ pub fn World::snapshot(self : World) -> Json {
       None => ""
     },
     "units": Json::array(units),
-  }
-}
-
-///|
-fn Side::name(self : Side) -> String {
-  match self {
-    Blue => "blue"
-    Red => "red"
   }
 }

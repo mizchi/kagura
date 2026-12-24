@@ -50,9 +50,8 @@ fn Autochess::draw_command(
   canvas.panel(x, y, w, 438.0)
   draw_strength(canvas, battle, Ours, x + 10.0, y + 12.0, w - 20.0)
   draw_strength(canvas, battle, Theirs, x + 10.0, y + 36.0, w - 20.0)
-  let ours = battle.fighters.filter(fighter => fighter.side == Ours)
   canvas.text(x + 10.0, y + 70.0, "隊の働き", color=@kit.dim)
-  draw_ledger(canvas, ours, x + 10.0, y + 92.0, w - 20.0, 56.0)
+  draw_ledger(canvas, battle.team(Ours), x + 10.0, y + 92.0, w - 20.0, 56.0)
 }
 
 ///|
@@ -66,15 +65,13 @@ fn Autochess::draw_order(
   effect : String,
   extra : String,
 ) -> Unit {
-  let (id, key, icon, color, feature) : (
-    String,
-    @kit.Key,
-    (Int32, Int32),
-    Int32,
-    @sim.Feature,
-  ) = match order {
-    Bolt => ("bolt", Char('Q'), (30, 11), @kit.gold, Orders)
-    Ward => ("ward", Char('W'), (37, 3), @kit.good, Ward)
+  let feature : @sim.Feature = match order {
+    Bolt => Orders
+    Ward => Ward
+  }
+  let (id, key, color) = match order {
+    Bolt => ("bolt", 'Q', @kit.gold)
+    Ward => ("ward", 'W', @kit.good)
   }
   canvas.button(
     id,
@@ -85,16 +82,16 @@ fn Autochess::draw_order(
     "",
     enabled=ready,
     selected=self.aiming == Some(order),
-    hotkey=key,
+    hotkey=Char(key),
     color=0x40406a,
   )
   let open = self.campaign.open(feature)
   let ink = if ready { @kit.ink } else { @kit.dim }
   canvas.tile(
     if open {
-      icon
+      feature_icon(feature)
     } else {
-      (0, 10)
+      locked
     },
     x + 14.0,
     322.0,
@@ -108,7 +105,7 @@ fn Autochess::draw_order(
     x + 58.0,
     330.0,
     if open {
-      "\{name}  [\{if order == Bolt { "Q" } else { "W" }}]"
+      "\{name}  [\{key}]"
     } else {
       "\{name}は第\{feature.opens_at()}戦から"
     },
@@ -128,13 +125,7 @@ fn draw_strength(
   y : Double,
   w : Double,
 ) -> Unit {
-  let whole = battle.fighters.fold(init=0, (sum, fighter) => {
-    if fighter.side == side {
-      sum + fighter.max_hp
-    } else {
-      sum
-    }
-  })
+  let whole = battle.full_strength(side)
   let left = battle.strength(side)
   let (name, color) = match side {
     Ours => ("味方", @kit.good)
@@ -165,221 +156,61 @@ fn draw_ledger(
   let top = fighters.fold(init=1, (top, fighter) => {
     top.max(fighter.dealt + fighter.healed).max(fighter.taken)
   })
-  let bar_x = x + 180.0
   let bar_w = (w - 180.0) / 2.0 - 10.0
-  canvas.text(bar_x, y - 22.0, "与えた", color=@kit.orange)
-  canvas.text(bar_x + bar_w + 10.0, y - 22.0, "受けた", color=@kit.sky)
+  let given_x = x + 180.0
+  let taken_x = given_x + bar_w + 10.0
+  canvas.text(given_x, y - 22.0, "与えた", color=@kit.orange)
+  canvas.text(taken_x, y - 22.0, "受けた", color=@kit.sky)
   for i, fighter in fighters {
-    let row = y + i.to_double() * pitch
-    let alive = fighter.alive()
-    draw_piece(
-      canvas,
-      fighter.kind,
-      x + 18.0,
-      row + 16.0,
-      size=2.0,
-      alpha=if alive { 1.0 } else { 0.4 },
-    )
-    canvas.text(
-      x + 44.0,
-      row,
-      if fighter.stars > 1 {
-        "\{kind_name(fighter.kind)} ★\{fighter.stars}"
-      } else {
-        kind_name(fighter.kind)
-      },
-      color=if alive { @kit.ink } else { @kit.dim },
-    )
-    canvas.text(
-      x + 44.0,
-      row + 18.0,
-      if alive {
-        "体力 \{fighter.hp}"
-      } else {
-        "\{fighter.fell_at / 60}秒で倒れた"
-      },
-      color=if alive { @kit.good } else { @kit.bad },
-    )
-    let given = fighter.dealt + fighter.healed
-    canvas.bar(
-      bar_x,
-      row + 20.0,
-      bar_w,
-      8.0,
-      given.to_double() / top.to_double(),
-      if fighter.healed > fighter.dealt {
-        @kit.good
-      } else {
-        @kit.orange
-      },
-    )
-    canvas.text(
-      bar_x,
-      row,
-      if fighter.healed > fighter.dealt {
-        "回復 \{fighter.healed}"
-      } else {
-        fighter.dealt.to_string()
-      },
-    )
-    canvas.bar(
-      bar_x + bar_w + 10.0,
-      row + 20.0,
-      bar_w,
-      8.0,
-      fighter.taken.to_double() / top.to_double(),
-      @kit.sky,
-    )
-    canvas.text(bar_x + bar_w + 10.0, row, fighter.taken.to_string())
+    let y = y + i.to_double() * pitch
+    draw_state(canvas, fighter, x, y)
+    fn amount(x : Double, value : Int32, label : String, color : Int32) {
+      let share = value.to_double() / top.to_double()
+      canvas.bar(x, y + 20.0, bar_w, 8.0, share, color)
+      canvas.text(x, y, label)
+    }
+
+    let (label, color) = if fighter.healed > fighter.dealt {
+      ("回復 \{fighter.healed}", @kit.good)
+    } else {
+      (fighter.dealt.to_string(), @kit.orange)
+    }
+    amount(given_x, fighter.dealt + fighter.healed, label, color)
+    amount(taken_x, fighter.taken, fighter.taken.to_string(), @kit.sky)
   }
 }
 
 ///|
-/// What each unit did, why a lost battle was lost, and what comes next.
-fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
-  let campaign = self.campaign
-  guard campaign.battle is Some(battle) else { return }
-  canvas.modal()
-  let won = campaign.harm == 0
-  let ours = battle.fighters.filter(fighter => fighter.side == Ours)
-  let w = 700.0
-  let lines : Array[String] = []
-  if won {
-    let best = ours.fold(init=ours[0], (best, fighter) => {
-      if fighter.dealt + fighter.healed > best.dealt + best.healed {
-        fighter
-      } else {
-        best
-      }
-    })
-    lines.push("いちばん働いたのは\{kind_name(best.kind)}です。")
-  } else {
-    for clue in self.clues {
-      lines.append(@kit.wrap("・" + clue_text(clue), w - 60.0))
-    }
-    if campaign.rematches > 0 {
-      lines.push(
-        "・再戦を選ぶと、減った耐久は元に戻ります。",
-      )
-    }
-  }
-  let income = campaign.income(won, campaign.gold)
-  let last = campaign.round == @sim.last_round
-  let table = ours.length().to_double() * 42.0
-  let h = 178.0 + table + lines.length().to_double() * 20.0
-  let x = (canvas.width - w) / 2.0
-  let y = ((canvas.height - h) / 2.0).round()
-  let color = if won { @kit.gold } else { @kit.bad }
-  canvas.panel(x, y, w, h, border=color)
-  canvas.text(
-    x + 30.0,
-    y + 18.0,
-    if won {
-      "第\{campaign.round}戦 勝ち"
-    } else {
-      "第\{campaign.round}戦 負け"
-    },
+/// Who it is, and what is left of it or when it fell.
+fn draw_state(
+  canvas : @kit.Canvas,
+  fighter : @sim.Fighter,
+  x : Double,
+  y : Double,
+) -> Unit {
+  let alive = fighter.alive()
+  draw_piece(
+    canvas,
+    fighter.kind,
+    x + 18.0,
+    y + 16.0,
     size=2.0,
-    color~,
+    alpha=if alive { 1.0 } else { 0.4 },
   )
   canvas.text(
-    x + w - 30.0,
-    y + 26.0,
-    if won {
-      "耐久 \{campaign.health} のまま"
-    } else {
-      "耐久 -\{campaign.harm} → 残り\{campaign.health}"
-    },
-    align=Right,
-    color=if won { @kit.good } else { @kit.bad },
+    x + 44.0,
+    y,
+    unit_name(fighter.kind, fighter.stars),
+    color=if alive { @kit.ink } else { @kit.dim },
   )
-  if ours.length() > 0 {
-    draw_ledger(canvas, ours, x + 30.0, y + 82.0, w - 60.0, 42.0)
-  }
-  let mut top = y + 88.0 + table
-  for line in lines {
-    canvas.text(x + 30.0, top, line)
-    top += 20.0
-  }
-  top += 6.0
-  let over = campaign.health == 0
-  if !over && !(won && last) {
-    let extra = if won { "勝ち" } else { "立て直し" }
-    let parts = StringBuilder()
-    parts.write_string(
-      "次の収入  基本\{income.base} +\{extra}\{income.outcome}",
-    )
-    if campaign.open(Interest) {
-      parts.write_string(" +利子\{income.interest}")
-    }
-    if income.repay > 0 {
-      parts.write_string(" -返済\{income.repay}")
-    }
-    parts.write_string(" = \{income.total()}金")
-    canvas.text(x + 30.0, top, parts.to_string(), color=@kit.gold)
-  }
-  let button_y = y + h - 58.0
-  if !won && campaign.rematches > 0 {
-    canvas.button(
-      "rematch",
-      x + 30.0,
-      button_y,
-      310.0,
-      42.0,
-      "並べ直して再戦 (あと\{campaign.rematches}回)  [R]",
-      hotkey=Char('R'),
-      color=0x7a6426,
-    )
-  }
-  canvas.button(
-    "proceed",
-    x + w - 280.0,
-    button_y,
-    250.0,
-    42.0,
-    if over || (won && last) {
-      "結果を見る  [Enter]"
-    } else if last {
-      "もう一度挑む  [Enter]"
+  canvas.text(
+    x + 44.0,
+    y + 18.0,
+    if alive {
+      "体力 \{fighter.hp}"
     } else {
-      "次の戦いへ  [Enter]"
+      "\{fighter.fell_at / 60}秒で倒れた"
     },
-    hotkey=Enter,
-    color=0x3c7a4e,
-  )
-}
-
-///|
-/// Introduce one rule when it opens.
-fn draw_news(canvas : @kit.Canvas, feature : @sim.Feature) -> Unit {
-  canvas.modal(alpha=0.6)
-  let w = 560.0
-  let lines = @kit.wrap(feature_text(feature), w - 116.0)
-  let h = 134.0 + lines.length().to_double() * 18.0
-  let x = (canvas.width - w) / 2.0
-  let y = ((canvas.height - h) / 2.0).round()
-  canvas.panel(x, y, w, h, border=@kit.gold)
-  let icon = match feature {
-    Orders => (30, 11)
-    Bonds => (43, 13)
-    Slots => (44, 16)
-    Interest => (42, 4)
-    Reroll => (45, 14)
-    Advance => (41, 4)
-    Ward => (37, 3)
-  }
-  canvas.text(x + 90.0, y + 18.0, "新しくできること", color=@kit.dim)
-  canvas.text(x + 90.0, y + 40.0, feature_title(feature), color=@kit.gold)
-  canvas.tile(icon, x + 24.0, y + 24.0, @kit.gold, size=3.0)
-  canvas.text(x + 90.0, y + 68.0, lines.join("\n"))
-  canvas.button(
-    "news",
-    x + w / 2.0 - 100.0,
-    y + h - 54.0,
-    200.0,
-    40.0,
-    "わかった  [Enter]",
-    hotkey=Enter,
-    color=0x3c7a4e,
+    color=if alive { @kit.good } else { @kit.bad },
   )
 }

@@ -220,7 +220,7 @@ fn World::nearness(
     // Mountains cannot be driven onto, so measure those as the crow flies.
     let far = self.walks
       .far(stats.foot, cell, foe.cell)
-      .min(self.distance(cell, foe.cell) + 4)
+      .min(self.grid.manhattan(cell, foe.cell) + 4)
     let short = (far - stats.far).max(0)
     let worth = unit.kind.power(foe.kind).to_double() * 6.0 -
       step_worth * short.to_double()

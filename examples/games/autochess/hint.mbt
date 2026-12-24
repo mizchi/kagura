@@ -12,15 +12,7 @@ fn Autochess::hint(self : Autochess) -> String {
 fn Autochess::preparing_hint(self : Autochess) -> String {
   let campaign = self.campaign
   if self.held_unit() is Some(unit) {
-    let name = kind_name(unit.kind)
-    if unit.place is Bench(_) && campaign.fielded().length() >= campaign.slots {
-      return "盤の兵に重ねると、\{name}と入れ替わります。並べられるのは\{campaign.slots}体までです。"
-    }
-    return if unit.kind.is_ranged() {
-      "\{name}を置くマスをクリック。遠くから戦う兵なので、左寄りの後ろが向いています。"
-    } else {
-      "\{name}を置くマスをクリック。近くで戦う兵なので、右寄りの前が向いています。"
-    }
+    return self.placing_hint(unit)
   }
   let fielded = campaign.fielded().length()
   let room = campaign.slots - fielded
@@ -35,10 +27,7 @@ fn Autochess::preparing_hint(self : Autochess) -> String {
   if room > 0 && waiting > 0 {
     return "控えの兵をクリックして、盤の左側に置きます。あと\{room}体並べられます。"
   }
-  let affordable = Array::makei(@sim.shop_size, i => campaign.buy_problem(i))
-    .iter()
-    .any(problem => problem == "")
-  if room > 0 && affordable {
+  if room > 0 && campaign.can_buy() {
     return "あと\{room}体並べられます。店で兵を買って増やしましょう。"
   }
   for i, offer in campaign.shop {
@@ -58,9 +47,26 @@ fn Autochess::preparing_hint(self : Autochess) -> String {
       return "控えに★\{unit.stars}の\{kind_name(unit.kind)}がいます。盤の兵に重ねると、入れ替えられます。"
     }
   }
-  if self.threat_hint() is Some(text) {
-    return text
+  self.threat_hint().unwrap_or_else(() => self.spending_hint())
+}
+
+///|
+fn Autochess::placing_hint(self : Autochess, unit : @sim.Recruit) -> String {
+  let campaign = self.campaign
+  let name = kind_name(unit.kind)
+  if unit.place is Bench(_) && campaign.fielded().length() >= campaign.slots {
+    "盤の兵に重ねると、\{name}と入れ替わります。並べられるのは\{campaign.slots}体までです。"
+  } else if unit.kind.is_ranged() {
+    "\{name}を置くマスをクリック。遠くから戦う兵なので、左寄りの後ろが向いています。"
+  } else {
+    "\{name}を置くマスをクリック。近くで戦う兵なので、右寄りの前が向いています。"
   }
+}
+
+///|
+/// The board is set: spend, save or fight.
+fn Autochess::spending_hint(self : Autochess) -> String {
+  let campaign = self.campaign
   if campaign.round == 1 {
     return "準備ができました。右下の「戦う」[Space] で始まります。敵は右側の2体です。"
   }
@@ -100,9 +106,8 @@ fn Autochess::threat_hint(self : Autochess) -> String? {
   let ours = battle.living(Ours)
   for foe in battle.living(Theirs) {
     guard battle.first_target(foe) is Some(target) else { continue }
-    let cells = foe.kind.blast(target.column, target.row)
     let caught = ours
-      .filter(ally => cells.contains((ally.column, ally.row)))
+      .filter(ally => foe.kind.covers(target.cell, ally.cell))
       .length()
     match foe.kind {
       Flame if caught >= 2 =>
@@ -111,7 +116,7 @@ fn Autochess::threat_hint(self : Autochess) -> String? {
         )
       Cannon if caught >= 3 =>
         return Some(
-          "敵の砲手が、上から\{target.row + 1}段目に並んだ\{caught}体を狙っています。段を分けると被害が減ります。",
+          "敵の砲手が、上から\{@sim.grid.place(target.cell).1 + 1}段目に並んだ\{caught}体を狙っています。段を分けると被害が減ります。",
         )
       Shadow if target.kind.is_ranged() =>
         return Some(

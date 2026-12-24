@@ -1,23 +1,7 @@
 ///|
-/// Every string a state shows must be drawable; a missing glyph is a blank.
-fn check_text(game : Autochess) -> Unit raise {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(game, canvas)
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
-  }
-}
-
-///|
 /// Where the pointer is over a spot. Only places need a real position.
 fn spot_at(id : String) -> (Double, Double) {
-  if read_cell(id) is Some((column, row)) {
-    to_screen((column.to_double(), row.to_double()))
-  } else if read_index(id, "bench_") is Some(slot) {
-    bench_center(slot)
-  } else {
-    (0.0, 0.0)
-  }
+  read_place(id).map_or((0.0, 0.0), place_center)
 }
 
 ///|
@@ -42,19 +26,12 @@ fn Autochess::click(self : Autochess, id : String) -> Unit {
 }
 
 ///|
-fn Autochess::wait(self : Autochess, frames : Int32) -> Unit {
-  for _ in 0..<frames {
-    @kit.Game::step(self, @kit.Frame::idle())
-  }
-}
-
-///|
 /// Let a battle run to its report.
 fn Autochess::watch(self : Autochess) -> Unit {
   while self.campaign.phase == Fight {
-    self.wait(1)
+    @testing.wait(self, 1)
   }
-  self.wait(report_delay + 2)
+  @testing.wait(self, report_delay + 2)
 }
 
 ///|
@@ -67,31 +44,31 @@ fn started() -> Autochess {
 ///|
 test "from the title to the first win with clicks alone" {
   let game = Autochess::new()
-  check_text(game)
+  @testing.look(game) |> ignore
   game.click("start")
-  check_text(game)
+  @testing.look(game) |> ignore
   for i, at in ["cell_3_1", "cell_3_2", "cell_1_0"] {
     // A bought unit is in hand while the board has room.
     game.click("shop_\{i}")
-    check_text(game)
+    @testing.look(game) |> ignore
     if game.held >= 0 {
       game.click(at)
     }
   }
   assert_true(game.campaign.fielded().length() >= 2)
   game.click("fight")
-  game.wait(120)
-  check_text(game)
+  @testing.wait(game, 120)
+  @testing.look(game) |> ignore
   game.watch()
   assert_eq(game.campaign.harm, 0)
-  check_text(game)
+  @testing.look(game) |> ignore
   game.click("proceed")
   assert_eq(game.campaign.round, 2)
   assert_true(game.news is Some(Orders))
-  check_text(game)
+  @testing.look(game) |> ignore
   game.click("news")
   assert_true(game.news is None)
-  check_text(game)
+  @testing.look(game) |> ignore
 }
 
 ///|
@@ -129,7 +106,7 @@ test "refusals say why" {
   game.held = unit.id
   game.click("cell_5_0")
   inspect(game.notice.text(), content="右側は敵の陣地です。")
-  check_text(game)
+  @testing.look(game) |> ignore
 }
 
 ///|
@@ -169,21 +146,22 @@ test "the order is aimed and given with two clicks, slowing the battle" {
   game.click("proceed")
   game.click("news")
   game.click("fight")
-  game.wait(30)
+  @testing.wait(game, 30)
   game.click("bolt")
-  check_text(game)
+  @testing.look(game) |> ignore
   let battle = game.campaign.battle.unwrap()
   let before = battle.tick
-  game.wait(50)
+  @testing.wait(game, 50)
   assert_eq(battle.tick - before, 10)
   game.click("cell_0_0")
   assert_true(battle.order is None)
   assert_true(game.notice.text().contains("敵がいません"))
   let foe = battle.living(Theirs)[0]
-  game.click(cell_id(foe.column, foe.row))
+  let (column, row) = @sim.grid.place(foe.cell)
+  game.click(cell_id(column, row))
   assert_true(battle.order is Some(Bolt))
   assert_true(game.aiming is None)
-  check_text(game)
+  @testing.look(game) |> ignore
 }
 
 ///|
@@ -200,7 +178,7 @@ test "losing explains why, offers another formation, and can be retried" {
     battles += 1
     assert_true(battles < 30)
     game.watch()
-    check_text(game)
+    @testing.look(game) |> ignore
     if game.campaign.harm > 0 {
       assert_true(game.clues.length() > 0)
       if !rematched {
@@ -213,11 +191,11 @@ test "losing explains why, offers another formation, and can be retried" {
       }
     }
     game.click("proceed")
-    game.wait(1)
+    @testing.wait(game, 1)
   }
   assert_true(rematched)
   assert_true(game.campaign.phase == Fallen)
-  check_text(game)
+  @testing.look(game) |> ignore
   assert_true(game.review().length() >= 2)
   game.click("retry")
   assert_true(game.screen.current() == Play)
@@ -230,7 +208,7 @@ test "every description is drawable and fits its place" {
   let long : Array[String] = []
   for kind in kinds {
     assert_true(@kit.text_width(kind_role(kind)) <= 118.0)
-    assert_true(@kit.wrap(kind_detail(kind), 194.0).length() <= 5)
+    @testing.fits(kind_detail(kind), 194.0, lines=5)
     long.push(kind_name(kind) + kind_role(kind) + kind_detail(kind))
   }
   let clues : Array[@sim.Clue] = [
@@ -248,7 +226,7 @@ test "every description is drawable and fits its place" {
   ]
   for clue in clues {
     long.push(clue_text(clue))
-    assert_true(@kit.wrap(clue_text(clue), 916.0).length() <= 2)
+    @testing.fits(clue_text(clue), 916.0)
   }
   for feature in @sim.features {
     long.push(feature_title(feature) + feature_text(feature))
@@ -267,7 +245,7 @@ test "every description is drawable and fits its place" {
       Elite,
       Final,
     ] {
-    assert_true(@kit.wrap(theme_advice(theme), 194.0).length() <= 5)
+    @testing.fits(theme_advice(theme), 194.0, lines=5)
     long.push(theme_name(theme) + theme_advice(theme))
   }
   for bond in @sim.bonds {

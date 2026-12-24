@@ -254,27 +254,14 @@ fn draw_level(
     alpha=0.75 * alpha,
   )
   for i in 0..<piece.level {
-    draw_star(canvas, left + 12.0 + i.to_double() * 11.0, top + 11.5, alpha)
-  }
-}
-
-///|
-/// Small, so a little fuller than `Canvas::star`.
-fn draw_star(
-  canvas : @kit.Canvas,
-  x : Double,
-  y : Double,
-  alpha : Double,
-) -> Unit {
-  let points : Array[(Double, Double)] = []
-  for i in 0..<10 {
-    let angle = (i.to_double() - 2.5) * 3.14159265 / 5.0
-    let reach = if i % 2 == 0 { 6.0 } else { 2.6 }
-    points.push((x + @math.cos(angle) * reach, y + @math.sin(angle) * reach))
-  }
-  // Fans from the middle, since the outline is not convex.
-  for i in 0..<10 {
-    canvas.polygon([(x, y), points[i], points[(i + 1) % 10]], @kit.gold, alpha~)
+    canvas.star(
+      left + 12.0 + i.to_double() * 11.0,
+      top + 11.5,
+      6.0,
+      @kit.gold,
+      inner=2.6 / 6.0,
+      alpha~,
+    )
   }
 }
 

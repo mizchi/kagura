@@ -126,7 +126,7 @@ pub fn Canvas::ring(Self, Double, Double, Double, Int32, width? : Double, alpha?
 pub fn Canvas::shifted(Self, Double, Double, () -> Unit) -> Unit
 pub fn Canvas::spot_at(Self, Double, Double) -> Spot?
 pub fn Canvas::spots(Self) -> Array[Spot]
-pub fn Canvas::star(Self, Double, Double, Double, Int32, alpha? : Double) -> Unit
+pub fn Canvas::star(Self, Double, Double, Double, Int32, inner? : Double, alpha? : Double) -> Unit
 pub fn Canvas::text(Self, Double, Double, String, color? : Int32, size? : Double, align? : Align, alpha? : Double) -> Unit
 pub fn Canvas::texts(Self) -> Array[String]
 pub fn Canvas::tile(Self, (Int32, Int32), Double, Double, Int32, size? : Double, alpha? : Double, flip? : Bool) -> Unit

@@ -258,18 +258,20 @@ pub fn Canvas::ring(
 }
 
 ///|
-/// Five-pointed star, one tip up.
+/// Five-pointed star, one tip up. `inner` is how far out the corners between
+/// the tips are, as a share of the radius.
 pub fn Canvas::star(
   self : Canvas,
   x : Double,
   y : Double,
   radius : Double,
   color : Int32,
+  inner~ : Double = 0.42,
   alpha~ : Double = 1.0,
 ) -> Unit {
   let corners = Array::makei(10, i => {
     let angle = (i.to_double() - 2.5) * @math.PI / 5.0
-    let reach = if i % 2 == 0 { radius } else { radius * 0.42 }
+    let reach = if i % 2 == 0 { radius } else { radius * inner }
     (x + @math.cos(angle) * reach, y + @math.sin(angle) * reach)
   })
   // Triangles from the middle, since the outline is not convex.

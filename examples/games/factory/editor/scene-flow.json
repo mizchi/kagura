@@ -1,0 +1,37 @@
+{
+  "entry": "title",
+  "scenes": [
+    "title",
+    "play",
+    "brief",
+    "over"
+  ],
+  "terminal": [],
+  "transitions": [
+    {
+      "from": "title",
+      "event": "start",
+      "to": "play"
+    },
+    {
+      "from": "play",
+      "event": "order-filled",
+      "to": "brief"
+    },
+    {
+      "from": "brief",
+      "event": "accept",
+      "to": "play"
+    },
+    {
+      "from": "play",
+      "event": "finish",
+      "to": "over"
+    },
+    {
+      "from": "over",
+      "event": "retry",
+      "to": "play"
+    }
+  ]
+}

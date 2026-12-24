@@ -1,0 +1,343 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/autochess/sim"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let advance_gold : Int32
+
+pub let bench_size : Int32
+
+pub fn bond_level(Int32) -> Int32
+
+pub fn bond_levels(Array[Kind]) -> Array[Int32]
+
+pub let bond_steps : Array[Int32]
+
+pub let bonds : Array[Bond]
+
+pub let columns : Int32
+
+pub fn count_bonds(Array[Kind]) -> Array[Int32]
+
+pub fn drill(Int32) -> Int32
+
+pub let everywhere : Int32
+
+pub let features : Array[Feature]
+
+pub let half : Int32
+
+pub fn harm_from(Int32) -> Int32
+
+pub let interest_cap : Int32
+
+pub let interest_step : Int32
+
+pub let last_round : Int32
+
+pub let max_slots : Int32
+
+pub let max_stars : Int32
+
+pub let recruits : Array[Kind]
+
+pub let reroll_cost : Int32
+
+pub let rows : Int32
+
+pub fn shop_odds(Int32) -> Array[Int32]
+
+pub let shop_size : Int32
+
+pub let start_health : Int32
+
+pub fn steps_between(Int32, Int32, Int32, Int32) -> Int32
+
+pub let time_limit : Int32
+
+// Errors
+
+// Types and methods
+pub struct Battle {
+  fighters : Array[Fighter]
+  flights : Array[Flight]
+  events : Array[Event]
+  mut tick : Int32
+  mut outcome : Outcome?
+  mut timed_out : Bool
+  mut order : Order?
+  mut order_hits : Int32
+  bolt_damage : Int32
+  ward_percent : Int32
+  widest : Map[Kind, Int32]
+  // private fields
+}
+pub fn Battle::command(Self, Order, Int32, Int32) -> Bool
+pub fn Battle::first_target(Self, Fighter) -> Fighter?
+pub fn Battle::living(Self, Side) -> Array[Fighter]
+pub fn Battle::new(Array[Post], Array[Post], round~ : Int32) -> Self
+pub fn Battle::order_targets(Self, Order, Int32, Int32) -> Array[Fighter]
+pub fn Battle::step(Self) -> Unit
+pub fn Battle::strength(Self, Side) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Bond {
+  Mountain
+  Forest
+  Harbor
+  Steel
+  Shot
+  Spell
+}
+pub fn Bond::amount(Self, Int32) -> Int32
+
+pub struct Campaign {
+  mut phase : Phase
+  mut round : Int32
+  mut gold : Int32
+  mut health : Int32
+  mut slots : Int32
+  mut rematches : Int32
+  units : Array[Recruit]
+  shop : Array[Kind?]
+  mut advanced : Bool
+  mut losing : Int32
+  mut battle : Battle?
+  mut harm : Int32
+  losses : Array[Int32]
+  // private fields
+}
+pub fn Campaign::add_slot(Self) -> Bool
+pub fn Campaign::advance(Self) -> Bool
+pub fn Campaign::advance_problem(Self) -> String
+pub fn Campaign::at(Self, Place) -> Recruit?
+pub fn Campaign::buy(Self, Int32) -> Recruit?
+pub fn Campaign::buy_problem(Self, Int32) -> String
+pub fn Campaign::can_fight(Self) -> Bool
+pub fn Campaign::clues(Self) -> Array[Clue]
+pub fn Campaign::copies(Self, Kind, Int32) -> Int32
+pub fn Campaign::enemy(Self) -> Lineup
+pub fn Campaign::fielded(Self) -> Array[Recruit]
+pub fn Campaign::fight(Self) -> Unit
+pub fn Campaign::income(Self, Bool, Int32, advanced? : Bool) -> Income
+pub fn Campaign::move_problem(Self, Recruit, Place) -> String
+pub fn Campaign::move_unit(Self, Recruit, Place) -> Bool
+pub fn Campaign::muster(Self) -> Battle
+pub fn Campaign::new(Int32) -> Self
+pub fn Campaign::open(Self, Feature) -> Bool
+pub fn Campaign::posts(Self) -> Array[Post]
+pub fn Campaign::proceed(Self) -> Unit
+pub fn Campaign::rematch(Self) -> Bool
+pub fn Campaign::reroll(Self) -> Bool
+pub fn Campaign::reroll_problem(Self) -> String
+pub fn Campaign::sell(Self, Recruit) -> Unit
+pub fn Campaign::slot_cost(Self) -> Int32?
+pub fn Campaign::snapshot(Self) -> String
+pub fn Campaign::step(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Clue {
+  Nobody
+  OpenSlots(Int32)
+  BackCut(Kind)
+  Burned(Int32)
+  Raked(Int32)
+  FrontFell(Kind, Int32)
+  OrderUnused
+  TimedOut
+  Close(Int32)
+  Savings(Int32)
+  Outmatched
+}
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Struck(Int32, Int32, Kind)
+  Mended(Int32, Int32)
+  Fell(Int32)
+  Landed(Kind, Int32, Int32)
+  Leapt(Int32)
+  Ordered(Order, Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Feature {
+  Orders
+  Bonds
+  Slots
+  Interest
+  Reroll
+  Advance
+  Ward
+}
+pub fn Feature::open(Self, Int32) -> Bool
+pub fn Feature::opens_at(Self) -> Int32
+
+pub struct Fighter {
+  id : Int32
+  side : Side
+  kind : Kind
+  stars : Int32
+  max_hp : Int32
+  mut hp : Int32
+  attack : Int32
+  armor : Int32
+  mut column : Int32
+  mut row : Int32
+  mut from_column : Int32
+  mut from_row : Int32
+  mut walking : Int32
+  mut walk_ticks : Int32
+  mut leaping : Bool
+  mut wait : Int32
+  mut target : Int32
+  mut charging : Int32
+  mut aim_column : Int32
+  mut aim_row : Int32
+  mut stunned : Int32
+  mut guarded : Int32
+  mut swung_at : Int32
+  mut hurt_at : Int32
+  mut dealt : Int32
+  mut taken : Int32
+  mut healed : Int32
+  mut fell_at : Int32
+  mut slain_by : Kind?
+}
+pub fn Fighter::alive(Self) -> Bool
+pub fn Fighter::position(Self) -> (Double, Double)
+
+pub struct Flight {
+  kind : Kind
+  source : Int32
+  side : Side
+  target : Int32
+  from : (Double, Double)
+  column : Int32
+  row : Int32
+  born : Int32
+  lands : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Income {
+  base : Int32
+  outcome : Int32
+  interest : Int32
+  repay : Int32
+}
+pub fn Income::total(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Kind {
+  Shield
+  Blade
+  Archer
+  Spear
+  Shadow
+  Cannon
+  Flame
+  Healer
+  Hammer
+  Crossbow
+  Frost
+  Banner
+  Warlord
+}
+pub fn Kind::attack(Self, Int32) -> Int32
+pub fn Kind::blast(Self, Int32, Int32) -> Array[(Int32, Int32)]
+pub fn Kind::hp(Self, Int32) -> Int32
+pub fn Kind::is_ranged(Self) -> Bool
+pub fn Kind::name(Self) -> String
+pub fn Kind::stats(Self) -> KindStats
+
+pub(all) struct KindStats {
+  cost : Int32
+  hp : Int32
+  attack : Int32
+  period : Int32
+  range : Int32
+  armor : Int32
+  stride : Int32
+  charge : Int32
+  home : Bond
+  craft : Bond
+}
+
+pub(all) struct Lineup {
+  theme : Theme
+  posts : Array[Post]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Order {
+  Bolt
+  Ward
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Won
+  Lost
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Phase {
+  Prepare
+  Fight
+  Report
+  Cleared
+  Fallen
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Place {
+  Bench(Int32)
+  Board(Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Post {
+  kind : Kind
+  stars : Int32
+  column : Int32
+  row : Int32
+}
+
+pub struct Recruit {
+  id : Int32
+  kind : Kind
+  mut stars : Int32
+  mut place : Place
+  mut paid : Int32
+}
+pub fn Recruit::refund(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Side {
+  Ours
+  Theirs
+}
+pub fn Side::other(Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Theme {
+  Scouts
+  Pickets
+  Volley
+  Fire
+  Ambush
+  Rake
+  Wall
+  Frozen
+  March
+  Elite
+  Final
+}
+
+// Type aliases
+
+// Traits

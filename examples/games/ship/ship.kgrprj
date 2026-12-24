@@ -1,0 +1,43 @@
+{
+  "format": "kagura.project",
+  "version": 1,
+  "name": "遠い港まで",
+  "editor": {
+    "id": "kagura.example2d",
+    "apiVersion": 1
+  },
+  "scene": "editor/studio.json",
+  "resources": {
+    "sceneFlow": "editor/scene-flow.json"
+  },
+  "id": "mizchi.kagura.examples.ship",
+  "game": "ship",
+  "save": {
+    "namespace": "mizchi.kagura.examples.ship",
+    "version": 1
+  },
+  "runtime": {
+    "kind": "script",
+    "apiVersion": 1,
+    "targets": [
+      "js",
+      "native"
+    ],
+    "entry": "editor/dist/runtime.js"
+  },
+  "build": {
+    "package": ".",
+    "artifact": "ship.js"
+  },
+  "display": {
+    "width": 960,
+    "height": 540
+  },
+  "sceneSchema": {
+    "id": "kagura.example",
+    "version": 1
+  },
+  "sceneFlow": {
+    "resource": "sceneFlow"
+  }
+}

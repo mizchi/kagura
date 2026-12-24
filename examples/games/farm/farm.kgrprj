@@ -1,0 +1,43 @@
+{
+  "format": "kagura.project",
+  "version": 1,
+  "name": "谷の畑",
+  "editor": {
+    "id": "kagura.example2d",
+    "apiVersion": 1
+  },
+  "scene": "editor/studio.json",
+  "resources": {
+    "sceneFlow": "editor/scene-flow.json"
+  },
+  "id": "mizchi.kagura.examples.farm",
+  "game": "farm",
+  "save": {
+    "namespace": "mizchi.kagura.examples.farm",
+    "version": 1
+  },
+  "runtime": {
+    "kind": "script",
+    "apiVersion": 1,
+    "targets": [
+      "js",
+      "native"
+    ],
+    "entry": "editor/dist/runtime.js"
+  },
+  "build": {
+    "package": ".",
+    "artifact": "farm.js"
+  },
+  "display": {
+    "width": 960,
+    "height": 540
+  },
+  "sceneSchema": {
+    "id": "kagura.example",
+    "version": 1
+  },
+  "sceneFlow": {
+    "resource": "sceneFlow"
+  }
+}

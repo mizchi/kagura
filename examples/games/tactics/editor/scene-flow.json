@@ -1,0 +1,42 @@
+{
+  "entry": "title",
+  "scenes": [
+    "title",
+    "play",
+    "briefing",
+    "over"
+  ],
+  "terminal": [],
+  "transitions": [
+    {
+      "from": "title",
+      "event": "start-first-map",
+      "to": "play"
+    },
+    {
+      "from": "title",
+      "event": "choose-map",
+      "to": "briefing"
+    },
+    {
+      "from": "briefing",
+      "event": "begin",
+      "to": "play"
+    },
+    {
+      "from": "play",
+      "event": "finish",
+      "to": "over"
+    },
+    {
+      "from": "over",
+      "event": "retry",
+      "to": "play"
+    },
+    {
+      "from": "over",
+      "event": "next-map",
+      "to": "briefing"
+    }
+  ]
+}

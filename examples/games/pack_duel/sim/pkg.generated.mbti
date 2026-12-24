@@ -1,0 +1,324 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/pack_duel/sim"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub let base_braces : Int32
+
+pub let brace_ticks : Int32
+
+pub let flag_needs : Int32
+
+pub let goods : Array[Kind]
+
+pub let income : Int32
+
+pub let losses_allowed : Int32
+
+pub let max_columns : Int32
+
+pub let max_level : Int32
+
+pub let max_rows : Int32
+
+pub let merge_since : Int32
+
+pub let offer_count : Int32
+
+pub let recovery : Int32
+
+pub fn rivals() -> Array[Array[Rival]]
+
+pub let shelf_size : Int32
+
+pub let stumble_ticks : Int32
+
+pub let tired_from : Int32
+
+pub let venom_seconds : Int32
+
+pub let widen_since : Int32
+
+pub let wins_needed : Int32
+
+// Errors
+
+// Types and methods
+pub struct Attempt {
+  outcome : Outcome
+  bag : Bag
+  id : Int32
+}
+
+pub(all) struct Bag {
+  columns : Int32
+  rows : Int32
+  pieces : Array[Piece]
+}
+pub fn Bag::at(Self, Int32, Int32) -> Piece?
+pub fn Bag::find(Self, Int32) -> Piece?
+pub fn Bag::free_cells(Self) -> Int32
+pub fn Bag::holds(Self, Piece) -> Bool
+pub fn Bag::links(Self) -> Array[Link]
+pub fn Bag::rates(Self) -> Rates
+pub fn Bag::weapons_beside(Self, Piece) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Class {
+  Weapon
+  Guard
+  Food
+  Helper
+  Worn
+}
+
+pub struct Duel {
+  mine : Fighter
+  theirs : Fighter
+  mut clock : Int32
+  mut winner : Side?
+  events : Array[Event]
+}
+pub fn Duel::brace(Self) -> Bool
+pub fn Duel::new(Bag, Int32, Bag, Int32) -> Self
+pub fn Duel::step(Self) -> Unit
+pub fn Duel::threat(Self) -> (Int32, Int32)?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Effect {
+  Damage
+  Shield
+  Speed
+  Venom
+  Thorn
+}
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Hit(Side, Int32, Int32, Bool)
+  Guarded(Side, Int32, Int32)
+  Healed(Side, Int32, Int32)
+  Poisoned(Side, Int32, Int32)
+  Parried(Int32)
+  Smashed(Int32)
+  VenomTick(Side, Int32)
+  Tired(Int32)
+}
+
+pub struct Fighter {
+  max_hp : Int32
+  mut hp : Int32
+  mut shield : Int32
+  armor : Int32
+  mut braces : Int32
+  mut braced : Int32
+  mut stopped : Int32
+  slots : Array[Slot]
+  mut venom_taken : Int32
+  mut parried : Int32
+  mut smashed : Int32
+  mut smash_taken : Int32
+  // private fields
+}
+pub fn Fighter::shielded(Self) -> Int32
+pub fn Fighter::venom_due(Self) -> Int32
+
+pub struct Forecast {
+  to_win : Int32
+  to_lose : Int32
+}
+pub fn Forecast::wins(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Dagger
+  Sword
+  Spear
+  Axe
+  Buckler
+  Tower
+  Apple
+  Whetstone
+  Plate
+  Hourglass
+  Vial
+  Flag
+  Spikes
+  Mail
+  Charm
+  Hammer
+  Cauldron
+  Chain
+}
+pub fn Kind::cells(Self, Int32) -> Array[(Int32, Int32)]
+pub fn Kind::helps(Self, Self) -> Effect?
+pub fn Kind::id(Self) -> String
+pub fn Kind::mighty(Self) -> Bool
+pub fn Kind::spec(Self) -> Spec
+pub fn Kind::turns(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Link {
+  from : Int32
+  to : Int32
+  effect : Effect
+  amount : Int32
+}
+
+pub struct Offer {
+  kind : Kind
+  partner : Bool
+  mut sold : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Refused(String)
+  Put
+  Merged(Int32)
+  Swapped(Array[Int32])
+}
+
+pub struct Outlook {
+  still : Forecast
+  braced : Forecast
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Phase {
+  Shopping
+  Fighting
+  Settled
+  Champion
+  Beaten
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Piece {
+  id : Int32
+  kind : Kind
+  level : Int32
+  x : Int32
+  y : Int32
+  turn : Int32
+  fresh : Bool
+}
+pub fn Piece::cells(Self) -> Array[(Int32, Int32)]
+pub fn Piece::power(Self, Array[Link]) -> Power
+pub fn Piece::refund(Self) -> Int32
+pub fn Piece::touches(Self, Self) -> Bool
+pub fn Piece::value(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Power {
+  period : Int32
+  damage : Int32
+  shield : Int32
+  heal : Int32
+  venom : Int32
+  thorn : Int32
+  snare : Int32
+}
+
+pub(all) struct Rates {
+  attack : Int32
+  shield : Int32
+  heal : Int32
+}
+
+pub(all) struct Rival {
+  id : String
+  hp : Int32
+  bag : Bag
+}
+
+type Rng
+
+pub(all) struct Rules {
+  partner_card : Bool
+  rematch : Bool
+}
+pub fn Rules::standard() -> Self
+
+pub struct Run {
+  rules : Rules
+  mut phase : Phase
+  mut round : Int32
+  mut wins : Int32
+  mut losses : Int32
+  mut gold : Int32
+  mut bag : Bag
+  shelf : Array[Piece?]
+  mut offers : Array[Offer]
+  mut free_reroll : Bool
+  ladder : Array[Rival]
+  mut duel : Duel?
+  mut earned : Int32
+  lost_to : Array[Int32]
+  // private fields
+}
+pub fn Run::attempt(Self, Source, Int32, Int32, Int32) -> Attempt
+pub fn Run::can_join(Self, Piece, Piece) -> Bool
+pub fn Run::fight(Self) -> Duel
+pub fn Run::held(Self, Source) -> Piece?
+pub fn Run::max_hp(Self) -> Int32
+pub fn Run::new(Int32, rules? : Rules) -> Self
+pub fn Run::news(Self) -> Array[Kind]
+pub fn Run::next_shop(Self) -> Unit
+pub fn Run::outlook(Self, Bag) -> Outlook
+pub fn Run::owned(Self) -> Array[Piece]
+pub fn Run::place(Self, Source, Int32, Int32, Int32) -> Attempt
+pub fn Run::reroll(Self) -> Bool
+pub fn Run::reroll_cost(Self) -> Int32
+pub fn Run::reroll_problem(Self) -> String
+pub fn Run::rival(Self) -> Rival
+pub fn Run::sell(Self, Int32) -> Bool
+pub fn Run::settle(Self) -> Unit
+pub fn Run::shortage(Self, Source) -> Int32
+pub fn Run::snapshot(Self) -> @json.Json
+pub fn Run::store(Self, Source, Int32) -> String
+pub fn Run::widen(Self) -> Bool
+pub fn Run::widen_cost(Self) -> Int32?
+pub fn Run::widen_problem(Self) -> String
+pub fn Run::widened(Self) -> (Int32, Int32)
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Side {
+  Mine
+  Theirs
+}
+
+pub struct Slot {
+  piece : Piece
+  power : Power
+  mut progress : Int32
+  mut uses : Int32
+  mut dealt : Int32
+  mut guarded : Int32
+  mut healed : Int32
+  mut helped : Int32
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Source {
+  Card(Int32)
+  Own(Int32)
+}
+
+pub(all) struct Spec {
+  class : Class
+  shape : Array[(Int32, Int32)]
+  price : Int32
+  period : Int32
+  value : Array[Int32]
+  since : Int32
+}
+
+// Type aliases
+
+// Traits

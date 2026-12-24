@@ -1,0 +1,72 @@
+///|
+/// Short synthesized cues shared by the games. M mutes them.
+#derive(Eq, Debug)
+pub(all) enum Sound {
+  /// A choice was accepted.
+  Tick
+  /// Something was placed or built.
+  Place
+  /// Money or points came in.
+  Coin
+  Shoot
+  Hit
+  /// The player was hurt or lost something.
+  Hurt
+  /// The input was refused.
+  Deny
+  /// A wave, day or fight begins.
+  Start
+  LevelUp
+  Win
+  Lose
+}
+
+///|
+/// Play a cue. `pitch` scales its frequency, for telling similar events apart.
+pub fn play(sound : Sound, pitch~ : Double = 1.0) -> Unit {
+  fn note(
+    wave : String,
+    from : Double,
+    to : Double,
+    delay : Double,
+    length : Double,
+    gain : Double,
+  ) {
+    host_tone(wave, from * pitch, to * pitch, delay, length, gain)
+  }
+
+  match sound {
+    Tick => note("square", 660.0, 700.0, 0.0, 45.0, 0.03)
+    Place => {
+      note("triangle", 220.0, 150.0, 0.0, 90.0, 0.12)
+      note("square", 440.0, 460.0, 40.0, 60.0, 0.03)
+    }
+    Coin => {
+      note("square", 988.0, 988.0, 0.0, 60.0, 0.03)
+      note("square", 1319.0, 1319.0, 60.0, 130.0, 0.03)
+    }
+    Shoot => note("square", 720.0, 240.0, 0.0, 70.0, 0.025)
+    Hit => note("sawtooth", 240.0, 90.0, 0.0, 90.0, 0.06)
+    Hurt => {
+      note("sawtooth", 180.0, 60.0, 0.0, 220.0, 0.1)
+      note("square", 95.0, 50.0, 0.0, 220.0, 0.06)
+    }
+    Deny => note("square", 150.0, 130.0, 0.0, 110.0, 0.05)
+    Start =>
+      for i, tone in [392.0, 523.0, 659.0] {
+        note("triangle", tone, tone, i.to_double() * 90.0, 130.0, 0.09)
+      }
+    LevelUp =>
+      for i, tone in [523.0, 659.0, 784.0, 1047.0] {
+        note("square", tone, tone, i.to_double() * 65.0, 110.0, 0.035)
+      }
+    Win =>
+      for i, tone in [523.0, 659.0, 784.0, 1047.0, 784.0, 1047.0] {
+        note("square", tone, tone, i.to_double() * 110.0, 180.0, 0.04)
+      }
+    Lose =>
+      for i, tone in [392.0, 330.0, 262.0, 196.0] {
+        note("triangle", tone, tone * 0.96, i.to_double() * 160.0, 240.0, 0.1)
+      }
+  }
+}

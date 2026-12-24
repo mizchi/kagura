@@ -1,0 +1,10 @@
+import {
+  "mizchi/farm/flow",
+  "mizchi/farm/sim",
+  "mizchi/kagura_playkit" @kit,
+  "moonbitlang/core/json",
+}
+
+supported_targets = "js+native"
+
+pkgtype(kind: "executable")

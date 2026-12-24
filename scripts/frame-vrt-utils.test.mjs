@@ -46,6 +46,8 @@ test("a malformed entry is rejected rather than rendered as something else", () 
   assert.throws(() => normalizeEntry({}), /needs an `example`/);
   assert.throws(() => normalizeEntry({ example: "x", cursor: [1] }), /wants \[x, y\]/);
   assert.throws(() => normalizeEntry({ example: "x", frames: -1 }), /non-negative integer/);
+  assert.equal(normalizeEntry({ example: "x", script: ["click start", "wait 5"] }).frames, 2);
+  assert.throws(() => normalizeEntry({ example: "x", script: ["wait 5"], frames: 3 }), /leave `frames` out/);
 });
 
 test("two entries writing one baseline is caught, not silently last-wins", () => {

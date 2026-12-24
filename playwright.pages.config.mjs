@@ -20,9 +20,9 @@ export default defineConfig({
     baseURL: explicitUrl || localUrl,
     viewport: {width: 1280, height: 900},
     ...(metal ? {channel: 'chrome'} : {}),
-    launchOptions: {args: metal
-      ? ['--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=metal']
-      : ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']},
+    launchOptions: {args: ['--enable-unsafe-webgpu', ...(process.env.KAGURA_PLAYWRIGHT_CHROMIUM_ARGS ??
+      (metal ? '--enable-gpu --use-angle=metal' : '--use-angle=swiftshader --enable-unsafe-swiftshader'))
+      .split(/\s+/).filter(Boolean)]},
     trace: {mode: 'retain-on-failure', screenshots: false},
   },
 });

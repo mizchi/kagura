@@ -22,6 +22,8 @@
  *   render publishes no frame at all.
  */
 
+import { PLAYKIT_SCENES } from "../examples/shared/playkit/scenes.mjs";
+
 /**
  * `frames` is how many update ticks run before the captured draw. Pick the
  * smallest number that reaches the state worth pinning: a title screen needs
@@ -56,4 +58,8 @@ export const FRAME_VRT_ENTRIES = [
   { example: "card_game", frames: 30 },
   { example: "flappy_bird", frames: 30 },
   { example: "survivor", frames: 30 },
+
+  // Played to a busy moment with real clicks, so this also fails when a game
+  // can no longer be played that far.
+  ...Object.entries(PLAYKIT_SCENES).map(([example, scene]) => ({ example, ...scene })),
 ];

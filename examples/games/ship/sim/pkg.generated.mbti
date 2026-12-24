@@ -1,0 +1,397 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/ship/sim"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let aim_warning : Int32
+
+pub let causes : Array[Cause]
+
+pub let columns : Int32
+
+pub let crew_column : Int32
+
+pub let flooded : Double
+
+pub let gun_kinds : Array[GunKind]
+
+pub let max_guns : Int32
+
+pub fn max_level(Part) -> Int32
+
+pub let our_parts : Array[Part]
+
+pub let planks : Int32
+
+pub let power_column : Int32
+
+pub let powered : Array[Part]
+
+pub fn prize(FoeKind, Bool) -> Int32
+
+pub let raid_column : Int32
+
+pub let shield_column : Int32
+
+pub let start_hull : Int32
+
+pub let walk_ticks : Int32
+
+// Errors
+
+// Types and methods
+pub struct Barrier {
+  mut layers : Int32
+  mut refill : Double
+  mut stunned : Int32
+  period : Int32
+}
+
+pub struct Battle {
+  ship : Ship
+  foe : Foe
+  mut target : Part?
+  shots : Array[Shot]
+  raiders : Array[Raider]
+  events : Array[Event]
+  mut outcome : Outcome
+  mut clock : Int32
+  taken : Array[Int32]
+  // private fields
+}
+pub fn Battle::aim(Self, Part) -> Bool
+pub fn Battle::escape_problem(Self) -> String
+pub fn Battle::fire(Self, Array[Int32]) -> Int32
+pub fn Battle::fire_problem(Self, Int32) -> String
+pub fn Battle::flee(Self) -> Bool
+pub fn Battle::forecast(Self, Array[Int32], wait? : Int32) -> Forecast
+pub fn Battle::full_volley(Self) -> (Array[Int32], Int32)
+pub fn Battle::ready_guns(Self) -> Array[Int32]
+pub fn Battle::step(Self) -> Unit
+pub fn Battle::threat(Self, FoeGun) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Cause {
+  Shells
+  Fires
+  Leaks
+  Torpedoes
+  Raids
+  Mishaps
+}
+
+pub(all) struct Chance {
+  percent : Int32
+  gains : Array[Gain]
+}
+
+pub(all) struct Deal {
+  label : String
+  price : Int32
+  chances : Array[Chance]
+}
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Launched(Bool, Shell)
+  Blocked(Bool)
+  Dodged(Bool, Part)
+  Struck(Bool, Part, Shell)
+  Worn(Part, Bool)
+  Mended(Part)
+  Doused(Part)
+  Patched(Part)
+  Boarded(Part)
+  Repelled(Part)
+  Fallen(Role)
+  Aimed(Part)
+  Desperate
+}
+
+pub struct Foe {
+  kind : FoeKind
+  bounty : Bool
+  mut hull : Int32
+  max_hull : Int32
+  rooms : Array[Room]
+  barrier : Barrier
+  guns : Array[FoeGun]
+  mut desperate : Bool
+}
+pub fn Foe::dodge(Self) -> Int32
+pub fn Foe::load_speed(Self) -> Double
+pub fn Foe::room(Self, Part) -> Room?
+pub fn Foe::shield_limit(Self) -> Int32
+pub fn Foe::ticks_left(Self, FoeGun) -> Int32
+
+pub struct FoeGun {
+  stats : FoeGunStats
+  mut load : Double
+  mut target : Part
+}
+pub fn FoeGun::aiming(Self) -> Bool
+
+pub(all) struct FoeGunStats {
+  shell : Shell
+  count : Int32
+  period : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FoeKind {
+  Skiff
+  Ironclad
+  Brander
+  Swift
+  Hooker
+  Flagship
+}
+pub fn FoeKind::stats(Self) -> FoeStats
+
+pub(all) struct FoeStats {
+  hull : Int32
+  shield : Int32
+  dodge : Int32
+  guns : Array[FoeGunStats]
+  coins : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Forecast {
+  shells : Int32
+  blocked : Int32
+  damage : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Gain {
+  Coins(Int32)
+  Hull(Int32)
+  Weapon(GunKind)
+  Hand
+  Reactor
+  Level(Part)
+  Fight(FoeKind)
+}
+
+pub struct Gun {
+  kind : GunKind
+  mut load : Double
+}
+pub fn Gun::ready(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GunKind {
+  Light
+  Twin
+  Ripple
+  Flamer
+  Lance
+}
+pub fn GunKind::resale(Self) -> Int32
+pub fn GunKind::stats(Self) -> GunStats
+
+pub(all) struct GunStats {
+  shell : Shell
+  shots : Int32
+  load : Int32
+  need : Int32
+  price : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Fighting
+  Won
+  Escaped
+  Sunk
+}
+
+pub struct Page {
+  kind : PageKind
+  deals : Array[Deal]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PageKind {
+  Spoils
+  Visit(PlaceKind)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Part {
+  Guns
+  Shield
+  Engine
+  Workshop
+  Sickbay
+  Magazine
+}
+pub fn Part::doors(Self) -> Array[Self]
+
+pub struct Place {
+  kind : PlaceKind
+  column : Int32
+  row : Int32
+  next : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PlaceKind {
+  Sea(FoeKind)
+  Bounty(FoeKind)
+  Market
+  Rescue
+  Wreck
+  Inlet
+  Toll
+}
+
+pub struct Raider {
+  id : Int32
+  mut hp : Double
+  mut room : Part
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Role {
+  Gunner
+  Fitter
+  Deckhand
+  Guest
+}
+
+pub struct Room {
+  part : Part
+  mut level : Int32
+  mut power : Int32
+  mut damage : Int32
+  mut mended : Double
+  mut fire : Double
+  mut hole : Double
+  mut water : Double
+  // private fields
+}
+pub fn Room::calm(Self) -> Bool
+pub fn Room::working(Self) -> Int32
+
+pub struct Sailor {
+  role : Role
+  mut hp : Double
+  mut room : Part
+  route : Array[Part]
+  mut walked : Int32
+  mut down : Int32
+}
+pub fn Sailor::at(Self, Part) -> Bool
+pub fn Sailor::bound_for(Self) -> Part
+pub fn Sailor::send(Self, Part) -> Unit
+pub fn Sailor::up(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Shell {
+  Ball
+  Blaze
+  Pike
+  Wave
+  Borer
+  Torpedo
+  Boat
+}
+pub fn Shell::damage(Self) -> Int32
+pub fn Shell::flight(Self) -> Int32
+pub fn Shell::ignores_shield(Self) -> Bool
+pub fn Shell::wreck(Self) -> Int32
+
+pub struct Ship {
+  mut hull : Int32
+  max_hull : Int32
+  mut reactor : Int32
+  rooms : Array[Room]
+  crew : Array[Sailor]
+  guns : Array[Gun]
+  barrier : Barrier
+  mut escape : Double
+}
+pub fn Ship::add_power(Self, Part) -> Bool
+pub fn Ship::dodge(Self) -> Int32
+pub fn Ship::escape_speed(Self) -> Double
+pub fn Ship::gun_fed(Self, Int32) -> Bool
+pub fn Ship::gun_need(Self) -> Int32
+pub fn Ship::load_speed(Self) -> Double
+pub fn Ship::manned(Self, Part) -> Sailor?
+pub fn Ship::next_powered(Self) -> Part?
+pub fn Ship::power_problem(Self, Part) -> String
+pub fn Ship::refill_speed(Self) -> Double
+pub fn Ship::remove_power(Self, Part) -> Bool
+pub fn Ship::repair_factor(Self) -> Double
+pub fn Ship::room(Self, Part) -> Room
+pub fn Ship::spare(Self) -> Int32
+
+pub struct Shot {
+  shell : Shell
+  ours : Bool
+  target : Part
+  mut left : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Stage {
+  Chart
+  Fight
+  Choose
+  News
+  Trade
+  Arrived
+  Sunk
+}
+
+pub struct Voyage {
+  ship : Ship
+  mut coins : Int32
+  map : Array[Array[Place]]
+  mut column : Int32
+  mut row : Int32
+  mut stage : Stage
+  mut battle : Battle?
+  mut page : Page?
+  mut earned : Int32
+  mut news : Array[Gain]
+  wares : Array[Ware]
+  taken : Array[Int32]
+  mut won : Int32
+  mut fled : Int32
+  // private fields
+}
+pub fn Voyage::buy(Self, Ware) -> Bool
+pub fn Voyage::buy_problem(Self, Ware) -> String
+pub fn Voyage::choose(Self, Int32) -> Bool
+pub fn Voyage::deal_problem(Self, Deal) -> String
+pub fn Voyage::depart(Self) -> Bool
+pub fn Voyage::new(Int32) -> Self
+pub fn Voyage::place(Self) -> Place
+pub fn Voyage::sail(Self, Int32) -> Bool
+pub fn Voyage::sell(Self, Int32) -> Bool
+pub fn Voyage::sell_problem(Self, Int32) -> String
+pub fn Voyage::settle(Self) -> Unit
+pub fn Voyage::shares_power(Self) -> Bool
+pub fn Voyage::snapshot(Self) -> String
+pub fn Voyage::upgradable(Self) -> Array[Part]
+pub fn Voyage::ways(Self) -> Array[Int32]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Ware {
+  Planks
+  Boiler
+  Extend(Part)
+  Cannon(GunKind)
+}
+pub fn Ware::price(Self) -> Int32
+
+// Type aliases
+
+// Traits

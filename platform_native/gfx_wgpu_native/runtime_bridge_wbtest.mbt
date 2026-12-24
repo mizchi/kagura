@@ -134,8 +134,8 @@ test "commands share a batch until the image or the blending changes" {
   )
   assert_eq((plan.vertex_count, plan.index_count), (12, 12))
   // 32 bytes per vertex, as the pipeline declares.
-  assert_eq(plan.vertices.length(), 12 * 32)
-  assert_eq(plan.indices.length(), 12 * 4)
+  assert_eq(plan.vertices.byte_length(), 12 * 32)
+  assert_eq(plan.indices.byte_length(), 12 * 4)
   plan.clear()
   assert_eq((plan.vertex_count, plan.batches.length()), (0, 0))
 }
@@ -202,7 +202,7 @@ test "meshes share vertices and keep their own aligned uniforms" {
   plan.record(mesh(vertices, [0, 1, 2], uniforms=[1, 2, 3, 4, 5]))
   plan.record(draw([255, 0, 0, 255]))
   plan.record(mesh(vertices, [0, 1, 2, 2, 1, 0], first=3))
-  assert_eq(plan.mesh_vertices.length(), 3 * 32)
+  assert_eq(plan.mesh_vertices.byte_length(), 3 * 32)
   let draws = plan.batches.map(batch => {
     match batch.source {
       Shaded(draw) =>
@@ -211,7 +211,7 @@ test "meshes share vertices and keep their own aligned uniforms" {
     }
   })
   assert_eq(draws, [(0, 3, 0, 32), (3, 3, -1, -1), (6, 3, 256, 16)])
-  assert_eq(plan.indices.length(), 9 * 4)
+  assert_eq(plan.indices.byte_length(), 9 * 4)
 }
 
 ///|
@@ -224,7 +224,7 @@ test "static meshes are not copied into the frame" {
   geometry.register(vertices, indices)
   assert_eq((geometry.vertices.length(), geometry.indices.length()), (1, 1))
   plan.record(mesh(vertices, indices, first=3))
-  assert_eq((plan.mesh_vertices.length(), plan.index_count), (0, 0))
+  assert_eq((plan.mesh_vertices.byte_length(), plan.index_count), (0, 0))
   assert_eq((plan.batches[0].first_index, plan.batches[0].count), (3, 3))
   let broken = [0, 1, 3]
   geometry.register(vertices, broken)

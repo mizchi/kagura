@@ -2,6 +2,9 @@
 
 target := "js"
 
+# Where Homebrew keeps GLFW, for native builds. Other systems find it themselves.
+glfw_env := if os() == "macos" { 'CPATH="$(brew --prefix glfw)/include:${CPATH:-}" LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}"' } else { "" }
+
 default: check test
 
 # Browse the module catalog or search by task, package or example.
@@ -782,11 +785,11 @@ vlm-ui-daemon-start example extra="":
     node scripts/vlm-ui-daemon.mjs {{example}} {{extra}}
 
 native-vrt:
-    cd examples/smoke/native_vrt && moon run . --target native
+    cd examples/smoke/native_vrt && {{glfw_env}} moon run . --target native
 
 # Frame times of the native renderer ("--no-vsync" to not wait for the display).
 native-bench extra="":
-    cd examples/smoke/native_vrt && moon run . --target native --release -- --bench {{extra}}
+    cd examples/smoke/native_vrt && {{glfw_env}} moon run . --target native --release -- --bench {{extra}}
 
 native-vrt-update:
     #!/usr/bin/env bash

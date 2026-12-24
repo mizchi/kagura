@@ -99,14 +99,14 @@ extern "C" fn array_address(data : Array[Double]) -> UInt64 = "kagura_address"
 /// One frame of recorded geometry.
 priv struct DrawPlan {
   /// 2D: x, y, u, v, r, g, b, a per vertex.
-  vertices : @buffer.Buffer
+  vertices : Packed[Float]
   /// Vertices of commands with their own shader, as they came.
-  mesh_vertices : @buffer.Buffer
+  mesh_vertices : Packed[Float]
   /// Shadow and color passes draw the same vertices.
   recorded : Map[UInt64, RecordedVertices]
-  uniforms : @buffer.Buffer
+  uniforms : Packed[Int32]
   /// Of both kinds of vertices, each counted from its own start.
-  indices : @buffer.Buffer
+  indices : Packed[Int32]
   mut vertex_count : Int32
   mut index_count : Int32
   batches : Array[Batch]
@@ -124,11 +124,11 @@ fn DrawPlan::new(
   static_geometry~ : StaticGeometry = StaticGeometry::new(),
 ) -> DrawPlan {
   {
-    vertices: Buffer(),
-    mesh_vertices: Buffer(),
+    vertices: Packed::new(),
+    mesh_vertices: Packed::new(),
     recorded: Map([]),
-    uniforms: Buffer(),
-    indices: Buffer(),
+    uniforms: Packed::new(),
+    indices: Packed::new(),
     vertex_count: 0,
     index_count: 0,
     batches: [],
@@ -141,11 +141,11 @@ fn DrawPlan::new(
 
 ///|
 fn DrawPlan::clear(self : DrawPlan) -> Unit {
-  self.vertices.reset()
-  self.mesh_vertices.reset()
+  self.vertices.clear()
+  self.mesh_vertices.clear()
   self.recorded.clear()
-  self.uniforms.reset()
-  self.indices.reset()
+  self.uniforms.clear()
+  self.indices.clear()
   self.vertex_count = 0
   self.index_count = 0
   self.batches.clear()
@@ -251,35 +251,28 @@ fn DrawPlan::record_shaded(
       (Static(vertices, indices), first)
     }
     None => {
-      for i in first..<(first + count) {
-        let index = command.indices[i]
-        guard index >= 0 && index < vertex_count else { return false }
-      }
-      for i in first..<(first + count) {
-        self.indices.write_int_le(command.indices[i])
-      }
+      let recorded = self.indices.reserve(count, 0)
       let first_index = self.index_count
+      for i in 0..<count {
+        let index = command.indices[first + i]
+        // What was written so far is not counted yet.
+        guard index >= 0 && index < vertex_count else { return false }
+        recorded[first_index + i] = index
+      }
       self.index_count += count
+      self.indices.length = self.index_count
       (Recorded(self.record_vertices(data), data.length() * 4), first_index)
     }
   }
-  while self.uniforms.length() % UNIFORM_ALIGNMENT != 0 {
-    self.uniforms.write_int_le(0)
-  }
-  let uniform_offset = self.uniforms.length()
-  for value in command.uniform_dwords {
-    self.uniforms.write_int_le(value)
-  }
-  while self.uniforms.length() == uniform_offset ||
-        self.uniforms.length() % 16 != 0 {
-    self.uniforms.write_int_le(0)
-  }
+  let (uniform_offset, uniform_size) = self.record_uniforms(
+    command.uniform_dwords,
+  )
   let source = Shaded({
     program,
     stride,
     geometry,
     uniform_offset,
-    uniform_size: self.uniforms.length() - uniform_offset,
+    uniform_size,
     images: command.src_image_ids,
     instances: @cmp.maximum(command.instance_count, 1),
   })
@@ -300,6 +293,31 @@ fn DrawPlan::record_shaded(
 }
 
 ///|
+/// Returns the offset and the size in bytes, a multiple of 16 and at least 16.
+fn DrawPlan::record_uniforms(
+  self : DrawPlan,
+  dwords : Array[Int32],
+) -> (Int32, Int32) {
+  let alignment = UNIFORM_ALIGNMENT / 4
+  let start = (self.uniforms.length + alignment - 1) / alignment * alignment
+  let size = @cmp.maximum((dwords.length() + 3) / 4 * 4, 4)
+  let end = start + size
+  let data = self.uniforms.reserve(end - self.uniforms.length, 0)
+  // The storage still holds the last frame.
+  for i in self.uniforms.length..<start {
+    data[i] = 0
+  }
+  for i, value in dwords {
+    data[start + i] = value
+  }
+  for i in (start + dwords.length())..<end {
+    data[i] = 0
+  }
+  self.uniforms.length = end
+  (start * 4, size * 4)
+}
+
+///|
 /// Where the vertices are in `mesh_vertices`.
 fn DrawPlan::record_vertices(self : DrawPlan, data : Array[Double]) -> Int32 {
   let address = array_address(data)
@@ -307,10 +325,8 @@ fn DrawPlan::record_vertices(self : DrawPlan, data : Array[Double]) -> Int32 {
     physical_equal(recorded.data, data) {
     return recorded.offset
   }
-  let offset = self.mesh_vertices.length()
-  for value in data {
-    self.mesh_vertices.write_float_le(Float::from_double(value))
-  }
+  let offset = self.mesh_vertices.byte_length()
+  self.mesh_vertices.append_floats(data)
   self.recorded[address] = { data, offset, }
   offset
 }
@@ -331,6 +347,7 @@ fn DrawPlan::record_flat(
   each_region(command, (start, count, clip) => {
     let first_index = self.index_count
     let end = @cmp.minimum(start + count, indices.length())
+    let recorded = self.indices.reserve(@cmp.maximum(count, 0), 0)
     for i = @cmp.maximum(start, 0); i + 2 < end; i = i + 3 {
       let a = indices[i]
       let b = indices[i + 1]
@@ -339,11 +356,13 @@ fn DrawPlan::record_flat(
         @cmp.maximum(a, @cmp.maximum(b, c)) >= vertex_count {
         continue
       }
-      self.indices.write_int_le(self.vertex_count + a)
-      self.indices.write_int_le(self.vertex_count + b)
-      self.indices.write_int_le(self.vertex_count + c)
-      self.index_count += 3
+      let next = self.index_count
+      recorded[next] = self.vertex_count + a
+      recorded[next + 1] = self.vertex_count + b
+      recorded[next + 2] = self.vertex_count + c
+      self.index_count = next + 3
     }
+    self.indices.length = self.index_count
     self.push_flat(command, clip, first_index)
   })
   if self.index_count == first_index {
@@ -353,15 +372,20 @@ fn DrawPlan::record_flat(
   let g = color_channel(command.uniform_dwords, 1)
   let b = color_channel(command.uniform_dwords, 2)
   let a = color_channel(command.uniform_dwords, 3)
+  let packed = self.vertices.reserve(vertex_count * 8, 0.0)
   for i in 0..<vertex_count {
-    for j in 0..<4 {
-      self.vertices.write_float_le(Float::from_double(data[i * 4 + j]))
-    }
-    self.vertices.write_float_le(r)
-    self.vertices.write_float_le(g)
-    self.vertices.write_float_le(b)
-    self.vertices.write_float_le(a)
+    let from = i * 4
+    let to = self.vertices.length + i * 8
+    packed[to] = Float::from_double(data[from])
+    packed[to + 1] = Float::from_double(data[from + 1])
+    packed[to + 2] = Float::from_double(data[from + 2])
+    packed[to + 3] = Float::from_double(data[from + 3])
+    packed[to + 4] = r
+    packed[to + 5] = g
+    packed[to + 6] = b
+    packed[to + 7] = a
   }
+  self.vertices.length += vertex_count * 8
   self.vertex_count += vertex_count
 }
 

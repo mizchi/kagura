@@ -47,6 +47,11 @@ int32_t kagura_owners(void *object) {
 uint64_t kagura_index_address(void *object) { return kagura_address(object); }
 int32_t kagura_index_owners(void *object) { return kagura_owners(object); }
 
+// Numbers as the bytes they are stored in, without a copy: the caller's
+// reference is handed back.
+void *kagura_float_bytes(void *data) { return data; }
+void *kagura_int_bytes(void *data) { return data; }
+
 int32_t kagura_window_is_missing(GLFWwindow *window) { return window == NULL; }
 
 void *kagura_window_display(void) {

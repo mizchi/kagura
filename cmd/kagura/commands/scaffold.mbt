@@ -60,9 +60,17 @@ pub fn factory_files(name : String, kit : String) -> String {
 }
 
 ///|
+/// The 3D starter: the files of the Web template with those of the example
+/// `character_starter` in their place.
+#export_name("starterFiles")
+pub fn starter_files(name : String) -> String {
+  let entries = web_template_files.copy()
+  entries.append(starter_template_files)
+  fill_in(name, entries)
+}
+
+///|
 pub fn project_files(name : String, factory : String?) -> String {
-  let name = project_slug(name)
-  let files : Map[String, Json] = Map([])
   let entries = web_template_files.copy()
   if factory is Some(kit) {
     entries.append(factory_template_files)
@@ -70,6 +78,14 @@ pub fn project_files(name : String, factory : String?) -> String {
       entries.append(guard_template_files)
     }
   }
+  fill_in(name, entries)
+}
+
+///|
+/// A later entry replaces an earlier one of the same path.
+fn fill_in(name : String, entries : Array[(String, String)]) -> String {
+  let name = project_slug(name)
+  let files : Map[String, Json] = Map([])
   for (path, content) in entries {
     files[path] = Json(content.replace_all(old="__PROJECT_NAME__", new=name))
   }

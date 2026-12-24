@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "mannequin",
+      "model": "./assets/characters/mannequin.glb",
+      "height": 1.8,
+      "motions": {}
+    }
+  ]
+}

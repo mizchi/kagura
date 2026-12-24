@@ -2,6 +2,7 @@
 package "mizchi/factory/sim"
 
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/debug",
 }
 
@@ -14,21 +15,23 @@ pub let belt_pace : Int32
 
 pub let coal_pace : Int32
 
-pub let columns : Int32
-
 pub let electric_boost : Double
 
 pub let electric_cost : Int32
 
 pub let electric_draw : Int32
 
+pub let enough_power : Double
+
 pub let extension : Int32
 
 pub let generator_output : Int32
 
+pub let grid : @grid2d.Grid
+
 pub let hand_speed : Double
 
-pub fn inside(Int32, Int32) -> Bool
+pub fn heading((Int32, Int32), (Int32, Int32)) -> Int32
 
 pub let items : Array[Item]
 
@@ -37,8 +40,6 @@ pub let kinds : Array[Kind]
 pub fn opposite(Int32) -> Int32
 
 pub let orders : Array[Order]
-
-pub let rows : Int32
 
 pub let start_money : Int32
 
@@ -64,6 +65,7 @@ pub fn Belt::direction(Self) -> Int32
 pub fn Belt::is_fork(Self) -> Bool
 pub fn Belt::leads(Self, Int32) -> Bool
 pub fn Belt::pace(Self) -> Double
+pub fn Belt::ways(Self) -> Array[Int32]
 
 pub struct Cargo {
   item : Item

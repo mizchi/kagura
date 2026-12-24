@@ -76,7 +76,6 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     selected=blink,
     color=0x7a6426,
   )
-  |> ignore
   canvas.tile(
     (43, 20),
     x + 8.0,
@@ -99,17 +98,7 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     color=if ready { @kit.ink } else { 0xb7c1dc },
   )
   canvas.bar(x + 10.0, y + 50.0, w - 20.0, 20.0, world.dust / cost, 0x8a7430)
-  let state = if world.needs_dawn() {
-    "先に夜明けが必要"
-  } else if ready {
-    "建てる [T]"
-  } else {
-    match world.wait_for(cost) {
-      Some(wait) if wait < 600.0 => "あと \{seconds(wait)}"
-      _ => "まだ遠い"
-    }
-  }
-  canvas.text(x + 16.0, y + 52.0, state)
+  canvas.text(x + 16.0, y + 52.0, floor_state(world))
   canvas.text(
     x + w - 16.0,
     y + 52.0,
@@ -117,6 +106,21 @@ fn Workshop::draw_floor(self : Workshop, canvas : @kit.Canvas) -> Unit {
     align=Right,
     color=@kit.gold,
   )
+}
+
+///|
+/// Whether the next part can be built, or how long it takes until then.
+fn floor_state(world : @sim.World) -> String {
+  if world.needs_dawn() {
+    "先に夜明けが必要"
+  } else if world.floor_problem() == "" {
+    "建てる [T]"
+  } else {
+    match world.wait_for(@sim.floors[world.floor]) {
+      Some(wait) if wait < 600.0 => "あと \{seconds(wait)}"
+      _ => "まだ遠い"
+    }
+  }
 }
 
 ///|
@@ -132,10 +136,9 @@ fn Workshop::draw_good(
   let x = side_x + 8.0
   let w = side_w - 16.0
   let count = world.count(good)
-  let cost = world.cost(good)
-  let full = count >= good.limit()
   let open = world.buy_problem(good) == ""
-  let hovered = canvas.button(buy_id(good), x, y, w, 40.0, "", enabled=open)
+  canvas.button(buy_id(good), x, y, w, 40.0, "", enabled=open)
+  let hovered = canvas.points_at(buy_id(good))
   canvas.text(x + 4.0, y + 12.0, "\{index + 1}", color=@kit.dim)
   draw_good_icon(canvas, good, x + 31.0, y + 20.0, open || count > 0)
   let name = if good.is_machine() || good == Cloth {
@@ -166,12 +169,27 @@ fn Workshop::draw_good(
     self.effect(good),
     color=if open { 0xd5def5 } else { @kit.dim },
   )
-  if full {
-    canvas.text(x + w - 8.0, y + 12.0, "最大", align=Right, color=@kit.gold)
-    return hovered
+  draw_price(canvas, world, good, x + w - 8.0, y)
+  hovered
+}
+
+///|
+/// The price, and how long until it can be paid.
+fn draw_price(
+  canvas : @kit.Canvas,
+  world : @sim.World,
+  good : @sim.Good,
+  right : Double,
+  y : Double,
+) -> Unit {
+  if world.count(good) >= good.limit() {
+    canvas.text(right, y + 12.0, "最大", align=Right, color=@kit.gold)
+    return
   }
+  let cost = world.cost(good)
+  let open = world.buy_problem(good) == ""
   canvas.text(
-    x + w - 8.0,
+    right,
     y + 3.0,
     amount(cost),
     align=Right,
@@ -185,8 +203,7 @@ fn Workshop::draw_good(
       None => ("", @kit.dim)
     }
   }
-  canvas.text(x + w - 8.0, y + 21.0, state, align=Right, color=tone)
-  hovered
+  canvas.text(right, y + 21.0, state, align=Right, color=tone)
 }
 
 ///|
@@ -291,7 +308,6 @@ fn Workshop::draw_ship_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
         hotkey=Char('E'),
         color=0x6b4a86,
       )
-      |> ignore
       draw_boat(canvas, x + 30.0, y + 30.0, 1.0, 0xb5773f, 0xffe08a, 0.8)
       canvas.text(x + 60.0, y + 6.0, "遠征に出す [E]")
       canvas.text(
@@ -344,7 +360,6 @@ fn Workshop::draw_dawn_card(self : Workshop, canvas : @kit.Canvas) -> Unit {
     hotkey=Char('R'),
     color=0x9a5a34,
   )
-  |> ignore
   canvas.tile(
     (29, 12),
     x + 8.0,

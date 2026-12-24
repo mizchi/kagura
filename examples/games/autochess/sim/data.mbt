@@ -73,7 +73,7 @@ pub(all) struct KindStats {
 
 ///|
 /// Range of units that choose their target anywhere on the board.
-pub let everywhere : Int32 = 8
+let everywhere : Int32 = 8
 
 ///|
 fn numbers(
@@ -189,7 +189,7 @@ pub let recruits : Array[Kind] = [
 ]
 
 ///|
-pub let max_stars : Int32 = 3
+let max_stars : Int32 = 3
 
 ///|
 /// Hit points and attack grow by these percentages at each star.
@@ -262,6 +262,6 @@ pub fn count_bonds(kinds : Array[Kind]) -> Array[Int32] {
 
 ///|
 /// The level each bond gives, in the order of `bonds`.
-pub fn bond_levels(kinds : Array[Kind]) -> Array[Int32] {
+fn bond_levels(kinds : Array[Kind]) -> Array[Int32] {
   count_bonds(kinds).map(bond_level)
 }

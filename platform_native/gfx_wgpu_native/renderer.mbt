@@ -95,6 +95,25 @@ fn LastFrame::release(self : LastFrame) -> Unit {
 }
 
 ///|
+/// How long the parts of the last frame took, in milliseconds. A display that
+/// limits the frame rate shows up in `acquire` and `present` only, so the other
+/// parts can be compared where vsync cannot be turned off.
+pub(all) struct FrameTiming {
+  /// From the start of the frame until it is presented: what the game does
+  /// between its draws, and packing them.
+  record : Double
+  /// Uploads, and creating what the passes need.
+  prepare : Double
+  /// Waiting for a surface texture.
+  acquire : Double
+  /// Encoding and submitting.
+  encode : Double
+  present : Double
+  /// When the frame was submitted, by `@services.now_ms`.
+  submitted_at : Double
+}
+
+///|
 priv struct Renderer {
   instance : @wgpu.Instance
   surface : @wgpu.Surface
@@ -127,6 +146,8 @@ priv struct Renderer {
   uniforms : GrowingBuffer
   indices : GrowingBuffer
   mut frames : Int32
+  mut began_at : Double
+  mut timing : FrameTiming?
   /// What to release once the frame is submitted.
   replaced : Array[() -> Unit]
   mut last : LastFrame?
@@ -226,8 +247,9 @@ fn GrowingBuffer::write(
   device : @wgpu.Device,
   queue : @wgpu.Queue,
   data : Bytes,
+  byte_length : Int32,
 ) -> Unit raise {
-  let size = data.length().to_uint64()
+  let size = byte_length.to_uint64()
   if size > self.capacity {
     let limit = check_buffer_size(device, "the frame", size)
     self.buffer.release()
@@ -237,7 +259,13 @@ fn GrowingBuffer::write(
       usage=@wgpu.BufferUsage::from_u64(self.usage),
     )
   }
-  queue.write_buffer(self.buffer, 0UL, data)
+  @wgpu_c.queue_write_buffer(
+    queue.raw_handle(),
+    self.buffer.raw_handle(),
+    0UL,
+    data,
+    size,
+  )
 }
 
 ///|
@@ -297,6 +325,8 @@ fn Renderer::new(
     uniforms: GrowingBuffer::new(device, @wgpu.BUFFER_USAGE_UNIFORM),
     indices: GrowingBuffer::new(device, @wgpu.BUFFER_USAGE_INDEX),
     frames: 0,
+    began_at: 0.0,
+    timing: None,
     replaced: [],
     last: None,
     readback_waits: 0,
@@ -683,6 +713,7 @@ const SWEEP_FRAMES = 120
 ///|
 /// Start a frame. Drop what was recorded and the pixels of the last frame.
 fn Renderer::begin(self : Renderer) -> Unit {
+  self.began_at = @services.now_ms()
   self.plan.clear()
   self.release_replaced()
   self.frames += 1
@@ -747,31 +778,47 @@ fn Renderer::prepare(self : Renderer) -> Array[Pass] raise {
     return passes
   }
   if plan.vertex_count > 0 {
-    self.vertices.write(self.device, self.queue, plan.vertices.to_bytes())
+    self.vertices.write(
+      self.device,
+      self.queue,
+      float_bytes(plan.vertices.data),
+      plan.vertices.byte_length(),
+    )
   }
-  if plan.mesh_vertices.length() > 0 {
+  if plan.mesh_vertices.length > 0 {
     self.mesh_vertices.write(
       self.device,
       self.queue,
-      plan.mesh_vertices.to_bytes(),
+      float_bytes(plan.mesh_vertices.data),
+      plan.mesh_vertices.byte_length(),
     )
   }
-  if plan.uniforms.length() > 0 {
-    self.uniforms.write(self.device, self.queue, plan.uniforms.to_bytes())
+  if plan.uniforms.length > 0 {
+    self.uniforms.write(
+      self.device,
+      self.queue,
+      int_bytes(plan.uniforms.data),
+      plan.uniforms.byte_length(),
+    )
   }
   if plan.index_count > 0 {
-    self.indices.write(self.device, self.queue, plan.indices.to_bytes())
+    self.indices.write(
+      self.device,
+      self.queue,
+      int_bytes(plan.indices.data),
+      plan.indices.byte_length(),
+    )
   }
   // Only now, as writing can replace the buffers.
   let flat_vertices = {
     buffer: self.vertices.buffer,
     offset: 0UL,
-    size: plan.vertices.length().to_uint64(),
+    size: plan.vertices.byte_length().to_uint64(),
   }
   let recorded_indices = {
     buffer: self.indices.buffer,
     offset: 0UL,
-    size: plan.indices.length().to_uint64(),
+    size: plan.indices.byte_length().to_uint64(),
   }
   for batch in plan.batches {
     let id = batch.target.id
@@ -956,6 +1003,7 @@ fn Renderer::present(
   clear : @gfx.Color,
   clear_enabled~ : Bool = true,
 ) -> Unit raise {
+  let recorded = @services.now_ms()
   // Everything that can fail comes before the frame is acquired.
   self.release_unused_textures()
   let passes = self.prepare()
@@ -970,7 +1018,9 @@ fn Renderer::present(
     })
   }
   let last = self.last_frame()
+  let prepared = @services.now_ms()
   let texture = self.acquire()
+  let acquired = @services.now_ms()
   let view = texture.create_view()
   let encoder = self.device.create_command_encoder()
   let started = Set([])
@@ -1013,7 +1063,16 @@ fn Renderer::present(
   encoder.release()
   view.release()
   last.drawn = true
+  let submitted = @services.now_ms()
   self.surface.present_or_raise()
+  self.timing = Some({
+    record: recorded - self.began_at,
+    prepare: prepared - recorded,
+    acquire: acquired - prepared,
+    encode: submitted - acquired,
+    present: @services.now_ms() - submitted,
+    submitted_at: submitted,
+  })
   last.readable = true
   texture.release()
   self.release_replaced()

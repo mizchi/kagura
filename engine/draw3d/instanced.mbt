@@ -5,6 +5,13 @@ let max_instances : Int32 = 256
 let max_monochrome_instances : Int32 = 64
 
 ///|
+/// Instances one command of `new_instanced_lit_mesh_draw_command` can hold.
+/// It drops the rest, so split a larger crowd.
+pub fn instanced_max_instances() -> Int32 {
+  max_instances
+}
+
+///|
 pub fn instanced_monochrome_max_instances() -> Int32 {
   max_monochrome_instances
 }

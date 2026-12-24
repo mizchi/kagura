@@ -84,13 +84,10 @@ test "building one kind only loses more than it wins" {
 /// Both sides careful, on armies that mirror each other: battles won by
 /// whoever moved first, out of `2 * seeds`.
 fn first_wins(map : Int32, bonus : Bool, seeds : Int32) -> Int32 {
+  let grid = stages[map].grid()
   let stage = {
     ..stages[map],
-    red: turned(
-      stages[map].blue,
-      stages[map].rows[0].length(),
-      stages[map].rows.length(),
-    ),
+    red: turned(stages[map].blue, grid.columns, grid.rows),
   }
   let mut won = 0
   for first in [Side::Blue, Red] {

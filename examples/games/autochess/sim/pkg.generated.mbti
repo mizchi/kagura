@@ -2,6 +2,7 @@
 package "mizchi/autochess/sim"
 
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/debug",
 }
 
@@ -12,21 +13,17 @@ pub let bench_size : Int32
 
 pub fn bond_level(Int32) -> Int32
 
-pub fn bond_levels(Array[Kind]) -> Array[Int32]
-
 pub let bond_steps : Array[Int32]
 
 pub let bonds : Array[Bond]
 
-pub let columns : Int32
+pub fn cells_near(Int32, Int32) -> Array[Int32]
 
 pub fn count_bonds(Array[Kind]) -> Array[Int32]
 
-pub fn drill(Int32) -> Int32
-
-pub let everywhere : Int32
-
 pub let features : Array[Feature]
+
+pub let grid : @grid2d.Grid
 
 pub let half : Int32
 
@@ -40,23 +37,13 @@ pub let last_round : Int32
 
 pub let max_slots : Int32
 
-pub let max_stars : Int32
-
 pub let recruits : Array[Kind]
 
 pub let reroll_cost : Int32
 
-pub let rows : Int32
-
-pub fn shop_odds(Int32) -> Array[Int32]
-
 pub let shop_size : Int32
 
 pub let start_health : Int32
-
-pub fn steps_between(Int32, Int32, Int32, Int32) -> Int32
-
-pub let time_limit : Int32
 
 // Errors
 
@@ -75,13 +62,15 @@ pub struct Battle {
   widest : Map[Kind, Int32]
   // private fields
 }
-pub fn Battle::command(Self, Order, Int32, Int32) -> Bool
+pub fn Battle::command(Self, Order, Int32) -> Bool
 pub fn Battle::first_target(Self, Fighter) -> Fighter?
+pub fn Battle::full_strength(Self, Side) -> Int32
 pub fn Battle::living(Self, Side) -> Array[Fighter]
 pub fn Battle::new(Array[Post], Array[Post], round~ : Int32) -> Self
-pub fn Battle::order_targets(Self, Order, Int32, Int32) -> Array[Fighter]
+pub fn Battle::order_targets(Self, Order, Int32) -> Array[Fighter]
 pub fn Battle::step(Self) -> Unit
 pub fn Battle::strength(Self, Side) -> Int32
+pub fn Battle::team(Self, Side) -> Array[Fighter]
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum Bond {
@@ -116,13 +105,14 @@ pub fn Campaign::advance_problem(Self) -> String
 pub fn Campaign::at(Self, Place) -> Recruit?
 pub fn Campaign::buy(Self, Int32) -> Recruit?
 pub fn Campaign::buy_problem(Self, Int32) -> String
+pub fn Campaign::can_buy(Self) -> Bool
 pub fn Campaign::can_fight(Self) -> Bool
 pub fn Campaign::clues(Self) -> Array[Clue]
 pub fn Campaign::copies(Self, Kind, Int32) -> Int32
 pub fn Campaign::enemy(Self) -> Lineup
 pub fn Campaign::fielded(Self) -> Array[Recruit]
 pub fn Campaign::fight(Self) -> Unit
-pub fn Campaign::income(Self, Bool, Int32, advanced? : Bool) -> Income
+pub fn Campaign::income(Self, Bool, Int32) -> Income
 pub fn Campaign::move_problem(Self, Recruit, Place) -> String
 pub fn Campaign::move_unit(Self, Recruit, Place) -> Bool
 pub fn Campaign::muster(Self) -> Battle
@@ -132,11 +122,11 @@ pub fn Campaign::posts(Self) -> Array[Post]
 pub fn Campaign::proceed(Self) -> Unit
 pub fn Campaign::rematch(Self) -> Bool
 pub fn Campaign::reroll(Self) -> Bool
-pub fn Campaign::reroll_problem(Self) -> String
 pub fn Campaign::sell(Self, Recruit) -> Unit
 pub fn Campaign::slot_cost(Self) -> Int32?
 pub fn Campaign::snapshot(Self) -> String
 pub fn Campaign::step(Self) -> Unit
+pub fn Campaign::unit(Self, Int32) -> Recruit?
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Clue {
@@ -158,9 +148,9 @@ pub(all) enum Event {
   Struck(Int32, Int32, Kind)
   Mended(Int32, Int32)
   Fell(Int32)
-  Landed(Kind, Int32, Int32)
+  Landed(Kind, Int32)
   Leapt(Int32)
-  Ordered(Order, Int32, Int32)
+  Ordered(Order, Int32)
 }
 
 #derive(Eq, @debug.Debug)
@@ -185,18 +175,15 @@ pub struct Fighter {
   mut hp : Int32
   attack : Int32
   armor : Int32
-  mut column : Int32
-  mut row : Int32
-  mut from_column : Int32
-  mut from_row : Int32
+  mut cell : Int32
+  mut from : Int32
   mut walking : Int32
   mut walk_ticks : Int32
   mut leaping : Bool
   mut wait : Int32
   mut target : Int32
   mut charging : Int32
-  mut aim_column : Int32
-  mut aim_row : Int32
+  mut aim : Int32
   mut stunned : Int32
   mut guarded : Int32
   mut swung_at : Int32
@@ -216,8 +203,7 @@ pub struct Flight {
   side : Side
   target : Int32
   from : (Double, Double)
-  column : Int32
-  row : Int32
+  cell : Int32
   born : Int32
   lands : Int32
 }
@@ -248,7 +234,8 @@ pub(all) enum Kind {
   Warlord
 }
 pub fn Kind::attack(Self, Int32) -> Int32
-pub fn Kind::blast(Self, Int32, Int32) -> Array[(Int32, Int32)]
+pub fn Kind::blast(Self, Int32) -> Array[Int32]
+pub fn Kind::covers(Self, Int32, Int32) -> Bool
 pub fn Kind::hp(Self, Int32) -> Int32
 pub fn Kind::is_ranged(Self) -> Bool
 pub fn Kind::name(Self) -> String

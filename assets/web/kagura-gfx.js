@@ -600,7 +600,6 @@ function createDrawResourceCache() {
     customBindUniformBuffers: [],
     customBindResources: [],
     customResourceCacheKeys: [],
-    skinnedDraws: [],
   };
 }
 
@@ -767,10 +766,7 @@ function getOrCreateCustomPipeline(gpu, device, cmd, format) {
   const bgl = pipeline.getBindGroupLayout(0);
 
   const result = { pipeline, bindGroupLayout: bgl, stride32: is3D,
-    textureBindings:parseTextureBindings(cmd.shaderSource),
-    skinned:isStride64(cmd.shaderSource) && /bone_matrices/.test(cmd.shaderSource),
-    computeSkinning: /struct\s+Uniforms\s*\{\s*mvp\s*:\s*mat4x4<f32>\s*,\s*model\s*:\s*mat4x4<f32>/.test(cmd.shaderSource) &&
-      /uniforms\.num_bones\.y\s*>\s*0\.5/.test(cmd.shaderSource) };
+    textureBindings:parseTextureBindings(cmd.shaderSource) };
   gpu._customPipelines.set(key, result);
   return result;
 }
@@ -981,7 +977,6 @@ export function ensureGpuPipeline(gpu, device, format) {
       addressModeV: "clamp-to-edge",
     });
     gpu._drawResourceCache = null;
-    gpu._skinnedComputePipeline = null;
     return true;
   } catch (_) {
     gpu._pipeline = null;
@@ -993,7 +988,6 @@ export function ensureGpuPipeline(gpu, device, format) {
     gpu._defaultSampler = null;
     gpu._linearSampler = null;
     gpu._drawResourceCache = null;
-    gpu._skinnedComputePipeline = null;
     return false;
   }
 }
@@ -1022,11 +1016,6 @@ export function releaseGpuResources(gpu) {
     releaseBufferEntries(cache.customVertexBuffers);
     releaseBufferEntries(cache.customIndexBuffers);
     releaseBufferEntries(cache.customUniformBuffers);
-    for (const entry of cache.skinnedDraws) {
-      if (entry) for (const name of ["input", "output", "computeUniform", "renderUniform"]) {
-        entry[name]?.buffer.destroy();
-      }
-    }
   }
   const textures = gpu.textures;
   if (textures != null && typeof textures.values === "function") {
@@ -1086,7 +1075,6 @@ export function releaseGpuResources(gpu) {
   gpu._defaultSampler = null;
   gpu._linearSampler = null;
   gpu._drawResourceCache = null;
-  gpu._skinnedComputePipeline = null;
   gpu._geometrySnapshots = null;
   gpu._geometryRegistry = null;
   gpu._registeredGeometry = null;
@@ -1332,156 +1320,6 @@ function drawDefaultCommand(gpu, device, pass, cmd, drawIndex, cache, passFormat
   });
 }
 
-// Only the single-mesh layout opts in. Instanced layouts skin in the vertex
-// shader and use different palette offsets; they must never enter this pass.
-function prepareGpuSkinnedDraw(gpu, device, cmd, resources, drawIndex) {
-  const {vertexData, uniformDwords} = cmd;
-  if (typeof device.createComputePipeline !== "function" || !vertexData ||
-      !uniformDwords || uniformDwords.length < 1084 || !vertexData.length ||
-      vertexData.length % 16 !== 0) return null;
-  const floatCount = vertexData.length;
-  const queue = device.queue;
-  const cache = gpu._skinnedComputePipeline ??= {pipeline:null, bgl:null};
-  if (cache.pipeline == null || cache.bgl == null) {
-    const code = `
-const MAX_BONES: u32 = 64u;
-struct Uniforms {
-  mvp: mat4x4<f32>,
-  model: mat4x4<f32>,
-  normal_col0: vec4<f32>,
-  normal_col1: vec4<f32>,
-  normal_col2: vec4<f32>,
-  light_dir: vec4<f32>,
-  light_color: vec4<f32>,
-  ambient_color: vec4<f32>,
-  num_bones: vec4<f32>,
-  bone_matrices: array<mat4x4<f32>, 64>,
-};
-@group(0) @binding(0) var<storage, read> in_data: array<f32>;
-@group(0) @binding(1) var<storage, read_write> out_data: array<f32>;
-@group(0) @binding(2) var<uniform> uniforms: Uniforms;
-@compute @workgroup_size(64)
-fn cs_main(@builtin(global_invocation_id) gid : vec3<u32>) {
-  let idx = gid.x;
-  let elem_count = arrayLength(&in_data);
-  let vertex_count = elem_count / 16u;
-  if (idx >= vertex_count) { return; }
-  let base = idx * 16u;
-  let px = in_data[base + 0u];
-  let py = in_data[base + 1u];
-  let pz = in_data[base + 2u];
-  let nx = in_data[base + 3u];
-  let ny = in_data[base + 4u];
-  let nz = in_data[base + 5u];
-  let j0 = u32(in_data[base + 8u]);
-  let j1 = u32(in_data[base + 9u]);
-  let j2 = u32(in_data[base + 10u]);
-  let j3 = u32(in_data[base + 11u]);
-  let w0 = in_data[base + 12u];
-  let w1 = in_data[base + 13u];
-  let w2 = in_data[base + 14u];
-  let w3 = in_data[base + 15u];
-  var skin_mat = mat4x4<f32>();
-  if (w0 > 0.0) { skin_mat = skin_mat + w0 * uniforms.bone_matrices[j0]; }
-  if (w1 > 0.0) { skin_mat = skin_mat + w1 * uniforms.bone_matrices[j1]; }
-  if (w2 > 0.0) { skin_mat = skin_mat + w2 * uniforms.bone_matrices[j2]; }
-  if (w3 > 0.0) { skin_mat = skin_mat + w3 * uniforms.bone_matrices[j3]; }
-  let sp = skin_mat * vec4<f32>(px, py, pz, 1.0);
-  let sn = (skin_mat * vec4<f32>(nx, ny, nz, 0.0)).xyz;
-  let sn_len = max(length(sn), 1e-6);
-  let nn = sn / sn_len;
-  out_data[base + 0u] = sp.x;
-  out_data[base + 1u] = sp.y;
-  out_data[base + 2u] = sp.z;
-  out_data[base + 3u] = nn.x;
-  out_data[base + 4u] = nn.y;
-  out_data[base + 5u] = nn.z;
-  for (var i = 6u; i < 16u; i = i + 1u) {
-    out_data[base + i] = in_data[base + i];
-  }
-}`;
-    const module = device.createShaderModule({ code });
-    const pipeline = device.createComputePipeline({
-      layout: "auto",
-      compute: { module, entryPoint: "cs_main" },
-    });
-    cache.pipeline = pipeline;
-    cache.bgl = pipeline.getBindGroupLayout(0);
-  }
-
-  const slot = resources.skinnedDraws[drawIndex] ??= {};
-  const ensure = (name, size, usage) => {
-    let entry = slot[name];
-    if (!entry || entry.size < size) {
-      entry?.buffer.destroy();
-      entry = slot[name] = {size, buffer:device.createBuffer({size, usage})};
-      slot.bindGroup = null;
-      // Replaced buffers have no uploaded contents.
-      if (name === "input" || name === "output") slot.geometryRef = null;
-      else slot.uniformSnapshot = null;
-    }
-    return entry.buffer;
-  };
-  const bytes = vertexData.byteLength;
-  const inBuf = ensure("input", bytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
-  const outBuf = ensure("output", bytes, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX);
-  const uniformBytes = Math.ceil(uniformDwords.byteLength / 16) * 16;
-  const ubCompute = ensure("computeUniform", uniformBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-  const ubRender = ensure("renderUniform", uniformBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-  const geometryChanged = slot.geometryRef !== vertexData ||
-    (!cmd.immutableGeometry && !equalDwords(slot.geometrySnapshot, vertexData));
-  const uniformsChanged = !equalDwords(slot.uniformSnapshot, uniformDwords);
-  let poseChanged = slot.uniformSnapshot == null;
-  if (!poseChanged && uniformsChanged) {
-    // Bone count/palette only: MVP, model and lighting don't affect local skinning.
-    for (let i = 56; i < uniformDwords.length; i++) {
-      if (slot.uniformSnapshot[i] !== uniformDwords[i]) { poseChanged = true; break; }
-    }
-  }
-  if (geometryChanged) {
-    queue.writeBuffer(inBuf, 0, vertexData);
-    slot.geometryRef = vertexData;
-    if (!cmd.immutableGeometry) {
-      if (slot.geometrySnapshot?.length !== floatCount) slot.geometrySnapshot = new Float32Array(floatCount);
-      slot.geometrySnapshot.set(vertexData);
-    }
-  }
-  if (uniformsChanged) {
-    if (slot.uniformSnapshot?.length !== uniformDwords.length) {
-      slot.uniformSnapshot = new Int32Array(uniformDwords.length);
-      slot.patched = new Int32Array(uniformDwords.length);
-    }
-    slot.uniformSnapshot.set(uniformDwords);
-    slot.patched.set(uniformDwords);
-    slot.patched[57] = 0x3f800000;
-    queue.writeBuffer(ubRender, 0, slot.patched);
-  }
-  if (poseChanged) queue.writeBuffer(ubCompute, 0, uniformDwords);
-  // Bind the used range so arrayLength remains correct when capacity is reused
-  // for a smaller mesh. Other slots never share mutable compute output.
-  if (!slot.bindGroup || slot.boundBytes !== bytes) {
-    slot.bindGroup = device.createBindGroup({
-      layout:cache.bgl,
-      entries:[
-        {binding:0, resource:{buffer:inBuf, size:bytes}},
-        {binding:1, resource:{buffer:outBuf, size:bytes}},
-        {binding:2, resource:{buffer:ubCompute}},
-      ],
-    });
-    slot.boundBytes = bytes;
-  }
-  if (geometryChanged || poseChanged) {
-    const encoder = device.createCommandEncoder();
-    const cpass = encoder.beginComputePass();
-    cpass.setPipeline(cache.pipeline);
-    cpass.setBindGroup(0, slot.bindGroup);
-    cpass.dispatchWorkgroups(Math.ceil(floatCount / (16 * 64)));
-    cpass.end();
-    queue.submit([encoder.finish()]);
-  }
-  return {vertexBuffer:outBuf, uniformBuffer:ubRender};
-}
-
 function drawCustomCommand(gpu, device, pass, cmd, format, drawIndex, cache, size, breakdown = null) {
   const pipelineInfo = getOrCreateCustomPipeline(gpu, device, cmd, format);
   const ensureBufferEntry = (slots, slotIndex, minSize, usage) => {
@@ -1504,15 +1342,8 @@ function drawCustomCommand(gpu, device, pass, cmd, format, drawIndex, cache, siz
   // Vertex buffer
   if (cmd.vertexData == null || cmd.vertexData.length === 0) return;
   if (cmd.indices == null || cmd.indices.length === 0) return;
-  const computed = measureDrawBreakdown(breakdown, "uploadCpuMs", () => {
-    return pipelineInfo.skinned && pipelineInfo.computeSkinning
-      ? prepareGpuSkinnedDraw(gpu, device, cmd, cache, drawIndex) : null;
-  });
-  const usingComputed = computed != null;
   const resourceCacheKey = getResourceCacheKey(cmd);
-  const vb = usingComputed
-    ? computed.vertexBuffer
-    : cmd.sharedGeometry ? sharedGeometryBuffer(gpu, device, cmd.vertexData, "vertex") : (() => {
+  const vb = cmd.sharedGeometry ? sharedGeometryBuffer(gpu, device, cmd.vertexData, "vertex") : (() => {
       const entry = ensureBufferEntry(
         cache.customVertexBuffers,
         drawIndex,
@@ -1555,10 +1386,8 @@ function drawCustomCommand(gpu, device, pass, cmd, format, drawIndex, cache, siz
       return entry.buffer;
     })();
 
-  // Uniform buffer (16-byte aligned or compute-prepared)
-  const ub = usingComputed
-    ? computed.uniformBuffer
-    : (() => {
+  // Uniform buffer (16-byte aligned)
+  const ub = (() => {
       const uniformBytes = cmd.uniformDwords != null ? cmd.uniformDwords.byteLength : 0;
       const usedWords = cmd.uniformUsedDwords ?? (cmd.uniformDwords?.length ?? 0);
       const alignedSize = Math.max(16, Math.ceil(uniformBytes / 16) * 16);

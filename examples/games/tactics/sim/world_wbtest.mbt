@@ -163,6 +163,9 @@ test "maps are the same from both sides" {
       )
     }
     guard stage.extra is Some((blue, red)) else { fail("no extra infantry") }
-    assert_eq(world.cell_at(blue.0, blue.1), last - world.cell_at(red.0, red.1))
+    assert_eq(
+      world.grid.cell(blue.0, blue.1),
+      last - world.grid.cell(red.0, red.1),
+    )
   }
 }

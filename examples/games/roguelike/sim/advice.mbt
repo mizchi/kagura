@@ -32,16 +32,12 @@ pub(all) enum Advice {
 }
 
 ///|
-fn World::slot_of(self : World, effect : Effect) -> Int32? {
+/// Slot of a recognised item.
+pub fn World::slot_of(self : World, effect : Effect) -> Int32? {
   if !self.knows(effect) {
     return None
   }
-  for slot, stack in self.pack {
-    if stack.effect == effect {
-      return Some(slot)
-    }
-  }
-  None
+  self.pack.search_by(stack => stack.effect == effect)
 }
 
 ///|
@@ -60,7 +56,7 @@ fn World::unknown_slot(self : World, wanted : (Effect) -> Bool) -> Int32? {
 
 ///|
 /// Holds a recognised item that ends any fight.
-pub fn World::known_escape(self : World) -> Bool {
+fn World::known_escape(self : World) -> Bool {
   self.pack
   .iter()
   .any(stack => stack.effect.is_escape() && self.knows(stack.effect))
@@ -175,29 +171,27 @@ fn World::safer_step(self : World, foes : Array[Monster]) -> Int32? {
 }
 
 ///|
+/// Steps to every known cell the player can get to around everyone.
+fn World::open_ways(self : World) -> Array[Int32] {
+  let floor = self.floor()
+  floor.distances(self.at, at => floor.known[at] && floor.monster_at(at) is None)
+}
+
+///|
 /// The corridor cell to back into, and what the fight looks like from there.
-pub fn World::lane_near(self : World, foes : Array[Monster]) -> (Int32, Int32)? {
+fn World::lane_near(self : World, foes : Array[Monster]) -> (Int32, Int32)? {
   let floor = self.floor()
   if floor.openness(self.at) <= 2 {
     return None
   }
-  let reach = floor.distances(self.at, at => {
-    floor.known[at] && floor.monster_at(at) is None
+  let reach = self.open_ways()
+  let lane = nearest(reach, within=7, at => {
+    floor.openness(at) <= 2 &&
+    // Not past anyone: they must not get there first.
+    foes.iter().all(foe => gap(foe.at, at) > reach[at])
   })
-  let mut best : Int32? = None
-  let mut nearest = 7
-  for at, far in reach {
-    if far > 0 &&
-      far < nearest &&
-      floor.openness(at) <= 2 &&
-      // Not past anyone: they must not get there first.
-      foes.iter().all(foe => gap(foe.at, at) > far) {
-      best = Some(at)
-      nearest = far
-    }
-  }
-  guard best is Some(at) else { return None }
-  let hope = self.outlook_of(foes, lane=true) - self.toll(foes, nearest)
+  guard lane is Some(at) else { return None }
+  let hope = self.outlook_of(foes, lane=true) - self.toll(foes, reach[at])
   Some((at, hope))
 }
 
@@ -269,9 +263,7 @@ fn World::way_out(self : World, foes : Array[Monster]) -> Advice? {
 /// Nearest stairs that none of these enemies reaches first, and the way there.
 fn World::open_stairs(self : World, foes : Array[Monster]) -> (Int32, Int32)? {
   let floor = self.floor()
-  let reach = floor.distances(self.at, at => {
-    floor.known[at] && floor.monster_at(at) is None
-  })
+  let reach = self.open_ways()
   let mut best : (Int32, Int32)? = None
   for at in [floor.up, floor.down] {
     if at >= 0 &&
@@ -434,8 +426,8 @@ pub fn World::vault_door(self : World) -> Int32? {
   if floor.cells[self.at] == VaultDoor || room.contains(self.at) {
     return None
   }
-  if floor.known[cell_at(room.x, room.y)] &&
-    floor.known[cell_at(room.x + room.w - 1, room.y + room.h - 1)] {
+  if floor.known[grid.cell(room.x, room.y)] &&
+    floor.known[grid.cell(room.x + room.w - 1, room.y + room.h - 1)] {
     return None
   }
   for at, cell in floor.cells {

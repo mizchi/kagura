@@ -8,21 +8,8 @@ fn Rogue::act(self : Rogue, frame : @kit.Frame) -> Unit {
   if frame.held.length() == 0 {
     self.startled = false
   }
-  let steering = frame.step_direction() is Some(_)
   if self.auto != Still {
-    if frame.click != "" || frame.cancel || steering || frame.keys.length() > 0 {
-      // Any input takes over. Asking for the same thing again only stops it.
-      let same = (frame.click == "explore" && self.auto == Exploring) ||
-        (frame.click == "rest" && self.auto == Resting)
-      self.auto = Still
-      if same {
-        return
-      }
-    } else {
-      self.beat -= 1
-      if self.beat <= 0 {
-        self.carry_on()
-      }
+    if !self.interrupt(frame) {
       return
     }
   } else if frame.cancel {
@@ -46,23 +33,34 @@ fn Rogue::act(self : Rogue, frame : @kit.Frame) -> Unit {
     "swap" => self.turn(() => self.world.swap_weapon())
     "use" => self.use_picked()
     "close" => self.picked = -1
-    id => {
-      for slot in 0..<self.world.pack.length() {
-        if id == "item\{slot}" {
-          self.pick(slot)
-        }
+    id =>
+      if @kit.spot_numbers(id, "item") is [slot] {
+        self.pick(slot)
+      } else if @kit.spot_numbers(id, "foe") is [monster] {
+        self.watched = if self.watched == monster { -1 } else { monster }
       }
-      for monster in self.world.visible() {
-        if id == "foe\{monster.id}" {
-          self.watched = if self.watched == monster.id {
-            -1
-          } else {
-            monster.id
-          }
-        }
-      }
-    }
   }
+}
+
+///|
+/// Go on with what is automatic, or let any input take over. Returns whether
+/// that input is still to be obeyed.
+fn Rogue::interrupt(self : Rogue, frame : @kit.Frame) -> Bool {
+  if frame.click == "" &&
+    !frame.cancel &&
+    frame.step_direction() is None &&
+    frame.keys.length() == 0 {
+    self.beat -= 1
+    if self.beat <= 0 {
+      self.carry_on()
+    }
+    return false
+  }
+  // Asking for the same thing again only stops it.
+  let same = (frame.click == "explore" && self.auto == Exploring) ||
+    (frame.click == "rest" && self.auto == Resting)
+  self.auto = Still
+  !same
 }
 
 ///|
@@ -70,16 +68,13 @@ let perks : Array[@sim.Perk] = [Vigor, Strength, Breath]
 
 ///|
 fn Rogue::act_level(self : Rogue, frame : @kit.Frame) -> Unit {
-  for i, perk in perks {
-    if frame.click == "perk\{i}" {
-      if self.world.choose(perk) {
-        self.note("\{perk_name(perk)}を伸ばしました。", @kit.gold)
-        @kit.play(LevelUp)
-        self.advice = self.world.advice()
-      } else {
-        self.refuse("回復はこれ以上伸びません。")
-      }
-    }
+  guard @kit.spot_numbers(frame.click, "perk") is [i] else { return }
+  if self.world.choose(perks[i]) {
+    self.note("\{perk_name(perks[i])}を伸ばしました。", @kit.gold)
+    @kit.play(LevelUp)
+    self.advice = self.world.advice()
+  } else {
+    self.notice.refuse("回復はこれ以上伸びません。")
   }
 }
 
@@ -95,26 +90,20 @@ let diagonals : Array[(@kit.Key, Int32, Int32)] = [
 ///|
 fn Rogue::steer(self : Rogue, frame : @kit.Frame) -> Unit {
   let mut way = frame.step_direction()
-  let mut fresh = false
-  for key in frame.keys {
-    if key is (Up | Down | Left | Right | Char('W' | 'A' | 'S' | 'D')) {
-      fresh = true
-    }
-  }
+  let mut fresh = frame.keys
+    .iter()
+    .any(key => key is (Up | Down | Left | Right | Char('W' | 'A' | 'S' | 'D')))
   if way is Some(_) && !fresh {
     // Two directions held together become a diagonal.
-    let side = (if frame.is_held(Left) || frame.is_held(Char('A')) {
-        -1
+    let held = (arrow : @kit.Key, letter : Char) => {
+      if frame.is_held(arrow) || frame.is_held(Char(letter)) {
+        1
       } else {
         0
-      }) +
-      (if frame.is_held(Right) || frame.is_held(Char('D')) { 1 } else { 0 })
-    let rise = (if frame.is_held(Up) || frame.is_held(Char('W')) {
-        -1
-      } else {
-        0
-      }) +
-      (if frame.is_held(Down) || frame.is_held(Char('S')) { 1 } else { 0 })
+      }
+    }
+    let side = held(Right, 'D') - held(Left, 'A')
+    let rise = held(Down, 'S') - held(Up, 'W')
     if side != 0 && rise != 0 {
       way = Some((side, rise))
     }
@@ -130,7 +119,7 @@ fn Rogue::steer(self : Rogue, frame : @kit.Frame) -> Unit {
     return
   }
   self.startled = false
-  self.step_to(self.world.at + @sim.cell_at(dx, dy))
+  self.step_to(self.world.at + @sim.grid.cell(dx, dy))
 }
 
 ///|
@@ -157,7 +146,7 @@ fn Rogue::step_to(self : Rogue, to : Int32) -> Unit {
       self.startled = true
     }
   } else {
-    self.refuse("壁があって進めません。")
+    self.notice.refuse("壁があって進めません。")
   }
 }
 
@@ -167,8 +156,7 @@ fn Rogue::click_board(self : Rogue, x : Double, y : Double) -> Unit {
   let floor = world.floor()
   let at = self.cell_under(x, y)
   self.picked = -1
-  let target = world.visible().iter().find_first(monster => monster.at == at)
-  if target is Some(monster) {
+  if world.visible_at(at) is Some(monster) {
     self.watched = monster.id
     if world.reaches(monster) {
       self.turn(() => world.attack(monster))
@@ -182,11 +170,11 @@ fn Rogue::click_board(self : Rogue, x : Double, y : Double) -> Unit {
       self.turn(() => world.wait())
     }
   } else if !floor.known[at] {
-    self.refuse(
+    self.notice.refuse(
       "まだ見ていない場所です。「探索」で調べられます。",
     )
   } else if !floor.walkable(at) {
-    self.refuse("壁があって進めません。")
+    self.notice.refuse("壁があって進めません。")
   } else {
     self.start(Walking(at))
   }
@@ -197,12 +185,8 @@ fn Rogue::click_board(self : Rogue, x : Double, y : Double) -> Unit {
 /// too small to hit exactly.
 fn Rogue::click_map(self : Rogue, x : Double, y : Double) -> Unit {
   let floor = self.world.floor()
-  let column = ((x - map_x) / map_cell).floor().to_int()
-  let row = ((y - map_y) / map_cell).floor().to_int()
-  let to = @sim.cell_at(
-    column.max(0).min(@sim.columns - 1),
-    row.max(0).min(@sim.rows - 1),
-  )
+  let (column, row) = small_map.place(x, y)
+  let to = closest_cell(column, row)
   let mut best : Int32? = None
   let mut nearest = 3
   for at, known in floor.known {
@@ -217,7 +201,7 @@ fn Rogue::click_map(self : Rogue, x : Double, y : Double) -> Unit {
   match best {
     Some(at) => self.start(Walking(at))
     None =>
-      self.refuse(
+      self.notice.refuse(
         "まだ見ていない場所です。「探索」で調べられます。",
       )
   }
@@ -242,18 +226,17 @@ fn Rogue::press_stairs(self : Rogue) -> Unit {
     if floor.known[floor.down] {
       self.start(Walking(floor.down))
     } else {
-      self.refuse(
+      self.notice.refuse(
         "下り階段はまだ見つかっていません。「探索」で探せます。",
       )
     }
-    return
-  }
-  if floor.cells.search(Light) is Some(at) && world.steps_to(at) is Some(_) {
+  } else if floor.cells.search(Light) is Some(at) &&
+    world.steps_to(at) is Some(_) {
     self.start(Walking(at))
   } else if world.vault_door() is Some(at) {
     self.start(Walking(at))
   } else {
-    self.refuse(
+    self.notice.refuse(
       "灯はまだ見つかっていません。「探索」で探せます。",
     )
   }
@@ -262,7 +245,9 @@ fn Rogue::press_stairs(self : Rogue) -> Unit {
 ///|
 fn Rogue::pick(self : Rogue, slot : Int32) -> Unit {
   if slot >= self.world.pack.length() {
-    self.refuse("\{slot_key(slot)}番には何も入っていません。")
+    self.notice.refuse(
+      "\{slot_key(slot)}番には何も入っていません。",
+    )
   } else if self.picked == slot {
     self.use_picked()
   } else {

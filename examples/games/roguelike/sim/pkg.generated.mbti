@@ -2,15 +2,12 @@
 package "mizchi/roguelike/sim"
 
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
 
 // Values
-pub fn cell_at(Int32, Int32) -> Int32
-
-pub let columns : Int32
-
 pub let depth_count : Int32
 
 pub let effects : Array[Effect]
@@ -19,19 +16,15 @@ pub let fire_radius : Int32
 
 pub fn gap(Int32, Int32) -> Int32
 
+pub let grid : @grid2d.Grid
+
 pub fn level_cost(Int32) -> Int32
-
-pub let max_torch : Int32
-
-pub let might_bonus : Int32
 
 pub let monster_kinds : Array[MonsterKind]
 
-pub let rows : Int32
+pub fn square_gap(Int32, Int32) -> Int32
 
 pub let stair_oil : Int32
-
-pub let start_hp : Int32
 
 pub let start_torch : Int32
 
@@ -107,7 +100,6 @@ pub(all) enum Effect {
   Map
   Alarm
 }
-pub fn Effect::is_escape(Self) -> Bool
 pub fn Effect::is_potion(Self) -> Bool
 
 #derive(@debug.Debug)
@@ -152,8 +144,6 @@ pub fn Floor::distances(Self, Int32, (Int32) -> Bool) -> Array[Int32]
 pub fn Floor::explored(Self) -> Int32
 pub fn Floor::loot_at(Self, Int32) -> Loot?
 pub fn Floor::monster_at(Self, Int32) -> Monster?
-pub fn Floor::openness(Self, Int32) -> Int32
-pub fn Floor::sees(Self, Int32, Int32, reach? : Int32) -> Bool
 pub fn Floor::walkable(Self, Int32) -> Bool
 
 #derive(Eq, @debug.Debug)
@@ -196,7 +186,6 @@ pub struct Monster {
   mut ready : Bool
   mut marked : Bool
 }
-pub fn Monster::pace(Self) -> Int32
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum MonsterKind {
@@ -258,8 +247,6 @@ pub(all) struct Record {
   mut deaths : Int32
   mut trait_seen : Bool
 }
-
-type Rng
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Room {
@@ -340,15 +327,14 @@ pub fn World::fire_damage(Self) -> Int32
 pub fn World::floor(Self) -> Floor
 pub fn World::foes(Self) -> Array[Monster]
 pub fn World::hunted(Self) -> Bool
-pub fn World::known_escape(Self) -> Bool
 pub fn World::knows(Self, Effect) -> Bool
-pub fn World::lane_near(Self, Array[Monster]) -> (Int32, Int32)?
 pub fn World::look_of(Self, Effect) -> Int32
 pub fn World::new(Int32, knowledge? : Knowledge) -> Self
 pub fn World::outlook(Self) -> Int32
 pub fn World::reaches(Self, Monster) -> Bool
 pub fn World::recovery(Self) -> Int32
 pub fn World::rest(Self) -> Pause?
+pub fn World::slot_of(Self, Effect) -> Int32?
 pub fn World::state(Self) -> Map[String, @json.Json]
 pub fn World::steps_to(Self, Int32) -> Int32?
 pub fn World::swap_weapon(Self) -> Bool
@@ -358,6 +344,7 @@ pub fn World::travel(Self, Int32) -> Pause?
 pub fn World::use_item(Self, Int32) -> Bool
 pub fn World::vault_door(Self) -> Int32?
 pub fn World::visible(Self) -> Array[Monster]
+pub fn World::visible_at(Self, Int32) -> Monster?
 pub fn World::wait(Self) -> Bool
 pub fn World::walk(Self, Int32) -> Bool
 pub fn World::weapon_here(Self) -> Weapon?

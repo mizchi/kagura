@@ -102,18 +102,17 @@ fn Autochess::strike(self : Autochess) -> Unit {
     battle.tick >= 100 else {
     return
   }
-  let mut best = (0, 0, 0)
-  for row in 0..<@sim.rows {
-    for column in 0..<@sim.columns {
-      let count = battle.order_targets(Bolt, column, row).length()
-      if count > best.2 {
-        best = (column, row, count)
-      }
+  let mut best = (0, 0)
+  for cell in 0..<@sim.grid.size() {
+    let count = battle.order_targets(Bolt, cell).length()
+    if count > best.1 {
+      best = (cell, count)
     }
   }
-  if best.2 >= 3 || (best.2 > 0 && battle.tick > 360) {
+  if best.1 >= 3 || (best.1 > 0 && battle.tick > 360) {
+    let (column, row) = @sim.grid.place(best.0)
     self.click("bolt")
-    self.click(cell_id(best.0, best.1))
+    self.click(cell_id(column, row))
   }
 }
 
@@ -121,14 +120,14 @@ fn Autochess::strike(self : Autochess) -> Unit {
 /// Play a run with the pointer only, looking at every screen on the way.
 fn Autochess::play_by_clicks(self : Autochess) -> Unit raise {
   let mut battles = 0
-  while self.screen == Play {
-    check_text(self)
+  while self.screen.current() == Play {
+    @testing.look(self) |> ignore
     if self.news is Some(_) {
       self.click("news")
     }
     self.shop_by_clicks()
-    check_text(self)
-    assert_true(@kit.wrap(self.hint(), 916.0).length() <= 2)
+    @testing.look(self) |> ignore
+    @testing.fits(self.hint(), 916.0)
     let (first, second) = self.money_advice(0, self.campaign.gold)
     assert_true(@kit.text_width(first) <= side_w - 20.0)
     assert_true(@kit.text_width(second) <= side_w - 20.0)
@@ -137,15 +136,15 @@ fn Autochess::play_by_clicks(self : Autochess) -> Unit raise {
     battles += 1
     assert_true(battles < 40)
     while self.campaign.phase == Fight {
-      self.wait(10)
+      @testing.wait(self, 10)
       self.strike()
     }
-    self.wait(report_delay + 2)
-    check_text(self)
+    @testing.wait(self, report_delay + 2)
+    @testing.look(self) |> ignore
     self.click("proceed")
-    self.wait(1)
+    @testing.wait(self, 1)
   }
-  check_text(self)
+  @testing.look(self) |> ignore
 }
 
 ///|

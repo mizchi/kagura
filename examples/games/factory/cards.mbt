@@ -26,69 +26,55 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
 }
 
 ///|
+fn Factory::draw_result(self : Factory, canvas : @kit.Canvas) -> Unit {
+  if self.world.status == Won {
+    @kit.result_card(
+      canvas,
+      won=true,
+      title="全部の注文を納めた",
+      lines=self.review(),
+    )
+  } else {
+    @kit.result_card(
+      canvas,
+      won=false,
+      title="信用がなくなった",
+      lines=self.review(),
+      retry="始めから",
+      next="この注文から",
+    )
+  }
+}
+
+///|
 /// Between orders: what was earned, what is wanted next, and the new thing.
 fn Factory::draw_brief(self : Factory, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let next = world.order + 1
-  let order = @sim.orders[next]
-  let report = world.reports[world.order]
-  canvas.modal()
-  let (x, w) = (150.0, 660.0)
+  let w = 660.0
   let texts = lesson(next).map(text => @kit.wrap(text, w - 130.0))
-  let rows = texts.fold(init=0.0, (sum, lines) => {
-    sum + (lines.length().to_double() * 18.0).max(34.0) + 12.0
-  })
+  let rows = texts.fold(init=0.0, (sum, lines) => sum + row_height(lines))
   let h = 268.0 + rows
-  let y = ((540.0 - h) / 2.0).round()
-  canvas.panel(x, y, w, h, border=@kit.gold)
-  canvas.text(
-    480.0,
-    y + 18.0,
+  let (x, y) = @kit.window(
+    canvas,
+    w,
+    h,
     "注文\{world.order + 1} 達成",
-    size=2.0,
-    align=Center,
-    color=@kit.gold,
+    head=18.0,
   )
+  let time = @kit.clock(world.reports[world.order].time / 60)
   let extra = world.bonus()
   canvas.text(
     480.0,
     y + 58.0,
-    "\{duration(report.time / 60)} で納めました。報酬 \{world.current().reward}" +
+    "\{time} で納めました。報酬 \{world.current().reward}" +
     (if extra > 0 { "、早く納めた分 \{extra}" } else { "" }) +
     "。",
     align=Center,
   )
   canvas.rect(x + 30.0, y + 86.0, w - 60.0, 1.0, @kit.panel_border)
-  canvas.text(x + 34.0, y + 100.0, "次の注文", color=@kit.dim)
-  canvas.text(
-    x + 34.0,
-    y + 126.0,
-    "\{order.item.name()} \{order.count}個",
-    size=2.0,
-  )
-  canvas.text(
-    x + 34.0,
-    y + 166.0,
-    "期限 \{duration(order.seconds)}   報酬 \{order.reward}",
-    color=@kit.dim,
-  )
-  draw_recipe(canvas, order.item, x + 370.0, y + 136.0)
-  let mut top = y + 196.0
-  for i, lines in texts {
-    let icon = if i == 0 { lesson_kind(next) } else { None }
-    match icon {
-      Some(kind) =>
-        draw_face(canvas, kind, order.item, x + 52.0, top + 17.0, 0.3, true)
-      None => canvas.circle(x + 52.0, top + 17.0, 4.0, @kit.gold)
-    }
-    let tall = lines.length().to_double() * 18.0
-    canvas.text(
-      x + 84.0,
-      top + ((34.0 - tall) / 2.0).max(0.0) + 1.0,
-      lines.join("\n"),
-    )
-    top += tall.max(34.0) + 12.0
-  }
+  draw_order_ahead(canvas, @sim.orders[next], x + 34.0, y + 100.0)
+  draw_lesson(canvas, next, texts, x + 52.0, y + 196.0)
   canvas.button(
     "accept",
     370.0,
@@ -99,7 +85,59 @@ fn Factory::draw_brief(self : Factory, canvas : @kit.Canvas) -> Unit {
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
+}
+
+///|
+fn draw_order_ahead(
+  canvas : @kit.Canvas,
+  order : @sim.Order,
+  x : Double,
+  y : Double,
+) -> Unit {
+  canvas.text(x, y, "次の注文", color=@kit.dim)
+  canvas.text(x, y + 26.0, "\{order.item.name()} \{order.count}個", size=2.0)
+  canvas.text(
+    x,
+    y + 66.0,
+    "期限 \{@kit.clock(order.seconds)}   報酬 \{order.reward}",
+    color=@kit.dim,
+  )
+  draw_recipe(canvas, order.item, x + 336.0, y + 36.0)
+}
+
+///|
+/// What an order teaches, the machine it brings beside the first text.
+fn draw_lesson(
+  canvas : @kit.Canvas,
+  order : Int32,
+  texts : Array[Array[String]],
+  x : Double,
+  y : Double,
+) -> Unit {
+  let mut top = y
+  for i, lines in texts {
+    let icon = if i == 0 { lesson_kind(order) } else { None }
+    match icon {
+      Some(kind) => {
+        let product = @sim.orders[order].item
+        draw_face(canvas, kind, product, x, top + 17.0, 0.3, true)
+      }
+      None => canvas.circle(x, top + 17.0, 4.0, @kit.gold)
+    }
+    let tall = lines.length().to_double() * 18.0
+    canvas.text(
+      x + 32.0,
+      top + ((34.0 - tall) / 2.0).max(0.0) + 1.0,
+      lines.join("\n"),
+    )
+    top += row_height(lines)
+  }
+}
+
+///|
+/// Room for one text of a lesson, or for the icon beside it.
+fn row_height(lines : Array[String]) -> Double {
+  (lines.length().to_double() * 18.0).max(34.0) + 12.0
 }
 
 ///|

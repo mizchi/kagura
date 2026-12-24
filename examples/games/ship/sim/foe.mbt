@@ -30,7 +30,7 @@ let foe_pips : Int32 = 2
 let foe_refill : Int32 = 55
 
 ///|
-fn Foe::new(kind : FoeKind, bounty~ : Bool, rng~ : Rng) -> Foe {
+fn Foe::new(kind : FoeKind, bounty~ : Bool, rng~ : @random.Rng) -> Foe {
   let stats = kind.stats()
   let hull = if bounty { stats.hull * 13 / 10 } else { stats.hull }
   let shield = stats.shield + (if bounty { 1 } else { 0 })
@@ -104,6 +104,25 @@ pub fn Foe::ticks_left(self : Foe, gun : FoeGun) -> Int32 {
 ///|
 pub fn FoeGun::aiming(self : FoeGun) -> Bool {
   self.load >= (self.stats.period - aim_warning).to_double()
+}
+
+///|
+/// A fire breaks the room, then takes hull.
+fn Foe::burn(self : Foe) -> Unit {
+  for room in self.rooms {
+    if room.fire <= 0.0 {
+      continue
+    }
+    room.scorch += 1
+    if room.scorch >= 200 {
+      room.scorch = 0
+      if room.damage < room.level && room.part != Magazine {
+        room.damage += 1
+      } else {
+        self.hull -= 1
+      }
+    }
+  }
 }
 
 ///|

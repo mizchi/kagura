@@ -98,9 +98,7 @@ fn Tactics::hint(self : Tactics) -> String {
 fn Tactics::narrate(self : Tactics, event : @sim.Event) -> String {
   fn who(id : Int32) -> String {
     match self.reel.find(id) {
-      Some(actor) =>
-        (if actor.side == Red { "敵の" } else { "あなたの" }) +
-        unit_name(actor.kind)
+      Some(actor) => owner_name(actor.side) + unit_name(actor.kind)
       None => "部隊"
     }
   }
@@ -149,6 +147,13 @@ fn Tactics::hint_idle(self : Tactics) -> String {
   if world.turns_left() <= 2 {
     return "残り\{world.turns_left()}ターン。終わった時に家の多い方が勝ちです。いまは、あなた \{world.houses(Blue)}、敵 \{world.houses(Red)}。"
   }
+  self.lesson(ready)
+}
+
+///|
+/// What this turn of this map is good for learning.
+fn Tactics::lesson(self : Tactics, ready : Int32) -> String {
+  let world = self.world
   match (self.stage, world.round) {
     (0, 1) if ready == world.army(Blue).length() =>
       "前に出ている敵を、2体で続けて攻撃すると倒せます。青い歩兵を1体クリックしてください。"

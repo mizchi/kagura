@@ -1340,3 +1340,51 @@ test "rebuild_entity_instance_scratch separates fireball from arrow instances" {
     1,
   )
 }
+
+///|
+test "ground markers of a crowd share draws and keep every disc" {
+  let state = GameState::new(seed=42)
+  state.world.mode = @game.Playing
+  let px = state.world.player.x
+  let py = state.world.player.y
+  for i in 0..<30 {
+    @game.add_telegraph_line(
+      state.world,
+      px,
+      py,
+      px + tile_size * 2.0,
+      py + i.to_double(),
+      tile_size * 0.5,
+      60,
+    )
+  }
+  let region = compute_visible_region(
+    state.world.dungeon.rooms,
+    px,
+    py,
+    state.world.dungeon.grid.width,
+    state.world.dungeon.grid.height,
+  )
+  let commands : Array[@gfx.DrawTrianglesCommand] = []
+  push_entity_instanced_cmds(
+    state,
+    region,
+    state.camera.to_camera3d(),
+    state.pipeline.scene_target,
+    1280,
+    720,
+    commands,
+  )
+  let disc = state.meshes.telegraph_disc
+  let mut draws = 0
+  let mut discs = 0
+  for command in commands {
+    if physical_equal(command.vertex_data, disc.vertex_data) {
+      draws += 1
+      discs += command.instance_count
+    }
+  }
+  assert_eq(discs, state.entity_instance_scratch.telegraph_instances.length())
+  assert_true(discs >= 90)
+  assert_eq(draws, 1)
+}

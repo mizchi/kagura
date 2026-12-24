@@ -30,12 +30,12 @@ fn Workshop::draw_scene(self : Workshop, canvas : @kit.Canvas) -> Unit {
   self.draw_helpers(canvas)
   self.draw_ship(canvas)
   self.draw_stars(canvas)
-  for cast in self.casts {
-    let age = cast.age.to_double() / 16.0
+  self.casts.each((cast, age) => {
+    let { x, y, color, .. } = cast
     let radius = cast.radius * (1.0 - age * 0.5)
-    canvas.ring(cast.x, cast.y, radius, cast.color, width=3.0, alpha=1.0 - age)
-    draw_mesh(canvas, cast.x, cast.y, radius, cast.color, 0.6 * (1.0 - age))
-  }
+    canvas.ring(x, y, radius, color, width=3.0, alpha=1.0 - age)
+    draw_mesh(canvas, x, y, radius, color, 0.6 * (1.0 - age))
+  })
 }
 
 ///|
@@ -56,7 +56,7 @@ fn Workshop::draw_sky(self : Workshop, canvas : @kit.Canvas) -> Unit {
     canvas.rect(
       0.0,
       band.to_double() * 32.0,
-      616.0,
+      @sim.sky_width,
       32.0,
       @kit.mix(night, warm, glow),
     )
@@ -84,8 +84,8 @@ fn Workshop::draw_sky(self : Workshop, canvas : @kit.Canvas) -> Unit {
 
 ///|
 fn Workshop::draw_ground(self : Workshop, canvas : @kit.Canvas) -> Unit {
-  canvas.rect(0.0, horizon, 616.0, scene_h - horizon, 0x26402f)
-  canvas.rect(0.0, horizon, 616.0, 5.0, 0x3b6247)
+  canvas.rect(0.0, horizon, @sim.sky_width, scene_h - horizon, 0x26402f)
+  canvas.rect(0.0, horizon, @sim.sky_width, 5.0, 0x3b6247)
   for i in 0..<26 {
     let x = (i * 83 % 590).to_double()
     let y = horizon + 12.0 + (i * 37 % 54).to_double()

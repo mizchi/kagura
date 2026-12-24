@@ -24,6 +24,11 @@ All notable changes to this project will be documented in this file.
   the CPU rasterizer. A command for the whole screen has to
   pass `dst.width` and `dst.height`. With a fixed size, a larger window is cut off.
 
+- `particle3d.ParticleManager` draws billboards as instances, up to 1,024 per command,
+  instead of one mesh. `vertex_scratch` and `index_scratch` are replaced by
+  `instance_scratch`. Submit its commands before the next call to
+  `append_draw_commands`, which writes over their uniforms.
+
 ### Added
 
 - `just character <name> "--image <picture>"`: turns a picture into a rigged,
@@ -73,6 +78,14 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The browser renderer skins every mesh in the vertex shader. The compute pass it
+  used for single meshes uploaded their vertices again whenever the order of the
+  draws changed. With 256 enemies in `hacknslash_3d`, a frame takes 20.6-24.5 ms
+  instead of 27.8-30.1 ms on an Apple M5.
+- The native renderer packs vertices into storage it uses again: 200,000 vertices of
+  unregistered meshes cost 1.9 ms of CPU time per frame instead of 4.9 ms.
+- `just native-bench` reports CPU time without waiting for the display, and finds
+  GLFW from Homebrew by itself, as does `just native-vrt`.
 - Native 2D colors now match the browser and the CPU rasterizer. The surface uses a
   non-sRGB format when it can, so clear colors and translucent draws look different
   from `0.8.0`.
@@ -92,6 +105,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
+  `push_instanced_*_with_color_optimization_and_view_projection` functions now split
+  the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
 - `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
   their unlit inside. Code that reversed the indices to work around this has to
   stop doing so.

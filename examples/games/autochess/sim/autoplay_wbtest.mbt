@@ -114,7 +114,11 @@ let back_cells : Array[(Int32, Int32)] = [
 ]
 
 ///|
-fn Campaign::arrange(self : Campaign, policy : Policy, rng : Rng) -> Unit {
+fn Campaign::arrange(
+  self : Campaign,
+  policy : Policy,
+  rng : @random.Rng,
+) -> Unit {
   let team = best_team(self.units, self.slots, policy.bonds)
   let mut bench = 0
   for unit in self.units {
@@ -161,7 +165,11 @@ fn Campaign::rehearse(self : Campaign) -> Int32 {
 
 ///|
 /// Keep the best of several random swaps of position.
-fn Campaign::rearrange(self : Campaign, tries : Int32, rng : Rng) -> Unit {
+fn Campaign::rearrange(
+  self : Campaign,
+  tries : Int32,
+  rng : @random.Rng,
+) -> Unit {
   let mut best = self.rehearse()
   for _ in 0..<tries {
     if best > 0 {
@@ -170,7 +178,7 @@ fn Campaign::rearrange(self : Campaign, tries : Int32, rng : Rng) -> Unit {
     let team = self.fielded()
     let unit = team[rng.below(team.length())]
     let from = unit.place
-    let to : Place = Board(rng.below(half), rng.below(rows))
+    let to : Place = Board(rng.below(half), rng.below(grid.rows))
     self.move_unit(unit, to) |> ignore
     let value = self.rehearse()
     if value >= best {
@@ -258,35 +266,30 @@ fn Battle::autocommand(self : Battle, ward : Bool) -> Unit {
   if self.order is Some(_) || self.tick < 90 || self.tick % 10 != 0 {
     return
   }
-  let mut best = (0, 0, 0)
-  for row in 0..<rows {
-    for column in 0..<columns {
-      let mut value = 0
-      for fighter in self.order_targets(Bolt, column, row) {
-        value += 2 + (fighter.charging > 0).to_int()
-      }
-      if value > best.2 {
-        best = (column, row, value)
-      }
+  let mut best = (0, 0)
+  for cell in 0..<grid.size() {
+    let mut value = 0
+    for fighter in self.order_targets(Bolt, cell) {
+      value += 2 + (fighter.charging > 0).to_int()
+    }
+    if value > best.1 {
+      best = (cell, value)
     }
   }
   if ward {
-    for row in 0..<rows {
-      for column in 0..<columns {
-        let reached = self.order_targets(Ward, column, row)
-        let missing = reached.fold(init=0, (sum, ally) => {
-          sum +
-          (ally.max_hp - ally.hp).min(ally.max_hp * self.ward_percent / 100)
-        })
-        if reached.length() >= 3 && missing > self.bolt_damage * 3 {
-          self.command(Ward, column, row) |> ignore
-          return
-        }
+    for cell in 0..<grid.size() {
+      let reached = self.order_targets(Ward, cell)
+      let missing = reached.fold(init=0, (sum, ally) => {
+        sum + (ally.max_hp - ally.hp).min(ally.max_hp * self.ward_percent / 100)
+      })
+      if reached.length() >= 3 && missing > self.bolt_damage * 3 {
+        self.command(Ward, cell) |> ignore
+        return
       }
     }
   }
-  if best.2 >= 6 || (self.tick > 360 && best.2 > 0) {
-    self.command(Bolt, best.0, best.1) |> ignore
+  if best.1 >= 6 || (self.tick > 360 && best.1 > 0) {
+    self.command(Bolt, best.0) |> ignore
   }
 }
 
@@ -307,7 +310,7 @@ fn Campaign::watch(self : Campaign, policy : Policy) -> Unit {
 /// that returns also shows that nobody gets stuck.
 fn autoplay(seed : Int32, policy : Policy) -> Campaign {
   let campaign = Campaign::new(seed)
-  let rng = Rng::new(seed + 31)
+  let rng = @random.Rng::new(seed + 31)
   while !(campaign.phase is (Cleared | Fallen)) {
     campaign.shopping(policy)
     campaign.arrange(policy, rng)
@@ -367,7 +370,7 @@ fn second_chances(seeds : Int32) -> (Int32, Int32) {
   let mut turned = 0
   for seed in 1..<=seeds {
     let campaign = Campaign::new(seed)
-    let rng = Rng::new(seed + 31)
+    let rng = @random.Rng::new(seed + 31)
     while !(campaign.phase is (Cleared | Fallen)) {
       campaign.shopping(sensible)
       campaign.arrange(sensible, rng)

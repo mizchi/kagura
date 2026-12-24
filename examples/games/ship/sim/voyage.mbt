@@ -33,12 +33,12 @@ pub struct Voyage {
   taken : Array[Int32]
   mut won : Int32
   mut fled : Int32
-  priv rng : Rng
+  priv rng : @random.Rng
 }
 
 ///|
 pub fn Voyage::new(seed : Int32) -> Voyage {
-  let rng = Rng::new(seed)
+  let rng = @random.Rng::new(seed)
   {
     ship: Ship::new(),
     coins: 0,
@@ -131,7 +131,7 @@ fn Voyage::stock(self : Voyage) -> Unit {
 fn Voyage::start_battle(self : Voyage, kind : FoeKind, bounty~ : Bool) -> Unit {
   // Battles take their own numbers: how long one lasts must not change the
   // places that follow.
-  let rng = Rng::new(self.rng.below(1 << 20))
+  let rng = @random.Rng::new(self.rng.below(1 << 20))
   self.battle = Some(Battle::new(self.ship, kind, bounty~, rng~))
   self.stage = Fight
 }
@@ -228,7 +228,7 @@ pub fn Voyage::depart(self : Voyage) -> Bool {
 ///|
 pub fn Voyage::snapshot(self : Voyage) -> String {
   let guns : Json = ToJson::to_json(
-    self.ship.guns.map(gun => "\{@debug.to_string(gun.kind)}"),
+    self.ship.guns.map(gun => @debug.to_string(gun.kind)),
   )
   let value : Json = {
     "stage": @debug.to_string(self.stage),

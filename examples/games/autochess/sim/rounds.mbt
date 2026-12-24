@@ -10,10 +10,7 @@ pub(all) struct Post {
 }
 
 ///|
-pub let columns : Int32 = 8
-
-///|
-pub let rows : Int32 = 4
+pub let grid : @grid2d.Grid = @grid2d.Grid::new(8, 4)
 
 ///|
 /// Columns on each side.
@@ -165,14 +162,14 @@ pub fn Feature::open(self : Feature, round : Int32) -> Bool {
 
 ///|
 /// Extra hit points and attack of the enemy, in percent, on top of stars.
-pub fn drill(round : Int32) -> Int32 {
+fn drill(round : Int32) -> Int32 {
   (round - 1) * 3 / 2
 }
 
 ///|
 /// The team of a round. Half the runs see it upside down, so where to stand is
 /// read from the board rather than remembered.
-fn enemy_team(round : Int32, rng : Rng) -> Lineup {
+fn enemy_team(round : Int32, rng : @random.Rng) -> Lineup {
   let choices = lineups[round - 1]
   let team = choices[rng.below(choices.length())]
   if rng.below(2) == 0 {
@@ -180,6 +177,6 @@ fn enemy_team(round : Int32, rng : Rng) -> Lineup {
   }
   {
     ..team,
-    posts: team.posts.map(post => { ..post, row: rows - 1 - post.row, }),
+    posts: team.posts.map(post => { ..post, row: grid.rows - 1 - post.row, }),
   }
 }

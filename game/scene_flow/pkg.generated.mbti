@@ -66,6 +66,13 @@ pub(all) struct Report {
 }
 pub fn Report::to_json(Self) -> @json.Json
 
+type SceneState[S]
+pub fn[S] SceneState::change(Self[S], S) -> Unit raise
+pub fn[S] SceneState::current(Self[S]) -> S
+pub fn[S] SceneState::id(Self[S]) -> String
+pub fn[S] SceneState::new(Definition, S, (S) -> String) -> Self[S]
+pub fn[S] SceneState::show(Self[S], S) -> Unit
+
 #derive(@json.FromJson, @json.ToJson)
 pub(all) struct Transition {
   from : String

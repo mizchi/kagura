@@ -30,83 +30,76 @@ fn draw_item(
   y : Double,
   size~ : Double = 8.0,
 ) -> Unit {
-  fn ore(color : Int32, light : Int32) {
-    canvas.polygon(around(x, y, size, lump), @kit.darken(color, 0.45))
-    canvas.polygon(around(x, y - size * 0.1, size * 0.82, lump), color)
-    canvas.rect(x - size * 0.4, y - size * 0.5, size * 0.45, size * 0.35, light)
-    canvas.rect(x + size * 0.15, y, size * 0.35, size * 0.3, light)
-  }
-
-  fn plate(color : Int32) {
-    let (w, h) = (size * 1.9, size * 1.15)
-    canvas.rect(
-      x - w / 2.0,
-      y - h / 2.0 + size * 0.2,
-      w,
-      h,
-      @kit.darken(color, 0.5),
-    )
-    canvas.rect(x - w / 2.0, y - h / 2.0 - size * 0.1, w, h, color)
-    canvas.rect(
-      x - w / 2.0 + size * 0.2,
-      y - h / 2.0 + size * 0.1,
-      w * 0.5,
-      size * 0.2,
-      @kit.lighten(color, 0.5),
-    )
-  }
-
   match item {
-    IronOre => ore(0x8fa6c4, 0xdbe6f5)
-    CopperOre => ore(0xd07a42, 0xffc79a)
+    IronOre => draw_ore(canvas, x, y, size, 0x8fa6c4, 0xdbe6f5)
+    CopperOre => draw_ore(canvas, x, y, size, 0xd07a42, 0xffc79a)
     Coal => {
       canvas.polygon(around(x, y, size, lump), 0x9a9db0)
       canvas.polygon(around(x, y, size * 0.8, lump), 0x24252d)
-      canvas.rect(
-        x - size * 0.35,
-        y - size * 0.4,
-        size * 0.4,
-        size * 0.25,
-        0x7b7e92,
-      )
+      let (left, top) = (x - size * 0.35, y - size * 0.4)
+      canvas.rect(left, top, size * 0.4, size * 0.25, 0x7b7e92)
     }
-    IronPlate => plate(0xc4d0e0)
-    CopperPlate => plate(0xf09a5c)
+    IronPlate => draw_plate(canvas, x, y, size, 0xc4d0e0)
+    CopperPlate => draw_plate(canvas, x, y, size, 0xf09a5c)
     Gear => {
       draw_gear(canvas, x, y, size, 0.2, @kit.gold)
       canvas.circle(x, y, size * 0.32, 0x5b4718)
     }
-    Motor => {
-      canvas.rect(
-        x + size * 0.5,
-        y - size * 0.2,
-        size * 0.6,
-        size * 0.4,
-        @kit.ink,
-      )
-      canvas.rect(
-        x - size * 0.95,
-        y - size * 0.7,
-        size * 1.5,
-        size * 1.4,
-        0x5f7ae0,
-      )
-      for i in 0..<3 {
-        canvas.rect(
-          x - size * 0.75 + i.to_double() * size * 0.42,
-          y - size * 0.7,
-          size * 0.2,
-          size * 1.4,
-          0xaebcff,
-        )
-      }
-    }
+    Motor => draw_motor(canvas, x, y, size)
     Clock => {
       canvas.circle(x, y, size, @kit.gold)
       canvas.circle(x, y, size * 0.76, @kit.ink)
       canvas.line(x, y, x, y - size * 0.6, @kit.night, width=size * 0.2)
       canvas.line(x, y, x + size * 0.45, y, @kit.night, width=size * 0.2)
     }
+  }
+}
+
+///|
+fn draw_ore(
+  canvas : @kit.Canvas,
+  x : Double,
+  y : Double,
+  size : Double,
+  color : Int32,
+  light : Int32,
+) -> Unit {
+  canvas.polygon(around(x, y, size, lump), @kit.darken(color, 0.45))
+  canvas.polygon(around(x, y - size * 0.1, size * 0.82, lump), color)
+  canvas.rect(x - size * 0.4, y - size * 0.5, size * 0.45, size * 0.35, light)
+  canvas.rect(x + size * 0.15, y, size * 0.35, size * 0.3, light)
+}
+
+///|
+fn draw_plate(
+  canvas : @kit.Canvas,
+  x : Double,
+  y : Double,
+  size : Double,
+  color : Int32,
+) -> Unit {
+  let (w, h) = (size * 1.9, size * 1.15)
+  let (left, top) = (x - w / 2.0, y - h / 2.0)
+  canvas.rect(left, top + size * 0.2, w, h, @kit.darken(color, 0.5))
+  canvas.rect(left, top - size * 0.1, w, h, color)
+  let shine = @kit.lighten(color, 0.5)
+  canvas.rect(left + size * 0.2, top + size * 0.1, w * 0.5, size * 0.2, shine)
+}
+
+///|
+fn draw_motor(
+  canvas : @kit.Canvas,
+  x : Double,
+  y : Double,
+  size : Double,
+) -> Unit {
+  let top = y - size * 0.7
+  let shaft = (x + size * 0.5, y - size * 0.2)
+  canvas.rect(shaft.0, shaft.1, size * 0.6, size * 0.4, @kit.ink)
+  canvas.rect(x - size * 0.95, top, size * 1.5, size * 1.4, 0x5f7ae0)
+  for i in 0..<3 {
+    let left = x - size * 0.75 + i.to_double() * size * 0.42
+    canvas.rect(left, top, size * 0.2, size * 1.4, 0xaebcff)
   }
 }
 

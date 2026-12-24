@@ -130,11 +130,10 @@ pub fn World::hen_outlook(self : World) -> Int32 {
 /// Plants that need the watering can tomorrow if it does not rain.
 pub fn World::hand_watered(self : World) -> Int32 {
   let mut count = 0
-  for y in 0..<rows {
-    for x in 0..<columns {
-      if self.plot(x, y).crop is Some(_) && !self.covered(x, y) {
-        count += 1
-      }
+  for cell, plot in self.plots {
+    let (x, y) = grid.place(cell)
+    if plot.crop is Some(_) && !self.covered(x, y) {
+      count += 1
     }
   }
   count
@@ -175,17 +174,15 @@ pub fn World::field_value(self : World) -> Int32 {
 /// once the tilled cells run out.
 pub fn World::plantable(self : World) -> Int32 {
   let costs : Array[Int32] = []
-  for y in 0..<rows {
-    for x in 0..<columns {
-      let plot = self.plot(x, y)
-      if ground(x, y) == Soil && plot.crop is None && !plot.sprinkler {
-        let water = if self.raining() || self.covered(x, y) {
-          0
-        } else {
-          self.water_cost()
-        }
-        costs.push(1 + water + (if plot.tilled { 0 } else { 3 }))
+  for cell, plot in self.plots {
+    let (x, y) = grid.place(cell)
+    if ground(x, y) == Soil && plot.crop is None && !plot.sprinkler {
+      let water = if self.raining() || self.covered(x, y) {
+        0
+      } else {
+        self.water_cost()
       }
+      costs.push(1 + water + (if plot.tilled { 0 } else { 3 }))
     }
   }
   costs.sort()

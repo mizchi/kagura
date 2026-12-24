@@ -1,8 +1,5 @@
 ///|
-pub let columns : Int32 = 20
-
-///|
-pub let rows : Int32 = 12
+pub let grid : @grid2d.Grid = @grid2d.Grid::new(20, 12)
 
 ///|
 #derive(Eq, Debug)
@@ -36,24 +33,19 @@ pub struct Site {
 }
 
 ///|
-pub fn inside(x : Int32, y : Int32) -> Bool {
-  x >= 0 && x < columns && y >= 0 && y < rows
-}
-
-///|
 /// The seed picks one of four mirror images, so a layout that works once is
 /// known to work in all of them.
 pub fn Site::new(seed : Int32) -> Site {
   let flip_x = (seed & 1) == 1
   let flip_y = (seed & 2) == 2
-  let ground = Array::make(columns * rows, Grass)
-  let mut depot = (columns, rows)
+  let ground = Array::make(grid.size(), Grass)
+  let mut depot = (grid.columns, grid.rows)
   let mut first_miner = (0, 0)
   for row, line in map {
-    for column in 0..<columns {
-      let x = if flip_x { columns - 1 - column } else { column }
-      let y = if flip_y { rows - 1 - row } else { row }
-      ground[y * columns + x] = match line[column] {
+    for column in 0..<grid.columns {
+      let x = if flip_x { grid.columns - 1 - column } else { column }
+      let y = if flip_y { grid.rows - 1 - row } else { row }
+      ground[grid.cell(x, y)] = match line[column] {
         'i' => Ore(IronOre)
         'c' => Ore(CopperOre)
         'k' => Ore(Coal)
@@ -76,8 +68,8 @@ pub fn Site::new(seed : Int32) -> Site {
 
 ///|
 pub fn Site::ground_at(self : Site, x : Int32, y : Int32) -> Ground {
-  if inside(x, y) {
-    self.ground[y * columns + x]
+  if grid.contains(x, y) {
+    self.ground[grid.cell(x, y)]
   } else {
     Rock
   }
@@ -94,7 +86,7 @@ pub fn opposite(direction : Int32) -> Int32 {
 
 ///|
 /// Direction from a cell to its neighbor.
-fn heading(from : (Int32, Int32), to : (Int32, Int32)) -> Int32 {
+pub fn heading(from : (Int32, Int32), to : (Int32, Int32)) -> Int32 {
   if to.0 > from.0 {
     0
   } else if to.0 < from.0 {

@@ -65,8 +65,8 @@ fn World::go(self : World, x : Int32, y : Int32, hand : Hand) -> Step {
 
 ///|
 fn World::visit(self : World, building : Ground) -> Step {
-  for y in 0..<rows {
-    for x in 0..<columns {
+  for y in 0..<grid.rows {
+    for x in 0..<grid.columns {
       if ground(x, y) == building {
         return self.go(x, y, SprinklerInHand)
       }
@@ -84,8 +84,8 @@ fn World::nearest(
 ) -> (Int32, Int32)? {
   let mut best : (Int32, Int32)? = None
   let mut least = 1000
-  for y in 0..<rows {
-    for x in 0..<columns {
+  for y in 0..<grid.rows {
+    for x in 0..<grid.columns {
       let far = (x - self.x).abs() + (y - self.y).abs()
       if far < least &&
         want(x, y) &&
@@ -191,8 +191,8 @@ fn World::invest(self : World, policy : Policy) -> Unit {
 /// more as the can keeps up with.
 fn World::buy_for(self : World, policy : Policy) -> Unit {
   let mut reached = self.sprinklers * 8
-  for y in 0..<rows {
-    for x in 0..<columns {
+  for y in 0..<grid.rows {
+    for x in 0..<grid.columns {
       if self.free_plot(x, y) && self.covered(x, y) {
         reached += 1
       }
@@ -263,8 +263,8 @@ fn World::dig_out(self : World, copper : Bool) -> Unit {
   for ;; {
     let mut best : (Int32, Int32)? = None
     let mut worth = 0.0
-    for y in 0..<rows {
-      for x in 0..<columns {
+    for y in 0..<grid.rows {
+      for x in 0..<grid.columns {
         let value = match self.cave().unwrap().at(x, y) {
           Ore(Copper) if copper => 90
           Ore(good) => good.price()

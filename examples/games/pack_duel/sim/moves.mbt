@@ -42,6 +42,25 @@ pub fn Run::can_join(self : Run, a : Piece, b : Piece) -> Bool {
 }
 
 ///|
+/// Two equal tools as one, in the place of the first.
+fn Piece::joined(self : Piece, other : Piece) -> Piece {
+  { ..self, level: self.level + other.level, fresh: false, }
+}
+
+///|
+/// The tool to put down, or why it cannot be put anywhere.
+fn Run::ready(self : Run, source : Source) -> Result[Piece, String] {
+  guard self.held(source) is Some(held) else {
+    return Err("その道具はもうありません。")
+  }
+  let missing = self.shortage(source)
+  if missing > 0 {
+    return Err("あと \{missing} ゴールド足りません。")
+  }
+  Ok(held)
+}
+
+///|
 /// What would happen if the held tool's top left went to (x, y). The preview on
 /// screen and the real placement are this same function.
 pub fn Run::attempt(
@@ -56,63 +75,65 @@ pub fn Run::attempt(
     bag: self.bag,
     id: -1,
   }
-  guard self.held(source) is Some(held) else {
-    return refused("その道具はもうありません。")
-  }
-  let missing = self.shortage(source)
-  if missing > 0 {
-    return refused("あと \{missing} ゴールド足りません。")
+  let held = match self.ready(source) {
+    Ok(held) => held
+    Err(reason) => return refused(reason)
   }
   let piece = { ..held, x, y, turn, }
   let others = self.bag.pieces.filter(other => other.id != piece.id)
-  let hit = others.filter(other => {
-    let cells = other.cells()
-    piece.cells().iter().any(cell => cells.contains(cell))
-  })
+  let cells = piece.cells()
+  let overlaps = (other : Piece) => {
+    other.cells().iter().any(cell => cells.contains(cell))
+  }
+  let hit = others.filter(overlaps)
   if hit is [target] && self.can_join(piece, target) {
-    let level = piece.level + target.level
-    let bag = {
-      ..self.bag,
-      pieces: others.map(other => {
-        if other.id == target.id {
-          { ..target, level, fresh: false, }
-        } else {
-          other
-        }
-      }),
+    let joined = target.joined(piece)
+    let pieces = others.map(other => {
+      if other.id == target.id {
+        joined
+      } else {
+        other
+      }
+    })
+    return {
+      outcome: Merged(joined.level),
+      bag: { ..self.bag, pieces, },
+      id: target.id,
     }
-    return { outcome: Merged(level), bag, id: target.id, }
   }
   if !self.bag.holds(piece) {
     return refused("袋からはみ出します。")
   }
-  let room = self.shelf
-    .iter()
-    .filter(slot => {
-      match slot {
-        None => true
-        Some(kept) => kept.id == piece.id
-      }
-    })
-    .count()
-  if hit.length() > room {
+  if hit.length() > self.room(piece) {
     return refused(
       "ほかの道具と重なります。置き場にも空きがありません。",
     )
   }
-  let stay = others.filter(other => {
-    !hit.iter().any(moved => moved.id == other.id)
-  })
+  let stay = others.filter(other => !overlaps(other))
   stay.push(piece)
   {
-    outcome: if hit.length() > 0 {
-      Swapped(hit.map(moved => moved.id))
-    } else {
+    outcome: if hit.is_empty() {
       Put
+    } else {
+      Swapped(hit.map(moved => moved.id))
     },
     bag: { ..self.bag, pieces: stay, },
     id: piece.id,
   }
+}
+
+///|
+/// Free slots of the shelf once this tool has left it.
+fn Run::room(self : Run, piece : Piece) -> Int32 {
+  self.shelf
+  .iter()
+  .filter(slot => {
+    match slot {
+      None => true
+      Some(kept) => kept.id == piece.id
+    }
+  })
+  .count()
 }
 
 ///|
@@ -167,33 +188,23 @@ fn Run::shelve(self : Run, piece : Piece) -> Unit {
 ///|
 /// Put the held tool in one slot of the shelf. "" when it worked.
 pub fn Run::store(self : Run, source : Source, index : Int32) -> String {
-  guard self.phase == Shopping && self.held(source) is Some(held) else {
+  guard self.phase == Shopping else {
     return "その道具はもうありません。"
   }
-  let missing = self.shortage(source)
-  if missing > 0 {
-    return "あと \{missing} ゴールド足りません。"
+  let held = match self.ready(source) {
+    Ok(held) => held
+    Err(reason) => return reason
   }
-  match self.shelf[index] {
-    None => {
-      self.take(source)
-      self.drop_from_bag(held.id)
-      self.shelf[index] = Some(held)
-      ""
-    }
-    Some(kept) if kept.id == held.id => ""
-    Some(kept) if self.can_join(held, kept) => {
-      self.take(source)
-      self.drop_from_bag(held.id)
-      self.shelf[index] = Some({
-        ..kept,
-        level: kept.level + held.level,
-        fresh: false,
-      })
-      ""
-    }
-    Some(_) => "そこには別の道具があります。"
+  let stored = match self.shelf[index] {
+    None => held
+    Some(kept) if kept.id == held.id => return ""
+    Some(kept) if self.can_join(held, kept) => kept.joined(held)
+    Some(_) => return "そこには別の道具があります。"
   }
+  self.take(source)
+  self.drop_from_bag(held.id)
+  self.shelf[index] = Some(stored)
+  ""
 }
 
 ///|

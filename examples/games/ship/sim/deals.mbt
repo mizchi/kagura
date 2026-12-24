@@ -305,7 +305,7 @@ fn Voyage::gain(self : Voyage, gain : Gain) -> Unit {
       let before = ship.hull
       ship.hull = (ship.hull + n).min(ship.max_hull).max(1)
       if n < 0 {
-        self.taken[causes.search(Mishaps).unwrap()] += before - ship.hull
+        blame(self.taken, Mishaps, before - ship.hull)
       }
     }
     Weapon(kind) => ship.add_gun(kind) |> ignore

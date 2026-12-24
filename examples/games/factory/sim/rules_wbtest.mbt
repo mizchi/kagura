@@ -251,45 +251,30 @@ test "one belt for two materials is reported when it plugs" {
 }
 
 ///|
-priv struct Dice {
-  mut state : UInt32
-}
-
-///|
-fn Dice::below(self : Dice, limit : Int32) -> Int32 {
-  let mut x = self.state
-  x = x ^ (x << 13)
-  x = x ^ (x >> 17)
-  x = x ^ (x << 5)
-  self.state = x
-  ((x >> 4) % limit.reinterpret_as_uint()).reinterpret_as_int()
-}
-
-///|
 /// One careless action somewhere on the map.
-fn World::fumble(self : World, dice : Dice) -> Unit {
-  let at = (dice.below(columns), dice.below(rows))
-  match dice.below(10) {
+fn World::fumble(self : World, rng : @random.Rng) -> Unit {
+  let at = (rng.below(grid.columns), rng.below(grid.rows))
+  match rng.below(10) {
     0 | 1 | 2 => {
       let path = [at]
-      self.stretch(path, (dice.below(columns), dice.below(rows)))
+      self.stretch(path, (rng.below(grid.columns), rng.below(grid.rows)))
       self.lay(path) |> ignore
     }
     3 | 4 | 5 =>
-      self.place(kinds[dice.below(4)], at.0, at.1, dice.below(4)) |> ignore
-    6 => self.place_belt(at.0, at.1, dice.below(4)) |> ignore
+      self.place(kinds[rng.below(4)], at.0, at.1, rng.below(4)) |> ignore
+    6 => self.place_belt(at.0, at.1, rng.below(4)) |> ignore
     7 => self.remove(at.0, at.1) |> ignore
     8 => self.rotate(at.0, at.1) |> ignore
     _ =>
       if self.machines.length() > 0 {
-        let machine = self.machines[dice.below(self.machines.length())]
-        if dice.below(2) == 0 {
+        let machine = self.machines[rng.below(self.machines.length())]
+        if rng.below(2) == 0 {
           self.electrify(machine) |> ignore
         } else {
           self.unplug(machine)
         }
         if machine.kind == Assembler {
-          self.set_product(machine, assembled[dice.below(3)]) |> ignore
+          self.set_product(machine, assembled[rng.below(3)]) |> ignore
         }
       }
   }
@@ -303,19 +288,18 @@ test "any mess can be cleared for its full price and rebuilt" {
     let world = open_world(4)
     // What a player who only ever filled the orders would have by now.
     world.money = guaranteed(4)
-    let dice = { state: seed.reinterpret_as_uint() * 7919U, }
+    let rng = @random.Rng::new(seed)
     let mut assets = world.assets()
     for _ in 0..<120 {
-      world.fumble(dice)
+      world.fumble(rng)
       world.steps(40)
       assert_true(world.money >= 0)
       assert_true(world.assets() >= assets)
       assets = world.assets()
     }
-    for y in 0..<rows {
-      for x in 0..<columns {
-        world.remove(x, y) |> ignore
-      }
+    for cell in 0..<grid.size() {
+      let (x, y) = grid.place(cell)
+      world.remove(x, y) |> ignore
     }
     assert_eq(world.money, assets)
     assert_eq((world.machines.length(), world.belts.length()), (0, 0))

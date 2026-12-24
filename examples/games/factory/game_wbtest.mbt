@@ -1,25 +1,17 @@
 ///|
-/// Every string a state shows must be drawable; a missing glyph is a blank. The
-/// hint has room for two lines. Returns the texts.
+/// What is on the screen, with the pointer over one spot if it is named. The
+/// hint has room for two lines.
 fn Factory::check(self : Factory, over~ : String = "") -> Array[String] raise {
-  let canvas = @kit.Canvas::new()
-  @kit.Game::draw(self, canvas)
-  let canvas = match canvas.spots().iter().find_first(spot => spot.id == over) {
-    Some(spot) => {
-      let canvas = @kit.Canvas::new(pointer=(spot.x + 2.0, spot.y + 2.0))
-      @kit.Game::draw(self, canvas)
-      canvas
+  let mut canvas = @testing.look(self)
+  if over != "" {
+    guard canvas.spots().iter().find_first(spot => spot.id == over)
+      is Some(spot) else {
+      fail("no spot \{over}")
     }
-    None => {
-      assert_eq(over, "")
-      canvas
-    }
+    canvas = @testing.look(self, pointer=(spot.x + 2.0, spot.y + 2.0))
   }
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
-  }
-  for text in [self.hint().0, self.notice] {
-    assert_true(@kit.wrap(text, 690.0).length() <= 2)
+  for text in [self.hint().0, self.notice.text()] {
+    @testing.fits(text, 690.0)
   }
   canvas.texts()
 }
@@ -36,21 +28,19 @@ fn playing() -> Factory {
 
 ///|
 fn Factory::click(self : Factory, id : String) -> Unit {
-  @kit.Game::step(self, @kit.Frame::clicking(id))
+  @testing.click(self, id)
 }
 
 ///|
 fn Factory::wait(self : Factory, steps : Int32) -> Unit {
-  for _ in 0..<steps {
-    @kit.Game::step(self, @kit.Frame::idle())
-  }
+  @testing.wait(self, steps)
 }
 
 ///|
 /// Press on the first cell, move over the others, let go on the last.
 fn Factory::trace(self : Factory, points : Array[(Int32, Int32)]) -> Unit {
   let at = (point : (Int32, Int32)) => {
-    let (x, y) = center(point.0, point.1)
+    let (x, y) = board.center(point.0, point.1)
     (x, y, "c_\{point.0}_\{point.1}")
   }
   for i, point in points {
@@ -90,7 +80,7 @@ fn Factory::put(self : Factory, id : String, x : Int32, y : Int32) -> Unit {
 /// Run until the order is over, checking what is on the screen every second.
 fn Factory::finish(self : Factory) -> Unit raise {
   for _ in 0..<600 {
-    if self.screen != Play {
+    if self.screen.current() != Play {
       return
     }
     self.wait(60)
@@ -122,7 +112,7 @@ test "from the title to the second order with the mouse alone" {
   assert_true(game.world.miner_ready)
   assert_true(game.shows("採掘機"))
   game.finish()
-  assert_true(game.screen == Brief)
+  assert_true(game.screen.current() == Brief)
   assert_true(game.shows("鉄板 50個"))
   game.click("accept")
   assert_eq(game.world.order, 1)
@@ -192,7 +182,7 @@ test "a whole game through the screen, following the hints" {
   game.put("build_assembler", 17, 4)
   game.trace([(15, 3), (15, 4), (17, 4)])
   game.finish()
-  assert_true(game.world.status == Won && game.screen == Over)
+  assert_true(game.world.status == Won && game.screen.current() == Over)
   assert_true(game.shows("遅かった所: 電力"))
   game.click("retry")
   assert_eq((game.world.order, game.world.belts.length()), (0, 0))
@@ -206,11 +196,11 @@ test "losing says what was missing, and the order can be tried again" {
   game.click("accept")
   game.click("fast")
   game.finish()
-  assert_true(game.screen == Over && game.world.status == Lost)
+  assert_true(game.screen.current() == Over && game.world.status == Lost)
   assert_true(game.review()[0].contains("あと 50個"))
   assert_true(game.review()[2].contains("「炉」を置きましょう"))
   game.click("next")
-  assert_true(game.screen == Play)
+  assert_true(game.screen.current() == Play)
   assert_eq((game.world.order, game.world.trust), (1, 3))
   assert_true(game.world.belts.length() > 0)
 }
@@ -219,9 +209,12 @@ test "losing says what was missing, and the order can be tried again" {
 test "refusals say why" {
   let game = playing()
   let refused = (part : String) => {
-    assert_true(game.notice_ticks > 0)
-    assert_eq((game.notice.contains(part), game.notice), (true, game.notice))
-    game.notice_ticks = 0
+    assert_true(game.notice.text() != "")
+    assert_eq(
+      (game.notice.text().contains(part), game.notice.text()),
+      (true, game.notice.text()),
+    )
+    game.notice.clear()
   }
   game.trace([(8, 7), (8, 8)])
   game.trace([(8, 5), (9, 5)])
@@ -335,8 +328,8 @@ test "everything can be inspected, turned and taken back" {
     world.machines.fold(init=0, (sum, machine) => sum + machine.spent)
   game.click("take")
   game.check() |> ignore
-  for row in 0..<@sim.rows {
-    game.trace(Array::makei(@sim.columns, column => (column, row)))
+  for row in 0..<board.rows {
+    game.trace(Array::makei(board.columns, column => (column, row)))
   }
   assert_eq((world.machines.length(), world.belts.length()), (0, 0))
   assert_true(world.money >= assets)

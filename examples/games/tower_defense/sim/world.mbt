@@ -181,7 +181,7 @@ pub fn World::build_problem(
   column : Int32,
   row : Int32,
 ) -> String {
-  if self.status != Playing || !inside(column, row) {
+  if self.status != Playing || !grid.contains(column, row) {
     "ここには建てられません"
   } else if is_road(column, row) {
     "道の上には建てられません"
@@ -393,6 +393,28 @@ pub fn World::step(self : World) -> Unit {
     return
   }
   self.clock += 1
+  self.enter()
+  for enemy in self.enemies {
+    enemy.walk()
+  }
+  for tower in self.towers {
+    self.fire(tower)
+  }
+  self.leak()
+  self.enemies.retain(enemy => enemy.hp > 0 && enemy.walked < road_length)
+  if !self.enemies.iter().any(enemy => enemy.id == self.focus) {
+    self.focus = -1
+  }
+  if self.lives == 0 {
+    self.status = Lost
+  } else if !self.fighting() {
+    self.settle()
+  }
+}
+
+///|
+/// Put the enemies on the road whose time has come.
+fn World::enter(self : World) -> Unit {
   while self.spawns.length() > 0 && self.spawns[0].at < self.clock {
     let spawn = self.spawns.remove(0)
     self.enemies.push({
@@ -406,18 +428,22 @@ pub fn World::step(self : World) -> Unit {
     })
     self.next_id += 1
   }
-  for enemy in self.enemies {
-    let pace = if enemy.chilled > 0 {
-      enemy.chilled -= 1
-      chill
-    } else {
-      1.0
-    }
-    enemy.walked += enemy.kind.stats().speed / 60.0 * pace
+}
+
+///|
+fn Enemy::walk(self : Enemy) -> Unit {
+  let pace = if self.chilled > 0 {
+    self.chilled -= 1
+    chill
+  } else {
+    1.0
   }
-  for tower in self.towers {
-    self.fire(tower)
-  }
+  self.walked += self.kind.stats().speed / 60.0 * pace
+}
+
+///|
+/// Charge the castle for those who got there.
+fn World::leak(self : World) -> Unit {
   for enemy in self.enemies {
     if enemy.hp > 0 && enemy.walked >= road_length {
       let harm = enemy.kind.stats().harm
@@ -426,15 +452,6 @@ pub fn World::step(self : World) -> Unit {
       self.losses[enemy.wave - 1] += harm
       self.events.push(Leaked(harm))
     }
-  }
-  self.enemies.retain(enemy => enemy.hp > 0 && enemy.walked < road_length)
-  if !self.enemies.iter().any(enemy => enemy.id == self.focus) {
-    self.focus = -1
-  }
-  if self.lives == 0 {
-    self.status = Lost
-  } else if !self.fighting() {
-    self.settle()
   }
 }
 

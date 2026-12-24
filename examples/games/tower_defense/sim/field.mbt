@@ -1,8 +1,5 @@
 ///|
-pub let columns : Int32 = 15
-
-///|
-pub let rows : Int32 = 9
+pub let grid : @grid2d.Grid = @grid2d.Grid::new(15, 9)
 
 ///|
 /// The road, as the cells where it turns. It enters from the left edge and
@@ -59,11 +56,6 @@ pub fn is_road(column : Int32, row : Int32) -> Bool {
     }
   }
   false
-}
-
-///|
-pub fn inside(column : Int32, row : Int32) -> Bool {
-  column >= 0 && column < columns && row >= 0 && row < rows
 }
 
 ///|

@@ -1201,3 +1201,36 @@ test "render_instanced_gpu_with_view_projection reuses precomputed vp" {
   assert_eq(cmd.dst_regions.length(), 1)
   assert_eq(cmd.dst_regions[0].index_count, cube.indices.length())
 }
+
+///|
+test "a colored crowd beyond one uniform block keeps every instance in order" {
+  let instances = Array::makei(600, i => {
+    InstanceData::new(
+      color=@math3d.Vec4::new(i.to_double() / 1024.0, 0.5, 0.25, 0.5),
+    )
+  })
+  let cmds : Array[@gfx.DrawTrianglesCommand] = []
+  push_instanced_instance_data_gpu_commands_with_color_optimization_and_view_projection(
+    @mesh3d.Mesh3D::cube(0.1),
+    instances,
+    @math3d.Mat4::identity(),
+    @light3d.LightingEnvironment::default(),
+    @gfx.new_image_handle(1, 640, 480),
+    @gfx.new_shader_handle(30, ""),
+    @gfx.new_shader_handle(31, ""),
+    @gfx.new_shader_handle(32, ""),
+    640,
+    480,
+    cmds,
+  )
+  let reds : Array[Double] = []
+  for cmd in cmds {
+    assert_eq(cmd.shader.id, 31)
+    for i in 0..<cmd.instance_count {
+      // vp(16), light(12), count(4), then model(16) + color(4) per instance.
+      let red = cmd.uniform_dwords[32 + i * 20 + 16]
+      reds.push(Float::reinterpret_from_int(red).to_double())
+    }
+  }
+  assert_eq(reds, instances.map(inst => inst.color.x))
+}

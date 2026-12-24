@@ -45,7 +45,7 @@ fn sign(value : Int32) -> Int32 {
 
 ///|
 fn World::passable(self : World, x : Int32, y : Int32) -> Bool {
-  inside(x, y) && !(self.site.ground_at(x, y) is (Rock | Water))
+  grid.contains(x, y) && !(self.site.ground_at(x, y) is (Rock | Water))
 }
 
 ///|
@@ -132,7 +132,7 @@ fn World::trace_problem(
     return "交差からは枝を出せません。"
   }
   if cost > self.money {
-    return "資金が \{cost - self.money} 足りません。使っていない物を撤去すると全額返ります。"
+    return self.lacks(cost)
   }
   ""
 }
@@ -230,8 +230,8 @@ fn World::last_direction(
   if self.links(x, y, enter) {
     return enter
   }
-  for direction, step in steps {
-    if self.cell(x + step.0, y + step.1) is Depot {
+  for direction in 0..<4 {
+    if self.beside(x, y, direction) is Depot {
       return direction
     }
   }
@@ -247,7 +247,7 @@ fn World::put_belt(
 ) -> Unit {
   let belt = Belt::new(x, y, direction)
   self.belts.push(belt)
-  self.cells[y * columns + x] = Line(belt)
+  self.cells[grid.cell(x, y)] = Line(belt)
 }
 
 ///|
@@ -271,13 +271,10 @@ fn World::branch(
     }
     return
   }
-  let busy = [0, 1, 2, 3]
+  let busy = belt
+    .ways()
     .iter()
-    .any(direction => {
-      belt.leads(direction) &&
-      direction != opposite(leave) &&
-      self.links(belt.x, belt.y, direction)
-    })
+    .any(way => way != opposite(leave) && self.links(belt.x, belt.y, way))
   belt.outs = if busy { belt.outs | (1 << leave) } else { 1 << leave }
   belt.reroute()
 }

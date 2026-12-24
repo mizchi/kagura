@@ -1,40 +1,27 @@
 ///|
-/// Every string a state shows must be drawable; a missing glyph is a blank.
-/// Drawing must also leave the game as it was.
+/// What the screen shows. The advice must fit its bar, and drawing must leave
+/// the game as it was.
 fn check_screen(
   game : Workshop,
   pointer~ : (Double, Double) = (-1.0, -1.0),
 ) -> @kit.Canvas raise {
   let before = @kit.Game::snapshot(game)
-  let canvas = @kit.Canvas::new(pointer~)
-  @kit.Game::draw(game, canvas)
-  for text in canvas.texts() {
-    assert_eq((@kit.missing_glyphs(text), text), ("", text))
+  let canvas = @testing.look(game, pointer~)
+  let hint = if game.notice.text() != "" {
+    game.notice.text()
+  } else {
+    game.hint()
   }
-  let hint = if game.notice_ticks > 0 { game.notice } else { game.hint() }
-  assert_true(@kit.wrap(hint, 586.0).length() <= 2)
+  @testing.fits(hint, 586.0)
   assert_eq(@kit.Game::snapshot(game), before)
   canvas
 }
 
 ///|
-fn Workshop::click(self : Workshop, id : String) -> Unit {
-  @kit.Game::step(self, @kit.Frame::clicking(id))
-}
-
-///|
-fn Workshop::wait(self : Workshop, steps : Int32) -> Unit {
-  for _ in 0..<steps {
-    @kit.Game::step(self, @kit.Frame::idle())
-  }
-}
-
-///|
-/// Click a button that exists and can be pressed on the drawn screen.
+/// Press a button the player can press, on a screen that is in order.
 fn Workshop::press(self : Workshop, id : String) -> Unit raise {
-  let canvas = check_screen(self)
-  assert_true(canvas.spots().iter().any(spot => spot.id == id && spot.enabled))
-  self.click(id)
+  check_screen(self) |> ignore
+  @testing.press(self, id)
 }
 
 ///|
@@ -95,7 +82,7 @@ test "from the title to the first part of the lighthouse with the mouse alone" {
   assert_true(game.hint().contains("網を投げます"))
   for _ in 0..<40 {
     game.throw_well()
-    game.wait(30)
+    @testing.wait(game, 30)
     if game.world.dust >= 10.0 {
       break
     }
@@ -105,34 +92,34 @@ test "from the title to the first part of the lighthouse with the mouse alone" {
   game.press("buy_1")
   assert_eq(game.world.count(Helper), 1)
   // The next thing to buy introduces itself.
-  assert_true(game.notice.contains("磨き布"))
+  assert_true(game.notice.text().contains("磨き布"))
   for _ in 0..<400 {
     if game.world.floor_problem() == "" {
       break
     }
     game.throw_well()
     if game.world.count(Helper) < 5 {
-      game.click("buy_1")
+      @testing.click(game, "buy_1")
     }
-    game.wait(30)
+    @testing.wait(game, 30)
   }
   game.press("floor")
   assert_eq(game.world.floor, 1)
-  assert_true(game.notice.contains("気球"))
+  assert_true(game.notice.text().contains("気球"))
   check_screen(game) |> ignore
 }
 
 ///|
 test "refusals say why" {
   let game = go_on(stored(floor=1, dust=5.0))
-  game.click("buy_2")
-  assert_true(game.notice.contains("足りません"))
-  assert_true(game.notice.contains("195"))
-  game.click("floor")
-  assert_true(game.notice.contains("足りません"))
+  @testing.click(game, "buy_2")
+  assert_true(game.notice.text().contains("足りません"))
+  assert_true(game.notice.text().contains("195"))
+  @testing.click(game, "floor")
+  assert_true(game.notice.text().contains("足りません"))
   let game = go_on(stored(floor=4, dust=5.0e6, style=1))
-  game.click("floor")
-  assert_true(game.notice.contains("夜明け"))
+  @testing.click(game, "floor")
+  assert_true(game.notice.text().contains("夜明け"))
   check_screen(game) |> ignore
 }
 
@@ -142,7 +129,7 @@ test "both choices show their numbers and stop the clock" {
   game.press("floor")
   assert_true(game.window == ChooseStyle)
   let ticks = game.world.ticks
-  game.wait(100)
+  @testing.wait(game, 100)
   assert_eq(game.world.ticks, ticks)
   let canvas = check_screen(game)
   assert_true(canvas.texts().iter().any(text => text.contains("→")))
@@ -169,9 +156,9 @@ test "a voyage is sent, returns, and is told of" {
   assert_true(game.world.voyage is Some(_))
   assert_true(game.window == Closed)
   check_screen(game) |> ignore
-  game.wait(40 * 60)
+  @testing.wait(game, 40 * 60)
   assert_true(game.world.voyage is None)
-  assert_true(game.notice.contains("ほうき星"))
+  assert_true(game.notice.text().contains("ほうき星"))
   check_screen(game) |> ignore
 }
 
@@ -193,7 +180,7 @@ test "the dawn lists what stays and what goes before it is taken" {
   assert_eq((game.world.night, game.world.floor), (2, 4))
   check_screen(game) |> ignore
   // The light passes, then the style is chosen again.
-  game.wait(120)
+  @testing.wait(game, 120)
   assert_true(game.window == ChooseStyle)
 }
 
@@ -214,8 +201,8 @@ test "lighting the lamp ends the game, explains the time, and can be replayed" {
   game.press("floor")
   assert_true(game.world.done())
   check_screen(game) |> ignore
-  game.wait(300)
-  assert_true(game.screen == Over)
+  @testing.wait(game, 300)
+  assert_true(game.screen.current() == Over)
   let lines = game.review()
   assert_true(lines[0].contains("12分0秒"))
   assert_true(lines[1].contains("はじめて"))
@@ -238,10 +225,10 @@ test "a stored night waits on the title and is only thrown away when sure" {
     .any(text => text.contains("灯台 2/7段")),
   )
   game.press("fresh")
-  assert_true(game.screen == Title)
+  assert_true(game.screen.current() == Title)
   check_screen(game) |> ignore
   game.press("fresh")
-  assert_true(game.screen == Play)
+  assert_true(game.screen.current() == Play)
   assert_eq(game.world.floor, 0)
   assert_eq(game.record, 36000)
   // The same from the pause menu.
@@ -269,12 +256,12 @@ test "damaged storage still boots to a new game" {
 ///|
 test "holding a button keeps buying, and stops quietly" {
   let game = go_on(stored(dust=150.0))
-  game.click("buy_1")
+  @testing.click(game, "buy_1")
   for _ in 0..<200 {
     @kit.Game::step(game, { ..@kit.Frame::idle(), down: true, hover: "buy_1", })
   }
   assert_true(game.world.count(Helper) > 4)
-  assert_true(!game.notice.contains("足りません"))
+  assert_true(!game.notice.text().contains("足りません"))
 }
 
 ///|
@@ -302,7 +289,7 @@ test "every row, card and tip can be read at every stage" {
       }
       for _ in 0..<20 {
         game.throw_well()
-        game.wait(31)
+        @testing.wait(game, 31)
         check_screen(game) |> ignore
       }
     }
@@ -328,7 +315,7 @@ test "news and advice fit the hint bar" {
   }
   for line in lines {
     assert_eq((@kit.missing_glyphs(line), line), ("", line))
-    assert_true(@kit.wrap(line, 586.0).length() <= 2)
+    @testing.fits(line, 586.0)
   }
 }
 

@@ -26,7 +26,7 @@ pub(all) enum Clue {
 /// Why a lost battle was lost, most useful first, two at most.
 pub fn Campaign::clues(self : Campaign) -> Array[Clue] {
   guard self.battle is Some(battle) else { return [] }
-  let ours = battle.fighters.filter(fighter => fighter.side == Ours)
+  let ours = battle.team(Ours)
   if ours.length() == 0 {
     return [Nobody]
   }
@@ -34,15 +34,16 @@ pub fn Campaign::clues(self : Campaign) -> Array[Clue] {
   let taken = ours.fold(init=0, (sum, fighter) => sum + fighter.taken).max(1)
   // Share of our wounds that one kind of enemy caused, in percent.
   let share = (kind : Kind) => {
-    battle.fighters.fold(init=0, (sum, fighter) => {
-      if fighter.side == Theirs && fighter.kind == kind {
-        sum + fighter.dealt
-      } else {
-        sum
-      }
-    }) *
-    100 /
-    taken
+    let dealt = battle
+      .team(Theirs)
+      .fold(init=0, (sum, foe) => {
+        if foe.kind == kind {
+          sum + foe.dealt
+        } else {
+          sum
+        }
+      })
+    dealt * 100 / taken
   }
   let fallen = ours.filter(fighter => fighter.fell_at >= 0)
   let first = least(fallen, fighter => fighter.fell_at)
@@ -71,14 +72,7 @@ pub fn Campaign::clues(self : Campaign) -> Array[Clue] {
   if battle.timed_out {
     clues.push(TimedOut)
   }
-  let whole = battle.fighters.fold(init=0, (sum, fighter) => {
-    if fighter.side == Theirs {
-      sum + fighter.max_hp
-    } else {
-      sum
-    }
-  })
-  let left = battle.strength(Theirs) * 100 / whole
+  let left = battle.strength(Theirs) * 100 / battle.full_strength(Theirs)
   if left <= 25 {
     clues.push(Close(left.max(1)))
   }

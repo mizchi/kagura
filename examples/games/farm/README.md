@@ -51,7 +51,7 @@ just dev farm
 - `game.mbt` — 画面の状態と入力、`errands.mbt` — クリックした仕事の順番待ち、`windows.mbt` — 店などの窓の操作。
 - `text.mbt` — 文言、`advice.mbt` — 「今やること」と結果の説明。
 - `view*.mbt` — 描画、`art.mbt` — 作物と道具の絵。
-- `flow/` — 画面の流れの宣言。ゲーム(`screens.mbt`)と Studio の「シーン遷移」が同じものを使います。
+- `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
 
 `sim/world_wbtest.mbt` は育ち方・散水機・鶏・鉱山・夜の規則を、`game_wbtest.mbt` は画面のボタンとマスのクリックだけで12日間を遊び切れること、キーでの種まき、負けてからのやり直しを確かめます。人が遊んだときの難しさと、かかる時間は測っていません。

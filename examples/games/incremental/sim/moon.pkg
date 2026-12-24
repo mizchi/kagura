@@ -1,4 +1,5 @@
 import {
+  "mizchi/kagura_core/random",
   "moonbitlang/core/json",
   "moonbitlang/core/math",
 }

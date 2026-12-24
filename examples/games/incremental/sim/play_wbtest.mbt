@@ -92,7 +92,7 @@ fn World::rank(self : World, score : (Good) -> Double) -> Good? {
 }
 
 ///|
-fn World::shop(self : World, buys : Buys, rng : Rng) -> Bool {
+fn World::shop(self : World, buys : Buys, rng : @random.Rng) -> Bool {
   match buys {
     Nothing => false
     Cheapest =>
@@ -145,7 +145,7 @@ fn World::anything_to_buy(self : World) -> Bool {
 /// as soon as the lens needs it.
 fn play(seed : Int32, habits : Habits, minutes~ : Int32) -> Record {
   let world = World::new(seed)
-  let rng = Rng::new(seed + 1000)
+  let rng = @random.Rng::new(seed + 1000)
   let record = { world, waits: [], first_night: (0, 0.0), caught_up: 0, }
   let mut waiting = 0
   while !world.done() && world.ticks < minutes * 3600 {

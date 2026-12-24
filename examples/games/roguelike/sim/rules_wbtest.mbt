@@ -5,12 +5,12 @@ fn arena() -> World {
   let floor = world.floor()
   floor.monsters.clear()
   floor.loot.clear()
-  for y in 1..<(rows - 1) {
-    for x in 1..<(columns - 1) {
-      floor.cells[cell_at(x, y)] = Ground
+  for y in 1..<(grid.rows - 1) {
+    for x in 1..<(grid.columns - 1) {
+      floor.cells[grid.cell(x, y)] = Ground
     }
   }
-  world.at = cell_at(20, 12)
+  world.at = grid.cell(20, 12)
   world.look()
   world.events.clear()
   world
@@ -38,7 +38,7 @@ fn World::enemy(self : World, kind : MonsterKind, dx : Int32) -> Monster {
 ///|
 test "every floor can be crossed without opening the closed room" {
   for seed in 1..<=40 {
-    let rng = Rng::new(seed)
+    let rng = @random.Rng::new(seed)
     for depth in 1..<=depth_count {
       let floor = build(rng, depth)
       let open = floor.distances(floor.start, at => floor.cells[at] != VaultDoor)
@@ -61,7 +61,7 @@ test "every floor can be crossed without opening the closed room" {
 
 ///|
 test "sight works both ways" {
-  let floor = build(Rng::new(5), 3)
+  let floor = build(@random.Rng::new(5), 3)
   let cells = Array::makei(floor.cells.length(), at => at).filter(at => {
     floor.walkable(at)
   })
@@ -139,7 +139,7 @@ test "poison weakens but never kills" {
 ///|
 test "the forecast of a duel holds for every roll" {
   for seed in 1..<=40 {
-    let world = { ..arena(), rng: Rng::new(seed), }
+    let world = { ..arena(), rng: @random.Rng::new(seed), }
     let goblin = world.enemy(Goblin, 1)
     let duel = world.duel(goblin)
     let mut hits = 0
@@ -246,7 +246,8 @@ test "a corridor is worth walking to when several enemies come" {
   let floor = world.floor()
   // A dead end three cells to the left of the player.
   for at in 0..<floor.cells.length() {
-    if at % columns < 17 && at / columns != 12 {
+    let (x, y) = grid.place(at)
+    if x < 17 && y != 12 {
       floor.cells[at] = Rock
     }
   }

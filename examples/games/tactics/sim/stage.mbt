@@ -18,6 +18,11 @@ pub(all) struct Stage {
 }
 
 ///|
+fn Stage::grid(self : Stage) -> @grid2d.Grid {
+  @grid2d.Grid::new(self.rows[0].length(), self.rows.length())
+}
+
+///|
 /// The same army on the other side of a map that is symmetric about its center.
 fn turned(
   blue : Array[(UnitKind, Int32, Int32)],

@@ -56,8 +56,8 @@ test "overlapping sprinklers waste their reach" {
       world.plot(cell.0, cell.1).sprinkler = true
     }
     let mut count = 0
-    for y in 0..<rows {
-      for x in 0..<columns {
+    for y in 0..<grid.rows {
+      for x in 0..<grid.columns {
         if world.covered(x, y) && !world.plot(x, y).sprinkler {
           count += 1
         }
@@ -120,8 +120,8 @@ test "digging costs what the plan says" {
   assert_eq(world.visit(MineMouth), AtDoor(MineMouth))
   world.enter(1)
   let mut checked = 0
-  for y in 0..<rows {
-    for x in 0..<columns {
+  for y in 0..<grid.rows {
+    for x in 0..<grid.columns {
       if world.cave().unwrap().at(x, y) == Ore(Copper) &&
         world.dig_plan(x, y) is Some((_, cost)) &&
         cost <= world.stamina {
@@ -142,8 +142,8 @@ test "every ore and staircase can be reached by digging" {
     let world = World::new(seed)
     for floor in 1..<=cave_floors {
       world.enter(floor)
-      for y in 0..<rows {
-        for x in 0..<columns {
+      for y in 0..<grid.rows {
+        for x in 0..<grid.columns {
           if world.cave().unwrap().at(x, y) is (Ore(_) | Stairs) {
             assert_true(world.dig_plan(x, y) is Some(_))
           }

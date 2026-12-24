@@ -39,6 +39,8 @@ pub fn runtime_cursor_y() -> Double
 
 pub fn runtime_device_scale_factor(Double) -> Double
 
+pub fn runtime_frame_timing() -> FrameTiming?
+
 pub fn runtime_gamepad_axis_at(Int32, Int32) -> Double
 
 pub fn runtime_gamepad_axis_count(Int32) -> Int32
@@ -142,6 +144,14 @@ pub fn write_file_text(String, String) -> Bool
 // Errors
 
 // Types and methods
+pub(all) struct FrameTiming {
+  record : Double
+  prepare : Double
+  acquire : Double
+  encode : Double
+  present : Double
+  submitted_at : Double
+}
 
 // Type aliases
 

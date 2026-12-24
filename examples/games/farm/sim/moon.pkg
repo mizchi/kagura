@@ -1,4 +1,6 @@
 import {
+  "mizchi/kagura_core/grid2d",
+  "mizchi/kagura_core/random",
   "moonbitlang/core/json",
 }
 

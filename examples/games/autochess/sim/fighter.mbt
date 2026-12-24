@@ -25,11 +25,9 @@ pub struct Fighter {
   attack : Int32
   armor : Int32
   /// The cell it stands on, or is walking to.
-  mut column : Int32
-  mut row : Int32
+  mut cell : Int32
   /// The cell it left, for drawing the walk.
-  mut from_column : Int32
-  mut from_row : Int32
+  mut from : Int32
   mut walking : Int32
   mut walk_ticks : Int32
   mut leaping : Bool
@@ -37,8 +35,7 @@ pub struct Fighter {
   mut target : Int32
   /// Ticks of preparation left, and the cell it will land on.
   mut charging : Int32
-  mut aim_column : Int32
-  mut aim_row : Int32
+  mut aim : Int32
   mut stunned : Int32
   mut guarded : Int32
   /// Ticks of the last blow given and taken, for drawing.
@@ -53,19 +50,83 @@ pub struct Fighter {
 }
 
 ///|
+/// A fighter on its post. Hit points and attack grow by `hp` and `attack`
+/// percent, armor by `armor` points.
+fn Fighter::new(
+  id : Int32,
+  side : Side,
+  post : Post,
+  hp~ : Int32,
+  attack~ : Int32,
+  armor~ : Int32,
+) -> Fighter {
+  let max_hp = post.kind.hp(post.stars) * (100 + hp) / 100
+  let cell = grid.cell(post.column, post.row)
+  {
+    id,
+    side,
+    kind: post.kind,
+    stars: post.stars,
+    max_hp,
+    hp: max_hp,
+    attack: post.kind.attack(post.stars) * (100 + attack) / 100,
+    armor: post.kind.stats().armor + armor,
+    cell,
+    from: cell,
+    walking: 0,
+    walk_ticks: 1,
+    leaping: false,
+    wait: 20,
+    target: -1,
+    charging: 0,
+    aim: 0,
+    stunned: 0,
+    guarded: 0,
+    swung_at: -100,
+    hurt_at: -100,
+    dealt: 0,
+    taken: 0,
+    healed: 0,
+    fell_at: -1,
+    slain_by: None,
+  }
+}
+
+///|
 pub fn Fighter::alive(self : Fighter) -> Bool {
   self.hp > 0
 }
 
 ///|
-/// Where a fighter is drawn, in cells, between the two ends of a step.
+/// Its middle as drawn, in cells, between the two ends of a step.
 pub fn Fighter::position(self : Fighter) -> (Double, Double) {
   let left = self.walking.to_double() / self.walk_ticks.to_double()
-  (
-    self.column.to_double() +
-    (self.from_column - self.column).to_double() * left,
-    self.row.to_double() + (self.from_row - self.row).to_double() * left,
+  let ((x, y), (from_x, from_y)) = (
+    grid.place(self.cell),
+    grid.place(self.from),
   )
+  (
+    x.to_double() + (from_x - x).to_double() * left + 0.5,
+    y.to_double() + (from_y - y).to_double() * left + 0.5,
+  )
+}
+
+///|
+fn Fighter::walk_to(self : Fighter, cell : Int32, ticks : Int32) -> Unit {
+  self.from = self.cell
+  self.cell = cell
+  self.walking = ticks
+  self.walk_ticks = ticks
+}
+
+///|
+/// Held still for a while, and out of whatever it was preparing.
+fn Fighter::stun(self : Fighter, ticks : Int32) -> Unit {
+  self.stunned = self.stunned.max(ticks)
+  if self.charging > 0 {
+    self.charging = 0
+    self.wait = self.kind.stats().period / 2
+  }
 }
 
 ///|
@@ -76,8 +137,7 @@ pub struct Flight {
   side : Side
   target : Int32
   from : (Double, Double)
-  column : Int32
-  row : Int32
+  cell : Int32
   born : Int32
   lands : Int32
 }

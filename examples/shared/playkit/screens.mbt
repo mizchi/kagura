@@ -1,4 +1,48 @@
 ///|
+/// Open an empty window: dim and disable what is behind it, and draw its box.
+/// It is centered, unless `y` says how far down it goes. `dim` runs from 0, the
+/// game as it was, to 1, black. Returns its top left corner.
+pub fn open_box(
+  canvas : Canvas,
+  w : Double,
+  h : Double,
+  y? : Double,
+  border~ : Int32 = panel_border,
+  dim~ : Double = 0.72,
+) -> (Double, Double) {
+  canvas.modal(alpha=dim)
+  let x = (canvas.width - w) / 2.0
+  let y = y.unwrap_or(((canvas.height - h) / 2.0).round())
+  canvas.panel(x, y, w, h, border~)
+  (x, y)
+}
+
+///|
+/// `open_box` with a title in the middle of its top.
+pub fn window(
+  canvas : Canvas,
+  w : Double,
+  h : Double,
+  title : String,
+  y? : Double,
+  color~ : Int32 = gold,
+  border~ : Int32 = color,
+  head~ : Double = 22.0,
+  dim~ : Double = 0.72,
+) -> (Double, Double) {
+  let (x, y) = open_box(canvas, w, h, y?, border~, dim~)
+  canvas.text(
+    canvas.width / 2.0,
+    y + head,
+    title,
+    size=2.0,
+    align=Center,
+    color~,
+  )
+  (x, y)
+}
+
+///|
 /// One illustrated line of a title card.
 pub(all) struct Step {
   icon : (Int32, Int32)
@@ -19,25 +63,14 @@ pub fn title_card(
   controls~ : String,
   start~ : String = "はじめる",
 ) -> Unit {
-  canvas.modal()
   let w = 660.0
-  let x = (canvas.width - w) / 2.0
   let texts = steps.map(step => wrap(step.text, w - 130.0))
   let rows = texts.fold(init=0.0, (sum, lines) => {
     sum + (lines.length().to_double() * 18.0).max(32.0) + 12.0
   })
   let goal_lines = wrap(goal, w - 60.0).length().to_double()
   let h = 196.0 + goal_lines * 18.0 + rows
-  let y = ((canvas.height - h) / 2.0).round()
-  canvas.panel(x, y, w, h)
-  canvas.text(
-    canvas.width / 2.0,
-    y + 22.0,
-    title,
-    size=2.0,
-    align=Center,
-    color=gold,
-  )
+  let (x, y) = window(canvas, w, h, title, border=panel_border)
   canvas.paragraph(x + 30.0, y + 70.0, w - 60.0, goal) |> ignore
   let mut top = y + 86.0 + goal_lines * 18.0
   for i, step in steps {
@@ -62,7 +95,6 @@ pub fn title_card(
     hotkey=Enter,
     color=0x3c7a4e,
   )
-  |> ignore
 }
 
 ///|
@@ -76,21 +108,11 @@ pub fn result_card(
   retry~ : String = "もう一度",
   next? : String,
 ) -> Unit {
-  canvas.modal()
   let w = 560.0
-  let x = (canvas.width - w) / 2.0
   let body = lines.map(line => wrap(line, w - 60.0)).flatten()
   let h = 168.0 + body.length().to_double() * 22.0
-  let y = ((canvas.height - h) / 2.0).round()
-  canvas.panel(x, y, w, h, border=if won { gold } else { bad })
-  canvas.text(
-    canvas.width / 2.0,
-    y + 24.0,
-    title,
-    size=2.0,
-    align=Center,
-    color=if won { gold } else { bad },
-  )
+  let color = if won { gold } else { bad }
+  let (x, y) = window(canvas, w, h, title, color~, head=24.0)
   for i, line in body {
     canvas.text(
       canvas.width / 2.0,
@@ -102,7 +124,7 @@ pub fn result_card(
   let top = y + h - 66.0
   match next {
     Some(next) => {
-      canvas.button("retry", x + 60.0, top, 200.0, 42.0, retry) |> ignore
+      canvas.button("retry", x + 60.0, top, 200.0, 42.0, retry)
       canvas.button(
         "next",
         x + w - 260.0,
@@ -113,7 +135,6 @@ pub fn result_card(
         hotkey=Enter,
         color=0x3c7a4e,
       )
-      |> ignore
     }
     None =>
       canvas.button(
@@ -126,7 +147,6 @@ pub fn result_card(
         hotkey=Enter,
         color=0x3c7a4e,
       )
-      |> ignore
   }
 }
 

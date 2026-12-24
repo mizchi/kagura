@@ -72,7 +72,7 @@ function scaffoldProject(selector) {
   } while (true);
 }
 
-export async function executeRequest(request, {files = {}, runtime = {}, checkoutRoot} = {}) {
+export async function executeRequest(request, {files = {}, runtime = {}, checkoutRoot, version, loadPlay} = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Node.js 24 or later is required.');
   if (!request.ok) {
     console.error(`kagura: ${request.error}\nRun kagura --help for usage.`);
@@ -99,6 +99,10 @@ export async function executeRequest(request, {files = {}, runtime = {}, checkou
     if (!reply.ok) throw new Error(`${request.snapshot}: ${reply.error}`);
     console.log(request.json ? JSON.stringify(reply.value, null, 2) : reply.text);
     return reply.exitCode;
+  }
+  if (request.command === 'play' || request.command === 'mcp') {
+    const {runPlayCommand} = await loadPlay();
+    return runPlayCommand(request, {root: process.env.KAGURA_ROOT ?? checkoutRoot, version});
   }
   if (request.command === 'capture' || request.command === 'profile') {
     const options = {...request};

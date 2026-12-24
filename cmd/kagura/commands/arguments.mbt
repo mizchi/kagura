@@ -12,6 +12,8 @@ pub enum Command {
   Capture(BrowserOptions)
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)
+  Play(PlayOptions)
+  Mcp
 }
 
 ///|
@@ -22,7 +24,9 @@ fn known_command(name : String) -> Bool {
   name == "new" ||
   name == "capture" ||
   name == "profile" ||
-  name == "scene3d"
+  name == "scene3d" ||
+  name == "play" ||
+  name == "mcp"
 }
 
 ///|
@@ -65,6 +69,16 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   }
   if command == "scene3d" {
     return parse_scene3d_args(args)
+  }
+  if command == "play" {
+    return parse_play_args(args)
+  }
+  if command == "mcp" {
+    return match args {
+      ["mcp"] => Ok(Mcp)
+      ["mcp", "--help" | "-h"] => Ok(Help(Some(command)))
+      _ => Err("mcp takes no arguments")
+    }
   }
   let mut project : String? = None
   let mut port : Int32? = None
@@ -222,6 +236,8 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
     Ok(Capture(options)) => browser_request("capture", options)
     Ok(Profile(options)) => browser_request("profile", options)
     Ok(Scene3D(options)) => scene3d_request(options)
+    Ok(Play(options)) => play_request(options)
+    Ok(Mcp) => { "ok": true, "command": "mcp" }
   }
   reply.stringify()
 }
@@ -243,7 +259,10 @@ pub fn help_text() -> String {
     #|  kagura scene3d distance <snapshot.json> <path-a> <path-b> [--json]
     #|  kagura scene3d overlaps <snapshot.json> [--tolerance 0.01] [--json]
     #|  kagura scene3d raycast <snapshot.json> --from x,y,z --direction x,y,z [--json]
-    #|  kagura help [new|dev|build|studio|capture|profile|scene3d]
+    #|  kagura play [project] [line]... [--observe source[:path]] [--screenshot frame.png] [--save test.json]
+    #|  kagura play --file test.json [--exact]
+    #|  kagura mcp
+    #|  kagura help [new|dev|build|studio|capture|profile|scene3d|play|mcp]
     #|
     #|project: example name or MoonBit project directory; defaults to the current project.
     #|new --web: generate a Web game in an empty directory (default: current directory).
@@ -263,6 +282,13 @@ pub fn help_text() -> String {
     #|         two nodes, each with every mesh below it. overlaps: intersecting mesh pairs.
     #|         --tolerance: overlap depth that still counts as resting contact (default 0.01).
     #|         raycast: meshes hit along a ray, nearest first.
+    #|play: run a game step by step without a browser, and report what changed. Lines such as
+    #|         "click start", "key right", "until state score >= 10", "expect ui title exists".
+    #|         A wrong line lists all of them. Without lines: what the game shows after its first tick.
+    #|         Exits 1 when a line fails. --save writes the script as a test; --exact also compares the
+    #|         final frame and state. --observe reads ui, state, scene or fields at the end.
+    #|         Also --seed 1, --width, --height, --initial-state name, --no-build and --json.
+    #|mcp: the same as tools for an AI agent (Model Context Protocol over stdio).
     #|Browser tools accept --url (default http://localhost:8080/), --timeout 30000 and --headed.
     #|Install browser tools in the calling project: pnpm add -D @playwright/test; pnpm exec playwright install chromium.
     #|PORT supplies the server port when --port is omitted. Ctrl+C stops the server and watchers.

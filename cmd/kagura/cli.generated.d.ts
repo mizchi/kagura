@@ -27,4 +27,9 @@ export type ParseReply =
   | ({ok: true; command: 'capture' | 'profile'} & BrowserOptions)
   | {ok: true; command: 'scene3d'; operation: 'check' | 'distance' | 'overlaps' | 'raycast';
      snapshot: string; paths: string[]; from: [number, number, number] | null;
-     direction: [number, number, number] | null; allow: string[]; tolerance: number | null; json: boolean};
+     direction: [number, number, number] | null; allow: string[]; tolerance: number | null; json: boolean}
+  | {ok: true; command: 'play'; project: string | null; script: string[]; file: string | null; exact: boolean;
+     seed: number | null; width: number | null; height: number | null; initialState: string | null;
+     screenshot: string | null; observe: {source: 'ui' | 'state' | 'scene' | 'fields'; path: string} | null;
+     save: string | null; build: boolean; json: boolean}
+  | {ok: true; command: 'mcp'};

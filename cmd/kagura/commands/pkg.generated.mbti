@@ -50,6 +50,25 @@ pub enum Command {
   Capture(BrowserOptions)
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)
+  Play(PlayOptions)
+  Mcp
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlayOptions {
+  project : String?
+  script : Array[String]
+  file : String?
+  exact : Bool
+  seed : Int32?
+  width : Int32?
+  height : Int32?
+  initial_state : String?
+  screenshot : String?
+  observe : String?
+  save : String?
+  build : Bool
+  json : Bool
 }
 
 #derive(Eq, @debug.Debug)

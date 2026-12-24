@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('compute skinning reuses actual GPU resources and applies changed bones exactly once',async({page})=>{
+test('skinned draws reuse actual GPU resources and apply changed bones exactly once',async({page})=>{
   await page.goto('/?snapshot=camp&seed=42&mute=1');
   const result=await page.evaluate(async()=>{
     const {renderGpu,releaseGpuResources}=await import('@kagura-web/kagura-gfx.js');
@@ -51,22 +51,20 @@ test('compute skinning reuses actual GPU resources and applies changed bones exa
       return {count,x:sumX/count};
     };
     const initial=await draw();
-    const slot=gpu._drawResourceCache.skinnedDraws[0];
-    const buffers=[slot.input.buffer,slot.output.buffer,slot.computeUniform.buffer,slot.renderUniform.buffer];
-    const binding=slot.bindGroup;
+    const cache=gpu._drawResourceCache;
+    const resources=()=>[cache.customVertexBuffers[0].buffer,cache.customIndexBuffers[0].buffer,cache.customUniformBuffers[0].buffer,cache.customBindGroups[0]];
+    const first=resources();
     const unchanged=await draw();
     floats[72]=.5;const moved=await draw();
-    const reused=buffers.every((b,i)=>b===[slot.input.buffer,slot.output.buffer,slot.computeUniform.buffer,slot.renderUniform.buffer][i])&&binding===slot.bindGroup;
-    const bypassFlag=floats[57];
+    const reused=resources().every((resource,i)=>resource===first[i]);
     releaseGpuResources(gpu);readback.destroy();
     await device.queue.onSubmittedWorkDone();device.destroy();
-    return {initial,unchanged,moved,reused,bypassFlag,errors};
+    return {initial,unchanged,moved,reused,errors};
   });
   expect(result.initial.count).toBeGreaterThan(50);
   expect(result.unchanged).toEqual(result.initial);
   expect(result.moved.count).toBe(result.initial.count);
   expect(result.moved.x-result.initial.x).toBeCloseTo(16,0);
   expect(result.reused).toBe(true);
-  expect(result.bypassFlag).toBe(0);
   expect(result.errors).toEqual([]);
 });

@@ -72,6 +72,14 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The browser renderer skins every mesh in the vertex shader. The compute pass it
+  used for single meshes uploaded their vertices again whenever the order of the
+  draws changed. With 256 enemies in `hacknslash_3d`, a frame takes 20.6-24.5 ms
+  instead of 27.8-30.1 ms on an Apple M5.
+- The native renderer packs vertices into storage it uses again: 200,000 vertices of
+  unregistered meshes cost 1.9 ms of CPU time per frame instead of 4.9 ms.
+- `just native-bench` reports CPU time without waiting for the display, and finds
+  GLFW from Homebrew by itself, as does `just native-vrt`.
 - Native 2D colors now match the browser and the CPU rasterizer. The surface uses a
   non-sRGB format when it can, so clear colors and translucent draws look different
   from `0.8.0`.

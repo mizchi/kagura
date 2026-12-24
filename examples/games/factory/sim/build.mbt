@@ -17,15 +17,18 @@ pub fn World::place_problem(
     "採掘機は、鉱石か石炭の上に置きます。"
   } else if kind == Generator &&
     self.cell(x, y) is Line(belt) &&
-    [0, 1, 2, 3]
-    .iter()
-    .any(direction => belt.leads(direction) && self.links(x, y, direction)) {
+    belt.ways().iter().any(way => self.links(x, y, way)) {
     "発電機を置くと、ここでベルトが切れます。ベルトの先に置きましょう。"
   } else if self.money < cost {
-    "資金が \{cost - self.money} 足りません。使っていない物を撤去すると全額返ります。"
+    self.lacks(cost)
   } else {
     ""
   }
+}
+
+///|
+fn World::lacks(self : World, cost : Int32) -> String {
+  "資金が \{cost - self.money} 足りません。使っていない物を撤去すると全額返ります。"
 }
 
 ///|
@@ -96,9 +99,8 @@ fn World::exit_for(self : World, x : Int32, y : Int32, wanted : Int32) -> Int32 
   if self.links(x, y, wanted) {
     return wanted
   }
-  for direction, step in steps {
-    if self.cell(x + step.0, y + step.1) is Line(_) &&
-      self.links(x, y, direction) {
+  for direction in 0..<4 {
+    if self.beside(x, y, direction) is Line(_) && self.links(x, y, direction) {
       return direction
     }
   }
@@ -159,10 +161,10 @@ pub fn World::remove(self : World, x : Int32, y : Int32) -> Int32 {
     _ => return 0
   }
   self.money += back
-  self.cells[y * columns + x] = Free
+  self.cells[grid.cell(x, y)] = Free
   // A fork forgets a branch that is gone.
-  for direction, step in steps {
-    if self.cell(x + step.0, y + step.1) is Line(belt) &&
+  for direction in 0..<4 {
+    if self.beside(x, y, direction) is Line(belt) &&
       belt.is_fork() &&
       belt.leads(opposite(direction)) {
       belt.outs = belt.outs & (15 - (1 << opposite(direction)))
@@ -235,8 +237,8 @@ fn World::line_of(self : World, belt : Belt) -> Array[Belt] {
   while next < line.length() {
     let here = line[next]
     next += 1
-    for direction, step in steps {
-      if self.cell(here.x + step.0, here.y + step.1) is Line(other) &&
+    for direction in 0..<4 {
+      if self.beside(here.x, here.y, direction) is Line(other) &&
         here.leads(direction) != other.leads(opposite(direction)) &&
         !line.iter().any(seen => physical_equal(seen, other)) {
         line.push(other)
@@ -282,10 +284,8 @@ pub fn World::is_connected(self : World, item : Item) -> Bool {
         }
       Line(belt) if belt.cross => open.push((nx, ny, direction))
       Line(belt) =>
-        for way in 0..<4 {
-          if belt.leads(way) {
-            open.push((nx, ny, way))
-          }
+        for way in belt.ways() {
+          open.push((nx, ny, way))
         }
       Free => ()
     }

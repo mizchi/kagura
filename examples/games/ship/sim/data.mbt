@@ -225,6 +225,12 @@ pub let causes : Array[Cause] = [
 ]
 
 ///|
+/// Count hull lost to a cause in a list that has the order of `causes`.
+fn blame(taken : Array[Int32], cause : Cause, amount : Int32) -> Unit {
+  taken[causes.search(cause).unwrap()] += amount
+}
+
+///|
 /// Ticks a shell is on its way.
 pub fn Shell::flight(self : Shell) -> Int32 {
   match self {

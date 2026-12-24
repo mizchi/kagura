@@ -107,6 +107,25 @@ pub fn FoeGun::aiming(self : FoeGun) -> Bool {
 }
 
 ///|
+/// A fire breaks the room, then takes hull.
+fn Foe::burn(self : Foe) -> Unit {
+  for room in self.rooms {
+    if room.fire <= 0.0 {
+      continue
+    }
+    room.scorch += 1
+    if room.scorch >= 200 {
+      room.scorch = 0
+      if room.damage < room.level && room.part != Magazine {
+        room.damage += 1
+      } else {
+        self.hull -= 1
+      }
+    }
+  }
+}
+
+///|
 /// Its crew puts out fires and mends one pip at a time, guns first.
 fn Foe::mend(self : Foe) -> Unit {
   for room in self.rooms {

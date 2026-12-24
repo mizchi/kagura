@@ -28,127 +28,131 @@ fn Factory::state_text(self : Factory, machine : @sim.Machine) -> String {
 }
 
 ///|
+/// The products an assembler can be set to: those ordered so far. Empty for
+/// other machines.
+fn Factory::products(
+  self : Factory,
+  machine : @sim.Machine,
+) -> Array[@sim.Item] {
+  if machine.kind != Assembler {
+    return []
+  }
+  let asked = @sim.orders[:self.world.order + 1]
+  @sim.assembled.filter(item => asked.iter().any(order => order.item == item))
+}
+
+///|
+/// Whether there is a button for the electric drive.
+fn Factory::offers_drive(self : Factory, machine : @sim.Machine) -> Bool {
+  machine.kind != Generator && self.world.unlocked(Generator)
+}
+
+///|
 fn Factory::draw_inspector(
   self : Factory,
   canvas : @kit.Canvas,
   machine : @sim.Machine,
-) -> (Int32, Int32) {
-  let world = self.world
+) -> Unit {
   let x = side_x + 12.0
-  let mark = world.mark(machine)
-  let mut change = (0, 0)
-  let product = machine.product.name()
+  let mark = self.world.mark(machine)
+  let color = mark_color(mark)
   let title = match machine.kind {
     Generator => "発電機"
     Furnace if !machine.used => "炉"
-    kind => "\{kind.name()}: \{product}"
+    kind => "\{kind.name()}: \{machine.product.name()}"
   }
   canvas.text(x, 292.0, title, color=@kit.gold)
   draw_mark(canvas, mark, x + 8.0, 320.0)
-  canvas.text(x + 22.0, 312.0, self.state_text(machine), color=mark_color(mark))
-  let pace = machine.pace().round().to_int()
-  let capacity = machine.capacity()
-  canvas.text(x, 334.0, "今 \{pace}/分")
-  canvas.text(
-    side_x + side_w - 12.0,
-    334.0,
-    "能力 \{capacity}/分",
-    align=Right,
-    color=@kit.dim,
-  )
-  canvas.bar(
-    x,
-    354.0,
-    side_w - 24.0,
-    6.0,
-    pace.to_double() / capacity.to_double(),
-    mark_color(mark),
-  )
-  let inputs = machine.inputs()
-  if inputs.length() > 0 {
-    canvas.text(x, 366.0, "中の材料", color=@kit.dim)
-    for i, item in inputs {
-      let left = x + 76.0 + i.to_double() * 60.0
-      draw_item(canvas, item, left + 8.0, 374.0, size=7.0)
-      canvas.text(
-        left + 20.0,
-        366.0,
-        "\{machine.stock[item.index()]}/\{@sim.stock_limit}",
-      )
-    }
-  }
+  canvas.text(x + 22.0, 312.0, self.state_text(machine), color~)
+  let most = machine.capacity()
+  draw_pace(canvas, 334.0, machine.pace(), most, "能力 \{most}/分", color)
+  draw_stock(canvas, machine)
   if machine.kind == Assembler {
-    let open = @sim.assembled.filter(item => {
-      @sim.orders.iter().any(order => order.item == item) &&
-      world.order >= item.index() - 3
-    })
-    for i, item in open {
-      let left = side_x + 8.0 + i.to_double() * 68.0
-      canvas.button(
-        make_id(item),
-        left,
-        388.0,
-        64.0,
-        28.0,
-        "",
-        selected=machine.product == item,
-      )
-      let hovered = canvas.points_at(make_id(item))
-      draw_item(canvas, item, left + 32.0, 402.0, size=9.0)
-      if hovered && item.recipe().electric && !machine.electric {
-        change = (@sim.electric_draw, 0)
-      }
-    }
+    self.draw_products(canvas, machine)
   } else {
-    let text = match machine.kind {
-      Miner => "掘る物はなくなりません。"
-      Furnace =>
-        "鉄鉱石は鉄板に、\n銅鉱石は銅板になります。"
-      _ =>
-        "燃えている間、電力 \{@sim.generator_output} を出します。"
-    }
+    let text = machine_note(machine.kind)
     canvas.paragraph(x, 384.0, side_w - 22.0, text, color=@kit.dim) |> ignore
   }
-  if machine.kind != Generator && world.order >= 3 {
-    let fixed = !machine.can_switch_drive()
-    canvas.button(
-      "drive",
-      side_x + 8.0,
-      422.0,
-      side_w - 16.0,
-      26.0,
-      if fixed {
-        "電動 (この品に必要)"
-      } else if machine.electric {
-        "電動をやめる +\{@sim.electric_cost} [E]"
-      } else {
-        "電動で2倍 -\{@sim.electric_cost} [E]"
-      },
-      enabled=!fixed,
-      hotkey=Char('E'),
-      color=0x62509a,
-    )
-    let hovered = canvas.points_at("drive")
-    if hovered && !fixed {
-      change = if machine.electric {
-        (-@sim.electric_draw, 0)
-      } else {
-        (@sim.electric_draw, 0)
-      }
-    }
+  if self.offers_drive(machine) {
+    draw_drive(canvas, machine)
   }
-  self.draw_edit(canvas, machine.spent, machine.kind != Generator)
-  change
+  draw_edit(canvas, machine.spent, machine.kind != Generator)
+}
+
+///|
+/// Items per minute now, beside the most there could be.
+fn draw_pace(
+  canvas : @kit.Canvas,
+  y : Double,
+  pace : Double,
+  most : Int32,
+  limit : String,
+  color : Int32,
+) -> Unit {
+  let x = side_x + 12.0
+  let w = side_w - 24.0
+  let pace = pace.round()
+  canvas.text(x, y, "今 \{pace.to_int()}/分")
+  canvas.text(x + w, y, limit, align=Right, color=@kit.dim)
+  canvas.bar(x, y + 20.0, w, 6.0, pace / most.to_double(), color)
+}
+
+///|
+/// The materials inside a machine.
+fn draw_stock(canvas : @kit.Canvas, machine : @sim.Machine) -> Unit {
+  let inputs = machine.inputs()
+  if inputs.length() == 0 {
+    return
+  }
+  let x = side_x + 12.0
+  canvas.text(x, 366.0, "中の材料", color=@kit.dim)
+  for i, item in inputs {
+    let left = x + 76.0 + i.to_double() * 60.0
+    let held = "\{machine.stock[item.index()]}/\{@sim.stock_limit}"
+    draw_item(canvas, item, left + 8.0, 374.0, size=7.0)
+    canvas.text(left + 20.0, 366.0, held)
+  }
+}
+
+///|
+fn Factory::draw_products(
+  self : Factory,
+  canvas : @kit.Canvas,
+  machine : @sim.Machine,
+) -> Unit {
+  for i, item in self.products(machine) {
+    let left = side_x + 8.0 + i.to_double() * 68.0
+    let selected = machine.product == item
+    canvas.button(make_id(item), left, 388.0, 64.0, 28.0, "", selected~)
+    draw_item(canvas, item, left + 32.0, 402.0, size=9.0)
+  }
+}
+
+///|
+fn draw_drive(canvas : @kit.Canvas, machine : @sim.Machine) -> Unit {
+  let enabled = machine.can_switch_drive()
+  canvas.button(
+    "drive",
+    side_x + 8.0,
+    422.0,
+    side_w - 16.0,
+    26.0,
+    if !enabled {
+      "電動 (この品に必要)"
+    } else if machine.electric {
+      "電動をやめる +\{@sim.electric_cost} [E]"
+    } else {
+      "電動で2倍 -\{@sim.electric_cost} [E]"
+    },
+    enabled~,
+    hotkey=Char('E'),
+    color=0x62509a,
+  )
 }
 
 ///|
 /// Turn and remove, for whatever is selected.
-fn Factory::draw_edit(
-  _self : Factory,
-  canvas : @kit.Canvas,
-  refund : Int32,
-  turns : Bool,
-) -> Unit {
+fn draw_edit(canvas : @kit.Canvas, refund : Int32, turns : Bool) -> Unit {
   canvas.button(
     "turn",
     side_x + 8.0,
@@ -171,41 +175,12 @@ fn Factory::draw_edit(
 }
 
 ///|
-fn Factory::draw_belt_info(
-  self : Factory,
-  canvas : @kit.Canvas,
-  belt : @sim.Belt,
-) -> Unit {
+fn draw_belt_info(canvas : @kit.Canvas, belt : @sim.Belt) -> Unit {
   let x = side_x + 12.0
-  let (title, body) = if belt.cross {
-    (
-      "立体交差", "2本のベルトが、混ざらずにまっすぐ通ります。",
-    )
-  } else if belt.is_fork() {
-    (
-      "分かれ道", "受け取れる行き先へ、順番に1個ずつ送ります。",
-    )
-  } else {
-    ("ベルト", "横から入る品物は、交互に合流します。")
-  }
+  let (title, body) = belt_help(belt)
   canvas.text(x, 292.0, title, color=@kit.gold)
-  let pace = belt.pace().round().to_int()
-  canvas.text(x, 314.0, "今 \{pace}/分")
-  canvas.text(
-    side_x + side_w - 12.0,
-    314.0,
-    "最大 \{@sim.belt_pace}/分",
-    align=Right,
-    color=@kit.dim,
-  )
-  canvas.bar(
-    x,
-    334.0,
-    side_w - 24.0,
-    6.0,
-    pace.to_double() / @sim.belt_pace.to_double(),
-    @kit.sky,
-  )
+  let most = @sim.belt_pace
+  draw_pace(canvas, 314.0, belt.pace(), most, "最大 \{most}/分", @kit.sky)
   canvas.paragraph(x, 348.0, side_w - 22.0, body, color=@kit.dim) |> ignore
   canvas.button(
     "clear",
@@ -216,5 +191,5 @@ fn Factory::draw_belt_info(
     "上の品物を除く [C]",
     hotkey=Char('C'),
   )
-  self.draw_edit(canvas, @sim.belt_cost, !belt.cross)
+  draw_edit(canvas, @sim.belt_cost, !belt.cross)
 }

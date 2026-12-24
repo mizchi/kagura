@@ -42,6 +42,8 @@ pub fn mix(Int32, Int32, Double) -> Int32
 
 pub let night : Int32
 
+pub fn open_box(Canvas, Double, Double, y? : Double, border? : Int32, dim? : Double) -> (Double, Double)
+
 pub let orange : Int32
 
 pub let panel_border : Int32
@@ -72,7 +74,7 @@ pub fn tooltip(Canvas, Double, Double, String, String, color? : Int32, width? : 
 
 pub let violet : Int32
 
-pub fn window(Canvas, Double, Double, String, y? : Double, color? : Int32, border? : Int32, head? : Double) -> (Double, Double)
+pub fn window(Canvas, Double, Double, String, y? : Double, color? : Int32, border? : Int32, head? : Double, dim? : Double) -> (Double, Double)
 
 pub fn wrap(String, Double, size? : Double) -> Array[String]
 

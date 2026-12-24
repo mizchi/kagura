@@ -6,6 +6,10 @@ import {
   "moonbitlang/core/math",
 }
 
+import {
+  "mizchi/kagura_playkit/testing",
+} for "wbtest"
+
 supported_targets = "js+native"
 
 pkgtype(kind: "executable")

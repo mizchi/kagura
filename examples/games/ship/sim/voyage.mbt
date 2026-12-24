@@ -228,7 +228,7 @@ pub fn Voyage::depart(self : Voyage) -> Bool {
 ///|
 pub fn Voyage::snapshot(self : Voyage) -> String {
   let guns : Json = ToJson::to_json(
-    self.ship.guns.map(gun => "\{@debug.to_string(gun.kind)}"),
+    self.ship.guns.map(gun => @debug.to_string(gun.kind)),
   )
   let value : Json = {
     "stage": @debug.to_string(self.stage),

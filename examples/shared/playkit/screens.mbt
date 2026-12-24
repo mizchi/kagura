@@ -1,7 +1,24 @@
 ///|
-/// Open a window: dim and disable what is behind it, and draw its box and its
-/// title. It is centered, unless `y` says how far down it goes. Returns its top
-/// left corner.
+/// Open an empty window: dim and disable what is behind it, and draw its box.
+/// It is centered, unless `y` says how far down it goes. `dim` runs from 0, the
+/// game as it was, to 1, black. Returns its top left corner.
+pub fn open_box(
+  canvas : Canvas,
+  w : Double,
+  h : Double,
+  y? : Double,
+  border~ : Int32 = panel_border,
+  dim~ : Double = 0.72,
+) -> (Double, Double) {
+  canvas.modal(alpha=dim)
+  let x = (canvas.width - w) / 2.0
+  let y = y.unwrap_or(((canvas.height - h) / 2.0).round())
+  canvas.panel(x, y, w, h, border~)
+  (x, y)
+}
+
+///|
+/// `open_box` with a title in the middle of its top.
 pub fn window(
   canvas : Canvas,
   w : Double,
@@ -11,11 +28,9 @@ pub fn window(
   color~ : Int32 = gold,
   border~ : Int32 = color,
   head~ : Double = 22.0,
+  dim~ : Double = 0.72,
 ) -> (Double, Double) {
-  canvas.modal()
-  let x = (canvas.width - w) / 2.0
-  let y = y.unwrap_or(((canvas.height - h) / 2.0).round())
-  canvas.panel(x, y, w, h, border~)
+  let (x, y) = open_box(canvas, w, h, y?, border~, dim~)
   canvas.text(
     canvas.width / 2.0,
     y + head,

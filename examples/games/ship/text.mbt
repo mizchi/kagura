@@ -411,6 +411,5 @@ fn ware_color(ware : @sim.Ware) -> Int32 {
 ///|
 /// Ticks as seconds with one decimal.
 fn seconds(ticks : Int32) -> String {
-  let tenths = (ticks.max(0) + 5) / 6
-  "\{tenths / 10}.\{tenths % 10}秒"
+  @kit.tenths((ticks.max(0) + 5) / 6) + "秒"
 }

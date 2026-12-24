@@ -1,21 +1,4 @@
 ///|
-/// Dim what is behind and draw a box in the middle. Unlike the window of the
-/// kit, its title is left to the caller. Returns its top left corner.
-fn open_box(
-  canvas : @kit.Canvas,
-  w : Double,
-  h : Double,
-  border : Int32,
-  dim : Double,
-) -> (Double, Double) {
-  canvas.modal(alpha=dim)
-  let x = (canvas.width - w) / 2.0
-  let y = ((canvas.height - h) / 2.0).round()
-  canvas.panel(x, y, w, h, border~)
-  (x, y)
-}
-
-///|
 /// What each unit did, why a lost battle was lost, and what comes next.
 fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
   let campaign = self.campaign
@@ -27,7 +10,7 @@ fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
   let table = ours.length().to_double() * 42.0
   let h = 178.0 + table + lines.length().to_double() * 20.0
   let color = if won { @kit.gold } else { @kit.bad }
-  let (x, y) = open_box(canvas, w, h, color, 0.72)
+  let (x, y) = @kit.open_box(canvas, w, h, border=color)
   canvas.text(
     x + 30.0,
     y + 18.0,
@@ -153,7 +136,7 @@ fn draw_news(canvas : @kit.Canvas, feature : @sim.Feature) -> Unit {
   let w = 560.0
   let lines = @kit.wrap(feature_text(feature), w - 116.0)
   let h = 134.0 + lines.length().to_double() * 18.0
-  let (x, y) = open_box(canvas, w, h, @kit.gold, 0.6)
+  let (x, y) = @kit.open_box(canvas, w, h, border=@kit.gold, dim=0.6)
   canvas.text(x + 90.0, y + 18.0, "新しくできること", color=@kit.dim)
   canvas.text(x + 90.0, y + 40.0, feature_title(feature), color=@kit.gold)
   canvas.tile(feature_icon(feature), x + 24.0, y + 24.0, @kit.gold, size=3.0)

@@ -164,9 +164,9 @@ test "every table of words can be drawn" {
       place_summary(Bounty(foe)),
     ])
     // The advice shares the hint bar with one more sentence.
-    assert_true(
-      @kit.wrap(foe_advice(foe) + "部屋を選ぶと始まります。", 908.0).length() <=
-      2,
+    @testing.fits(
+      foe_advice(foe) + "部屋を選ぶと始まります。",
+      908.0,
     )
   }
   let places : Array[@sim.PlaceKind] = [Market, Rescue, Wreck, Inlet, Toll]
@@ -186,7 +186,7 @@ test "every table of words can be drawn" {
       words.push(lesson.title)
       for step in lesson.steps {
         words.push(step.text)
-        assert_true(@kit.wrap(step.text, 500.0).length() <= 3)
+        @testing.fits(step.text, 500.0, lines=3)
       }
     }
   }

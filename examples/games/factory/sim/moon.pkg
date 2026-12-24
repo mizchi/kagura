@@ -1,8 +1,10 @@
 import {
+  "mizchi/kagura_core/grid2d",
   "moonbitlang/core/json",
 }
 
 import {
+  "mizchi/kagura_core/random",
   "moonbitlang/core/debug",
 } for "wbtest"
 

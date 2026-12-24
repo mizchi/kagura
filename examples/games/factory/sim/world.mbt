@@ -80,7 +80,7 @@ pub fn World::new(seed : Int32) -> World {
   let site = Site::new(seed)
   let world = {
     site,
-    cells: Array::make(columns * rows, Free),
+    cells: Array::make(grid.size(), Free),
     machines: [],
     belts: [],
     money: start_money,
@@ -103,7 +103,7 @@ pub fn World::new(seed : Int32) -> World {
   let (x, y) = site.depot
   for dy in 0..<2 {
     for dx in 0..<2 {
-      world.cells[(y + dy) * columns + x + dx] = Depot
+      world.cells[grid.cell(x + dx, y + dy)] = Depot
     }
   }
   let (x, y) = site.first_miner
@@ -123,17 +123,24 @@ pub fn World::home(self : World) -> Int32 {
 
 ///|
 pub fn World::cell(self : World, x : Int32, y : Int32) -> Cell {
-  if inside(x, y) {
-    self.cells[y * columns + x]
+  if grid.contains(x, y) {
+    self.cells[grid.cell(x, y)]
   } else {
     Free
   }
 }
 
 ///|
+/// What stands next to `(x, y)` in this direction.
+fn World::beside(self : World, x : Int32, y : Int32, direction : Int32) -> Cell {
+  let (dx, dy) = steps[direction]
+  self.cell(x + dx, y + dy)
+}
+
+///|
 fn World::insert(self : World, machine : Machine) -> Unit {
   self.machines.push(machine)
-  self.cells[machine.y * columns + machine.x] = Works(machine)
+  self.cells[grid.cell(machine.x, machine.y)] = Works(machine)
 }
 
 ///|
@@ -163,6 +170,10 @@ pub fn World::supply(self : World) -> Int32 {
   .count() *
   generator_output
 }
+
+///|
+/// With less than this share of the demand met, the shortage shows.
+pub let enough_power : Double = 0.98
 
 ///|
 /// Share of the demand that is met, 0 to 1.
@@ -341,14 +352,10 @@ fn World::start_order(self : World) -> Unit {
 
 ///|
 pub fn World::snapshot(self : World) -> String {
-  let counts : Map[String, Json] = Map([])
+  let counts : Map[String, Int32] = Map([])
   for machine in self.machines {
     let name = machine.kind.name()
-    let before = match counts.get(name) {
-      Some(Number(value, ..)) => value
-      _ => 0.0
-    }
-    counts[name] = Json::number(before + 1.0)
+    counts[name] = counts.get(name).unwrap_or(0) + 1
   }
   let forecast = self.forecast()
   let value : Json = {
@@ -369,7 +376,7 @@ pub fn World::snapshot(self : World) -> String {
     "demand": self.demand(),
     "supply": self.supply(),
     "belts": self.belts.length(),
-    "machines": Json::object(counts),
+    "machines": counts,
     "depot": [self.site.depot.0, self.site.depot.1],
     "miner": [self.site.first_miner.0, self.site.first_miner.1],
   }

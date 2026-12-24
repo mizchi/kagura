@@ -647,6 +647,12 @@ pub fn runtime_wait_for_gpu() -> Unit {
 }
 
 ///|
+/// `None` before the first frame.
+pub fn runtime_frame_timing() -> FrameTiming? {
+  runtime_context.val.bind(ctx => ctx.renderer.timing)
+}
+
+///|
 /// Commands that could not be drawn since the context was created.
 pub fn runtime_skipped_command_count() -> Int32 {
   runtime_context.val.map_or(0, ctx => ctx.renderer.plan.skipped)

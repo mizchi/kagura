@@ -1,5 +1,5 @@
 // Generated from platform_web/web_core/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: 3a9ee90b2932622f9be04357f328efbc024632137498bfa3ba8db7c08572f57b
+// Source SHA-256: 9e751e409472eeb1c92f824dbd031e4a72c2e551f54212354ba6df09eb1936d3
 function _M0TPC16string10StringView(param0, param1, param2) {
   this.str = param0;
   this.start = param1;
@@ -191,24 +191,24 @@ var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2
 var _M0FP36mizchi21kagura__platform__web6render17position__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("position\\s*:\\s*vec3<f32>", undefined);
 var _M0FP36mizchi21kagura__platform__web6render16weights__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("weights\\s*:\\s*vec4<f32>", undefined);
 var _M0FP36mizchi21kagura__platform__web6render15joints__pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("joints\\s*:\\s*vec4<f32>", undefined);
-var _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS972 = { _0: 0, _1: 0 };
-var _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS925 = "i";
-var _M0FP36mizchi21kagura__platform__web5input11victrix__id = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b", _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS925);
-var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS933 = { _0: 3, _1: 6 };
-var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS934 = { _0: 4, _1: 7 };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS879 = { _0: "renderCpuMs", _1: "_lastRenderCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS880 = { _0: "renderUploadCpuMs", _1: "_lastRenderUploadCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS881 = { _0: "renderBindGroupCpuMs", _1: "_lastRenderBindGroupCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS882 = { _0: "renderEncodeCpuMs", _1: "_lastRenderEncodeCpuMs" };
-var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS883 = { _0: "renderSubmitCpuMs", _1: "_lastRenderSubmitCpuMs" };
+var _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS975 = { _0: 0, _1: 0 };
+var _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS928 = "i";
+var _M0FP36mizchi21kagura__platform__web5input11victrix__id = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("\\bVendor:\\s*0e6f\\s+Product:\\s*0218\\b", _M0FP36mizchi21kagura__platform__web5input11victrix__idN6constrS928);
+var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS936 = { _0: 3, _1: 6 };
+var _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS937 = { _0: 4, _1: 7 };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS882 = { _0: "renderCpuMs", _1: "_lastRenderCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS883 = { _0: "renderUploadCpuMs", _1: "_lastRenderUploadCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS884 = { _0: "renderBindGroupCpuMs", _1: "_lastRenderBindGroupCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS885 = { _0: "renderEncodeCpuMs", _1: "_lastRenderEncodeCpuMs" };
+var _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS886 = { _0: "renderSubmitCpuMs", _1: "_lastRenderSubmitCpuMs" };
 var _M0MPC16string10StringView4findN6constrS353 = 0;
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1179 = { _0: "@group(0) @binding(0) var<uniform> uniforms: Uniforms;", _1: "struct InstanceUniforms { values: array<Uniforms, 32>, };\n@group(0) @binding(0) var<uniform> instance_uniforms: InstanceUniforms;\nvar<private> uniforms: Uniforms;" };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1180 = { _0: "struct VertexOutput {", _1: "struct VertexOutput {\n  @location(7) @interpolate(flat) instance_id: u32," };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1181 = { _0: "@vertex fn vs_main(input: VertexInput) -> VertexOutput {", _1: "@vertex fn vs_main(input: VertexInput, @builtin(instance_index) instance_id: u32) -> VertexOutput {\n  uniforms = instance_uniforms.values[instance_id];" };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1182 = { _0: "var out: VertexOutput;", _1: "var out: VertexOutput;\n  out.instance_id = instance_id;" };
-var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1183 = { _0: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {", _1: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {\n  uniforms = instance_uniforms.values[in.instance_id];" };
-var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1147 = "g";
-var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1148 = new _M0TPC16string10StringView("texture", 0, 7);
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1182 = { _0: "@group(0) @binding(0) var<uniform> uniforms: Uniforms;", _1: "struct InstanceUniforms { values: array<Uniforms, 32>, };\n@group(0) @binding(0) var<uniform> instance_uniforms: InstanceUniforms;\nvar<private> uniforms: Uniforms;" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1183 = { _0: "struct VertexOutput {", _1: "struct VertexOutput {\n  @location(7) @interpolate(flat) instance_id: u32," };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1184 = { _0: "@vertex fn vs_main(input: VertexInput) -> VertexOutput {", _1: "@vertex fn vs_main(input: VertexInput, @builtin(instance_index) instance_id: u32) -> VertexOutput {\n  uniforms = instance_uniforms.values[instance_id];" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1185 = { _0: "var out: VertexOutput;", _1: "var out: VertexOutput;\n  out.instance_id = instance_id;" };
+var _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1186 = { _0: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {", _1: "@fragment fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {\n  uniforms = instance_uniforms.values[in.instance_id];" };
+var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1150 = "g";
+var _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1151 = new _M0TPC16string10StringView("texture", 0, 7);
 function _M0MPC15array10FixedArray12unsafe__blitGRPB17UnsafeMaybeUninitGUdRP26mizchi8js__core3AnyEEE(dst, dst_offset, src, src_offset, len) {
   if (dst === src && dst_offset < src_offset) {
     let _tmp = 0;
@@ -1996,6 +1996,9 @@ function _M0FP26mizchi8js__core11array__from(v) {
 function _M0IP26mizchi8js__core3AnyPB2Eq5equal(self, other) {
   return _M0FP26mizchi8js__core5equal(self, other);
 }
+function _M0FP36mizchi16kagura__platform7regions11scale__edge(value, from, to) {
+  return from === to || from <= 0 ? value : (((Math.imul(Math.imul(value, to) | 0, 2) | 0) + from | 0) - 1 | 0) / (Math.imul(from, 2) | 0) | 0;
+}
 function _M0MP36mizchi11js__builtin6object6Object4is__(a, b) {
   return _M0MP26mizchi8js__core3Any6__call(_M0FP36mizchi11js__builtin6object13object__class(), "is", [a, b]);
 }
@@ -2181,7 +2184,7 @@ function _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profile
       break;
     }
   }
-  let _bind_buf$2 = [_M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS879, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS880, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS881, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS882, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS883];
+  let _bind_buf$2 = [_M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS882, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS883, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS884, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS885, _M0FP36mizchi21kagura__platform__web11diagnostics20read__frame__profileN5tupleS886];
   let _bind_len$2 = 5;
   const _bind$5 = _bind_len$2;
   const _bind$6 = _bind_buf$2;
@@ -2269,7 +2272,7 @@ function _M0FP36mizchi21kagura__platform__web5input18normalize__gamepad(pad) {
     }
   }
   const buttons = _p$2;
-  let _bind_buf = [_M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS933, _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS934];
+  let _bind_buf = [_M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS936, _M0FP36mizchi21kagura__platform__web5input18normalize__gamepadN5tupleS937];
   let _bind_len = 2;
   const _bind = _bind_len;
   const _bind$2 = _bind_buf;
@@ -2374,12 +2377,12 @@ function _M0FP36mizchi21kagura__platform__web5input11device__key(pad) {
 function _M0FP36mizchi21kagura__platform__web5input13radial__stick(dx, dy, radius, dead_zone) {
   const length = _M0MP36mizchi11js__builtin4math4Math5hypot([dx, dy]);
   if (length === 0 || length < radius * dead_zone) {
-    return _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS972;
+    return _M0FP36mizchi21kagura__platform__web5input13radial__stickN5tupleS975;
   }
   const magnitude = _M0MPC16double6Double3min((length / radius - dead_zone) / (1 - dead_zone), 1);
   return { _0: dx / length * magnitude, _1: dy / length * magnitude };
 }
-function _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, i) {
+function _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS982(axes, i) {
   return _M0FP36mizchi21kagura__platform__web5input9pad__axis(_M0FP26mizchi8js__core11is__nullish(axes) ? _M0FP26mizchi8js__core9undefined() : _M0MP26mizchi8js__core3Any16__get__by__index(axes, i));
 }
 function _M0MP36mizchi21kagura__platform__web5input12GamepadState4step(self, pads, options) {
@@ -2497,10 +2500,10 @@ function _M0MP36mizchi21kagura__platform__web5input12GamepadState4step(self, pad
     self.direction = undefined;
   }
   const axes = _M0FP36mizchi21kagura__platform__web7interop5field(pad, "axes");
-  const _bind$5 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 0), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 1), 1, self.dead_zone);
+  const _bind$5 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS982(axes, 0), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS982(axes, 1), 1, self.dead_zone);
   const _mx = _bind$5._0;
   const _my = _bind$5._1;
-  const _bind$6 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 2), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS979(axes, 3), 1, self.dead_zone);
+  const _bind$6 = _M0FP36mizchi21kagura__platform__web5input13radial__stick(_M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS982(axes, 2), _M0MP36mizchi21kagura__platform__web5input12GamepadState4stepN8axis__atS982(axes, 3), 1, self.dead_zone);
   const _lx = _bind$6._0;
   const _ly = _bind$6._1;
   const _p$13 = _M0FP36mizchi21kagura__platform__web7interop13array__values(_M0FP36mizchi21kagura__platform__web7interop5field(pad, "buttons"));
@@ -2975,7 +2978,7 @@ function _M0FP36mizchi21kagura__platform__web6render21command__needs__depth(comm
   return _M0FP36mizchi21kagura__platform__web7interop6truthy(_M0MP26mizchi8js__core3Any5__get(command, "isCustom")) && (hint > 0 ? hint >= 8 : _M0FP36mizchi21kagura__platform__web6render14is__3d__shader(_M0MP26mizchi8js__core3Any5__get(command, "shaderSource")));
 }
 function _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindings(source) {
-  const pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)", _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1147);
+  const pattern = _M0MP36mizchi11js__builtin6regexp6RegExp6RegExp("@binding\\((\\d+)\\)\\s+var\\s+\\w+\\s*:\\s*(texture_2d<f32>|texture_2d|sampler)", _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6constrS1150);
   const bindings = new _M0TPB5ArrayGUisEE([], 0);
   while (true) {
     const matched = _M0MP26mizchi8js__core3Any6__call(pattern, "exec", [source]);
@@ -3024,7 +3027,7 @@ function _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindings(s
       }
     }
     const raw = _M0MP26mizchi8js__core3Any16__get__by__index(matched, 2);
-    _M0MPC15array5Array4pushGUisEE(bindings, { _0: index, _1: _M0MPC16string6String11has__prefix(raw, _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1148) ? "texture" : "sampler" });
+    _M0MPC15array5Array4pushGUisEE(bindings, { _0: index, _1: _M0MPC16string6String11has__prefix(raw, _M0FP36mizchi21kagura__platform__web6render24parse__texture__bindingsN6recordS1151) ? "texture" : "sampler" });
     continue;
   }
   _M0MPC15array5Array8sort__byGUisEE(bindings, (a, b) => $compare_int(a._0, b._0));
@@ -3097,7 +3100,7 @@ function _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shader(
   if (!_M0FP36mizchi21kagura__platform__web7interop13safe__integer(dwords) || (dwords < 4 || (dwords > 128 || _M0IPC16double6DoublePB3Mod3mod(dwords, 4) !== 0))) {
     _M0FP36mizchi21kagura__platform__web7interop12range__error("Invalid instance uniform layout");
   }
-  let replacements_buf = [_M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1179, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1180, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1181, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1182, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1183];
+  let replacements_buf = [_M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1182, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1183, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1184, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1185, _M0FP36mizchi21kagura__platform__web6render25instance__uniform__shaderN5tupleS1186];
   let replacements_len = 5;
   let result = source;
   const _bind = replacements_len;
@@ -3452,6 +3455,9 @@ function _M0FP36mizchi21kagura__platform__web9web__core18register__geometry(a0, 
 function _M0FP36mizchi21kagura__platform__web9web__core26register__static__geometry(a0, a1, a2) {
   return _M0FP36mizchi21kagura__platform__web6render26register__static__geometry(a0, a1, a2);
 }
+function _M0FP36mizchi21kagura__platform__web9web__core17scale__clip__edge(a0, a1, a2) {
+  return _M0FP36mizchi16kagura__platform7regions11scale__edge(a0, a1, a2);
+}
 function _M0FP36mizchi21kagura__platform__web9web__core24snapshot__draw__geometry(a0, a1, a2) {
   return _M0FP36mizchi21kagura__platform__web6render24snapshot__draw__geometry(a0, a1, a2);
 }
@@ -3464,4 +3470,4 @@ function _M0FP36mizchi21kagura__platform__web9web__core20summarize__intervals(a0
 function _M0FP36mizchi21kagura__platform__web9web__core20unregister__geometry(a0, a1) {
   _M0FP36mizchi21kagura__platform__web6render20unregister__geometry(a0, a1);
 }
-export { _M0FP36mizchi21kagura__platform__web9web__core20apply__object__patch as applyObjectPatch, _M0FP36mizchi21kagura__platform__web9web__core21command__needs__depth as commandNeedsDepth, _M0FP36mizchi21kagura__platform__web9web__core22create__control__input as createControlInput, _M0FP36mizchi21kagura__platform__web9web__core24create__dependency__gate as createDependencyGate, _M0FP36mizchi21kagura__platform__web9web__core23create__gamepad__reader as createGamepadReader, _M0FP36mizchi21kagura__platform__web9web__core22create__motion__player as createMotionPlayer, _M0FP36mizchi21kagura__platform__web9web__core13equal__dwords as equalDwords, _M0FP36mizchi21kagura__platform__web9web__core20get__instance__count as getInstanceCount, _M0FP36mizchi21kagura__platform__web9web__core25get__resource__cache__key as getResourceCacheKey, _M0FP36mizchi21kagura__platform__web9web__core24install__frame__profiler as installFrameProfiler, _M0FP36mizchi21kagura__platform__web9web__core25instance__uniform__shader as instanceUniformShader, _M0FP36mizchi21kagura__platform__web9web__core14is__3d__shader as is3DShader, _M0FP36mizchi21kagura__platform__web9web__core12is__stride32 as isStride32, _M0FP36mizchi21kagura__platform__web9web__core12is__stride64 as isStride64, _M0FP36mizchi21kagura__platform__web9web__core18normalize__gamepad as normalizeGamepad, _M0FP36mizchi21kagura__platform__web9web__core24parse__texture__bindings as parseTextureBindings, _M0FP36mizchi21kagura__platform__web9web__core10percentile as percentile, _M0FP36mizchi21kagura__platform__web9web__core20read__frame__profile as readFrameProfile, _M0FP36mizchi21kagura__platform__web9web__core18register__geometry as registerGeometry, _M0FP36mizchi21kagura__platform__web9web__core26register__static__geometry as registerStaticGeometry, _M0FP36mizchi21kagura__platform__web9web__core24snapshot__draw__geometry as snapshotDrawGeometry, _M0FP36mizchi21kagura__platform__web9web__core13stick__vector as stickVector, _M0FP36mizchi21kagura__platform__web9web__core20summarize__intervals as summarizeIntervals, _M0FP36mizchi21kagura__platform__web9web__core20unregister__geometry as unregisterGeometry }
+export { _M0FP36mizchi21kagura__platform__web9web__core20apply__object__patch as applyObjectPatch, _M0FP36mizchi21kagura__platform__web9web__core21command__needs__depth as commandNeedsDepth, _M0FP36mizchi21kagura__platform__web9web__core22create__control__input as createControlInput, _M0FP36mizchi21kagura__platform__web9web__core24create__dependency__gate as createDependencyGate, _M0FP36mizchi21kagura__platform__web9web__core23create__gamepad__reader as createGamepadReader, _M0FP36mizchi21kagura__platform__web9web__core22create__motion__player as createMotionPlayer, _M0FP36mizchi21kagura__platform__web9web__core13equal__dwords as equalDwords, _M0FP36mizchi21kagura__platform__web9web__core20get__instance__count as getInstanceCount, _M0FP36mizchi21kagura__platform__web9web__core25get__resource__cache__key as getResourceCacheKey, _M0FP36mizchi21kagura__platform__web9web__core24install__frame__profiler as installFrameProfiler, _M0FP36mizchi21kagura__platform__web9web__core25instance__uniform__shader as instanceUniformShader, _M0FP36mizchi21kagura__platform__web9web__core14is__3d__shader as is3DShader, _M0FP36mizchi21kagura__platform__web9web__core12is__stride32 as isStride32, _M0FP36mizchi21kagura__platform__web9web__core12is__stride64 as isStride64, _M0FP36mizchi21kagura__platform__web9web__core18normalize__gamepad as normalizeGamepad, _M0FP36mizchi21kagura__platform__web9web__core24parse__texture__bindings as parseTextureBindings, _M0FP36mizchi21kagura__platform__web9web__core10percentile as percentile, _M0FP36mizchi21kagura__platform__web9web__core20read__frame__profile as readFrameProfile, _M0FP36mizchi21kagura__platform__web9web__core18register__geometry as registerGeometry, _M0FP36mizchi21kagura__platform__web9web__core26register__static__geometry as registerStaticGeometry, _M0FP36mizchi21kagura__platform__web9web__core17scale__clip__edge as scaleClipEdge, _M0FP36mizchi21kagura__platform__web9web__core24snapshot__draw__geometry as snapshotDrawGeometry, _M0FP36mizchi21kagura__platform__web9web__core13stick__vector as stickVector, _M0FP36mizchi21kagura__platform__web9web__core20summarize__intervals as summarizeIntervals, _M0FP36mizchi21kagura__platform__web9web__core20unregister__geometry as unregisterGeometry }

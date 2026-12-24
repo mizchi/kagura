@@ -33,6 +33,7 @@ test "custom draws snapshot mutable meshes and share registered geometry by sour
       4,
       1,
       2,
+      no_clips,
     )
   }
   draw()

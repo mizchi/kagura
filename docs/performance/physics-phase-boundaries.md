@@ -85,7 +85,7 @@ substep ごとに:
   body の velocity を読む。だから load は**その後**（その時点では body と buffer は
   bit 一致している）
 - `phase_update_sleep` は body の velocity を読む。だから store は**その前**
-- `ccd_sweep_body3d` / `ccd_sweep_body` は buffer を引数で受ける。substep の途中では
+- 弾の移動（`move_fast_body` / `move_bullet`）は buffer を引数で受ける。substep の途中では
   body 側の velocity は 1 substep 古く、sweep が要るのは今の substep の速度
 
 ## 2. isolated phase の符号だけ見ると逆の結論が出る

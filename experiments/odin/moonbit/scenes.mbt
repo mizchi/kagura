@@ -37,6 +37,7 @@ enum Kind {
   Relax
   Overlap
   Lean
+  Rigid
 }
 
 ///|
@@ -60,6 +61,7 @@ let fingerprint_scenes : Array[Scene] = [
   { name: "relax_60", kind: Relax, count: 60, frames: 240, },
   { name: "overlap_48", kind: Overlap, count: 48, frames: 60, },
   { name: "lean_64", kind: Lean, count: 64, frames: 150, },
+  { name: "rigid_60", kind: Rigid, count: 60, frames: 240, },
 ]
 
 ///|
@@ -93,6 +95,11 @@ fn drive(
         world.apply_impulse(frame / 50, v(1.5, 4.0))
       }
     Lean => if frame == 60 { return { ..world, gravity: v(3.0, -9.8), } }
+    Rigid =>
+      if frame % 40 == 20 {
+        world.apply_force(0, v(200.0, 0.0))
+        world.step(0.0)
+      }
     _ => ()
   }
   world
@@ -103,6 +110,7 @@ fn build(kind : Kind, count : Int32) -> @physics2d.PhysicsWorld2D {
   let base = @physics2d.SolverConfig2D::default()
   let solver_config = match kind {
     Relax => { ..base, relax_iterations: 1, }
+    Rigid => { ..base, contact_hertz: 0.0, }
     _ => base
   }
   let world = @physics2d.PhysicsWorld2D::new(v(0.0, -9.8), 1.0, solver_config~)
@@ -143,26 +151,48 @@ fn build(kind : Kind, count : Int32) -> @physics2d.PhysicsWorld2D {
     Overlap => build_overlap(world, count)
     Relax => {
       build_tumble(world, count)
+      add_joint_of_each_kind(world, 20.0, 30.0)
+    }
+    Rigid => {
+      build_tumble(world, count)
       world.add_distance_joint({
         body_a_id: 0,
-        body_b_id: 1,
-        local_anchor_a: v(0.2, 0.1),
+        body_b_id: -1,
+        local_anchor_a: v(0.0, 0.0),
         local_anchor_b: v(0.0, 0.0),
-        rest_length: 1.5,
-        hertz: 20.0,
-        damping_ratio: 0.7,
-      })
-      world.add_revolute_joint({
-        body_a_id: 2,
-        body_b_id: 3,
-        local_anchor_a: v(0.6, 0.0),
-        local_anchor_b: v(-0.6, 0.0),
+        rest_length: 5.0,
         hertz: 30.0,
         damping_ratio: 1.0,
       })
+      add_joint_of_each_kind(world, 0.0, 0.0)
     }
   }
   world
+}
+
+///|
+fn add_joint_of_each_kind(
+  world : @physics2d.PhysicsWorld2D,
+  distance_hertz : Double,
+  revolute_hertz : Double,
+) -> Unit {
+  world.add_distance_joint({
+    body_a_id: 0,
+    body_b_id: 1,
+    local_anchor_a: v(0.2, 0.1),
+    local_anchor_b: v(0.0, 0.0),
+    rest_length: 1.5,
+    hertz: distance_hertz,
+    damping_ratio: 0.7,
+  })
+  world.add_revolute_joint({
+    body_a_id: 2,
+    body_b_id: 3,
+    local_anchor_a: v(0.6, 0.0),
+    local_anchor_b: v(-0.6, 0.0),
+    hertz: revolute_hertz,
+    damping_ratio: 1.0,
+  })
 }
 
 ///|

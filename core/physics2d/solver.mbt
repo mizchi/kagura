@@ -259,8 +259,11 @@ fn precompute_constraint2d(
     r_b_cross_t * r_b_cross_t * b.inv_inertia
   // Soft constraint parameters
   let omega = 2.0 * pi * hertz
-  let gamma = 1.0 /
-    (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
+  let gamma = if hertz == 0.0 {
+    0.0 // no spring: a rigid contact, as in Box2D's `b2MakeSoft`
+  } else {
+    1.0 / (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
+  }
   let beta = sub_dt * omega * omega * gamma
   // Softened normal mass
   let normal_mass = if k_normal + gamma > 1.0e-12 {

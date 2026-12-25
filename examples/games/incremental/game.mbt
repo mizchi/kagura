@@ -65,8 +65,10 @@ priv struct Workshop {
   mut record : Int32
   /// What it was before this night ended.
   mut last_record : Int32
-  /// Text of a night that can be continued.
+  /// A night that can be continued.
   mut saved : @sim.World?
+  /// Text of the night as this window last stored or found it.
+  mut kept : String
   /// "Start over" was pressed once.
   mut sure : Bool
   mut told_chain : Bool
@@ -98,10 +100,26 @@ fn Workshop::new() -> Workshop {
 }
 
 ///|
+/// The shortest night in ticks, or 0 when there is none yet.
+fn read_record(text : String) -> Int32 {
+  let record = @string.parse_int(text) catch { _ => 0 }
+  record.max(0)
+}
+
+///|
+/// The shorter of two nights, where 0 stands for none.
+fn shorter(a : Int32, b : Int32) -> Int32 {
+  if a == 0 || b == 0 {
+    a.max(b)
+  } else {
+    a.min(b)
+  }
+}
+
+///|
 /// The title screen over whatever was stored. Damaged text counts as none.
 fn Workshop::open(night : String, record : String) -> Workshop {
   let saved = @sim.World::load(night, @kit.host_seed())
-  let record = @string.parse_int(record) catch { _ => 0 }
   {
     world: saved.unwrap_or(@sim.World::new(@kit.host_seed())),
     screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
@@ -112,9 +130,10 @@ fn Workshop::open(night : String, record : String) -> Workshop {
     held: 0,
     ended: 0,
     dawn_light: 0,
-    record: record.max(0),
+    record: read_record(record),
     last_record: 0,
     saved,
+    kept: night,
     sure: false,
     told_chain: false,
     met_meteor: false,
@@ -155,8 +174,16 @@ fn Workshop::start_over(self : Workshop, seed : Int32) -> Unit {
 }
 
 ///|
+/// A finished night cannot be taken up again, so the last one before it stays
+/// until `finish` has stored the result.
 fn Workshop::keep(self : Workshop) -> Unit {
-  @kit.save(save_key, self.world.save())
+  if self.world.done() {
+    return
+  }
+  let text = self.world.save()
+  if @kit.update(save_key, _ => text) {
+    self.kept = text
+  }
 }
 
 ///|
@@ -218,12 +245,20 @@ fn Workshop::step_title(self : Workshop, frame : @kit.Frame) -> Unit {
 ///|
 fn Workshop::finish(self : Workshop) -> Unit {
   let ticks = self.world.ticks
-  self.last_record = self.record
-  if self.record == 0 || ticks < self.record {
-    self.record = ticks
-    @kit.save(record_key, ticks.to_string())
+  let mut before = self.record
+  let stored = @kit.update(record_key, text => {
+    // Another window may have finished a night since this one read the record.
+    before = shorter(before, read_record(text))
+    shorter(before, ticks).to_string()
+  })
+  self.last_record = before
+  self.record = shorter(before, ticks)
+  if stored {
+    // By now the storage may hold the night of another window.
+    let kept = self.kept
+    @kit.update(save_key, text => if text == kept { "" } else { text })
+    |> ignore
   }
-  @kit.save(save_key, "")
 }
 
 ///|

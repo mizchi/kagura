@@ -687,7 +687,8 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 
 ## 計算・ホストの分離
 
-- `platform/services` は時計、ファイル I/O、フレーム予約の注入契約。`platform/fetch` はバイト取得の契約。
+- `platform/services` は時計、ファイル I/O、ゲームの保存、フレーム予約の注入契約。`platform/fetch` はバイト取得の契約。
+- native の保存は、ウィンドウを開く `mizchi/native_runtime_hooks` だけが登録する。`services.install()` に移さないこと。ゲームの native テストも通るので、手元の保存を書き換えてしまう。
 - native の `platform_native/services` は GPU を必要とせず、起動 hook が早期に登録する。キャプチャ設定はウィンドウ初期化前に読まれる。
 - engine の runtime / capture / atlas はこの契約を使う。OS ファイル操作・時計・fetch を engine に戻さない。
 - 再生時間は `core/anim3d/playback`（独立 anim3d module の循環依存を避ける配置）、粒子の運動は `core/particle3d`、矩形配置は `core/packing2d`、統計は `core/statistics`、ゲームの規則に使う乱数は `core/random`、マスの盤と経路の探索は `core/grid2d`。

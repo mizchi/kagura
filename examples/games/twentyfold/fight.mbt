@@ -52,12 +52,11 @@ fn Twentyfold::finish(
 ) -> Unit {
   self.ended = 0
   run.conclude(battle)
-  // The result is kept before the run is given up.
   if run.stage is Ended(won) {
     self.remember(run, won)
   }
   // Saved at once: closing the page does not undo a defeat.
-  @kit.save(run_key, if run.stage is Ended(_) { "" } else { run.save() })
+  self.keep(run)
   if outcome == Won {
     @kit.play(Win)
   } else {

@@ -84,6 +84,8 @@ pub impl AudioContext for MixerAudioContext with fn stop(self, id) {
   match self.find_voice_id(id) {
     Some(vid) => {
       let _ = @ma.stop_voice(self.mixer, vid)
+      // The mixer leaves the voice where it is.
+      let _ = @ma.seek_voice(self.mixer, vid, 0)
     }
     None => ()
   }
@@ -146,11 +148,14 @@ pub impl AudioContext for MixerAudioContext with fn set_pan(self, id, pan) {
 
 ///|
 pub impl AudioContext for MixerAudioContext with fn current_position(self, id) {
+  // The mixer counts frames of the source, whatever its own rate is.
   match self.find_voice_id(id) {
     Some(vid) =>
-      match @ma.voice_position(self.mixer, vid) {
-        Some(pos) => pos.to_double()
-        None => 0.0
+      match
+        (@ma.voice_position(self.mixer, vid), @ma.find_voice(self.mixer, vid)) {
+        (Some(frames), Some(voice)) =>
+          frames.to_double() / voice.sample_rate.to_double()
+        _ => 0.0
       }
     None => 0.0
   }

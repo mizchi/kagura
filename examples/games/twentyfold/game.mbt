@@ -66,6 +66,14 @@ priv struct Record {
 }
 
 ///|
+/// How a run ended.
+priv struct Ending {
+  level : Int32
+  steps : Int32
+  won : Bool
+}
+
+///|
 /// Something drawn over the board for a moment.
 priv enum Streak {
   /// A blow from one point to another.
@@ -89,7 +97,11 @@ priv struct Twentyfold {
   mut run : @sim.Run?
   mut battle : @sim.Battle?
   screen : @scene_flow.SceneState[Screen]
-  record : Record
+  mut record : Record
+  /// Results that the storage has not taken yet.
+  endings : Array[Ending]
+  /// Text of the run as this window last stored or found it.
+  mut kept : String
   mut difficulty : Int32
   mut held : Held
   mut pin : Pin
@@ -137,10 +149,8 @@ fn blank_record() -> Record {
 }
 
 ///|
-fn load_record() -> Record {
-  let record : Record = try
-    @json.from_json(@json.parse(@kit.load(record_key)))
-  catch {
+fn read_record(text : String) -> Record {
+  let record : Record = try @json.from_json(@json.parse(text)) catch {
     _ => blank_record()
   } noraise {
     record => record
@@ -157,13 +167,26 @@ fn load_record() -> Record {
 }
 
 ///|
+fn Record::add(self : Record, ending : Ending) -> Unit {
+  let level = ending.level
+  self.best[level] = self.best[level].max(ending.steps)
+  if ending.won {
+    self.cleared[level] += 1
+    self.open = self.open.max(level + 1).min(@sim.difficulty_names.length() - 1)
+  }
+}
+
+///|
 fn Twentyfold::new() -> Twentyfold {
-  let record = load_record()
+  let record = read_record(@kit.load(record_key))
+  let kept = @kit.load(run_key)
   {
-    run: @sim.Run::restore(@kit.load(run_key)),
+    run: @sim.Run::restore(kept),
+    kept,
     battle: None,
     screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     record,
+    endings: [],
     difficulty: record.open.min(1),
     held: Nothing,
     pin: Nobody,
@@ -225,21 +248,54 @@ fn Twentyfold::follow(self : Twentyfold) -> Unit {
     self.fx.clear()
     self.streaks.clear()
   }
-  @kit.save(run_key, if run.stage is Ended(_) { "" } else { run.save() })
+  self.keep(run)
 }
 
 ///|
-fn Twentyfold::remember(self : Twentyfold, run : @sim.Run, won : Bool) -> Unit {
-  let level = run.difficulty
-  let record = self.record
-  record.best[level] = record.best[level].max(run.progress())
-  if won {
-    record.cleared[level] += 1
-    record.open = record.open
-      .max(level + 1)
-      .min(@sim.difficulty_names.length() - 1)
+/// Save the run. One that has ended is given up, but only once its result is
+/// stored: until then it can be taken up again before its last battle.
+fn Twentyfold::keep(self : Twentyfold, run : @sim.Run) -> Unit {
+  if !(run.stage is Ended(_)) {
+    let text = run.save()
+    if @kit.update(run_key, _ => text) {
+      self.kept = text
+    }
+  } else if self.store_endings() {
+    // By now the storage may hold the run of another window.
+    let kept = self.kept
+    if @kit.update(run_key, text => if text == kept { "" } else { text }) {
+      self.kept = ""
+    }
   }
-  @kit.save(record_key, ToJson::to_json(record).stringify())
+}
+
+///|
+/// Add the results that are not stored yet to the record, which other windows
+/// add to as well.
+fn Twentyfold::store_endings(self : Twentyfold) -> Bool {
+  if self.endings.is_empty() {
+    return true
+  }
+  let stored = @kit.update(record_key, text => {
+    let record = read_record(text)
+    for ending in self.endings {
+      record.add(ending)
+    }
+    self.record = record
+    ToJson::to_json(record).stringify()
+  })
+  if stored {
+    self.endings.clear()
+  }
+  stored
+}
+
+///|
+/// Add the result of a run to the record. `keep` stores it.
+fn Twentyfold::remember(self : Twentyfold, run : @sim.Run, won : Bool) -> Unit {
+  let ending = { level: run.difficulty, steps: run.progress(), won, }
+  self.record.add(ending)
+  self.endings.push(ending)
 }
 
 ///|

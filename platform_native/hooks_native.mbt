@@ -694,6 +694,23 @@ pub fn render_frame_from_commands(
 ///|
 fn init {
   @host_services.install()
+  // A capture shows the same frame for everyone and leaves the player's saves
+  // alone.
+  @services.set_save_access({
+    load: key => {
+      if @engine.is_native_capture() {
+        ""
+      } else {
+        @host_services.load_save(key)
+      }
+    },
+    store: (key, text) => {
+      !@engine.is_native_capture() && @host_services.store_save(key, text)
+    },
+    update: (key, change) => {
+      !@engine.is_native_capture() && @host_services.update_save(key, change)
+    },
+  })
   @services.set_skipped_draw_counter(skipped_draw_command_count)
   @host_services.set_static_geometry_sink(
     @wgpu_native.runtime_register_static_geometry,

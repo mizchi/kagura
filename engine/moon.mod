@@ -20,7 +20,7 @@ import {
   "mizchi/gfx@0.1.1",
   "mizchi/image@0.5.0",
   "mizchi/font@0.8.1",
-  "mizchi/audio@0.1.2",
+  "mizchi/audio@0.1.4",
   "mizchi/text@0.8.0",
   "mizchi/mesh3d@0.8.0",
   "mizchi/renderer2d@0.8.0",

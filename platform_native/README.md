@@ -17,6 +17,8 @@ wgpu-native、音声、フォントの hook も起動時に結線します。
 
 `services/` は GPU 初期化不要の時計・ファイル I/O。native の起動 hook と Web hook の native 互換経路が、ゲーム状態の構築前に登録します。`fetch_bytes` のファイル読み取りもここで登録します。
 
+ゲームの保存(`services/saves.mbt`)は、ウィンドウを開く起動 hook だけが登録します。ゲームの native テストは上の互換経路を通るので、プレイヤーの保存を読み書きしません。フレームの撮影中も同じです。保存先は [playkit の説明](../playkit/README.md#保存)にあります。
+
 ## 描画
 
 レンダラーは [`Milky2018/wgpu_mbt`](https://github.com/moonbit-community/wgpu-mbt)（wgpu-native v29）の上に MoonBit で書いています。

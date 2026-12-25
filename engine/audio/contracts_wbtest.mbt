@@ -873,3 +873,88 @@ test "MixerAudioContext pause_bgm and resume_bgm" {
   }
   ctx.stop_bgm()
 }
+
+///|
+test "a second of a long sound lasts a second" {
+  // The rates differ, so the mixer moves by a fraction of a frame each time. A
+  // minute into the sound it used to move by a whole one: too fast and too high.
+  let clip = new_audio_clip(
+    mono_format(44100),
+    Bytes::make(44100 * 62 * 2, 0),
+    false,
+  )
+  let ctx = MixerAudioContext::new(48000)
+  let id = ctx.create_player(clip)
+  ctx.seek(id, 60.0)
+  ctx.play(id)
+  ctx.render(48000, FixedArray::make(48000 * 2, 0.0))
+  let position = ctx.current_position(id)
+  assert_true((position - 61.0).abs() < 0.0001, msg="at \{position}")
+}
+
+///|
+test "MixerAudioContext reports and takes positions in seconds" {
+  // The clip has another rate than the mixer, and seconds do not depend on either.
+  let format = pcm16_format(22050, 2)
+  let clip = new_audio_clip(format, Bytes::make(22050 * 4 * 2, 0), false)
+  let ctx = MixerAudioContext::new(44100)
+  let id = ctx.create_player(clip)
+  assert_eq(ctx.current_position(id), 0.0)
+  ctx.play(id)
+  ctx.render(22050, FixedArray::make(22050 * 2, 0.0))
+  assert_true(approx(ctx.current_position(id), 0.5))
+  ctx.seek(id, 1.25)
+  assert_true(approx(ctx.current_position(id), 1.25))
+  // What it reports can be passed back to `seek`.
+  ctx.seek(id, ctx.current_position(id))
+  assert_true(approx(ctx.current_position(id), 1.25))
+}
+
+///|
+/// Plays a second of rising samples for half of it, stops, and plays again.
+/// Returns the position after the stop and the first sample of the second time.
+fn[C : AudioContext] stop_and_play_again(
+  ctx : C,
+  render : (Int32) -> Float,
+) -> (Double, Float) raise {
+  let bytes = Bytes::makei(44100 * 2, fn(i) {
+    let value = i / 2 / 2 + 1000
+    if i % 2 == 0 {
+      (value & 0xFF).to_byte()
+    } else {
+      (value >> 8).to_byte()
+    }
+  })
+  let id = ctx.create_player(new_audio_clip(mono_format(44100), bytes, false))
+  ctx.play(id)
+  let _ = render(22050)
+  assert_true(approx(ctx.current_position(id), 0.5))
+  ctx.stop(id)
+  let position = ctx.current_position(id)
+  // Nothing moves while it is stopped.
+  let _ = render(100)
+  assert_true(approx(ctx.current_position(id), position))
+  ctx.play(id)
+  (position, render(1))
+}
+
+///|
+test "stop rewinds in every AudioContext" {
+  let simple = SimpleAudioContext::new(mono_format(44100))
+  let (position, _) = stop_and_play_again(simple, fn(frames) {
+    simple.tick(frames)
+    0.0
+  })
+  assert_eq(position, 0.0)
+  let mixer = MixerAudioContext::new(44100)
+  let (position, sample) = stop_and_play_again(mixer, fn(frames) {
+    let output = FixedArray::make(frames * 2, (0.0 : Float))
+    mixer.render(frames, output)
+    output[0]
+  })
+  assert_eq(position, 0.0)
+  // The first sample of the clip is 1000; half a second later it is 12025. Either
+  // side gets it at the square root of a half.
+  let first = 1000.0 / 32768.0 * 0.5.sqrt()
+  assert_true((sample.to_double() - first).abs() < 0.001, msg="heard \{sample}")
+}

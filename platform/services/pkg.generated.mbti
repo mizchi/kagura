@@ -14,6 +14,8 @@ pub fn is_image_smooth(Int32) -> Bool
 
 pub fn is_render_target_msaa(Int32) -> Bool
 
+pub fn load_save(String) -> String
+
 pub fn now_ms() -> Double
 
 pub fn on_exit(() -> Unit) -> () -> Unit
@@ -32,6 +34,8 @@ pub fn reset_file_access() -> Unit
 
 pub fn reset_frame_host() -> Unit
 
+pub fn reset_save_access() -> Unit
+
 pub fn set_clock(() -> Double) -> Unit
 
 pub fn set_file_access(FileAccess) -> Unit
@@ -44,6 +48,8 @@ pub fn set_render_target_format(Int32, RenderTargetFormat) -> Unit
 
 pub fn set_render_target_msaa(Int32, Bool) -> Unit
 
+pub fn set_save_access(SaveAccess) -> Unit
+
 pub fn set_shader_raster_state(Int32, cull? : CullMode, depth_compare? : DepthCompare, depth_write? : Bool) -> Unit
 
 pub fn set_skipped_draw_counter(() -> Int32) -> Unit
@@ -51,6 +57,10 @@ pub fn set_skipped_draw_counter(() -> Int32) -> Unit
 pub fn shader_raster_state(Int32) -> RasterState?
 
 pub fn skipped_draw_count() -> Int32
+
+pub fn store_save(String, String) -> Bool
+
+pub fn update_save(String, (String) -> String) -> Bool
 
 pub fn write_file(String, Bytes) -> Bool
 
@@ -93,6 +103,12 @@ pub(all) struct RasterState {
 pub(all) enum RenderTargetFormat {
   Rgba8Unorm
   Rgba16Float
+}
+
+pub(all) struct SaveAccess {
+  load : (String) -> String
+  store : (String, String) -> Bool
+  update : (String, (String) -> String) -> Bool
 }
 
 // Type aliases

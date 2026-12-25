@@ -72,7 +72,9 @@ pub impl Show for Contact2D with fn output(self, logger) {
 pub(all) struct SolverConfig2D {
   substeps : Int32 // default 4
   velocity_iterations : Int32 // default 1 per substep
-  contact_hertz : Double // default 30.0 Hz
+  /// Stiffness of the contacts, 30 by default. At 0 they are rigid: they stop
+  /// bodies from moving further in, but do not push overlap out.
+  contact_hertz : Double
   contact_damping_ratio : Double // default 1.0 (critically damped)
   /// Extra rigid passes per substep, after positions integrate. Off by default.
   ///

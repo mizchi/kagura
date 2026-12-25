@@ -148,6 +148,9 @@ pub fn sweep_sphere_aabb(
 /// bodies' own velocity fields are a substep stale (see `PhysicsWorld::step`).
 /// Positions still come from the bodies, and are read as the loop has mutated
 /// them so far, which is the behaviour this had before the buffer existed.
+///
+/// Static boxes are left out: `move_past_static_boxes` has dealt with them, and
+/// one that the bullet slides on would hold it in place here.
 pub fn ccd_sweep_body3d(
   bullet_idx : Int32,
   bodies : Array[RigidBody],
@@ -171,8 +174,12 @@ pub fn ccd_sweep_body3d(
   }
   let mut min_toi : Double? = None
   for i = 0; i < bodies.length(); i = i + 1 {
-    if i == bullet_idx {
-      // skip self
+    if i == bullet_idx ||
+      (
+        bodies[i].body_type is Static &&
+        !(bodies[i].collider is SphereShape(..))
+      ) {
+      // Not in its way.
     } else {
       let other = bodies[i]
       let other_vel = @math3d.Vec3::new(
@@ -222,8 +229,79 @@ pub fn ccd_sweep_body3d(
 }
 
 ///|
-/// Swept SAT against static boxes. Orientation stays fixed during this linear
-/// sweep; resting contacts and slow motion continue through the contact solver.
+/// How many static boxes a body can run into within one substep. What is left
+/// of its motion after the last of them is dropped.
+let max_static_hits : Int32 = 4
+
+///|
+/// Carries a fast body through one substep and returns where it ends up, or
+/// `None` if no static box is in its way. Slow motion is left to the contact
+/// solver.
+///
+/// A box takes away only the motion into it, and the body goes on along its
+/// surface, or away from it with restitution. Ending the substep at the box
+/// instead would hold a body that slides on a floor in place for good: gravity
+/// makes it hit the floor in every substep.
+fn move_past_static_boxes(
+  idx : Int32,
+  bodies : Array[RigidBody],
+  vel : VelocityState3D,
+  dt : Double,
+) -> @math3d.Vec3? {
+  let mut body = bodies[idx]
+  let dx = vel.vx[idx] * dt
+  let dy = vel.vy[idx] * dt
+  let dz = vel.vz[idx] * dt
+  let limit = slow_motion_limit(body)
+  if dx * dx + dy * dy + dz * dz < limit * limit {
+    return None
+  }
+  let mut displacement = @math3d.Vec3::new(dx, dy, dz)
+  let mut left = dt
+  for hits in 0..<max_static_hits {
+    guard sweep_static_boxes(body, bodies, displacement)
+      is Some((toi, normal, restitution)) else {
+      return if hits == 0 {
+        None
+      } else {
+        Some(body.position.add(displacement))
+      }
+    }
+    body = { ..body, position: body.position.add(displacement.scale(toi)), }
+    let closing = vel.vx[idx] * normal.x +
+      vel.vy[idx] * normal.y +
+      vel.vz[idx] * normal.z
+    if closing < 0.0 {
+      let impulse = -(1.0 + restitution) * closing
+      vel.vx[idx] += normal.x * impulse
+      vel.vy[idx] += normal.y * impulse
+      vel.vz[idx] += normal.z * impulse
+    }
+    left *= 1.0 - toi
+    displacement = @math3d.Vec3::new(
+      vel.vx[idx] * left,
+      vel.vy[idx] * left,
+      vel.vz[idx] * left,
+    )
+  }
+  Some(body.position)
+}
+
+///|
+/// A quarter of the smallest half extent: a body that moves less than this in a
+/// substep cannot get past the contact solver.
+fn slow_motion_limit(body : RigidBody) -> Double {
+  let half = match body.collider {
+    SphereShape(radius~, ..) => radius
+    AABBShape(half_extents=he, ..) | BoxShape(half_extents=he, ..) =>
+      he.x.min(he.y).min(he.z)
+  }
+  half * 0.25
+}
+
+///|
+/// Swept SAT against static boxes: the first hit along `displacement`, as its
+/// time, the normal and the restitution. The orientation stays fixed.
 fn sweep_static_boxes(
   body : RigidBody,
   bodies : Array[RigidBody],
@@ -242,10 +320,9 @@ fn sweep_static_boxes(
       (center, half, rotation, false)
     }
   }
-  let threshold = half.x.min(half.y).min(half.z) * 0.25
-  if displacement.length_squared() < threshold * threshold {
-    return None
-  }
+  // A body that rests on a box is about `slop` deep in it. Along the surface it
+  // must not run into the side of the next box, which is as high.
+  let skim_depth = slow_motion_limit(body).min(4.0 * slop)
   let moving_axes = box_axes(rotation)
   let mut result = None
   let mut earliest = 1.0
@@ -279,12 +356,12 @@ fn sweep_static_boxes(
         (if sphere { half.x } else { box_radius(moving_axes, half, axis) })
       let position = delta.dot(axis)
       let speed = displacement.dot(axis)
-      if speed.abs() < 1.0e-12 {
-        if position.abs() > radius {
-          separated = true
-          break
-        }
-      } else {
+      if speed.abs() <= slop && (position + speed).abs() >= radius - skim_depth {
+        // Apart, or no deeper than what the contact solver takes care of.
+        separated = true
+        break
+      }
+      if speed.abs() >= 1.0e-12 {
         let a = (-radius - position) / speed
         let b = (radius - position) / speed
         let near = a.min(b)

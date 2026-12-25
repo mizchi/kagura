@@ -478,25 +478,8 @@ fn PhysicsWorld::phase_integrate_positions(
       } else {
         body.rotation
       }
-      let displacement = @math3d.Vec3::new(
-        vx * sub_dt,
-        vy * sub_dt,
-        vz * sub_dt,
-      )
-      if sweep_static_boxes(body, self.bodies, displacement)
-        is Some((toi, normal, restitution)) {
-        let closing = vx * normal.x + vy * normal.y + vz * normal.z
-        if closing < 0.0 {
-          let impulse = -(1.0 + restitution) * closing
-          vel.vx[i] += normal.x * impulse
-          vel.vy[i] += normal.y * impulse
-          vel.vz[i] += normal.z * impulse
-        }
-        self.bodies[i] = {
-          ..body,
-          position: position.add(displacement.scale(toi)),
-          rotation: new_rotation,
-        }
+      if move_past_static_boxes(i, self.bodies, vel, sub_dt) is Some(position) {
+        self.bodies[i] = { ..body, position, rotation: new_rotation, }
       } else if body.is_bullet {
         match ccd_sweep_body3d(i, self.bodies, vel, sub_dt) {
           Some(toi) => {

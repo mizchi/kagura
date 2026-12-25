@@ -216,6 +216,9 @@ All notable changes to this project will be documented in this file.
   now move faster; games that made up for this with stronger gravity should undo it.
 - `physics2d` and `physics3d`: sleeping bodies wake when the gravity of the world
   changes.
+- `physics3d`: fast bodies slide on static boxes. From a speed of 30 for a ball with a
+  radius of 0.5, they stopped in place on a floor, and at the seams of a floor made of
+  tiles. A static box now takes away only the motion into it.
 - The CPU rasterizer (`kagura_engine/raster`) covers the same pixels as the GPU when
   an edge runs exactly through pixel centers: those on the top and left edges. It
   covered those on the bottom and right edges, so such shapes were drawn one pixel

@@ -138,7 +138,7 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 ```
 
 - 映すものの型は、立体なら `Cutscenes[@stage.View]`、平面なら `Cutscenes[@kit.Camera]` です。平面では、`canvas.through(self.cutscenes.view(self.camera()), …)` の中に地図を描き、`..shot(blend=40, (camera, _) => camera.framing(x, y, zoom=3.0))` で寄ります。視点を動かさないなら `Cutscenes[Unit]` でも構いません。
-- スペース、Enter、クリックで台詞を送り、Esc か右上の表示の長押しで飛ばします。`kagura play` では `click line` と `hold escape 40` です。
+- スペース、Enter、クリックで台詞を送り、Esc か右上の表示の長押しで飛ばします。飛ばすと、シーンが鳴らしていた音も止まります。`kagura play` では `click line` と `hold escape 40` です。
 - シーンの間、それまでに描いたボタンは押せません。`allow(Move)` にすると矢印キーと WASD、押している間の `frame.down` だけがゲームに届き、`allow(Free)` では、シーンが使わないものがすべて届きます。
 - シーンの間に押したキーは、離すまでゲームに届きません。矢印キーと WASD だけは、終わった直後から働きます。変えるときは `Cutscenes::new(walk=…)` で指定します。
 - 台詞の箱はテーマの窓と同じ縁になります。1行は全角で23文字までで、あふれると折り返し、箱が上に伸びます。

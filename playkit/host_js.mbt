@@ -122,6 +122,7 @@ pub fn update(key : String, change : (String) -> String) -> Bool {
 /// One enveloped oscillator note through the page's shared AudioContext, which
 /// browsers only start after a gesture.
 extern "js" fn host_tone(
+  id : Int32,
   wave : String,
   from : Double,
   to : Double,
@@ -129,22 +130,38 @@ extern "js" fn host_tone(
   length_ms : Double,
   gain : Double,
 ) -> Unit =
-  #| (wave, from, to, delay, length, gain) => {
+  #| (id, wave, from, to, delay, length, gain) => {
   #|   if (globalThis.__kaguraHeadless || globalThis.__playkitMuted) return;
   #|   const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   #|   if (!Context || globalThis.navigator?.userActivation?.hasBeenActive === false) return;
   #|   const audio = (globalThis.__playkitAudio ??= new Context());
   #|   if (audio.state === "suspended") audio.resume();
   #|   const start = audio.currentTime + delay / 1000, end = start + length / 1000;
-  #|   const note = audio.createOscillator(), volume = audio.createGain();
+  #|   const note = audio.createOscillator(), volume = audio.createGain(), fade = audio.createGain();
   #|   note.type = wave;
   #|   note.frequency.setValueAtTime(from, start);
   #|   note.frequency.exponentialRampToValueAtTime(Math.max(20, to), end);
   #|   volume.gain.setValueAtTime(gain, start);
   #|   volume.gain.exponentialRampToValueAtTime(0.0001, end);
-  #|   note.connect(volume).connect(audio.destination);
+  #|   note.connect(volume).connect(fade).connect(audio.destination);
   #|   note.start(start);
   #|   note.stop(end);
+  #|   const notes = (globalThis.__playkitNotes ??= new Map());
+  #|   notes.set(id, { note, fade });
+  #|   note.onended = () => notes.delete(id);
+  #| }
+
+///|
+/// Stop these notes, whether they sound or are still to come. They fade out over a
+/// few hundredths of a second: cut off at once, they would click.
+extern "js" fn host_hush(ids : FixedArray[Int32]) -> Unit =
+  #| ids => {
+  #|   const audio = globalThis.__playkitAudio, notes = globalThis.__playkitNotes;
+  #|   for (const id of audio ? ids : []) {
+  #|     const sound = notes.get(id);
+  #|     sound?.fade.gain.setTargetAtTime(0, audio.currentTime, 0.012);
+  #|     sound?.note.stop(audio.currentTime + 0.06);
+  #|   }
   #| }
 
 ///|

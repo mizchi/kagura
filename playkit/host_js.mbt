@@ -117,6 +117,20 @@ pub extern "js" fn save(key : String, value : String) -> Unit =
   #| }
 
 ///|
+/// Replace the text under this key by what `change` makes of it. True once the
+/// text is stored. For what several windows add to, such as a record: with `load`
+/// and `save` apart, one window can undo what another has saved in between.
+pub fn update(key : String, change : (String) -> String) -> Bool {
+  let before = load(key)
+  let after = change(before)
+  if after == before {
+    return true
+  }
+  save(key, after)
+  load(key) == after
+}
+
+///|
 /// One enveloped oscillator note through the page's shared AudioContext, which
 /// browsers only start after a gesture.
 extern "js" fn host_tone(

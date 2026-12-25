@@ -13,4 +13,8 @@ import {
 
 supported_targets = "js+native"
 
+options(
+  targets: { "store_js_wbtest.mbt": [ "js" ] },
+)
+
 pkgtype(kind: "executable")

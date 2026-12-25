@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+# A push to a pull request cancels the runs of its older commits: nobody waits for them,
+# and they hold the macOS runners. A push to main has a group of its own, so every commit
+# there is checked.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # The example projects, sharded across runners.
   #

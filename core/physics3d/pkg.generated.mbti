@@ -131,6 +131,7 @@ pub(all) struct ContactConstraint3D {
 }
 
 type ContactPoints3D
+pub fn ContactPoints3D::new() -> Self
 
 pub(all) struct DistanceJoint3D {
   body_a_id : Int32

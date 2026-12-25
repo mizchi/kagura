@@ -406,7 +406,7 @@ test "stacks of boxes stand and fall asleep" {
     for angle in [0.0, 0.2, 0.4] {
       assert_true(stack_of(10, aside, angle, 60))
       // In steps this long the solver has to follow how the boxes turn within
-      // one. Without that, half of these fell.
+      // one. Without that, four of these nine fell.
       assert_true(stack_of(5, aside, angle, 30))
     }
   }

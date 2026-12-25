@@ -11,7 +11,7 @@ struct ContactPoints3D {
 }
 
 ///|
-fn ContactPoints3D::new() -> ContactPoints3D {
+pub fn ContactPoints3D::new() -> ContactPoints3D {
   { contacts: [], boxes: BoxPair3D::new(), }
 }
 

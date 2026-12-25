@@ -223,7 +223,7 @@ All notable changes to this project will be documented in this file.
   center, so with any friction a sliding box rose onto an edge, a tilted one came to rest
   tilted, one on a slope rolled down, and a stack that was not exactly straight fell. They
   now touch at up to four points. Boxes slide, stop, tip and pile up as they should, and
-  friction stops one that spins on its face. A pile of 180 boxes takes about a quarter
+  friction stops one that spins on its face. A pile of 180 boxes takes up to a quarter
   longer per step in the browser. `generate_contact` still returns one contact, and
   `ContactCache3D` holds one entry for each point. `AABBShape` boxes and balls behave as
   before.

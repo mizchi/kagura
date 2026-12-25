@@ -2,47 +2,26 @@
 let model_image : Int32 = 700
 
 ///|
-extern "js" fn js_fetch_bytes(
-  url : String,
-  done : (Bytes) -> Unit,
-  failed : (String) -> Unit,
-) -> Unit =
-  #| (url, done, failed) => {
-  #|   fetch(url).then(async response => {
-  #|     if (!response.ok) throw Error(`${response.status}`);
-  #|     return new Uint8Array(await response.arrayBuffer());
-  #|   }).then(done, error => failed(String(error.message)));
-  #| }
-
-///|
-/// Tests and `just render` run the game outside a page.
-extern "js" fn js_is_page() -> Bool =
-  #| () => typeof document !== "undefined" && typeof fetch === "function" && !globalThis.__kaguraHeadless
-
-///|
 /// `?character=knight` picks another entry of the character list.
 extern "js" fn js_requested_character() -> String =
-  #| () => new URLSearchParams(location.search).get("character") ?? ""
+  #| () => new URLSearchParams(globalThis.location?.search ?? "").get("character") ?? ""
 
 ///|
 fn fetch_file(url : String, done : (Bytes) -> Unit raise) -> Unit {
-  js_fetch_bytes(
-    url,
-    data => {
-      done(data) catch {
-        error => println("\{url} could not be used: \{error}")
-      }
-    },
-    reason => println("\{url} could not be loaded: \{reason}"),
-  )
+  @fetch.fetch_bytes(url, data => {
+    match data {
+      Some(data) =>
+        done(data) catch {
+          error => println("\{url} could not be used: \{error}")
+        }
+      None => println("\{url} could not be loaded")
+    }
+  })
 }
 
 ///|
 /// The shared motions, the character list and then the model.
 fn Game::load(self : Game) -> Unit {
-  if !js_is_page() {
-    return
-  }
   fetch_file("./assets/characters/motions.glb", fn(motions) raise {
     let library = @avatar3d.MotionLibrary::from_glb(motions)
     fetch_file("./assets/characters/index.json", fn(list) raise {

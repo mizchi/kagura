@@ -86,6 +86,7 @@ test('new --3d writes the character starter with its models', t => {
   }
   assert.ok(readFileSync(join(destination, characters, 'motions.glb')).equals(readFileSync(join(example, 'assets/characters/motions.glb'))));
   assert.match(readFileSync(join(destination, characters, 'LICENSE.txt'), 'utf8'), /CC0/);
+  assert.equal(JSON.parse(readFileSync(join(destination, 'playtests/knock-down.json'), 'utf8')).project, '..');
 });
 
 test('scaffolding accepts an empty current directory and rejects unsafe template paths before writing', t => {

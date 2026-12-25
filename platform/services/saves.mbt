@@ -6,6 +6,10 @@ pub(all) struct SaveAccess {
   load : (String) -> String
   /// Whether the text was stored. On failure the old text stays.
   store : (String, String) -> Bool
+  /// Read the text, change it and store it, with no other copy of a game writing
+  /// in between. True once the text is what `change` returned. When the text
+  /// cannot be read, `change` is not called and the save stays.
+  update : (String, (String) -> String) -> Bool
 }
 
 ///|
@@ -33,6 +37,14 @@ pub fn load_save(key : String) -> String {
 pub fn store_save(key : String, text : String) -> Bool {
   match save_access.val {
     Some(access) => (access.store)(key, text)
+    None => false
+  }
+}
+
+///|
+pub fn update_save(key : String, change : (String) -> String) -> Bool {
+  match save_access.val {
+    Some(access) => (access.update)(key, change)
     None => false
   }
 }

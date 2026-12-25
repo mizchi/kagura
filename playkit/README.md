@@ -84,7 +84,20 @@ saves="$(mktemp -d)" && KAGURA_SAVE_DIR="$saves" just run-native twentyfold
 ```
 
 書けなかったときは標準エラー出力に知らせ、ゲームは続きます。
-片方を残してからもう片方を消すときは、読み返して同じ内容か確かめてから消します([twentyfold の例](../examples/games/twentyfold/game.mbt)の `keep`)。
+
+### 複数の窓で同じ保存を使う
+
+`@kit.update(key, change)` は、保存した文字列を読み、`change` が返した文字列に置き換えます。残せたら `true` を返します。記録のように、どの窓からも書き足すものに使います。`@kit.load` と `@kit.save` に分けると、その間に別の窓が書いた内容を消すことがあります。
+
+```moonbit
+let stored = @kit.update("kagura.mygame.wins", text => add_wins(text, unsaved))
+```
+
+- 残せなかった結果は捨てずに持っておき、次の `update` で足します。
+- 1つを残してから別の1つを消すときは、`true` を確かめてから消します。消す側も `update` を使い、中身が自分の窓のものだったときだけ `""` を返します([twentyfold の例](../examples/games/twentyfold/game.mbt)の `keep`)。
+- 保存があるのに読めないときは、`change` を呼ばずに `false` を返し、元の保存を残します。
+- デスクトップでは、書く間はほかの窓を待たせます。同時に呼んでも、`true` が返った変更は残ります。1秒待っても順番が来なければ `false` を返します。順番待ちには、保存先の `saves.lock` を使います。
+- ブラウザには、その場で待つしくみがありません。別々のタブが数十ミリ秒以内に続けて書くと、片方の変更が失われることがあります。
 
 ## 確かめる
 

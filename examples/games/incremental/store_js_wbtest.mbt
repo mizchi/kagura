@@ -1,8 +1,9 @@
 ///|
-/// Storage for one test, which ignores writes to the key `locked`.
+/// Storage for one test, which ignores writes to the key `locked`. Opened again,
+/// it still has what was stored.
 extern "js" fn open_store(locked : String) -> Unit =
   #| locked => {
-  #|   globalThis.__playkitStore = new Proxy({}, {
+  #|   globalThis.__playkitStore = new Proxy({...globalThis.__playkitStore}, {
   #|     set(target, key, value) { if (key !== locked) target[key] = value; return true; },
   #|   });
   #| }
@@ -40,10 +41,9 @@ fn stored_after(game : Workshop) -> (String, String) raise {
 ///|
 test "a night is given up only when its result is stored" {
   open_store(record_key)
-  let (record, night) = stored_after(last_floor(36000))
+  let (record, _) = stored_after(last_floor(36000))
   // The storage takes records again, and the player comes back.
   open_store("")
-  @kit.save(save_key, night)
   let game = Workshop::new()
   let floor = game.saved.map(world => world.floor)
   game.press("start")
@@ -55,14 +55,16 @@ test "a night is given up only when its result is stored" {
 }
 
 ///|
-test "two windows keep the shorter night" {
+test "two windows keep the shorter night, and each its own" {
   open_store("")
   let first = last_floor(36000)
   let second = last_floor(43200)
+  let other = @kit.load(save_key)
   let one = stored_after(first)
   let two = stored_after(second)
   close_store()
-  assert_eq(one, (first.record.to_string(), ""))
-  assert_eq(two, one)
+  assert_true(other != "")
+  assert_eq(one, (first.record.to_string(), other))
+  assert_eq(two, (first.record.to_string(), ""))
   assert_eq((second.record, second.last_record), (first.record, first.record))
 }

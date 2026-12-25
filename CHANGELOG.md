@@ -50,6 +50,8 @@ All notable changes to this project will be documented in this file.
 - `kagura_playkit`: `save` and `load` work on the desktop. Each key is a file in the
   player's data directory, or in `KAGURA_SAVE_DIR`. Other games can use the same files
   through `load_save` and `store_save` of `kagura_platform/services`.
+- `kagura_playkit`: `update` changes a save in one go, for what several windows add to.
+  On the desktop the windows take turns (`update_save` of `kagura_platform/services`).
 - `Mesh3D::cylinder`: cylinders and cones.
 - `kagura_playkit`: `Reel` shows the moves of a turn one after another, `Rehearsal`
   plays a game in a test with `kagura play` lines and gives the command that repeats

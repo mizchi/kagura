@@ -71,6 +71,11 @@ pub fn save(key : String, value : String) -> Unit {
 }
 
 ///|
+pub fn update(key : String, change : (String) -> String) -> Bool {
+  @services.update_save(key, change)
+}
+
+///|
 fn host_tone(
   _wave : String,
   _from : Double,

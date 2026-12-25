@@ -60,6 +60,8 @@ pub fn skipped_draw_count() -> Int32
 
 pub fn store_save(String, String) -> Bool
 
+pub fn update_save(String, (String) -> String) -> Bool
+
 pub fn write_file(String, Bytes) -> Bool
 
 // Errors
@@ -106,6 +108,7 @@ pub(all) enum RenderTargetFormat {
 pub(all) struct SaveAccess {
   load : (String) -> String
   store : (String, String) -> Bool
+  update : (String, (String) -> String) -> Bool
 }
 
 // Type aliases

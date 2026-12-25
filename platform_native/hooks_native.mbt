@@ -707,6 +707,9 @@ fn init {
     store: (key, text) => {
       !@engine.is_native_capture() && @host_services.store_save(key, text)
     },
+    update: (key, change) => {
+      !@engine.is_native_capture() && @host_services.update_save(key, change)
+    },
   })
   @services.set_skipped_draw_counter(skipped_draw_command_count)
   @host_services.set_static_geometry_sink(

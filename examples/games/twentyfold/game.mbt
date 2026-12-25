@@ -66,6 +66,14 @@ priv struct Record {
 }
 
 ///|
+/// How a run ended.
+priv struct Ending {
+  level : Int32
+  steps : Int32
+  won : Bool
+}
+
+///|
 /// Something drawn over the board for a moment.
 priv enum Streak {
   /// A blow from one point to another.
@@ -89,7 +97,11 @@ priv struct Twentyfold {
   mut run : @sim.Run?
   mut battle : @sim.Battle?
   screen : @scene_flow.SceneState[Screen]
-  record : Record
+  mut record : Record
+  /// Results that the storage has not taken yet.
+  endings : Array[Ending]
+  /// Text of the run as this window last stored or found it.
+  mut kept : String
   mut difficulty : Int32
   mut held : Held
   mut pin : Pin
@@ -137,10 +149,8 @@ fn blank_record() -> Record {
 }
 
 ///|
-fn load_record() -> Record {
-  let record : Record = try
-    @json.from_json(@json.parse(@kit.load(record_key)))
-  catch {
+fn read_record(text : String) -> Record {
+  let record : Record = try @json.from_json(@json.parse(text)) catch {
     _ => blank_record()
   } noraise {
     record => record
@@ -157,13 +167,26 @@ fn load_record() -> Record {
 }
 
 ///|
+fn Record::add(self : Record, ending : Ending) -> Unit {
+  let level = ending.level
+  self.best[level] = self.best[level].max(ending.steps)
+  if ending.won {
+    self.cleared[level] += 1
+    self.open = self.open.max(level + 1).min(@sim.difficulty_names.length() - 1)
+  }
+}
+
+///|
 fn Twentyfold::new() -> Twentyfold {
-  let record = load_record()
+  let record = read_record(@kit.load(record_key))
+  let kept = @kit.load(run_key)
   {
-    run: @sim.Run::restore(@kit.load(run_key)),
+    run: @sim.Run::restore(kept),
+    kept,
     battle: None,
     screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     record,
+    endings: [],
     difficulty: record.open.min(1),
     held: Nothing,
     pin: Nobody,
@@ -233,44 +256,46 @@ fn Twentyfold::follow(self : Twentyfold) -> Unit {
 /// stored: until then it can be taken up again before its last battle.
 fn Twentyfold::keep(self : Twentyfold, run : @sim.Run) -> Unit {
   if !(run.stage is Ended(_)) {
-    @kit.save(run_key, run.save())
-    return
-  }
-  self.merge_record()
-  let record = ToJson::to_json(self.record).stringify()
-  if @kit.load(record_key) != record {
-    @kit.save(record_key, record)
-  }
-  if @kit.load(record_key) == record {
-    @kit.save(run_key, "")
+    let text = run.save()
+    if @kit.update(run_key, _ => text) {
+      self.kept = text
+    }
+  } else if self.store_endings() {
+    // By now the storage may hold the run of another window.
+    let kept = self.kept
+    if @kit.update(run_key, text => if text == kept { "" } else { text }) {
+      self.kept = ""
+    }
   }
 }
 
 ///|
-/// Another window may have finished a run since this one read the record.
-fn Twentyfold::merge_record(self : Twentyfold) -> Unit {
-  let record = self.record
-  let stored = load_record()
-  record.open = record.open.max(stored.open)
-  for i in 0..<record.best.length() {
-    record.best[i] = record.best[i].max(stored.best[i])
-    record.cleared[i] = record.cleared[i].max(stored.cleared[i])
+/// Add the results that are not stored yet to the record, which other windows
+/// add to as well.
+fn Twentyfold::store_endings(self : Twentyfold) -> Bool {
+  if self.endings.is_empty() {
+    return true
   }
+  let stored = @kit.update(record_key, text => {
+    let record = read_record(text)
+    for ending in self.endings {
+      record.add(ending)
+    }
+    self.record = record
+    ToJson::to_json(record).stringify()
+  })
+  if stored {
+    self.endings.clear()
+  }
+  stored
 }
 
 ///|
 /// Add the result of a run to the record. `keep` stores it.
 fn Twentyfold::remember(self : Twentyfold, run : @sim.Run, won : Bool) -> Unit {
-  self.merge_record()
-  let level = run.difficulty
-  let record = self.record
-  record.best[level] = record.best[level].max(run.progress())
-  if won {
-    record.cleared[level] += 1
-    record.open = record.open
-      .max(level + 1)
-      .min(@sim.difficulty_names.length() - 1)
-  }
+  let ending = { level: run.difficulty, steps: run.progress(), won, }
+  self.record.add(ending)
+  self.endings.push(ending)
 }
 
 ///|

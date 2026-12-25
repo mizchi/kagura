@@ -106,6 +106,7 @@ fx.shaken(canvas, () => { ... })                // what is drawn inside shakes
 @kit.result_card(canvas, won~, title~, lines=["..."])
 @kit.hint_bar(canvas, x, y, w, h, "いま何をするか")
 @kit.save(key, text)  @kit.load(key) // "" when absent; begin keys with the game's name
+@kit.update(key, text => text + "x") // read and write in one go; true once stored
 ```
 
 ```moonbit

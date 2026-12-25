@@ -38,7 +38,7 @@ pub fn[V] Director::bars(Self[V]) -> Double
 pub fn[V] Director::control(Self[V]) -> Control
 pub fn[V] Director::is_playing(Self[V]) -> Bool
 pub fn[V] Director::line(Self[V]) -> Line?
-pub fn[V] Director::new(skip_ticks? : Int32, letters? : Double) -> Self[V]
+pub fn[V] Director::new(skip_ticks? : Int32, letters? : Double, begins? : () -> Unit, skipped? : () -> Unit) -> Self[V]
 pub fn[V] Director::overdue(Self[V]) -> Array[String]
 pub fn[V] Director::play(Self[V], Cutscene[V]) -> Unit
 pub fn[V] Director::report(Self[V]) -> @json.Json

@@ -21,5 +21,9 @@ import {
 supported_targets = "js+native"
 
 options(
-  targets: { "host_js.mbt": [ "js" ], "host_native.mbt": [ "native" ] },
+  targets: {
+    "host_js.mbt": [ "js" ],
+    "host_native.mbt": [ "native" ],
+    "sound_wbtest.mbt": [ "js" ],
+  },
 )

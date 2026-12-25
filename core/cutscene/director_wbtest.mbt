@@ -377,3 +377,42 @@ test "the press that turns the last page is not for the game" {
   director.step(advance=true)
   assert_eq(director.control(), Free)
 }
+
+///|
+test "a game is told when a scene begins, and when it is skipped before its facts" {
+  let told : Array[String] = []
+  let director : Director[Unit] = Director::new(
+    skip_ticks=2,
+    begins=() => told.push("begins"),
+    skipped=() => told.push("skipped"),
+  )
+  let next = (name : String) => {
+    director.play(
+      Cutscene::new("scene")
+      ..cue(() => told.push("\{name} cue"))
+      ..wait(5)
+      ..fact(() => told.push("\{name} fact")),
+    )
+  }
+  let since = () => {
+    let list = told.copy()
+    told.clear()
+    list
+  }
+  next("a")
+  for _ in 0..<10 {
+    director.step()
+  }
+  assert_eq(since(), ["begins", "a cue", "a fact"])
+  // One that waits begins in the step in which the other is skipped.
+  next("b")
+  next("c")
+  for held in [false, true, true] {
+    director.step(skip=held)
+  }
+  assert_eq(since(), ["begins", "b cue", "skipped", "b fact", "begins", "c cue"])
+  // By the game itself. After that there is no scene to leave.
+  director.skip()
+  director.skip()
+  assert_eq(since(), ["skipped", "c fact"])
+}

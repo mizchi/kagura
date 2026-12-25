@@ -72,6 +72,7 @@ pub fn update(key : String, change : (String) -> String) -> Bool {
 
 ///|
 fn host_tone(
+  _id : Int32,
   _wave : String,
   _from : Double,
   _to : Double,
@@ -79,6 +80,11 @@ fn host_tone(
   _length_ms : Double,
   _gain : Double,
 ) -> Unit {
+  ()
+}
+
+///|
+fn host_hush(_ids : FixedArray[Int32]) -> Unit {
   ()
 }
 

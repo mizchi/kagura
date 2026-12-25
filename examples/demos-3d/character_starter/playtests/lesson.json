@@ -1,0 +1,40 @@
+{
+  "schema": "kagura.playtest",
+  "version": 1,
+  "project": "..",
+  "seed": 1,
+  "script": [
+    "expect scene coach exists",
+    "hold left 40",
+    "hold up 20",
+    "expect state cutscene.playing == false",
+    "key f",
+    "expect state cutscene.id == lesson",
+    "expect state cutscene.control == locked",
+    "wait 80",
+    "hold right+space 30",
+    "expect state player.x < -2.9",
+    "expect state player.grounded == true",
+    "expect state rival.motion == walk",
+    "until state cutscene.line == \"THREE HITS BRING IT DOWN\" within 300",
+    "expect state rival.acting == true",
+    "wait 60",
+    "hold space 60",
+    "expect state cutscene.playing == false",
+    "expect state player.grounded == true",
+    "wait 5",
+    "key space",
+    "expect state player.grounded == false",
+    "until state player.grounded == true within 90",
+    "key f",
+    "expect state cutscene.playing == true",
+    "hold escape 40",
+    "expect state cutscene.playing == false",
+    "expect state rival.motion == idle",
+    "expect state rival.health == 3"
+  ],
+  "end": {
+    "tick": 438,
+    "digest": "sha256:d1229edc7f51b94d51b82908cbafbf9bdcb550eaf9068988ead9e695880ab15a"
+  }
+}

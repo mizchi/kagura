@@ -31,29 +31,21 @@ fn Game::draw(
 ) -> Array[@gfx.DrawTrianglesCommand] {
   let aspect = ctx.screen_w.to_double() / ctx.screen_h.to_double()
   // Studio can look from elsewhere while the game is stopped.
-  let camera = @devtools3d.view_camera(self.camera(aspect))
+  let camera = @devtools3d.view_camera(self.director.view(self.camera(aspect)))
   let root = self.view.root
   root.render(self.scene()) catch {
     error => abort(error.to_string())
   }
   @scene3d.publish_scene3d_snapshot_lazy(fn() { root.snapshot(camera~) })
   let commands : Array[@gfx.DrawTrianglesCommand] = []
-  @renderer2d.append_rect_fill(
-    commands,
-    @renderer2d.RenderFrame2D::new(
-      dst=ctx.dst,
-      shader=ctx.shader,
-      screen_w=ctx.screen_w,
-      screen_h=ctx.screen_h,
-    ),
-    @renderer2d.RectFill2D::new(
-      x=0.0,
-      y=0.0,
-      w=ctx.screen_w.to_double(),
-      h=ctx.screen_h.to_double(),
-      color=@renderer2d.color_from_hex(0x9FC3D9),
-    ),
+  let frame = @renderer2d.RenderFrame2D::new(
+    dst=ctx.dst,
+    shader=ctx.shader,
+    screen_w=ctx.screen_w,
+    screen_h=ctx.screen_h,
   )
+  let (width, height) = (ctx.screen_w.to_double(), ctx.screen_h.to_double())
+  fill(commands, frame, 0.0, 0.0, width, height, 0x9FC3D9)
   commands.append(
     @renderer3d.render_scene3d_graph_to_dst(
       root.graph(),
@@ -73,7 +65,83 @@ fn Game::draw(
       shader3d_textured=Some(self.view.shader_textured),
     ),
   )
+  self.draw_words(commands, frame, width, height)
   commands
+}
+
+///|
+/// A scene has black bars, with what is said in the lower one.
+fn Game::draw_words(
+  self : Game,
+  commands : Array[@gfx.DrawTrianglesCommand],
+  frame : @renderer2d.RenderFrame2D,
+  width : Double,
+  height : Double,
+) -> Unit {
+  let director = self.director
+  let bar = height * 0.12 * director.bars()
+  if bar > 0.0 {
+    fill(commands, frame, 0.0, 0.0, width, bar, 0x000000)
+    fill(commands, frame, 0.0, height - bar, width, bar, 0x000000)
+  }
+  if director.line() is Some(line) {
+    let hint = "SPACE: NEXT   HOLD ESC: SKIP"
+    write(commands, frame, hint, width / 2.0, bar / 2.0, 0x8899A6, 1.0)
+    let text = "\{line.by}: \{line.text}"
+    let left = (width - text_width(text)) / 2.0
+    let said = "\{line.by}: \{line.visible()}"
+    let at = left + text_width(said) / 2.0
+    write(commands, frame, said, at, height - bar / 2.0, 0xFFFFFF, 1.5)
+  } else if !director.is_playing() && self.near_coach() {
+    write(commands, frame, "F: TALK", width / 2.0, height - 36.0, 0x1B2A38, 1.5)
+  }
+  let skipping = director.skipping()
+  if skipping > 0.0 {
+    fill(commands, frame, 0.0, bar, width * skipping, 3.0, 0xFFFFFF)
+  }
+}
+
+///|
+fn fill(
+  commands : Array[@gfx.DrawTrianglesCommand],
+  frame : @renderer2d.RenderFrame2D,
+  x : Double,
+  y : Double,
+  w : Double,
+  h : Double,
+  color : Int32,
+) -> Unit {
+  let color = @renderer2d.color_from_hex(color)
+  @renderer2d.append_rect_fill(
+    commands,
+    frame,
+    @renderer2d.RectFill2D::new(x~, y~, w~, h~, color~),
+  )
+}
+
+///|
+/// Dots for capital letters, digits and a few signs, around the point `cx, cy`.
+fn write(
+  commands : Array[@gfx.DrawTrianglesCommand],
+  frame : @renderer2d.RenderFrame2D,
+  text : String,
+  cx : Double,
+  cy : Double,
+  color : Int32,
+  scale : Double,
+) -> Unit {
+  let chars = text.to_array().map(letter => letter.to_int())
+  let color = @renderer2d.color_from_hex(color)
+  @renderer2d.append_dot_text(
+    commands,
+    frame,
+    @renderer2d.DotText2D::new(chars~, cx~, cy~, color~, scale~),
+  )
+}
+
+///|
+fn text_width(text : String) -> Double {
+  @renderer2d.dot_text_size(text.length(), scale=1.5).0
 }
 
 ///|

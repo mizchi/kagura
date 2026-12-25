@@ -322,6 +322,7 @@
     "controls": [
       "WASD / arrow keys: run (Shift: walk)",
       "Space: jump, F: punch, R: roll, C: crouch",
+      "F near the yellow one: talk (Space: next, hold Esc: skip)",
       "Drag or Q/E: look around"
     ],
     "width": 960,

@@ -8,7 +8,8 @@ import {WEB_RUNTIME_FILES} from '../../scripts/web-runtime-assets.ts';
 const directory = import.meta.dirname;
 /** The 3D starter is an example of this repository; its files become the template. */
 const starter = resolve(directory, '../../examples/demos-3d/character_starter');
-const STARTER_SOURCES = ['main.mbt', 'game.mbt', 'game_wbtest.mbt', 'view.mbt', 'load.mbt', 'moon.mod', 'moon.pkg', 'playtests/knock-down.json'];
+const STARTER_SOURCES = ['main.mbt', 'game.mbt', 'game_wbtest.mbt', 'lesson.mbt', 'lesson_wbtest.mbt', 'view.mbt', 'load.mbt', 'moon.mod', 'moon.pkg',
+  'playtests/knock-down.json', 'playtests/lesson.json'];
 
 /** Models and motions of the 3D starter, by their path in the new project. */
 export function starterAssets(): Record<string, Buffer> {

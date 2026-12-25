@@ -1,0 +1,359 @@
+///|
+/// A view on a line, to read blends as numbers.
+priv struct At {
+  x : Double
+}
+
+///|
+impl Blend for At with fn blend(self, other, t) {
+  { x: self.x + (other.x - self.x) * t, }
+}
+
+///|
+fn at(x : Double) -> (At, Double) -> At {
+  (_, _) => { x, }
+}
+
+///|
+/// Where the camera is when the game itself looks from 0.
+fn Director::x(self : Director[At]) -> Double {
+  self.view({ x: 0.0, }).x
+}
+
+///|
+fn scene(id : String, back~ : Int32 = 30) -> Cutscene[At] {
+  Cutscene::new(id, back~)
+}
+
+///|
+fn playing(scenes : Array[Cutscene[At]]) -> Director[At] {
+  let director = Director::new(skip_ticks=5, letters=1.0)
+  for scene in scenes {
+    director.play(scene)
+  }
+  director
+}
+
+///|
+fn Director::run_for(self : Director[At], ticks : Int32) -> Unit {
+  for _ in 0..<ticks {
+    self.step()
+  }
+}
+
+///|
+struct World {
+  log : Array[String]
+  mut door : Double
+  mut arrived : Bool
+  director : Director[At]
+}
+
+///|
+/// Every kind of step, with ends and facts that meet.
+fn World::new() -> World {
+  let world = { log: [], door: 0.0, arrived: false, director: playing([]), }
+  let opening = scene("door", back=10)
+    ..shot(at(100.0), blend=10)
+    ..wait(20)
+    ..during(30, t => {
+      world.door = t
+      if t == 1.0 {
+        world.log.push("open")
+      }
+    })
+    ..during(5, t => if t == 1.0 { world.log.push("unlocked") })
+    ..cue(() => world.log.push("creak"))
+    ..wait(5)
+    ..fact(() => world.log.push("seen"))
+    ..line("開いた", by="門番")
+    ..until("the guard arrives", () => world.arrived, limit=100)
+    ..line("お入り", ticks=40)
+    ..fact(() => world.log.push("done"))
+  world.director.play(opening)
+  world
+}
+
+///|
+fn World::step(self : World, tick : Int32) -> Unit {
+  self.arrived = tick > 60
+  self.director.step(advance=tick % 8 == 0)
+}
+
+///|
+fn World::state(self : World) -> String {
+  let facts = self.log.filter(what => what != "creak").join(" ")
+  "\{self.door} \{facts}"
+}
+
+///|
+test "a scene that was watched and one skipped at any tick end alike" {
+  let world = World::new()
+  let mut tick = 0
+  while world.director.is_playing() {
+    world.step(tick)
+    tick += 1
+  }
+  inspect(world.state(), content="1 unlocked seen open done")
+  let uneven = uneven_skips(
+    World::new,
+    director=world => world.director,
+    step=World::step,
+    state=World::state,
+  )
+  assert_eq(uneven, [])
+}
+
+///|
+test "a fact written as a cue is found" {
+  let uneven = uneven_skips(
+    () => {
+      let gold = Ref(0)
+      let gift = scene("gift", back=0)..wait(3)..cue(() => gold.val += 10)
+      (gold, playing([gift]))
+    },
+    director=game => game.1,
+    step=(game, _) => game.1.step(),
+    state=game => game.0.val.to_string(),
+  )
+  assert_eq(uneven, [(0, "0"), (1, "0"), (2, "0"), (3, "0")])
+}
+
+///|
+test "times count from the step before" {
+  let ticks : Array[Int32] = []
+  let now = Ref(0)
+  let note = () => ticks.push(now.val)
+  let timed = scene("timed", back=0)
+    ..cue(note)
+    ..wait(10)
+    ..cue(note)
+    ..wait(5)
+    ..cue(note)
+    ..wait(0)
+    ..cue(note)
+  let director = playing([timed])
+  for tick in 0..<20 {
+    now.val = tick
+    director.step()
+  }
+  assert_eq(ticks, [0, 10, 15, 15])
+}
+
+///|
+test "the camera leaves the game and comes back without a jump" {
+  let away = scene("away", back=20)..shot(at(100.0), blend=20)..wait(30)
+  let director = playing([away])
+  let seen = [director.x()]
+  while director.is_playing() {
+    director.step()
+    seen.push(director.x())
+    // Drawing twice is the same as drawing once.
+    assert_eq(director.x(), seen[seen.length() - 1])
+  }
+  assert_eq(seen.length(), 52)
+  assert_true(seen.contains(100.0))
+  assert_eq(seen[seen.length() - 1], 0.0)
+  for i in 1..<seen.length() {
+    assert_true((seen[i] - seen[i - 1]).abs() < 8.0)
+  }
+}
+
+///|
+test "a shot can travel, and can begin before the last one has arrived" {
+  let travel = scene("travel")
+    ..shot((game, t) => { x: game.x + 10.0 * t, }, over=10)
+    ..wait(5)
+    ..shot(at(105.0), blend=10)
+    ..wait(100)
+  let director = playing([travel])
+  director.run_for(6)
+  assert_eq(director.x(), 5.0)
+  director.run_for(5)
+  // Halfway between the first shot, which has gone on, and the second.
+  assert_eq(director.x(), 57.5)
+  director.run_for(5)
+  assert_eq(director.x(), 105.0)
+}
+
+///|
+test "between two scenes the game's own view does not flash" {
+  for skips in [false, true] {
+    let first = scene("a")..shot(at(50.0))..wait(30)
+    let second = scene("b")..shot(at(80.0))..wait(30)
+    let director = playing([first, second])
+    let ids : Array[String] = []
+    for tick in 0..<45 {
+      director.step(skip=skips && tick >= 10 && tick < 15)
+      let id = director.now.map_or("-", scene => scene.id)
+      if ids.last() != Some(id) {
+        ids.push(id)
+      }
+      assert_true(director.x() >= 50.0)
+    }
+    assert_eq(ids, ["a", "b"])
+  }
+}
+
+///|
+test "a scene that waits for something that never comes goes on" {
+  let lost = scene("lost")..until("the boat", () => false, limit=5)
+  let director = playing([lost])
+  director.run_for(5)
+  assert_true(director.is_playing())
+  assert_eq(director.overdue(), [])
+  director.run_for(1)
+  assert_false(director.is_playing())
+  assert_eq(director.overdue(), ["lost: the boat"])
+}
+
+///|
+test "a press shows the rest of a line, and the next one turns the page" {
+  let talk = scene("talk")..line("0123456789", by="A")..line("👍🏽b")
+  let director = playing([talk])
+  // The key that began the scene is still down.
+  for _ in 0..<4 {
+    director.step(advance=true)
+  }
+  let shown = () => {
+    let line = director.line().unwrap()
+    (line.by, line.visible())
+  }
+  assert_eq(shown(), ("A", "012"))
+  director.step()
+  director.step(advance=true)
+  assert_eq(shown(), ("A", "0123456789"))
+  director.step(advance=true)
+  assert_eq(shown(), ("A", "0123456789"))
+  director.step()
+  director.step(advance=true)
+  assert_eq(shown(), ("", ""))
+  director.run_for(1)
+  assert_eq(shown(), ("", "👍"))
+  assert_eq(director.line().unwrap().text, "👍🏽b")
+}
+
+///|
+test "skip has to be held, and begins with the scene" {
+  let long = scene("long")..wait(100)
+  let director = playing([long])
+  for _ in 0..<20 {
+    director.step(skip=true)
+  }
+  assert_eq(director.skipping(), 0.0)
+  director.step()
+  for _ in 0..<4 {
+    director.step(skip=true)
+  }
+  assert_eq(director.skipping(), 0.8)
+  director.step()
+  assert_eq(director.skipping(), 0.0)
+  for _ in 0..<5 {
+    assert_true(director.is_playing())
+    director.step(skip=true)
+  }
+  assert_false(director.is_playing())
+}
+
+///|
+test "control is given in steps and returns when the camera has" {
+  let walk = scene("walk", back=10)
+    ..shot(at(9.0))
+    ..wait(5)
+    ..allow(Move)
+    ..wait(5)
+  let director = playing([walk])
+  let seen : Array[(String, Int32)] = []
+  for tick in 0..<30 {
+    let name = director.control().name()
+    if seen.last().map(last => last.0) != Some(name) {
+      seen.push((name, tick))
+    }
+    director.step()
+  }
+  assert_eq(seen, [("locked", 0), ("move", 6), ("free", 21)])
+}
+
+///|
+test "a scene can start another one, or end itself" {
+  let director = playing([])
+  let log : Array[String] = []
+  let next = scene("next")..cue(() => log.push("next"))..wait(3)
+  let first = scene("first")
+    ..fact(() => director.play(next))
+    ..during(10, t => if t == 1.0 { log.push("end") })
+    ..wait(2)
+    ..cue(() => director.skip())
+    ..cue(() => log.push("never"))
+    ..fact(() => log.push("fact"))
+  director.play(first)
+  director.run_for(3)
+  assert_eq(log, ["end", "fact"].rev())
+  director.run_for(10)
+  assert_eq(log, ["fact", "end", "next"])
+  assert_false(director.is_playing())
+}
+
+///|
+test "the bars come in, stay between scenes and leave with the camera" {
+  let first = scene("a")..shot(at(1.0))..wait(40)
+  let second = scene("b")..wait(40)
+  let director = playing([first, second])
+  director.run_for(20)
+  assert_eq(director.bars(), 1.0)
+  for _ in 0..<60 {
+    director.step()
+    assert_eq(director.bars(), 1.0)
+  }
+  while director.is_playing() {
+    director.step()
+  }
+  assert_eq(director.bars(), 0.0)
+}
+
+///|
+test "the report says what plays" {
+  let talk = scene("talk")
+    ..wait(1)
+    ..line("こんにちは")
+    ..until("noon", () => false, limit=1)
+  let director = playing([talk])
+  director.run_for(2)
+  json_inspect(director.report(), content={
+    "playing": true,
+    "control": "locked",
+    "id": "talk",
+    "step": 1,
+    "steps": 3,
+    "line": "こんにちは",
+  })
+  director.skip()
+  json_inspect(director.report(), content={
+    "playing": false,
+    "control": "free",
+  })
+}
+
+///|
+test "a 3D camera is something to look through" {
+  let camera = (x : Double) => {
+    @camera3d.Camera3D::new_perspective(
+      @math3d.Vec3::new(x, 0.0, 5.0),
+      @math3d.Vec3::new(x, 0.0, 0.0),
+      @math3d.Vec3::unit_y(),
+      0.9,
+      1.6,
+      0.1,
+      80.0,
+    )
+  }
+  let director : Director[@camera3d.Camera3D] = Director::new()
+  let pan : Cutscene[@camera3d.Camera3D] = Cutscene::new("pan")
+    ..shot((_, _) => camera(4.0), blend=10)
+    ..wait(20)
+  director.play(pan)
+  for _ in 0..<6 {
+    director.step()
+  }
+  assert_eq(director.view(camera(0.0)).position.x, 2.0)
+}

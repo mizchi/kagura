@@ -9,6 +9,8 @@ struct Game {
   mut cursor : (Double, Double)?
   mut held : Array[Int32]
   view : View
+  director : @cutscene.Director[@camera3d.Camera3D]
+  gate : @inputstate.InputGate
 }
 
 ///|
@@ -89,6 +91,8 @@ fn Game::new() -> Game {
     cursor: None,
     held: [],
     view: View::new(),
+    director: @cutscene.Director::new(),
+    gate: @inputstate.InputGate::new(carry=walk_keys),
   }
 }
 
@@ -100,6 +104,7 @@ fn Game::report(self : Game) -> Json {
     "rival": self.rival.report(),
     "coach": self.coach.report(),
     "camera_yaw": self.camera_yaw,
+    "cutscene": self.director.report(),
   }
 }
 
@@ -128,7 +133,36 @@ let key_shift : Int32 = 16
 let key_space : Int32 = 32
 
 ///|
+let key_enter : Int32 = 13
+
+///|
+let key_escape : Int32 = 27
+
+///|
+let walk_keys : Array[Int32] = ['W', 'A', 'S', 'D', 37, 38, 39, 40, key_shift]
+
+///|
+let look_keys : Array[Int32] = ['Q', 'E']
+
+///|
+/// What the player can do depends on the scene that plays, if there is one.
 fn Game::update(self : Game, input : @core.InputSnapshot) -> Unit {
+  let down = fn(key : Int32) { input.pressed_keys.contains(key) }
+  self.director.step(
+    advance=down(key_space) || down(key_enter) || down('F'),
+    skip=down(key_escape),
+  )
+  let pass : @inputstate.Pass = match self.director.control() {
+    Locked => Nothing
+    Look => Only(keys=look_keys, pointer=true)
+    Move => Only(keys=[..walk_keys, ..look_keys], pointer=true)
+    Free => Everything
+  }
+  self.act(self.gate.filter(input, pass))
+}
+
+///|
+fn Game::act(self : Game, input : @core.InputSnapshot) -> Unit {
   let keys = input.pressed_keys
   let down = fn(key : Int32) { keys.contains(key) }
   let pressed = fn(key : Int32) { down(key) && !self.held.contains(key) }
@@ -166,7 +200,11 @@ fn Game::update(self : Game, input : @core.InputSnapshot) -> Unit {
         player.walk(direction.scale(run_speed))
         player.play("roll", Once)
       } else if pressed('F') {
-        self.punch()
+        if self.near_coach() {
+          self.director.play(self.lesson())
+        } else {
+          self.punch()
+        }
       } else if crouching {
         player.play(
           if direction.length() > 0.0 {
@@ -256,10 +294,15 @@ fn Actor::recover(self : Actor) -> Unit {
   if self.health <= 0 {
     self.rest -= tick
     if self.rest <= 0.0 {
-      self.health = 3
-      self.stop()
+      self.stand_up()
     }
   }
+}
+
+///|
+fn Actor::stand_up(self : Actor) -> Unit {
+  self.health = 3
+  self.stop()
 }
 
 ///|

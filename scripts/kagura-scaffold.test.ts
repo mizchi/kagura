@@ -74,6 +74,7 @@ test('new --3d writes the character starter with its models', t => {
   const destination = join(temporary, 'my-game');
   assert.deepEqual(JSON.parse(parseCli(['new', '--3d'])), {ok: true, command: 'new', directory: '.', starter: true, link: null});
   createWebProject(destination, JSON.parse(starterFiles('my-game')), {...runtime, ...starterAssets()});
+  for (const file of ['lesson.mbt', 'lesson_wbtest.mbt', 'playtests/lesson.json']) assert.ok(existsSync(join(destination, file)), file);
   const example = join(root, 'examples/demos-3d/character_starter');
   assert.equal(readFileSync(join(destination, 'game.mbt'), 'utf8'), readFileSync(join(example, 'game.mbt'), 'utf8'));
   const manifest = readFileSync(join(destination, 'moon.mod'), 'utf8');

@@ -429,11 +429,12 @@ const RAW_DEMO_PAGES: RawDemoPage[] = [
     name: "character_starter",
     title: "Character Starter",
     group: "3D Rendering",
-    summary: "A mannequin that runs, jumps, punches and rolls. The same game as kagura new --3d.",
+    summary: "A mannequin that runs, jumps, punches and rolls, and a scene that plays when it talks. The same game as kagura new --3d.",
     start: "Loads directly into the scene.",
     controls: [
       "WASD / arrow keys: run (Shift: walk)",
       "Space: jump, F: punch, R: roll, C: crouch",
+      "F near the yellow one: talk (Space: next, hold Esc: skip)",
       "Drag or Q/E: look around",
     ],
     tags: ["Animation", "3D"],

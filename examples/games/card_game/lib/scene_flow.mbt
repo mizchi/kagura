@@ -2,15 +2,13 @@
 /// Application entry keeps battle construction available for simulation/fixtures.
 pub fn Game::new_app() -> Game {
   let game = Game::new()
-  game.scene = Title
+  game.scene.restore(Title)
   game
 }
 
 ///|
 fn Game::switch_scene(self : Game, scene : AppScene) -> Unit {
-  self.transition_scene(scene) catch {
-    error => abort(error.to_string())
-  }
+  self.scene.show(scene)
   self.cancel_card()
   self.combat_focus = None
   self.scene_focus = 0
@@ -18,7 +16,7 @@ fn Game::switch_scene(self : Game, scene : AppScene) -> Unit {
 
 ///|
 fn Game::open_settings(self : Game) -> Unit {
-  self.scene_return = self.scene
+  self.scene_return = self.scene.current()
   self.travel(SwitchScene(Settings))
 }
 
@@ -33,7 +31,7 @@ fn Game::apply_motion_mode(self : Game) -> Unit {
 
 ///|
 fn Game::scene_item_count(self : Game) -> Int32 {
-  match self.scene {
+  match self.scene.current() {
     Title | Settings => 2
     CharacterSelect => 3
     Playing => 0
@@ -65,7 +63,7 @@ fn GameLayout::scene_item_rect(
 
 ///|
 fn Game::scene_back(self : Game) -> Unit {
-  match self.scene {
+  match self.scene.current() {
     Title => ()
     Settings => self.travel(SwitchScene(self.scene_return))
     CharacterSelect => self.travel(SwitchScene(Title))
@@ -75,7 +73,7 @@ fn Game::scene_back(self : Game) -> Unit {
 
 ///|
 fn Game::activate_scene_item(self : Game) -> Unit {
-  match self.scene {
+  match self.scene.current() {
     Title =>
       if self.scene_focus == 0 {
         self.travel(SwitchScene(CharacterSelect))
@@ -97,7 +95,7 @@ fn Game::activate_scene_item(self : Game) -> Unit {
       if self.scene_focus < 2 {
         self.character = if self.scene_focus == 0 { Ironclad } else { Warden }
         self.travel(
-          StartAdventure(self.character, Ascent, self.run.get().rng_seed + 1),
+          StartAdventure(self.character, Ascent, next_seed(self.run.get())),
         )
       } else {
         self.scene_back()
@@ -112,7 +110,7 @@ fn Game::update_app_scene(
   navigation : Array[@ui.UINavigationEvent],
   pressed : Bool,
 ) -> Bool {
-  if self.scene == Playing {
+  if self.scene.current() == Playing {
     return false
   }
   let count = self.scene_item_count()
@@ -147,8 +145,8 @@ fn Game::update_app_scene(
 }
 
 ///|
-fn app_scene_id(scene : AppScene) -> String {
-  match scene {
+fn AppScene::id(self : AppScene) -> String {
+  match self {
     Title => "title"
     Settings => "settings"
     CharacterSelect => "character_select"
@@ -157,18 +155,6 @@ fn app_scene_id(scene : AppScene) -> String {
 }
 
 ///|
-fn Game::transition_scene(self : Game, target : AppScene) -> Unit raise {
-  if self.scene == target {
-    return
-  }
-  @flow.check(app_scene_id(self.scene), app_scene_id(target))
-  self.scene = target
-}
-
-///|
-fn AgentSession::set_scene(self : AgentSession, target : AppScene) -> Unit {
-  @flow.check(app_scene_id(self.scene), app_scene_id(target)) catch {
-    error => abort(error.to_string())
-  }
-  self.scene = target
+fn app_scene(scene : AppScene) -> @scene_flow.SceneState[AppScene] {
+  @scene_flow.SceneState::new(@flow.definition(), scene, AppScene::id)
 }

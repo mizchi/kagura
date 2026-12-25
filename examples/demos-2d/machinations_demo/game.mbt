@@ -24,18 +24,6 @@ let key_up : Int32 = 38
 ///|
 let key_down : Int32 = 40
 
-// The web runtime reports cursor coordinates in canvas CSS pixels, which differ
-// from the logical (screen_w x screen_h) space the diagram is laid out in when
-// the canvas is scaled. Read the canvas CSS size to convert clicks to logical.
-
-///|
-extern "js" fn js_canvas_css_w() -> Double =
-  #| () => { const c = document.querySelector("canvas"); return c ? c.getBoundingClientRect().width : 0; }
-
-///|
-extern "js" fn js_canvas_css_h() -> Double =
-  #| () => { const c = document.querySelector("canvas"); return c ? c.getBoundingClientRect().height : 0; }
-
 ///|
 struct DemoState {
   diagram : @mac.Diagram
@@ -116,13 +104,11 @@ fn DemoState::reset(self : DemoState) -> Unit {
 fn DemoState::update(self : DemoState, input : @core.InputSnapshot) -> Unit {
   @inpututil.update_input_helper(self.input, input)
   let ks = self.input.key_state
-  // Cursor coords arrive in canvas CSS pixels; scale into logical layout space.
-  let css_w = js_canvas_css_w()
-  let css_h = js_canvas_css_h()
-  let sx = if css_w > 0.0 { screen_w.to_double() / css_w } else { 1.0 }
-  let sy = if css_h > 0.0 { screen_h.to_double() / css_h } else { 1.0 }
-  let mx = input.cursor_x * sx
-  let my = input.cursor_y * sy
+  let (mx, my) = @web_hooks.cursor_in_viewport(
+    input,
+    width=screen_w.to_double(),
+    height=screen_h.to_double(),
+  )
   // Hover detection (for the inspector).
   self.hovered = -1
   for i in 0..<self.diagram.nodes.length() {

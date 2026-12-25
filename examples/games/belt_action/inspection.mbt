@@ -5,7 +5,7 @@ fn tuning_subjects(g : @sim.Game) -> Array[@inspection.Subject] {
       id: "game",
       name: "Shift",
       fields: [
-        @inspection.Field::Text("mode", "Mode", g.mode, false),
+        @inspection.Field::Text("mode", "Mode", g.mode.id(), false),
         @inspection.number("stage", g.stage.to_double() + 1, label="Sector"),
         @inspection.number(
           "frameCount",

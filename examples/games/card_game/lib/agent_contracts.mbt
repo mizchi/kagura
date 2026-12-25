@@ -33,7 +33,7 @@ pub(all) enum AgentStepResult {
 ///|
 /// Only this owner can mutate a run. Observations and choices are detached values.
 struct AgentSession {
-  mut scene : AppScene
+  scene : @scene_flow.SceneState[AppScene]
   seed : Int32
   mut run : RunState?
   mut revision : Int32

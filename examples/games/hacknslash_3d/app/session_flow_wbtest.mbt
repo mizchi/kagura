@@ -5,13 +5,13 @@ test "death confirmation retains growth and equipment and resumes at the checkpo
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.GameOver
+  s.world.mode.restore(@game.GameOver)
   s.world.player.hp = 0
   s.world.score = 777
   s.world.skills.skill_points = 8
   let armor = serialize_opt_item(s.world.equipment.armor)
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [13]))
-  assert_true(s.world.mode == @game.Playing)
+  assert_true(s.world.mode.current() == @game.Playing)
   assert_eq(s.world.score, 777)
   assert_eq(s.world.skills.skill_points, 8)
   assert_eq(serialize_opt_item(s.world.equipment.armor), armor)
@@ -34,7 +34,7 @@ test "an empty save slot creates a clean character without carrying the previous
   s.set_paused(true)
   assert_true(s.select_save_slot(2))
   assert_eq(s.active_save_slot, 2)
-  assert_true(s.world.mode == @game.CharacterSelect)
+  assert_true(s.world.mode.current() == @game.CharacterSelect)
   assert_eq(s.world.score, 0)
   assert_eq(s.world.level_progress.level, 1)
   assert_false(s.paused)
@@ -50,7 +50,7 @@ test "save codec restores the oath, inventory and checkpoint after death" {
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.Mage)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   assert_true(s.world.prepare_region(1))
   let (x, y) = @game.world_waypoint_position(1)
   assert_true(s.world.enter_region(1, x, y))
@@ -59,7 +59,7 @@ test "save codec restores the oath, inventory and checkpoint after death" {
   s.world.level_progress.level = 7
   s.world.skills.skill_points = 8
   s.world.player.hp = 0
-  s.world.mode = @game.GameOver
+  s.world.mode.restore(@game.GameOver)
   let data = s.serialize_save()
   let restored = GameState::new_with_params(
     seed=9,
@@ -75,7 +75,7 @@ test "save codec restores the oath, inventory and checkpoint after death" {
   assert_eq(restored.world.player.hp, restored.world.player_stats.max_hp)
   assert_eq((restored.world.player.x, restored.world.player.y), (x, y))
   assert_eq(restored.world.atlas.unwrap().last_waypoint, 1)
-  assert_true(restored.world.mode == @game.Playing)
+  assert_true(restored.world.mode.current() == @game.Playing)
   assert_eq(
     serialize_opt_item(restored.world.equipment.armor),
     serialize_opt_item(s.world.equipment.armor),

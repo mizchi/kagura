@@ -41,11 +41,6 @@ fn take_heard() -> String {
 }
 
 ///|
-fn canvas_css_size(width : Int32, height : Int32) -> (Double, Double) {
-  (width.to_double(), height.to_double())
-}
-
-///|
 /// The desktop build has no page to read a seed from.
 pub fn host_seed() -> Int32 {
   1

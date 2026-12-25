@@ -99,7 +99,7 @@ pub fn GameWorld::hunter_action_locked(self : GameWorld) -> Bool {
 
 ///|
 fn GameWorld::can_begin_art(self : GameWorld) -> Bool {
-  self.mode == Playing &&
+  self.mode.current() == Playing &&
   self.ui_mode == UIMode::None &&
   self.player.hp > 0 &&
   !self.hunter_action_locked() &&

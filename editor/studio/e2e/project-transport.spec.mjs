@@ -47,7 +47,7 @@ test('the shell has no default game and owns one transport across project switch
   });
   await transport.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.locator('.game-frame')).toHaveCount(0);
-  await page.getByLabel('Examples', { exact: true }).selectOption('terrain_demo');
+  await page.getByLabel('Examples', { exact: true }).selectOption('model_assets');
   await expect(page.getByRole('status')).toContainText('Opened project', { timeout: 30000 });
   await expect(transport.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
   await expect(transport.getByRole('button', { name: 'Stop', exact: true })).toBeDisabled();

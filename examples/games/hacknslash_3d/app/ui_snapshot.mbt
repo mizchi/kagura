@@ -11,7 +11,7 @@ fn GameState::ui_snapshot(self : GameState) -> @ui.UISnapshot {
     @gfx.new_image_handle(0, screen_w, screen_h),
     @gfx.new_shader_handle(0, "ui-snapshot"),
   )
-  match self.world.mode {
+  match self.world.mode.current() {
     @game.Title => collect_title_snapshot(self, ctx, nodes, sw, sh)
     @game.CharacterSelect =>
       collect_character_select_snapshot(self, ctx, nodes, sw, sh)
@@ -43,7 +43,7 @@ fn GameState::ui_snapshot(self : GameState) -> @ui.UISnapshot {
 
 ///|
 fn ui_snapshot_state_name(state : GameState) -> String {
-  match state.world.mode {
+  match state.world.mode.current() {
     @game.Title => "title"
     @game.CharacterSelect => "character_select"
     @game.GameOver => "gameover"

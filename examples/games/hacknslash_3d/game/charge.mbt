@@ -61,7 +61,7 @@ pub fn GameWorld::request_charge(self : GameWorld, angle : Double) -> Bool {
     return self.request_dash_strike(angle)
   }
   if self.hunter_action_locked() ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != UIMode::None ||
     self.player.hp <= 0 ||
     self.charge_cooldown > 0 ||

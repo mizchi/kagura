@@ -144,7 +144,7 @@ fn ShopState::new(run : RunState) -> ShopState {
   let offers : Array[ShopOffer] = []
   let remaining = cards.copy()
   for _ in 0..<3 {
-    let index = run_random(run) % remaining.length()
+    let index = run.rng.below(remaining.length())
     let card = remaining[index]
     let price = if card == Reaper || card == Impervious {
       120
@@ -162,19 +162,13 @@ fn ShopState::new(run : RunState) -> ShopState {
   )
   if !relics.is_empty() {
     offers.push({
-      item: ShopRelic(relics[run_random(run) % relics.length()]),
+      item: ShopRelic(run.rng.pick(relics)),
       price: 140,
       sold: false,
     })
   }
   offers.push({
-    item: ShopPotion(
-      if run_random(run) % 2 == 0 {
-        FirePotion
-      } else {
-        BlockPotion
-      },
-    ),
+    item: ShopPotion(if run.rng.percent(50) { FirePotion } else { BlockPotion }),
     price: 35,
     sold: false,
   })

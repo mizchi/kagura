@@ -42,6 +42,20 @@ test "an undeclared change raises and leaves the scene as it was" {
 }
 
 ///|
+test "staying in a scene needs no edge" {
+  let state = sample_state()
+  state.show(Title)
+  assert_eq(state.id(), "title")
+}
+
+///|
+test "restoring a scene needs no edge, and play goes on from there" {
+  let state = sample_state()
+  state.restore(Result)
+  assert_eq(state.id(), "result")
+}
+
+///|
 test "panic showing an undeclared scene" {
   sample_state().show(Result)
 }

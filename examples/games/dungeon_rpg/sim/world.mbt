@@ -81,7 +81,7 @@ fn Game::reveal(self : Game) -> Unit {
 ///|
 fn Game::enter(self : Game) -> Unit {
   self.effects.clear()
-  self.set_mode(Exploring)
+  self.mode.show(Exploring)
   self.generation += 1
   self.floor = 0
   self.x = 1
@@ -133,7 +133,7 @@ fn Game::walk(self : Game, sign : Int32, strafe~ : Int32 = 0) -> Unit {
   self.event_id += 1
   self.event = "step"
   if tile(self.floor, x, z) == Guardian && !self.relic {
-    self.set_mode(Warning)
+    self.mode.show(Warning)
     self.note(
       "封印の間。奥から重い足音がする。準備を整えてから進もう。",
     )
@@ -181,7 +181,7 @@ fn Game::interact(self : Game) -> Unit {
       self.note("地下1階へ戻った。", event="stairs")
     }
     Chest if !self.looted.contains(id) => {
-      self.set_mode(Looting)
+      self.mode.show(Looting)
       self.note(
         "古い宝箱。盗賊に罠を調べさせるか、そのまま開けるか。",
       )
@@ -241,7 +241,7 @@ fn Game::loot(self : Game, careful : Bool) -> Unit raise {
   self.carried_gold += 12
   self.potions = (self.potions + 1).min(99)
   self.light = (self.light + 8).min(70)
-  self.set_mode(Exploring)
+  self.mode.show(Exploring)
   self.note(
     "銀貨12G、回復薬1個、灯油を手に入れた。",
     event="loot",
@@ -255,7 +255,7 @@ fn Game::return_town(self : Game, emergency : Bool) -> Unit {
   self.carried_gold = 0
   self.battle = None
   self.selected = -1
-  self.set_mode(
+  self.mode.show(
     if self.relic {
       self.clears += 1
       Cleared

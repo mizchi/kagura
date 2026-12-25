@@ -25,7 +25,7 @@ fn GameState::set_paused(self : GameState, paused : Bool) -> Unit {
 ///|
 /// Handle navigation before clocks, cameras or gameplay can advance.
 fn GameState::handle_pause_input(self : GameState) -> Bool {
-  if self.world.mode != @game.Playing {
+  if self.world.mode.current() != @game.Playing {
     return false
   }
   if self.paused &&

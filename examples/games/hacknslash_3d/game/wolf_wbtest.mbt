@@ -71,7 +71,7 @@ test "scene-authored wolves preserve their species and bite AI" {
     "{\"version\":1,\"rectangles\":[{\"id\":\"floor\",\"kind\":\"floor\",\"x\":8,\"z\":8,\"width\":32,\"depth\":24}],\"spawn\":[12.5,15.5],\"enemies\":[{\"id\":\"wolf\",\"x\":13.5,\"z\":15.5,\"kind\":\"wolf\",\"hp\":24}]}",
   )
   assert_true(w.enemies[0].kind == Wolf)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.tick_enemy_ai_phase()
   assert_eq(w.enemies[0].attack_motion, Bite)
 }

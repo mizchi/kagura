@@ -390,28 +390,30 @@ Joris Dormans の Machinations フレームワークに基づくリソースフ�
 === CARD GAME HEADLESS TEST ===
 
 --- Balance Simulation (Smart AI, 50 runs each) ---
-  [OK] Jaw Worm (Easy): smart=100% ensemble=100% avg_hp=72
-  [OK] Two Louses (Easy): smart=100% ensemble=100% avg_hp=77
+  [OK] Jaw Worm (Easy): smart=100% ensemble=100% avg_hp=73
+  [OK] Two Louses (Easy): smart=100% ensemble=100% avg_hp=80
   [OK] Cultist (Normal): smart=100% ensemble=100% avg_hp=76
-  [OK] Gremlin Nob (Elite): smart=100% ensemble=90% avg_hp=55
-  [FAIL] The Guardian (Boss): smart=0% ensemble=0% avg_hp=0
-  [FAIL] Hexaghost (Boss): smart=0% ensemble=0% avg_hp=0
+  [OK] Gremlin Nob (Elite): smart=100% ensemble=90% avg_hp=53
+  [OK] The Guardian (Boss): smart=96% ensemble=74% avg_hp=12
+  [OK] Hexaghost (Boss): smart=32% ensemble=34% avg_hp=2
+  ...
+  [FAIL] Bronze Automaton (Boss): smart=0% ensemble=0% avg_hp=0
 
 --- Run Simulation (30 runs, Smart AI) ---
-  Win rate: 50% (15/30)
-  Avg floors: 15
-  Avg deck size: 18
+  Win rate: 73% (22/30)
+  Avg floors: 28
+  Avg deck size: 22
 
 --- Sample Run Trace (seed=42) ---
   Floor 1: HP=80 Deck=10
   ...
-  Floor 15: HP=80 Deck=18
-  Result: DEFEAT (reached floor 15)
+  Floor 29: HP=63 Deck=20
+  Result: VICTORY (reached floor 31, cards added: [Pommel_Strike, Pommel_Strike, Pommel_Strike, Shrug_It_Off, Disarm, Twin_Strike, Impervious, Bloodletting, Heavy_Blade, Whirlwind])
 
 === SOME CHECKS FAILED ===
 ```
 
-**ボスはスターターデッキでは倒せない（0%）が、ラン全体ではデッキ構築により約50%勝利** — StS Act 1 の実際の勝率に近い。Boss 撃破にはビルドが噛み合う必要がある。
+第2幕のボスはスターターデッキでは倒せない(0%)。デッキを構築しながら30階まで進む通しのランでは73%が勝利する。
 
 ## Fun Metrics — プレイヤー体験の定量分析 (`fun_metrics.mbt`)
 

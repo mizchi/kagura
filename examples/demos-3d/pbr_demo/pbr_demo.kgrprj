@@ -7,11 +7,7 @@
     "apiVersion": 1
   },
   "scene": "editor/studio.json",
-  "resources": {
-    "source.0": "game.mbt",
-    "source.1": "main.mbt",
-    "source.2": "moon.pkg"
-  },
+  "resources": {},
   "id": "mizchi.kagura.examples.pbr_demo",
   "game": "pbr_demo",
   "save": {
@@ -19,18 +15,21 @@
     "version": 1
   },
   "runtime": {
-    "kind": "native",
+    "kind": "script",
     "apiVersion": 1,
     "targets": [
+      "js",
       "native"
-    ]
+    ],
+    "entry": "editor/dist/runtime.js"
   },
   "build": {
-    "package": "."
+    "package": ".",
+    "artifact": "pbr_demo.js"
   },
   "display": {
-    "width": 800,
-    "height": 600
+    "width": 640,
+    "height": 480
   },
   "sceneSchema": {
     "id": "kagura.example",

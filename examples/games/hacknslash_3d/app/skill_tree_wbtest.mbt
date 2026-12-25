@@ -5,7 +5,7 @@ test "skill tree view exposes real prerequisites, effects, affordability and mas
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.ui_mode = @game.Skills
   let hud = state.hunter_hud_view()
   assert_eq(hud.skill_points, 3)
@@ -37,7 +37,7 @@ test "newly learned active skills can be cast from physical keys" {
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.ui_mode = @game.Skills
   assert_true(state.world.allocate_skill(@game.ChainLightning))
   assert_true(state.world.allocate_skill(@game.HomingMissile))

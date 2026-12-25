@@ -21,7 +21,7 @@ fn snapshot_node(snapshot : @ui.UISnapshot, id : String) -> @ui.UISnapshotNode {
 ///|
 test "title snapshot names the title labels" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Title
+  state.world.mode.restore(@game.Title)
   let snapshot = state.ui_snapshot()
   assert_eq(snapshot.state, "title")
   assert_true(snapshot_has_id(snapshot, "title"))
@@ -33,7 +33,7 @@ test "title snapshot names the title labels" {
 ///|
 test "title snapshot fallback metrics stay on the 640 screen" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Title
+  state.world.mode.restore(@game.Title)
   let snapshot = state.ui_snapshot()
   let title = snapshot_node(snapshot, "title")
   assert_true(title.left >= -0.5)
@@ -43,7 +43,7 @@ test "title snapshot fallback metrics stay on the 640 screen" {
 ///|
 test "playing snapshot publishes HP bar and floor chrome" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let snapshot = state.ui_snapshot()
   assert_eq(snapshot.state, "playing")
   assert_true(snapshot_has_id(snapshot, "hp_bar"))
@@ -65,7 +65,7 @@ test "playing snapshot publishes HP bar and floor chrome" {
 ///|
 test "gameover snapshot names the result labels" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.GameOver
+  state.world.mode.restore(@game.GameOver)
   let snapshot = state.ui_snapshot()
   assert_eq(snapshot.state, "gameover")
   assert_eq(snapshot_node(snapshot, "gameover").text, Some("GAME OVER"))
@@ -74,7 +74,7 @@ test "gameover snapshot names the result labels" {
 ///|
 test "inventory overlay snapshot names the header" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.ui_mode = @game.Inventory
   let snapshot = state.ui_snapshot()
   assert_eq(snapshot.state, "inventory")

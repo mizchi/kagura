@@ -40,7 +40,7 @@ fn main {
         54.0,
         0x3355AA,
       )
-      push_dot_text(cmds, ctx, "UNIFORM BORDER", ox + 8.0, oy + 25.0, 0xFFFFFF)
+      push_dot_text(cmds, ctx, "UNIFORM", ox + 19.0, oy + 22.5, 0xFFFFFF)
       // Box 2: Green box with asymmetric border + label
       push_border(
         cmds,
@@ -63,7 +63,7 @@ fn main {
         58.0,
         0x225533,
       )
-      push_dot_text(cmds, ctx, "ASYMMETRIC", ox + 165.0, oy + 25.0, 0xFFCC00)
+      push_dot_text(cmds, ctx, "ASYMMETRIC", ox + 161.5, oy + 22.5, 0xFFCC00)
       // Scissor clipping demo
       push_filled_rect(
         cmds,
@@ -75,7 +75,7 @@ fn main {
         100.0,
         0x555555,
       )
-      push_dot_text(cmds, ctx, "SCISSOR CLIP", ox + 2.0, oy + 74.0, 0xCCCCCC)
+      push_dot_text(cmds, ctx, "SCISSOR CLIP", ox, oy + 63.0, 0xCCCCCC)
       let clip_x = ox.to_int()
       let clip_y = (oy + 80.0).to_int()
       let visible = scissor.push(
@@ -160,7 +160,7 @@ fn main {
         )
         let shade = 0x2A2A2A + i * 0x080808
         push_filled_rect(cmds, ctx, scissor, ox + 163.0, by, 117.0, 20.0, shade)
-        push_dot_text(cmds, ctx, labels[i], ox + 168.0, by + 7.0, 0xCCCCCC)
+        push_dot_text(cmds, ctx, labels[i], ox + 168.0, by + 2.5, 0xCCCCCC)
       }
       cmds
     },
@@ -184,16 +184,8 @@ fn push_dot_text(
   for ch in text {
     chars.push(ch.to_int())
   }
-  let scale = 1.0
-  let px_size = 3.0 * scale
-  let char_w = 3.0 * px_size
-  let gap = px_size
-  let total_w = chars.length().to_double() * char_w +
-    (chars.length() - 1).to_double() * gap
-  let char_h = 5.0 * px_size
-  // draw_dot_text expects center coords, convert from top-left
-  let cx = x + total_w / 2.0
-  let cy = y + char_h / 2.0
+  // append_dot_text places the centre of the text.
+  let (width, height) = @renderer2d.dot_text_size(chars.length())
   let frame = @renderer2d.RenderFrame2D::new(
     dst=ctx.dst,
     shader=ctx.shader,
@@ -205,10 +197,9 @@ fn push_dot_text(
     frame,
     @renderer2d.DotText2D::new(
       chars~,
-      cx~,
-      cy~,
+      cx=x + width / 2.0,
+      cy=y + height / 2.0,
       color=@renderer2d.color_from_hex(color_hex),
-      scale~,
     ),
   )
 }

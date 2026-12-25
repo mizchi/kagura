@@ -7,7 +7,6 @@ warnings = "-6-29-53-68"
 import {
   "mizchi/terrain@0.1.1",
   "mizchi/web_runtime_hooks@0.8.0",
-  "mizchi/native_runtime_hooks@0.8.0",
   "mizchi/kagura_game@0.8.0",
   "mizchi/kagura_core@0.8.0",
   "mizchi/kagura_engine@0.8.0",

@@ -26,7 +26,7 @@ fn inventory_test_item(
 ///|
 test "grid inventory moves, rotates and equips atomically without losing a displaced item" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Inventory
   world.inventory.clear()
   world.equipment.clear()
@@ -57,7 +57,7 @@ test "grid inventory moves, rotates and equips atomically without losing a displ
 ///|
 test "full bags reject unequipping and pickup instead of destroying items" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Inventory
   world.inventory.clear()
   let ring = inventory_test_item(Accessory)
@@ -99,7 +99,7 @@ test "all equipment slots contribute stats and imported overflow remains recover
 test "bag swaps preserve identities, equipment swaps validate slots, and in-flight attacks reject changes" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
   world.equipment.weapon = None
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Inventory
   world.inventory.clear()
   assert_true(
@@ -156,7 +156,7 @@ test "invalid saved positions are repaired without changing valid placements or 
 ///|
 test "discard moves exact equipment onto the ground once and waits for the player to leave before pickup" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.ui_mode = Inventory
   let item = w.inventory.items[0].unwrap()
   let before = w.inventory.count()
@@ -188,7 +188,7 @@ test "discard moves exact equipment onto the ground once and waits for the playe
 ///|
 test "discarding equipped weapons refreshes stats and respects active attack and menu locks" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.ui_mode = Inventory
   assert_true(w.transfer_inventory(Bag(0), Wear(Weapon)))
   let atk = w.player_stats.atk

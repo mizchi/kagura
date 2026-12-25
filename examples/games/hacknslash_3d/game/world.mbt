@@ -8,7 +8,7 @@ pub(all) struct GameWorld {
   params : BalanceParams
   mut archetype : CharacterArchetype
   build_policy : ArchetypeBuildPolicy
-  mut mode : GameMode
+  mode : @scene_flow.SceneState[GameMode]
   mut frame_count : Int32
   mut seed : Int32
   mut floor : Int32
@@ -146,7 +146,7 @@ pub fn GameWorld::new(
     authored_scene: None,
     archetype,
     build_policy,
-    mode: Title,
+    mode: @scene_flow.SceneState::new(@flow.definition(), Title, GameMode::id),
     frame_count: 0,
     seed,
     floor: 1,
@@ -302,7 +302,7 @@ pub fn GameWorld::deal_player_damage(
     self.cancel_hunter_action()
     self.arts.strike = None
     self.summons.clear()
-    self.set_mode(GameOver)
+    self.mode.show(GameOver)
   }
 }
 
@@ -1166,7 +1166,7 @@ pub fn GameWorld::tick_floor_completion_phase(self : GameWorld) -> Unit {
       break
     }
   }
-  if all_dead && self.mode == Playing {
+  if all_dead && self.mode.current() == Playing {
     self.reset_floor()
     self.events.push(FloorComplete)
   }

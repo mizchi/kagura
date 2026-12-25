@@ -1,7 +1,7 @@
 ///|
 test "manual hunter attacks empty space once, respects cooldown and cannot attack while dodging" {
   let world = GameWorld::new(seed=42)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   world.enemies.clear()
   assert_true(world.request_basic_attack(0.7))
@@ -18,7 +18,7 @@ test "manual hunter attacks empty space once, respects cooldown and cannot attac
 ///|
 test "manual combat does not attack automatically and recovers after cooldown" {
   let world = GameWorld::new(seed=42)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   world.enemies.clear()
   let _ = world.request_basic_attack(0.0)

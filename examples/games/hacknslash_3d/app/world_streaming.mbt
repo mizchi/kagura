@@ -78,7 +78,7 @@ fn GameState::update_region_streaming(self : GameState) -> Bool {
   guard self.world.atlas is Some(atlas) else { return false }
   if self.motion_preview ||
     self.world.authored_scene is Some(_) ||
-    self.world.mode != @game.Playing {
+    self.world.mode.current() != @game.Playing {
     return false
   }
   let current = atlas.current

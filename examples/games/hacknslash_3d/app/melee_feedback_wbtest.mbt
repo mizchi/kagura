@@ -17,7 +17,7 @@ test "only confirmed melee impacts stop time and repeated hits use a bounded sto
 ///|
 test "web damage view projects readable numbers and bounds sustained combat memory" {
   let s = GameState::new(seed=42)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   for i in 0..<100 {
     s.spawn_damage_popup(s.world.player.x, s.world.player.y, i + 1, 0xFFF0BB)
   }
@@ -60,7 +60,7 @@ test "camera look ahead eases toward the automatic target without rotating the c
 ///|
 test "hitstop freezes world and actor clocks but Escape and dodge remain responsive" {
   let s = GameState::new(seed=42)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.enemies.clear()
   s.combat_feedback.hitstop.request(4)
   let frame = s.world.frame_count

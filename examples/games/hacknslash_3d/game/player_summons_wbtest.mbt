@@ -1,7 +1,7 @@
 ///|
 test "summoner starts with two assignable skills and casting has a cancellable windup" {
   let w = GameWorld::new(seed=42, hunting_grounds=true, archetype=Summoner)
-  w.mode = Playing
+  w.mode.restore(Playing)
   assert_eq(w.hunter_slots, [57, 48, 52, 86])
   assert_true(w.hunter_action_learned(57) && w.hunter_action_learned(48))
   assert_true(w.request_hunter_spell(RaiseZombieArt))

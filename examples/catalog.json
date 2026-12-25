@@ -207,9 +207,9 @@
     "controls": [
       "No input required"
     ],
-    "width": 800,
-    "height": 600,
-    "preview": "native",
+    "width": 640,
+    "height": 480,
+    "preview": "webgpu",
     "purpose": "逆運動学による関節チェーンの追従を確認する"
   },
   {
@@ -293,9 +293,9 @@
       "Left drag: orbit camera",
       "Wheel: zoom"
     ],
-    "width": 800,
-    "height": 600,
-    "preview": "native",
+    "width": 640,
+    "height": 480,
+    "preview": "webgpu",
     "purpose": "金属度・粗さなどの PBR マテリアル表現を確認する"
   },
   {
@@ -466,10 +466,10 @@
       "Left drag: orbit camera",
       "Wheel: zoom"
     ],
-    "width": 800,
-    "height": 600,
-    "preview": "native",
-    "purpose": "高さデータによる地形メッシュ生成・描画を確認する"
+    "width": 640,
+    "height": 480,
+    "preview": "webgpu",
+    "purpose": "生成したダンジョンのメッシュ化・経路探索・インスタンス描画を確認する"
   },
   {
     "id": "ui_demo",

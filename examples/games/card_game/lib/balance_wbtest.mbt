@@ -59,7 +59,7 @@ test "balance: cultist normal encounter (smart)" {
     "%) avg_hp=" +
     summary.avg_hp_remaining.to_string(),
     content=(
-      #|Cultist: wins=50/50 (100%) avg_hp=77
+      #|Cultist: wins=50/50 (100%) avg_hp=76
     ),
   )
   assert_true(win_pct >= 60) // Normal: >= 60%
@@ -79,7 +79,7 @@ test "balance: fungi pair normal encounter (smart)" {
     "%) avg_hp=" +
     summary.avg_hp_remaining.to_string(),
     content=(
-      #|FungiPair: wins=50/50 (100%) avg_hp=72
+      #|FungiPair: wins=50/50 (100%) avg_hp=73
     ),
   )
   assert_true(win_pct >= 50) // Normal: >= 50%
@@ -119,7 +119,7 @@ test "balance: sentry pair elite encounter (smart)" {
     "%) avg_hp=" +
     summary.avg_hp_remaining.to_string(),
     content=(
-      #|SentryPair: wins=50/50 (100%) avg_hp=24
+      #|SentryPair: wins=50/50 (100%) avg_hp=25
     ),
   )
   assert_true(win_pct >= 20) // Elite: tough
@@ -146,7 +146,7 @@ test "balance: aggressive vs defensive vs smart on jaw worm" {
     "/30 hp=" +
     smart.avg_hp_remaining.to_string(),
     content=(
-      #|JawWorm strategies - Aggressive: 30/30 hp=69 | Defensive: 30/30 hp=70 | Smart: 30/30 hp=72
+      #|JawWorm strategies - Aggressive: 30/30 hp=70 | Defensive: 30/30 hp=69 | Smart: 30/30 hp=73
     ),
   )
   // Smart should be at least as good as both others

@@ -286,7 +286,9 @@ pub fn[G : Game] run(
       if played {
         return
       }
-      let (css_width, css_height) = canvas_css_size(width, height)
+      let (css_width, css_height) = @hooks.canvas_css_size().unwrap_or(
+        (width.to_double(), height.to_double()),
+      )
       runner.sample(
         input,
         width.to_double() / css_width,

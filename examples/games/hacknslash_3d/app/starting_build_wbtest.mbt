@@ -35,14 +35,14 @@ test "selection describes the actual starting items and save round trip keeps th
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.CharacterSelect
+  s.world.mode.restore(@game.CharacterSelect)
   let builds = s.starting_build_views()
   assert_eq(builds[1].name, "魔法使い")
   assert_eq(builds[1].weapon, @game.Focus.profile().name)
   assert_true(builds[1].equipment.contains("見習いのローブ"))
   assert_eq(builds[2].skills[0], "通常攻撃")
   s.world.begin_starting_build(@game.Mage)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   let key = equipment_appearance_key(s.world.equipment)
   let data = s.serialize_save()
   assert_true(s.restore_save(data))

@@ -69,7 +69,7 @@ test "flame has range and heat limits; pause and restart clear held inputs" {
   command(g, "restart")
   assert_eq(g.score, 0)
   assert_eq(g.hp, 6)
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
 }
 
 ///|
@@ -90,8 +90,8 @@ test "fixed seeded encounters and bounded entities survive a full unattended mis
   }
   assert_eq(a.score, b.score)
   assert_eq(a.hp, b.hp)
-  assert_eq(a.mode, b.mode)
-  assert_true(a.mode == "won" || a.mode == "lost")
+  assert_eq(a.mode.id(), b.mode.id())
+  assert_true(a.mode.current() == Won || a.mode.current() == Lost)
 }
 
 ///|
@@ -123,7 +123,7 @@ test "failure and mission completion stop the world and restart a fresh flight" 
   g.hp = 1
   g.shots.push({ position: g.player, velocity: vec(0, 0, 0), age: 0, })
   step(g, idle_input(), 1.0 / 60)
-  assert_eq(g.mode, "lost")
+  assert_eq(g.mode.id(), "lost")
   let ended = g.time
   step(g, { ..idle_input(), flame: true, locking: true, }, 1.0 / 60)
   assert_eq(g.time, ended)
@@ -132,7 +132,7 @@ test "failure and mission completion stop the world and restart a fresh flight" 
   assert_eq(g.shots.length(), 0)
   g.time = 95.99
   step(g, idle_input(), 1.0 / 60)
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
   assert_true(g.boss_spawned)
   command(g, "restart")
   assert_eq(g.time, 0)

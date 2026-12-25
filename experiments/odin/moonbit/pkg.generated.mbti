@@ -10,7 +10,13 @@ type Jitter
 
 type Kind
 
+type Kind2D
+
+type Kind3D
+
 type Scene
+
+type World
 
 // Type aliases
 

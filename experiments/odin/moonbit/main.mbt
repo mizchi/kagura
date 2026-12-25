@@ -14,15 +14,12 @@ fn main {
 ///|
 fn fingerprint() -> Unit {
   for scene in fingerprint_scenes {
-    let mut world = build(scene.kind, scene.count)
+    let world = World::build(scene.kind, scene.count)
     for frame in 0..<scene.frames {
-      world = drive(world, scene.kind, frame)
-      world.step(dt)
+      world.advance(frame)
       if (frame + 1) % 30 == 0 {
-        let contacts = world.contact_cache.length()
-        let asleep = sleeping_count(world)
         println(
-          "\{scene.name} frame=\{frame + 1} contacts=\{contacts} asleep=\{asleep} \{hex(hash_world(world))}",
+          "\{scene.name} frame=\{frame + 1} contacts=\{world.contact_count()} asleep=\{world.sleeping_count()} \{hex(world.state_hash())}",
         )
       }
     }
@@ -95,18 +92,15 @@ let sample_time_us = 10000.0
 /// Microseconds for one reset and step, as the median of `samples`.
 fn bench() -> Unit {
   for scene in bench_scenes {
-    let world = build(scene.kind, scene.count)
+    let world = World::build(scene.kind, scene.count)
     for _ in 0..<scene.frames {
-      world.step(dt)
+      world.step()
     }
-    let start = world.bodies.copy()
+    let reset_and_step = world.reset_and_step()
     let run = fn(iterations : Int32) -> Double {
       let began = @bench.monotonic_clock_start()
       for _ in 0..<iterations {
-        for i in 0..<start.length() {
-          world.bodies[i] = start[i]
-        }
-        world.step(dt)
+        reset_and_step()
       }
       @bench.monotonic_clock_end(began)
     }

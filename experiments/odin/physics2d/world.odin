@@ -1,5 +1,6 @@
 package physics2d
 
+import common "../physics_common"
 import "../vector"
 
 World :: struct {
@@ -16,16 +17,14 @@ World :: struct {
 @(private)
 World_Internal :: struct {
 	grid:                 Grid,
-	contact_cache:        Contact_Cache,
-	body_index:           Pair_Table, // {id, 0} -> row; `index_of_row` has the body index
-	index_of_row:         [dynamic]i32,
-	indexed:              int, // how many of `bodies` are in `body_index`
+	contact_cache:        common.Contact_Cache(Vec2),
+	body_index:           common.Body_Index,
 	last_gravity:         Vec2, // of the last step
 	touching:             [dynamic]Touching_Pair,
 	contacts:             [dynamic]Contact_Constraint,
 	distance_constraints: [dynamic]Distance_Constraint,
 	revolute_constraints: [dynamic]Revolute_Constraint,
-	islands:              [dynamic]Island_Node,
+	islands:              [dynamic]common.Island_Node,
 }
 
 @(private)
@@ -51,14 +50,13 @@ init_world :: proc(
 	w.distance_joints = make([dynamic]Distance_Joint, allocator)
 	w.revolute_joints = make([dynamic]Revolute_Joint, allocator)
 	grid_init(&w.grid, cell_size, allocator)
-	contact_cache_init(&w.contact_cache, allocator)
-	pair_table_init(&w.body_index, allocator)
-	w.index_of_row = make([dynamic]i32, allocator)
+	common.contact_cache_init(&w.contact_cache, allocator)
+	common.body_index_init(&w.body_index, allocator)
 	w.touching = make([dynamic]Touching_Pair, allocator)
 	w.contacts = make([dynamic]Contact_Constraint, allocator)
 	w.distance_constraints = make([dynamic]Distance_Constraint, allocator)
 	w.revolute_constraints = make([dynamic]Revolute_Constraint, allocator)
-	w.islands = make([dynamic]Island_Node, allocator)
+	w.islands = make([dynamic]common.Island_Node, allocator)
 }
 
 destroy_world :: proc(w: ^World) {
@@ -66,9 +64,8 @@ destroy_world :: proc(w: ^World) {
 	delete(w.distance_joints)
 	delete(w.revolute_joints)
 	grid_destroy(&w.grid)
-	contact_cache_destroy(&w.contact_cache)
-	pair_table_destroy(&w.body_index)
-	delete(w.index_of_row)
+	common.contact_cache_destroy(&w.contact_cache)
+	common.body_index_destroy(&w.body_index)
 	delete(w.touching)
 	delete(w.contacts)
 	delete(w.distance_constraints)
@@ -97,27 +94,13 @@ add_revolute_joint :: proc(w: ^World, joint: Revolute_Joint) {
 // The body with this id, or nil. If several were added with one id, the first. The
 // pointer is valid until the next `add_body`.
 get_body :: proc(w: ^World, id: i32) -> ^Rigid_Body {
-	index, found := find_body_index(w, id)
+	index, found := common.body_index_find(&w.body_index, w.bodies[:], id)
 	return &w.bodies[index] if found else nil
 }
 
 // How many contacts the last `step` solved.
 contact_count :: proc(w: ^World) -> int {
 	return len(w.contact_cache.entries)
-}
-
-@(private)
-find_body_index :: proc(w: ^World, id: i32) -> (index: i32, found: bool) {
-	// Bodies are only ever appended, so catching up is a suffix. It waits until someone
-	// looks one up, because many worlds never do.
-	for w.indexed < len(w.bodies) {
-		if _, new := pair_table_put(&w.body_index, {w.bodies[w.indexed].id, 0}); new {
-			append(&w.index_of_row, i32(w.indexed))
-		}
-		w.indexed += 1
-	}
-	row := pair_table_find(&w.body_index, {id, 0}) or_return
-	return w.index_of_row[row], true
 }
 
 // Advance the world by `dt` seconds.
@@ -141,12 +124,18 @@ step :: proc(w: ^World, dt: f64) {
 	}
 	save_impulses(w)
 	clear_forces(w)
-	update_sleep(w, dt)
+	common.update_sleep(w.bodies[:], w.contacts[:], &w.islands, dt, is_at_rest)
 }
 
 @(private)
 is_awake_dynamic :: #force_inline proc "contextless" (body: ^Rigid_Body) -> bool {
 	return body.type == .Dynamic && !body.is_sleeping
+}
+
+// Slower than 0.5 a second and 0.2 radians a second.
+@(private)
+is_at_rest :: proc(body: ^Rigid_Body) -> bool {
+	return vector.length(body.velocity) < 0.5 && abs(body.angular_velocity) < 0.2
 }
 
 // A body at rest under another gravity is not at rest.
@@ -185,12 +174,12 @@ find_touching_pairs :: proc(w: ^World) {
 // it goes, and later contacts read them, so the two cannot be separate loops.
 @(private)
 prepare_contacts :: proc(w: ^World, sub_dt: f64) {
-	soft := make_softness(w.config.contact_hertz, w.config.contact_damping_ratio, sub_dt)
+	soft := common.make_softness(w.config.contact_hertz, w.config.contact_damping_ratio, sub_dt)
 	clear(&w.contacts)
 	for touching in w.touching {
 		a, b := &w.bodies[touching.a], &w.bodies[touching.b]
 		c := make_contact_constraint(a, b, touching.a, touching.b, touching.contact, soft)
-		cached, found := contact_cache_find(&w.contact_cache, a.id, b.id)
+		cached, found := common.contact_cache_find(&w.contact_cache, a.id, b.id)
 		// Only if the contact still faces about the same way.
 		if found && vector.dot(cached.normal, c.normal) > 0.9 {
 			WARM_FACTOR :: 0.8
@@ -274,9 +263,9 @@ integrate_positions :: proc(w: ^World, sub_dt: f64) {
 
 @(private)
 save_impulses :: proc(w: ^World) {
-	contact_cache_clear(&w.contact_cache)
+	common.contact_cache_clear(&w.contact_cache)
 	for &c in w.contacts {
-		contact_cache_store(
+		common.contact_cache_store(
 			&w.contact_cache,
 			w.bodies[c.a].id,
 			w.bodies[c.b].id,

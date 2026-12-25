@@ -256,36 +256,9 @@ bodies_are_found_by_id :: proc(t: ^testing.T) {
 
 @(test)
 a_steady_scene_stops_allocating :: proc(t: ^testing.T) {
-	Counting :: struct {
-		backing: mem.Allocator,
-		count:   int,
-	}
-	counting := Counting{context.allocator, 0}
-	allocator := mem.Allocator {
-		data = &counting,
-		procedure = proc(
-			data: rawptr,
-			mode: mem.Allocator_Mode,
-			size, alignment: int,
-			old_memory: rawptr,
-			old_size: int,
-			loc := #caller_location,
-		) -> (
-			[]byte,
-			mem.Allocator_Error,
-		) {
-			counting := (^Counting)(data)
-			if mode != .Free && mode != .Free_All {
-				counting.count += 1
-			}
-			return counting.backing.procedure(
-				counting.backing.data, mode, size, alignment, old_memory, old_size, loc,
-			)
-		},
-	}
-
+	counting := Counting_Allocator{context.allocator, 0}
 	w: physics2d.World
-	physics2d.init_world(&w, GRAVITY, 1.0, allocator = allocator)
+	physics2d.init_world(&w, GRAVITY, 1.0, allocator = counting_allocator(&counting))
 	defer physics2d.destroy_world(&w)
 	add_floor(&w)
 	for i in i32(0) ..< 16 {
@@ -297,10 +270,12 @@ a_steady_scene_stops_allocating :: proc(t: ^testing.T) {
 	testing.expect(t, counting.count > 0)
 
 	counting.count = 0
-	// A stray allocation from anywhere else would panic.
-	context.allocator = mem.panic_allocator()
-	context.temp_allocator = mem.panic_allocator()
-	run(&w, 60)
+	{
+		// A stray allocation from anywhere else would panic.
+		context.allocator = mem.panic_allocator()
+		context.temp_allocator = mem.panic_allocator()
+		run(&w, 60)
+	}
 	testing.expect_value(t, counting.count, 0)
 }
 

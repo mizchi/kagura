@@ -4,7 +4,6 @@
 // `../moonbit` prints the same lines; `../compare.mjs` runs both.
 package main
 
-import "../physics2d"
 import "../random"
 import "../scenes"
 import "../timestep"
@@ -28,20 +27,18 @@ main :: proc() {
 
 fingerprint :: proc() {
 	for scene in scenes.FINGERPRINT_SCENES {
-		w: physics2d.World
-		scenes.build(&w, scene.kind, scene.count)
-		defer physics2d.destroy_world(&w)
+		world := scenes.build(scene.kind, scene.count)
+		defer scenes.destroy(&world)
 		for frame in i32(0) ..< scene.frames {
-			scenes.drive(&w, scene.kind, frame)
-			physics2d.step(&w, scenes.DT)
+			scenes.advance(&world, scene.kind, frame)
 			if (frame + 1) % 30 == 0 {
 				fmt.printfln(
 					"%s frame=%d contacts=%d asleep=%d %016x",
 					scene.name,
 					frame + 1,
-					physics2d.contact_count(&w),
-					scenes.sleeping_count(&w),
-					scenes.hash_world(&w),
+					scenes.contact_count(&world),
+					scenes.sleeping_count(&world),
+					scenes.state_hash(&world),
 				)
 			}
 		}
@@ -50,14 +47,10 @@ fingerprint :: proc() {
 	fmt.printfln("timestep %016x", hash_timestep())
 }
 
-@(private)
-mix :: proc(h: ^u64, word: u64) {
-	h^ = (h^ ~ word) * 0x100000001b3
-	h^ ~= h^ >> 32
-}
+mix :: scenes.mix_word
 
 hash_random :: proc() -> u64 {
-	h: u64 = 0xcbf29ce484222325
+	h := scenes.HASH_START
 	for seed in i32(-20) ..< 20 {
 		rng := random.make_rng(seed * 7919)
 		items := [?]i32{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
@@ -81,7 +74,7 @@ hash_random :: proc() -> u64 {
 
 // Frame times from smooth to stalled, some of them negative.
 hash_timestep :: proc() -> u64 {
-	h: u64 = 0xcbf29ce484222325
+	h := scenes.HASH_START
 	rng := random.make_rng(42)
 	state: timestep.State
 	for i in 0 ..< 2000 {
@@ -105,36 +98,30 @@ SAMPLES :: 7
 SAMPLE_TIME :: 10 * time.Millisecond
 
 // Microseconds for one reset and step, as the median of `SAMPLES`.
-//
-// The reset is there because a step changes the world: without it a pile settles and
-// falls asleep, and the benchmark ends up timing the sleeping path. It costs one copy of
-// the bodies.
 bench :: proc() {
+	snapshot: scenes.Snapshot
 	for scene in scenes.BENCH_SCENES {
-		w: physics2d.World
-		scenes.build(&w, scene.kind, scene.count)
-		defer physics2d.destroy_world(&w)
+		world := scenes.build(scene.kind, scene.count)
+		defer scenes.destroy(&world)
 		for _ in 0 ..< scene.frames {
-			physics2d.step(&w, scenes.DT)
+			scenes.step(&world)
 		}
-		start := slice.clone(w.bodies[:])
-		defer delete(start)
+		scenes.capture(&snapshot, &world)
 
-		run :: proc(w: ^physics2d.World, start: []physics2d.Rigid_Body, iterations: int) -> time.Duration {
+		run :: proc(world: ^scenes.World, snapshot: ^scenes.Snapshot, iterations: int) -> time.Duration {
 			began := time.tick_now()
 			for _ in 0 ..< iterations {
-				copy(w.bodies[:], start)
-				physics2d.step(w, scenes.DT)
+				scenes.reset_and_step(world, snapshot)
 			}
 			return time.tick_since(began)
 		}
 
 		for warm: time.Duration; warm < WARM_UP; {
-			warm += run(&w, start, 1)
+			warm += run(&world, &snapshot, 1)
 		}
 		iterations := 1
 		for {
-			took := run(&w, start, iterations)
+			took := run(&world, &snapshot, iterations)
 			if took >= SAMPLE_TIME {
 				break
 			}
@@ -142,7 +129,7 @@ bench :: proc() {
 		}
 		samples: [SAMPLES]f64
 		for &sample in samples {
-			sample = time.duration_microseconds(run(&w, start, iterations)) / f64(iterations)
+			sample = time.duration_microseconds(run(&world, &snapshot, iterations)) / f64(iterations)
 		}
 		slice.sort(samples[:])
 		fmt.printfln("%s %.4f", scene.name, samples[SAMPLES / 2])

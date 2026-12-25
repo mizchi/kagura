@@ -19,36 +19,81 @@ fn mix_bool(h : UInt64, value : Bool) -> UInt64 {
 }
 
 ///|
-/// Every bit of the state a frame leaves behind.
-fn hash_world(world : @physics2d.PhysicsWorld2D) -> UInt64 {
-  let mut h = hash_start
-  for body in world.bodies {
-    for
-      value in [
-        body.position.x,
-        body.position.y,
-        body.velocity.x,
-        body.velocity.y,
-        body.angle,
-        body.angular_velocity,
-        body.sleep_timer,
-      ] {
-      h = mix(h, value.reinterpret_as_uint64())
-    }
-    h = mix_bool(h, body.is_sleeping)
+fn mix_all(h : UInt64, values : ArrayView[Double]) -> UInt64 {
+  let mut h = h
+  for value in values {
+    h = mix(h, value.reinterpret_as_uint64())
   }
   h
 }
 
 ///|
-fn sleeping_count(world : @physics2d.PhysicsWorld2D) -> Int32 {
-  let mut count = 0
+/// Every bit of the state a frame leaves behind.
+fn hash_2d(world : @physics2d.PhysicsWorld2D) -> UInt64 {
+  let mut h = hash_start
   for body in world.bodies {
-    if body.is_sleeping {
-      count += 1
-    }
+    h = mix_all(h, [
+      body.position.x,
+      body.position.y,
+      body.velocity.x,
+      body.velocity.y,
+      body.angle,
+      body.angular_velocity,
+      body.sleep_timer,
+      if body.is_sleeping {
+        1.0
+      } else {
+        0.0
+      },
+    ])
   }
-  count
+  h
+}
+
+///|
+/// Besides the state of the bodies, this covers what a ray and a sphere make of them.
+fn hash_3d(world : @physics3d.PhysicsWorld) -> UInt64 {
+  let mut h = hash_start
+  let eye = vec3(-3.0, 2.5, 7.0)
+  for body in world.bodies {
+    h = mix_all(h, [
+      body.position.x,
+      body.position.y,
+      body.position.z,
+      body.velocity.x,
+      body.velocity.y,
+      body.velocity.z,
+      body.rotation.x,
+      body.rotation.y,
+      body.rotation.z,
+      body.rotation.w,
+      body.angular_velocity.x,
+      body.angular_velocity.y,
+      body.angular_velocity.z,
+      body.sleep_timer,
+      if body.is_sleeping {
+        1.0
+      } else {
+        0.0
+      },
+    ])
+    let target = body.position.add(vec3(0.2, 0.25, 0.1))
+    let inside = body.position.add(vec3(0.05, 0.1, 0.02))
+    let rays = [
+      @collision3d.Ray::new(eye, target.sub(eye)),
+      @collision3d.Ray::new(inside, vec3(0.3, 1.0, 0.2)),
+    ]
+    for ray in rays {
+      let hit = body.raycast(ray)
+      if hit.hit {
+        h = mix_all(h, [hit.distance, hit.point.x, hit.point.y, hit.point.z])
+      }
+    }
+    let near = body.position.add(vec3(0.5, 0.4, 0.3))
+    let touches = body.intersects_sphere(@collision3d.Sphere::new(near, 0.3))
+    h = mix_all(h, [if touches { 1.0 } else { 0.0 }])
+  }
+  h
 }
 
 ///|

@@ -1,10 +1,14 @@
 import {
+  "mizchi/geom/math3d",
   "mizchi/geom/vector",
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/collision3d",
   "mizchi/kagura_core/physics2d",
+  "mizchi/kagura_core/physics3d",
   "mizchi/kagura_core/random",
   "moonbitlang/core/bench",
   "moonbitlang/core/env",
+  "moonbitlang/core/math",
 }
 
 pkgtype(kind: "executable")

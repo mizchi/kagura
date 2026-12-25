@@ -174,6 +174,7 @@ pub(all) struct PhysicsWorld2D {
   body_index : BodyIndex2D
   joints_distance : Array[DistanceJoint2D]
   joints_revolute : Array[RevoluteJoint2D]
+  mut last_gravity : @vector.Vec2
 }
 pub fn PhysicsWorld2D::add_body(Self, RigidBody2D) -> Unit
 pub fn PhysicsWorld2D::add_distance_joint(Self, DistanceJoint2D) -> Unit
@@ -238,10 +239,12 @@ pub fn RigidBody2D::new_static(Int32, @vector.Vec2, ColliderShape2D) -> Self
 pub fn RigidBody2D::output(Self, &Logger) -> Unit
 pub fn RigidBody2D::to_repr(Self) -> @debug.Repr
 pub fn RigidBody2D::to_string(Self) -> String
+pub fn RigidBody2D::wake(Self) -> Self
 pub fn RigidBody2D::with_bullet(Self) -> Self
 pub fn RigidBody2D::with_damping(Self, Double) -> Self
 pub fn RigidBody2D::with_friction(Self, Double) -> Self
 pub fn RigidBody2D::with_restitution(Self, Double) -> Self
+pub fn RigidBody2D::with_velocity(Self, @vector.Vec2) -> Self
 pub fn RigidBody2D::world_aabb(Self) -> AABB2D
 pub impl Show for RigidBody2D
 

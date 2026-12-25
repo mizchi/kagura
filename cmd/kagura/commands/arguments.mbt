@@ -7,8 +7,8 @@ pub enum Command {
   Dev(String?, Int32?, String)
   Build(String?, String?)
   Studio(Int32?, String)
-  NewWeb(String)
-  NewStarter(String)
+  NewWeb(String, template~ : String, link~ : String?)
+  NewStarter(String, link~ : String?)
   NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
@@ -20,6 +20,7 @@ pub enum Command {
 ///|
 fn known_command(name : String) -> Bool {
   name == "dev" ||
+  name == "play" ||
   name == "build" ||
   name == "studio" ||
   name == "new" ||
@@ -87,6 +88,8 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   let mut out_dir : String? = None
   let mut positional = false
   let mut factory : String? = None
+  let mut template : String? = None
+  let mut link : String? = None
   let mut web = false
   let mut starter = false
   let mut index = 1
@@ -124,6 +127,26 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
         }
         factory = Some(args[index])
         index += 1
+        continue
+      }
+      if command == "new" && (argument == "--template" || argument == "--link") {
+        if index >= args.length() ||
+          args[index].is_empty() ||
+          args[index].has_prefix("-") {
+          return Err("Missing value for \{argument}")
+        }
+        let value = args[index]
+        index += 1
+        if (if argument == "--link" { link } else { template }) is Some(_) {
+          return Err("Duplicate option: \{argument}")
+        }
+        if argument == "--link" {
+          link = Some(value)
+        } else if value == "2d" || value == "3d" {
+          template = Some(value)
+        } else {
+          return Err("--template must be 2d or 3d")
+        }
         continue
       }
       if command == "new" {
@@ -178,15 +201,17 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
   if command == "new" {
     let directory = project.unwrap_or(".")
     return if starter {
-      if factory is Some(_) {
-        Err("--factory cannot be combined with --3d")
+      if factory is Some(_) || template is Some(_) {
+        Err("--3d brings its own game; drop --template and --factory")
       } else {
-        Ok(NewStarter(directory))
+        Ok(NewStarter(directory, link~))
       }
     } else if web {
       match factory {
+        Some(_) if template is Some(_) || link is Some(_) =>
+          Err("--factory brings its own game; drop --template and --link")
         Some(kit) => Ok(NewFactory(directory, kit))
-        None => Ok(NewWeb(directory))
+        None => Ok(NewWeb(directory, template=template.unwrap_or("2d"), link~))
       }
     } else {
       Err("Specify a template: kagura new [directory] --web or --3d")
@@ -239,14 +264,21 @@ pub fn parse_cli(args : FixedArray[String]) -> String {
         "port": optional_json(port),
         "host": Json(host),
       }
-    Ok(NewWeb(directory)) =>
-      { "ok": true, "command": "new", "directory": Json(directory) }
-    Ok(NewStarter(directory)) =>
+    Ok(NewStarter(directory, link~)) =>
       {
         "ok": true,
         "command": "new",
         "directory": Json(directory),
         "starter": true,
+        "link": optional_json(link),
+      }
+    Ok(NewWeb(directory, template~, link~)) =>
+      {
+        "ok": true,
+        "command": "new",
+        "directory": Json(directory),
+        "template": Json(template),
+        "link": optional_json(link),
       }
     Ok(NewFactory(directory, factory)) =>
       {
@@ -271,8 +303,8 @@ pub fn help_text() -> String {
     #|Kagura development tools (Node.js 24+, pnpm, MoonBit)
     #|
     #|Usage:
-    #|  kagura new [directory] --web [--factory guard|kit-directory]
-    #|  kagura new [directory] --3d
+    #|  kagura new [directory] --web [--template 2d|3d] [--link checkout] [--factory guard|kit-directory]
+    #|  kagura new [directory] --3d [--link checkout]
     #|  kagura dev [project] [--port 8080] [--host 127.0.0.1]
     #|  kagura build [project] [--out-dir directory]
     #|  kagura studio [--port 5190] [--host 127.0.0.1]
@@ -284,11 +316,15 @@ pub fn help_text() -> String {
     #|  kagura scene3d raycast <snapshot.json> --from x,y,z --direction x,y,z [--json]
     #|  kagura play [project] [line]... [--observe source[:path]] [--screenshot frame.png] [--save test.json]
     #|  kagura play --file test.json [--exact]
+    #|  kagura play [project] [line]... --browser | --url page
     #|  kagura mcp
-    #|  kagura help [new|dev|build|studio|capture|profile|scene3d|play|mcp]
+    #|  kagura help [new|play|mcp|dev|build|studio|capture|profile|scene3d]
     #|
     #|project: example name or MoonBit project directory; defaults to the current project.
-    #|new --web: generate a Web game in an empty directory (default: current directory).
+    #|new --web: generate a small finished Web game in an empty directory (default: current directory).
+    #|           Read its AGENTS.md first: how to turn it into another game, and which package does what.
+    #|           --template 3d starts from a 3D game with physics. --link uses the engine source of a
+    #|           Kagura checkout instead of the released packages.
     #|           --factory adds game-specific production pipelines. Run pnpm factory to build them.
     #|           Then: pnpm install, kagura dev.
     #|new --3d: the same with a character that walks, jumps and fights, and with motions
@@ -308,11 +344,15 @@ pub fn help_text() -> String {
     #|         --tolerance: overlap depth that still counts as resting contact (default 0.01).
     #|         raycast: meshes hit along a ray, nearest first.
     #|play: run a game step by step without a browser, and report what changed. Lines such as
-    #|         "click start", "key right", "until state score >= 10", "expect ui title exists".
-    #|         A wrong line lists all of them. Without lines: what the game shows after its first tick.
+    #|         "click start", "hold right+up 40", "until state score >= 10", "expect ui title exists",
+    #|         "shot play.png". A wrong line lists all of them; so does the line help.
+    #|         Without lines: what the game shows after its first tick.
     #|         Exits 1 when a line fails. --save writes the script as a test; --exact also compares the
     #|         final frame and state. --observe reads ui, state, scene or fields at the end.
-    #|         Also --seed 1, --width, --height, --initial-state name, --no-build and --json.
+    #|         --initial-state begins at a moment that the game knows by name. --store reads saved data
+    #|         from a file and writes it back. Also --seed 1, --width, --height, --no-build and --json.
+    #|         --browser plays the same lines in Chromium with WebGPU, and --url on a running page. Both
+    #|         are for games made with kagura_playkit.
     #|mcp: the same as tools for an AI agent (Model Context Protocol over stdio).
     #|Browser tools accept --url (default http://localhost:8080/), --timeout 30000 and --headed.
     #|Install browser tools in the calling project: pnpm add -D @playwright/test; pnpm exec playwright install chromium.

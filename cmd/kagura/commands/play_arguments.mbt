@@ -1,10 +1,10 @@
 ///|
 /// `kagura play [project] [line]...`. The game runs in the Node host; this only
-/// validates the command line.
+/// validates the command line. The project can be left out.
 #derive(Eq, Debug)
 pub(all) struct PlayOptions {
   project : String?
-  /// Script lines in the language of `cmd/playtest`.
+  /// Script lines in the language of `core/playtest`.
   script : Array[String]
   file : String?
   exact : Bool
@@ -16,6 +16,11 @@ pub(all) struct PlayOptions {
   /// `source` or `source:path`.
   observe : String?
   save : String?
+  /// Saved data to begin with, and to write back.
+  store : String?
+  /// Play in Chromium: a page of the project's own server, or `url`.
+  browser : Bool
+  url : String?
   build : Bool
   json : Bool
 }
@@ -48,7 +53,7 @@ fn parse_play_args(args : Array[String]) -> Result[Command, String] {
     match arg {
       "--" => only_positional = true
       "--help" | "-h" => return Ok(Help(Some("play")))
-      "--exact" | "--no-build" | "--json" => flags.push(arg)
+      "--exact" | "--no-build" | "--json" | "--browser" => flags.push(arg)
       "--file"
       | "--seed"
       | "--width"
@@ -56,7 +61,9 @@ fn parse_play_args(args : Array[String]) -> Result[Command, String] {
       | "--initial-state"
       | "--screenshot"
       | "--observe"
-      | "--save" => {
+      | "--save"
+      | "--store"
+      | "--url" => {
         if values.contains(arg) {
           return Err("Duplicate option: \{arg}")
         }
@@ -99,7 +106,10 @@ fn parse_play_args(args : Array[String]) -> Result[Command, String] {
     if !positional.is_empty() {
       return Err("--file already names the project and the script")
     }
-    for name in ["--seed", "--width", "--height", "--initial-state", "--save"] {
+    for
+      name in [
+        "--seed", "--width", "--height", "--initial-state", "--save", "--store",
+      ] {
       if values.contains(name) {
         return Err("\{name} cannot be used with --file")
       }
@@ -111,13 +121,47 @@ fn parse_play_args(args : Array[String]) -> Result[Command, String] {
     !observed_sources.contains(split_observe(text).0) {
     return Err("--observe takes ui, state, scene or fields, or source:path")
   }
-  if values.contains("--save") && positional.length() < 2 {
-    return Err("--save needs script lines to save")
+  // A command and what it acts on: a line, when no project was named before it.
+  let first_line = if positional is [first, ..] &&
+    first.contains(" ") &&
+    @playtest.is_script_line(first) {
+    0
+  } else {
+    1
+  }
+  let script = positional.iter().drop(first_line).to_array()
+  if values.contains("--save") {
+    if script.is_empty() {
+      return Err("--save needs script lines to save")
+    }
+    if values.contains("--store") {
+      return Err(
+        "--save cannot be used with --store: a test begins without saved data",
+      )
+    }
+  }
+  let url = values.get("--url")
+  if url is Some(url) &&
+    !url.has_prefix("http://") &&
+    !url.has_prefix("https://") {
+    return Err("--url must begin with http:// or https://")
+  }
+  let browser = flags.contains("--browser") || url is Some(_)
+  if browser {
+    for name in ["--file", "--width", "--height", "--observe", "--save"] {
+      if values.contains(name) {
+        return Err("\{name} cannot be used in a browser")
+      }
+    }
   }
   Ok(
     Play({
-      project: positional.get(0),
-      script: positional.iter().drop(1).to_array(),
+      project: if first_line == 0 {
+        None
+      } else {
+        positional.get(0)
+      },
+      script,
       file,
       exact: flags.contains("--exact"),
       seed,
@@ -127,6 +171,9 @@ fn parse_play_args(args : Array[String]) -> Result[Command, String] {
       screenshot: values.get("--screenshot"),
       observe: values.get("--observe"),
       save: values.get("--save"),
+      store: values.get("--store"),
+      browser,
+      url,
       build: !flags.contains("--no-build"),
       json: flags.contains("--json"),
     }),
@@ -156,6 +203,9 @@ fn play_request(options : PlayOptions) -> Json {
     "screenshot": optional_json(options.screenshot),
     "observe": observe,
     "save": optional_json(options.save),
+    "store": optional_json(options.store),
+    "browser": Json(options.browser),
+    "url": optional_json(options.url),
     "build": Json(options.build),
     "json": Json(options.json),
   }

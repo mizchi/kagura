@@ -45,7 +45,7 @@ const RAW_DEMO_PAGES = [
     height: 640,
     pixelArt: true,
   },
-  // Small genre games on examples/shared/playkit.
+  // Small genre games on playkit.
   {
     name: "tower_defense",
     title: "峠の砦 (Pass Fort)",

@@ -65,4 +65,4 @@ public domain (CC0); see `public/assets/characters/LICENSE.txt`. `runtime/` is
 Kagura's browser host (Apache-2.0). Keep it with this project.
 
 `username/__PROJECT_NAME__` is the starter module name. When changing it, update both
-`moon.mod` and the `mbt:` import in `web.mjs`.
+`moon.mod` and the `mbt:` import in `web.ts`.

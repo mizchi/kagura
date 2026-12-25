@@ -25,14 +25,6 @@ let version_key : String = "io.modelcontextprotocol/protocolVersion"
 let capabilities_key : String = "io.modelcontextprotocol/clientCapabilities"
 
 ///|
-fn field_of(json : Json, name : String) -> Json? {
-  match json {
-    Object(fields) => fields.get(name)
-    _ => None
-  }
-}
-
-///|
 fn error_message(
   id : Json,
   code : Int32,

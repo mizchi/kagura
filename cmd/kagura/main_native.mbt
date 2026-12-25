@@ -16,20 +16,20 @@ fn main {
     return
   }
   let template = match command {
-    Ok(NewWeb(directory)) =>
-      Some((directory, name => @commands.project_files(name, None)))
-    Ok(NewStarter(directory)) => Some((directory, @commands.starter_files))
+    Ok(NewWeb(directory, template~, ..)) =>
+      Some((directory, @commands.Start::Game(template)))
+    Ok(NewStarter(directory, ..)) => Some((directory, @commands.Start::Starter))
     Ok(NewFactory(directory, kit)) =>
-      Some((directory, name => @commands.project_files(name, Some(kit))))
+      Some((directory, @commands.Start::Factory(kit)))
     _ => None
   }
   let files = match template {
-    Some((directory, files_for)) => {
+    Some((directory, start)) => {
       let name = @commands.project_name(
         directory,
         @env.current_dir().unwrap_or("game"),
       )
-      @json.parse(files_for(name)) catch {
+      @json.parse(@commands.project_files(name, start)) catch {
         _ => Json::null()
       }
     }
@@ -44,7 +44,8 @@ fn main {
     "request": request,
     "files": files,
     "extra": match command {
-      Ok(NewWeb(_) | NewStarter(_) | NewFactory(_, _)) => Json(runtime_payload)
+      Ok(NewWeb(_, ..) | NewStarter(_, ..) | NewFactory(_, _)) =>
+        Json(runtime_payload)
       Ok(Play(_) | Mcp) => Json(play_payload)
       _ => Json::null()
     },
@@ -53,7 +54,7 @@ fn main {
     @utf8.encode(node_host),
     @utf8.encode(payload.stringify()),
     @utf8.encode(
-      if command is Ok(NewStarter(_)) {
+      if command is Ok(NewStarter(_, ..)) {
         starter_payload
       } else {
         ""

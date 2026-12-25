@@ -24,6 +24,42 @@ test "the first word is the project, the rest are script lines" {
 }
 
 ///|
+test "a line can come first when it cannot be a project" {
+  assert_eq(
+    play(["click start", "shot a.png"]).map(options => {
+      (options.project, options.script)
+    }),
+    Ok((None, ["click start", "shot a.png"])),
+  )
+  assert_eq(
+    play(["./click start", "key a"]).map(options => options.project),
+    Ok(Some("./click start")),
+  )
+}
+
+///|
+test "a browser plays the lines and nothing that needs the paused game" {
+  assert_eq(
+    play(["key a", "--url", "http://127.0.0.1:1/"]).map(options => {
+      (options.browser, options.url)
+    }),
+    Ok((true, Some("http://127.0.0.1:1/"))),
+  )
+  assert_eq(
+    play(["key a", "--browser", "--save", "a.json"]).map(_ => ()),
+    Err("--save cannot be used in a browser"),
+  )
+  assert_eq(
+    play(["key a", "--store", "s.json", "--save", "a.json"]).map(_ => ()),
+    Err("--save cannot be used with --store: a test begins without saved data"),
+  )
+  assert_eq(
+    play(["--url", "localhost"]).map(_ => ()),
+    Err("--url must begin with http:// or https://"),
+  )
+}
+
+///|
 test "a file brings its own project, seed and script" {
   assert_eq(
     play(["--file", "a.json", "--exact"]).map(options => {

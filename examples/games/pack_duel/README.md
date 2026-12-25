@@ -34,7 +34,7 @@ just dev pack_duel
 - `game.mbt` — 画面の状態と店の操作、`fight.mbt` — 戦いの進行と反応、`text.mbt` / `hints.mbt` — 文言と「今やること」。
 - `view.mbt` / `shop_view.mbt` / `stall_view.mbt` / `pack_view.mbt` / `fight_view.mbt` / `report.mbt` — 描画。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 ## 検証
 

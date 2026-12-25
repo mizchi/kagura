@@ -8,36 +8,40 @@ pub fn create_random(seed : Int32) -> () -> Double {
 
 ///|
 #export_name("createPlaytest")
-pub fn create_playtest(width : Double, height : Double) -> Playtest {
-  Playtest::new(width, height)
+pub fn create_playtest(width : Double, height : Double) -> @playtest.Playtest {
+  @playtest.Playtest::new(width, height)
 }
 
 ///|
 #export_name("beginScript")
 pub fn begin_script(
-  playtest : Playtest,
+  playtest : @playtest.Playtest,
   lines : FixedArray[String],
   read : (String) -> String,
 ) -> Unit {
-  playtest.begin(Array::from_fixed_array(lines), World::new(read))
+  playtest.begin(
+    Array::from_fixed_array(lines),
+    world=@playtest.World::new(read),
+  )
 }
 
 ///|
 #export_name("nextInput")
 pub fn next_input(
-  playtest : Playtest,
+  playtest : @playtest.Playtest,
   read : (String) -> String,
   edit : (String, String, Double) -> String,
+  shoot : (String) -> String,
 ) -> String {
-  match playtest.advance(World::new(read), edit) {
-    Some(input) => input.stringify()
+  match playtest.advance(@playtest.World::new(read), { edit, shoot, }) {
+    Some(input) => input.to_json().stringify()
     None => ""
   }
 }
 
 ///|
 #export_name("recordCrash")
-pub fn record_crash(playtest : Playtest, message : String) -> Unit {
+pub fn record_crash(playtest : @playtest.Playtest, message : String) -> Unit {
   playtest.crash(message)
 }
 
@@ -45,26 +49,29 @@ pub fn record_crash(playtest : Playtest, message : String) -> Unit {
 /// Give up on the line being run, for a reason only the host knows. The script
 /// may still ask for a last input to let go of the mouse.
 #export_name("stopScript")
-pub fn stop_script(playtest : Playtest, message : String) -> Unit {
+pub fn stop_script(playtest : @playtest.Playtest, message : String) -> Unit {
   playtest.stop(message)
 }
 
 ///|
 #export_name("scriptReport")
-pub fn script_report(playtest : Playtest, read : (String) -> String) -> String {
-  playtest.report(World::new(read)).stringify()
+pub fn script_report(
+  playtest : @playtest.Playtest,
+  read : (String) -> String,
+) -> String {
+  playtest.report(@playtest.World::new(read)).stringify()
 }
 
 ///|
 #export_name("scriptHistory")
-pub fn script_history(playtest : Playtest) -> FixedArray[String] {
-  FixedArray::from_array(playtest.history[:])
+pub fn script_history(playtest : @playtest.Playtest) -> FixedArray[String] {
+  FixedArray::from_array(playtest.history()[:])
 }
 
 ///|
 #export_name("reportText")
 pub fn report_to_text(report : String) -> String {
-  report_text(@json.parse(report)) catch {
+  @playtest.report_text(@json.parse(report)) catch {
     _ => report
   }
 }
@@ -76,14 +83,14 @@ pub fn describe_game(
   source : String,
   path : String,
 ) -> String {
-  describe(World::new(read), source, path)
+  @playtest.describe(@playtest.World::new(read), source, path)
 }
 
 ///|
 /// Everything `compareGames` compares, as JSON to keep until later.
 #export_name("gameFacts")
 pub fn game_facts(read : (String) -> String) -> String {
-  Json(flatten(World::new(read))).stringify()
+  Json(@playtest.flatten(@playtest.World::new(read))).stringify()
 }
 
 ///|
@@ -96,12 +103,7 @@ pub fn compare_games(before : String, after : String) -> String {
   let after : Map[String, String] = @json.from_json(@json.parse(after)) catch {
     _ => Map([])
   }
-  let lines = differences(before, after)
-  if lines.is_empty() {
-    ""
-  } else {
-    section("changed:", lines, shown_changes, "")
-  }
+  @playtest.compare_facts(before, after)
 }
 
 ///|

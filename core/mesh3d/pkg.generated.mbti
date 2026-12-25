@@ -25,6 +25,7 @@ pub struct Mesh3D {
 pub fn Mesh3D::bounds(Self) -> MeshBounds3D
 pub fn Mesh3D::box(Double, Double, Double) -> Self
 pub fn Mesh3D::cube(Double) -> Self
+pub fn Mesh3D::cylinder(Double, Double, Int32, top_radius? : Double) -> Self
 pub fn Mesh3D::flipped_triangles(Self) -> Array[Int32]
 pub fn Mesh3D::from_obj(String) -> Self
 pub fn Mesh3D::new(Array[Double], Array[Int32]) -> Self

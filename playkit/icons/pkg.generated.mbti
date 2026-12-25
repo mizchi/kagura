@@ -1,0 +1,357 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_playkit/icons"
+
+// Values
+pub let adventurer : (Int32, Int32)
+
+pub let alert : (Int32, Int32)
+
+pub let all : Array[Icon]
+
+pub let angry : (Int32, Int32)
+
+pub let apple : (Int32, Int32)
+
+pub let archer : (Int32, Int32)
+
+pub let armor : (Int32, Int32)
+
+pub let arrow : (Int32, Int32)
+
+pub let arrow_down : (Int32, Int32)
+
+pub let arrow_left : (Int32, Int32)
+
+pub let arrow_right : (Int32, Int32)
+
+pub let arrow_up : (Int32, Int32)
+
+pub let axe : (Int32, Int32)
+
+pub let bag : (Int32, Int32)
+
+pub let barn : (Int32, Int32)
+
+pub let barrel : (Int32, Int32)
+
+pub let bat : (Int32, Int32)
+
+pub let bear : (Int32, Int32)
+
+pub let beetle : (Int32, Int32)
+
+pub let bishop : (Int32, Int32)
+
+pub let boat : (Int32, Int32)
+
+pub let bomb : (Int32, Int32)
+
+pub let bone : (Int32, Int32)
+
+pub let book : (Int32, Int32)
+
+pub let boots : (Int32, Int32)
+
+pub let bottle : (Int32, Int32)
+
+pub let boulder : (Int32, Int32)
+
+pub let bow : (Int32, Int32)
+
+pub let bricks : (Int32, Int32)
+
+pub let bubbles : (Int32, Int32)
+
+pub let burst : (Int32, Int32)
+
+pub let bush : (Int32, Int32)
+
+pub let cactus : (Int32, Int32)
+
+pub let campfire : (Int32, Int32)
+
+pub let car : (Int32, Int32)
+
+pub let carrot : (Int32, Int32)
+
+pub let castle : (Int32, Int32)
+
+pub let cat : (Int32, Int32)
+
+pub let check_box : (Int32, Int32)
+
+pub let cheese : (Int32, Int32)
+
+pub let chess_knight : (Int32, Int32)
+
+pub let chest : (Int32, Int32)
+
+pub let chest_open : (Int32, Int32)
+
+pub let circle : (Int32, Int32)
+
+pub let coin : (Int32, Int32)
+
+pub let coins : (Int32, Int32)
+
+pub let cow : (Int32, Int32)
+
+pub let crab : (Int32, Int32)
+
+pub let crate : (Int32, Int32)
+
+pub let critter : (Int32, Int32)
+
+pub let crocodile : (Int32, Int32)
+
+pub let cross : (Int32, Int32)
+
+pub let crosshair : (Int32, Int32)
+
+pub let crown : (Int32, Int32)
+
+pub let d_pad : (Int32, Int32)
+
+pub let dagger : (Int32, Int32)
+
+pub let diamond : (Int32, Int32)
+
+pub let dog : (Int32, Int32)
+
+pub let door : (Int32, Int32)
+
+pub let door_open : (Int32, Int32)
+
+pub let duck : (Int32, Int32)
+
+pub let egg : (Int32, Int32)
+
+pub let farmer : (Int32, Int32)
+
+pub let fence : (Int32, Int32)
+
+pub let fire : (Int32, Int32)
+
+pub let fish : (Int32, Int32)
+
+pub let fishing_rod : (Int32, Int32)
+
+pub let flag : (Int32, Int32)
+
+pub let flame : (Int32, Int32)
+
+pub let flowers : (Int32, Int32)
+
+pub let gamepad : (Int32, Int32)
+
+pub let gate : (Int32, Int32)
+
+pub let gem : (Int32, Int32)
+
+pub let ghost : (Int32, Int32)
+
+pub let glove : (Int32, Int32)
+
+pub let grass : (Int32, Int32)
+
+pub let grave : (Int32, Int32)
+
+pub let gun : (Int32, Int32)
+
+pub let hammer : (Int32, Int32)
+
+pub let heart : (Int32, Int32)
+
+pub let heart_empty : (Int32, Int32)
+
+pub let heart_half : (Int32, Int32)
+
+pub let helmet : (Int32, Int32)
+
+pub let hen : (Int32, Int32)
+
+pub let home : (Int32, Int32)
+
+pub let horse : (Int32, Int32)
+
+pub let hourglass : (Int32, Int32)
+
+pub let house : (Int32, Int32)
+
+pub let hut : (Int32, Int32)
+
+pub let imp : (Int32, Int32)
+
+pub let key : (Int32, Int32)
+
+pub let king : (Int32, Int32)
+
+pub let king_piece : (Int32, Int32)
+
+pub let knight : (Int32, Int32)
+
+pub let ladder : (Int32, Int32)
+
+pub let laugh : (Int32, Int32)
+
+pub let lever : (Int32, Int32)
+
+pub let lever_right : (Int32, Int32)
+
+pub let lightning : (Int32, Int32)
+
+pub let lock : (Int32, Int32)
+
+pub let magnet : (Int32, Int32)
+
+pub let meat : (Int32, Int32)
+
+pub let mermaid : (Int32, Int32)
+
+pub let minus : (Int32, Int32)
+
+pub let mouse : (Int32, Int32)
+
+pub let mouse_left : (Int32, Int32)
+
+pub let mouse_right : (Int32, Int32)
+
+pub let music : (Int32, Int32)
+
+pub let oak : (Int32, Int32)
+
+pub let octopus : (Int32, Int32)
+
+pub let ogre : (Int32, Int32)
+
+pub let palm : (Int32, Int32)
+
+pub let pawn : (Int32, Int32)
+
+pub let pear : (Int32, Int32)
+
+pub let pebbles : (Int32, Int32)
+
+pub let person : (Int32, Int32)
+
+pub let pickaxe : (Int32, Int32)
+
+pub let pig : (Int32, Int32)
+
+pub let pine : (Int32, Int32)
+
+pub let plus : (Int32, Int32)
+
+pub let pointer : (Int32, Int32)
+
+pub let portal : (Int32, Int32)
+
+pub let potion : (Int32, Int32)
+
+pub let queen : (Int32, Int32)
+
+pub let question : (Int32, Int32)
+
+pub let rat : (Int32, Int32)
+
+pub let reeds : (Int32, Int32)
+
+pub let ring : (Int32, Int32)
+
+pub let ripple : (Int32, Int32)
+
+pub let robber : (Int32, Int32)
+
+pub let robot : (Int32, Int32)
+
+pub let rocket : (Int32, Int32)
+
+pub let rook : (Int32, Int32)
+
+pub let round_tree : (Int32, Int32)
+
+pub let sad : (Int32, Int32)
+
+pub let scorpion : (Int32, Int32)
+
+pub let scroll : (Int32, Int32)
+
+pub let shield : (Int32, Int32)
+
+pub let shovel : (Int32, Int32)
+
+pub let sign : (Int32, Int32)
+
+pub let skeleton : (Int32, Int32)
+
+pub let skull : (Int32, Int32)
+
+pub let smile : (Int32, Int32)
+
+pub let snake : (Int32, Int32)
+
+pub let sparkle : (Int32, Int32)
+
+pub let speaker : (Int32, Int32)
+
+pub let spear : (Int32, Int32)
+
+pub let spider : (Int32, Int32)
+
+pub let spikes : (Int32, Int32)
+
+pub let stairs : (Int32, Int32)
+
+pub let star : (Int32, Int32)
+
+pub let sword : (Int32, Int32)
+
+pub let tank : (Int32, Int32)
+
+pub let target : (Int32, Int32)
+
+pub let tent : (Int32, Int32)
+
+pub let torch : (Int32, Int32)
+
+pub let tower : (Int32, Int32)
+
+pub let tree : (Int32, Int32)
+
+pub let trees : (Int32, Int32)
+
+pub let trophy : (Int32, Int32)
+
+pub let turn_left : (Int32, Int32)
+
+pub let turn_right : (Int32, Int32)
+
+pub let turtle : (Int32, Int32)
+
+pub let ufo : (Int32, Int32)
+
+pub let villager : (Int32, Int32)
+
+pub let wall : (Int32, Int32)
+
+pub let watering_can : (Int32, Int32)
+
+pub let web : (Int32, Int32)
+
+pub let well : (Int32, Int32)
+
+pub let wheat : (Int32, Int32)
+
+pub let wizard : (Int32, Int32)
+
+// Errors
+
+// Types and methods
+pub(all) struct Icon {
+  name : String
+  tile : (Int32, Int32)
+}
+
+// Type aliases
+
+// Traits

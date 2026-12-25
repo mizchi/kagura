@@ -6,22 +6,28 @@ export interface Playtest { readonly [playtest]: true }
 declare const mcpServer: unique symbol;
 export interface McpServer { readonly [mcpServer]: true }
 
-/** JSON text of `ui`, `scene`, `state`, `fields`, `tick` or `viewport`; "" when unpublished. */
+/**
+ * JSON text of `ui`, `scene`, `state`, `fields`, `tick`, `viewport`, `passing`,
+ * `sounds` or `problems`; "" when unpublished.
+ */
 export type ReadSource = (source: string) => string;
 /** "" when the field was changed, else why not. */
 export type EditField = (subject: string, field: string, value: number) => string;
+
+/** "" when a picture of this moment was taken for the file, else why not. */
+export type TakePicture = (file: string) => string;
 
 export function createRandom(seed: number): () => number;
 export function createPlaytest(width: number, height: number): Playtest;
 export function beginScript(playtest: Playtest, lines: string[], read: ReadSource): void;
 /** The input for the next tick as JSON, or "" when the script is over. */
-export function nextInput(playtest: Playtest, read: ReadSource, edit: EditField): string;
+export function nextInput(playtest: Playtest, read: ReadSource, edit: EditField, shoot: TakePicture): string;
 export function recordCrash(playtest: Playtest, message: string): void;
 export function stopScript(playtest: Playtest, message: string): void;
 /** JSON of a `ScriptReport`. */
 export function scriptReport(playtest: Playtest, read: ReadSource): string;
 export function scriptHistory(playtest: Playtest): string[];
-/** The same report as text. A `log` array added by the host is printed too. */
+/** The same report as text. `log` and `pictures` added by the host are printed too. */
 export function reportText(report: string): string;
 /** What the game shows now, as JSON to give to `compareGames` later. */
 export function gameFacts(read: ReadSource): string;
@@ -36,6 +42,11 @@ export interface ScriptReport {
   notes: string[];
   changes: string[];
   hidden_changes: number;
+  /** Sounds asked for since the last report, as `Coin x3`. */
+  sounds: string[];
+  /** What the game itself finds wrong with its screen. */
+  screen_problems: string[];
+  pictures?: string[];
   log?: string[];
 }
 

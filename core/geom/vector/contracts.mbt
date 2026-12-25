@@ -6,7 +6,7 @@
 /// - General 2D game math (Vec2 operations)
 
 ///|
-#derive(Debug)
+#derive(Eq, Debug)
 pub struct Vec2 {
   x : Double
   y : Double

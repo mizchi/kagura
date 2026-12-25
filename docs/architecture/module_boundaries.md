@@ -10,6 +10,7 @@
 | `platform` | ウィンドウ・入力・surface の共通コントラクトと型付き hook | `PlatformDriver`, `WebCanvasHooks`, `DesktopNativeHooks` |
 | `platform_web` | ブラウザ環境の実装と接続 | `input`, `render`, `diagnostics`, `playback`, `ui_sync`, `services`, `fetch`, `host`, `runtime_hooks` |
 | `platform_native` | ネイティブ環境の実装と接続 | `gfx_wgpu_native`, `capture`, root hooks |
+| `playkit` | 小さなゲームをすぐ作り始めるための組み合わせ済みの土台。1手と1画面、入力、文字、音、効果、立体の表示、画面のテスト | `playkit`, `stage`, `icons`, `testing` |
 | `editor` | オーサリングと検証ツール | Studio、model-viewer、effect-studio、modeling3d |
 
 `core` の「純粋」は、すべて immutable にするという意味ではない。物理 world やキャッシュなど、
@@ -46,6 +47,7 @@ platform implementations / startup integration
 - `platform` は実装に依存しない。`platform_web` の基礎 adapter は core と contract のみに依存する。
 - `platform_web/runtime_hooks` と `platform_native` は起動時の統合 module。
   engine・音声・描画の hook を結線するため engine を参照できるが、game には依存しない。
+- `playkit` は core / engine / game / platform の実装をまとめて使う。ゲームと雛形が使い、ほかの層からは参照しない。
 - `editor` は利用側。ライブラリから editor への参照は禁止する。
 
 `gfx_wgpu_native` とネイティブキャプチャは、既存の `mizchi/native_runtime_hooks`
@@ -64,6 +66,7 @@ module 内に置く。共通 prebuild 変数を同じ module で解決できる�
 | `engine/ui`, `engine/audio` | `mizchi/kagura_ui`, `mizchi/kagura_audio` |
 | `engine/renderer2d`, `text`, `atlas`, `widget2d` | 同名の `mizchi/*` module |
 | `game`, `game/machinations` | `mizchi/kagura_game`, `mizchi/machinations` |
+| `playkit` | `mizchi/kagura_playkit` |
 | `platform` | `mizchi/kagura_platform` |
 | `platform_web`, `platform_web/runtime_hooks` | `mizchi/kagura_platform_web`, `mizchi/web_runtime_hooks` |
 | `platform_native` | `mizchi/native_runtime_hooks` |

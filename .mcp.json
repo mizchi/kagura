@@ -6,7 +6,7 @@
     },
     "kagura": {
       "command": "node",
-      "args": ["cmd/kagura/main.mjs", "mcp"]
+      "args": ["cmd/kagura/main.ts", "mcp"]
     }
   }
 }

@@ -6,8 +6,8 @@ generated, so do not edit it.
 ## Check a change
 
 ```sh
-moon check --target js --deny-warn
-moon test --target js
+moon check . --target js --deny-warn
+moon test . --target js
 kagura play . "hold right 30" --screenshot output/frame.png
 ```
 

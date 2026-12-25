@@ -9,11 +9,11 @@ import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 import {readModuleManifest} from './moon-mod-manifest.mjs';
 import {webRuntimeSourceHash} from './web-runtime-source.mjs';
-import {startSession} from '../cmd/kagura/play/session.mjs';
-import {compilerErrors} from '../cmd/kagura/play/build-game.mjs';
+import {startSession} from '../cmd/kagura/play/session.ts';
+import {compilerErrors} from '../cmd/kagura/play/build-game.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const cli = join(root, 'cmd/kagura/main.mjs');
+const cli = join(root, 'cmd/kagura/main.ts');
 
 // Uses everything that differs between two runs of an ordinary page.
 const GAME = `
@@ -114,6 +114,32 @@ test('play shows the game, runs a script and reports what changed', t => {
   assert.equal(play('.', '--file', 'x.json').status, 2);
 });
 
+test('a script takes pictures, and one more where it stopped', t => {
+  const {play, project} = fixture(t);
+  // The first line says what to do, so it cannot be a project.
+  const taken = play('hold right 2', 'shot shots/two.png', 'hold right 1', 'shot shots/three.png');
+  assert.equal(taken.status, 0, taken.text);
+  assert.match(taken.text, /pictures:\n\s+shots\/two\.png, tick 4\n\s+shots\/three\.png, tick 6\n/);
+  assert.match(taken.text, /3 3D draw commands are missing/);
+  assert.deepEqual(['two', 'three'].map(name => readFileSync(join(project, `shots/${name}.png`))[4]), [2, 3]);
+  assert.equal(existsSync(join(project, 'output/stopped.png')), false);
+
+  const stopped = play('shot shots/one.png', 'hold right 1', 'expect state x == 9');
+  assert.equal(stopped.status, 1);
+  assert.match(stopped.text, /output\/stopped\.png, where it stopped/);
+  assert.equal(readFileSync(join(project, 'output/stopped.png'))[4], 1);
+});
+
+test('saved data comes from a file and goes back into it', t => {
+  const {play, project} = fixture(t);
+  writeFileSync(join(project, 'saves.json'), '{"best": "7", "other": "x"}');
+  const read = play('--store', 'saves.json', '--observe', 'state:saved');
+  assert.match(read.text, /state saved: "7"/);
+  assert.deepEqual(JSON.parse(readFileSync(join(project, 'saves.json'), 'utf8')), {best: '9', other: 'x'});
+  writeFileSync(join(project, 'saves.json'), '{"best": 7}');
+  assert.match(play('--store', 'saves.json').text, /values are strings/);
+});
+
 test('time, chance and saved data are the same in every run, and follow the seed', t => {
   const {play} = fixture(t);
   const state = (...args) => play('.', 'wait 60', '--observe', 'state', '--json', ...args).json().observation;
@@ -207,6 +233,10 @@ test('mcp plays, rebuilds to the same moment, saves and runs a playtest', async 
   assert.equal(acted.image.mimeType, 'image/png');
   assert.equal(Buffer.from(acted.image.data, 'base64')[4], 5);
   assert.match((await call('play_observe', {session: 's1', source: 'state', path: 'x'})).text, /state x: 5/);
+  const shot = await call('play_act', {session: 's1', script: ['shot here.png']});
+  assert.match(shot.text, /here\.png, tick 9/);
+  assert.equal(Buffer.from(shot.image.data, 'base64')[4], 5);
+  assert.equal(existsSync(join(project, 'here.png')), false);
 
   writeFileSync(join(project, 'source.js'), GAME.replace('state.x += 1', 'state.x += 3'));
   const reloaded = await call('play_reload', {session: 's1'});

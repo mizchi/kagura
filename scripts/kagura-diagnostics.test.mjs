@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseCli} from '../cmd/kagura/cli.generated.js';
-import {loadChromium, validateBrowserOptions, captureWeb} from '../cmd/kagura/browser.mjs';
+import {loadChromium, validateBrowserOptions, captureWeb} from '../cmd/kagura/browser.ts';
 import {mkdtempSync, readFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {webRuntimeSourceHash} from './web-runtime-source.mjs';
 import {readModuleManifest} from './moon-mod-manifest.mjs';
-import {summarizeNumericSamples, summarizeCpuProfile} from '../cmd/kagura/performance.mjs';
+import {summarizeNumericSamples, summarizeCpuProfile} from '../cmd/kagura/performance.ts';
 
 test('browser tools validate their contract before loading a browser', () => {
   const capture = JSON.parse(parseCli(['capture', 'http://localhost:9000/game/', '--output', 'a frame.png', '--width', '390', '--height', '844', '--headed']));
@@ -46,7 +46,7 @@ test('diagnostics generated code tracks its transitive MoonBit sources', () => {
 test('help works without optional browser dependencies; capture explains installation', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'kagura-tools-dependency-'));
   t.after(() => rmSync(directory, {recursive:true,force:true}));
-  const cli = resolve(import.meta.dirname, '../cmd/kagura/main.mjs');
+  const cli = resolve(import.meta.dirname, '../cmd/kagura/main.ts');
   const result = spawnSync(process.execPath, [cli, 'capture', '--help'], {cwd:directory,encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /kagura capture/);

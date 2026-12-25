@@ -433,3 +433,80 @@ pub extend Mesh3D with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 pub extend Mesh3D with Show::{to_string, output}
+
+///|
+/// A cylinder along Y, centered on the origin. `top_radius` of 0 makes a cone.
+pub fn Mesh3D::cylinder(
+  radius : Double,
+  height : Double,
+  segments : Int32,
+  top_radius? : Double,
+) -> Mesh3D {
+  let top_radius = top_radius.unwrap_or(radius)
+  let data : Array[Double] = []
+  let indices : Array[Int32] = []
+  let half = height / 2.0
+  // The side leans by this much when the ends differ.
+  let slope = (radius - top_radius) / height
+  let along = 1.0 / (1.0 + slope * slope).sqrt()
+  for i in 0..<segments {
+    for corner in [i, i + 1] {
+      let u = corner.to_double() / segments.to_double()
+      let angle = 2.0 * @math.PI * u
+      let (x, z) = (@math.cos(angle), @math.sin(angle))
+      let (nx, ny, nz) = (x * along, slope * along, z * along)
+      push_vertex(data, x * radius, -half, z * radius, nx, ny, nz, u, 1.0)
+      push_vertex(
+        data,
+        x * top_radius,
+        half,
+        z * top_radius,
+        nx,
+        ny,
+        nz,
+        u,
+        0.0,
+      )
+    }
+    let base = i * 4
+    // CCW when viewed from outside.
+    for index in [0, 1, 2, 1, 3, 2] {
+      indices.push(base + index)
+    }
+  }
+  for cap in [(-half, radius, -1.0), (half, top_radius, 1.0)] {
+    let (y, reach, up) = cap
+    if reach <= 0.0 {
+      continue
+    }
+    let center = data.length() / 8
+    push_vertex(data, 0.0, y, 0.0, 0.0, up, 0.0, 0.5, 0.5)
+    for i in 0..<segments {
+      let angle = 2.0 * @math.PI * i.to_double() / segments.to_double()
+      let (x, z) = (@math.cos(angle), @math.sin(angle))
+      push_vertex(
+        data,
+        x * reach,
+        y,
+        z * reach,
+        0.0,
+        up,
+        0.0,
+        0.5 + x * 0.5,
+        0.5 + z * 0.5,
+      )
+    }
+    for i in 0..<segments {
+      let (a, b) = (center + 1 + i, center + 1 + (i + 1) % segments)
+      indices.push(center)
+      if up > 0.0 {
+        indices.push(b)
+        indices.push(a)
+      } else {
+        indices.push(a)
+        indices.push(b)
+      }
+    }
+  }
+  Mesh3D::new(data, indices)
+}

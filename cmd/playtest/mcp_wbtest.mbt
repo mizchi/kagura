@@ -15,7 +15,7 @@ let meta : Json = {
 ///|
 fn error_code(message : Json) -> Double {
   match message {
-    { "error": error, .. } => number_field(error, "code")
+    { "error": error, .. } => number_field(error, "code", 0.0)
     _ => 0.0
   }
 }

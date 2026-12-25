@@ -32,14 +32,18 @@ kagura build                      # dist/ に静的サイトを出力
 対応する共通ブラウザランタイムは CLI に同梱し、生成先の `runtime/` に展開します。
 生成先の `new` / `dev` / `build` は、元のチェックアウトなしで動作します。
 
-雛形には `main.mbt`、MoonBit manifest、Vite 設定、HTML、`justfile`、`kagura.json` を含みます。
-WASD / 矢印キーで四角を動かす小さなゲームを起点に開発できます。
+雛形は [playkit](../../playkit/README.md) を使う遊べる小さなゲームです。規則 `rules.mbt`、画面 `main.mbt`、
+テスト `game_wbtest.mbt` を書き換えて自分のゲームにします。作業手順と関数の早見表は、同梱の `AGENTS.md` にあります。
+既定は平面のゲーム、`--template 3d` は物理で動く立体のゲームです。
+
+`--link <チェックアウト>` を付けると、公開版の代わりにそのチェックアウトのソースを使います。
+必要な module を並べた `moon.work` を生成します。公開前のエンジンを試すときに使います。
 `pnpm dev` / `pnpm build` や `just dev` / `just build` でも実行できます。
 
 | コマンド | 動作 |
 | --- | --- |
-| `kagura new [directory] --web` | Web ゲームを生成。省略時は現在地 |
-| `kagura new [directory] --3d` | 素体を操作する 3D ゲームを生成。[内容](#3d-の雛形) |
+| `kagura new [directory] --web [--template 2d\|3d] [--link checkout]` | Web ゲームを生成。省略時は現在地 |
+| `kagura new [directory] --3d [--link checkout]` | 素体を操作する 3D ゲームを生成。[内容](#3d-の雛形) |
 | `kagura new [directory] --web --factory <guard またはキットのパス>` | ゲームと差し替え可能な制作パイプラインを生成。[レシピとキット](../../docs/design/game-factory.md) |
 | `kagura dev [project]` | MoonBit の変更監視とブラウザの再読み込み。既定ポート 8080 |
 | `kagura build [project]` | JS release と静的サイトを `<project>/dist/` に出力 |
@@ -68,7 +72,8 @@ Ctrl+C はサーバーと監視プロセスを停止します。POSIX では孫�
 手順は [画像から操作できるキャラクターを作る](../../docs/tools/character-pipeline.md#試作したゲームのキャラクターを差し替える) を参照してください。
 
 生成したプロジェクトは 0.8.0 より新しい Kagura パッケージを必要とします。
-次のリリースまでは、チェックアウト内の同じゲームを `just dev character_starter` で動かしてください。
+次のリリースまでは、`--link <Kagura のチェックアウト>` を付けて生成するか、
+チェックアウト内の同じゲームを `just dev character_starter` で動かしてください。
 雛形のコードは `examples/demos-3d/character_starter` から作るため、変更したら `just cli-build` を実行します。
 
 ## チェックアウトのサンプルと Studio
@@ -84,7 +89,7 @@ just studio-install                       # Studio の初回準備
 kagura studio
 ```
 
-`pnpm kagura ...`、`just kagura ...`、`node cmd/kagura/main.mjs ...` でも実行できます。
+`pnpm kagura ...`、`just kagura ...`、`node cmd/kagura/main.ts ...` でも実行できます。
 `pnpm link --global` でも `kagura` をリンクできます。
 `moon install` がインストールする実行ファイル名も `kagura` です。
 
@@ -103,33 +108,50 @@ kagura play factory                                   # 最初の画面に何が
 kagura play factory "click start" "wait 60"           # 操作して、変わったことを見る
 kagura play factory "click start" "expect state screen == play" --save playtests/start.json
 kagura play --file playtests/start.json               # 保存した操作をテストとして実行
+kagura play "click start" "hold right+up 40" "shot shots/play.png"   # 今いるプロジェクトで、画像も撮る
 ```
+
+空白を含む操作の行から始めると、プロジェクト名は省略でき、現在地から親へ探します。
 
 | 行 | 動作 |
 | --- | --- |
 | `click <対象>` / `hover` / `press` / `release` / `drag <対象> <対象>` | ポインターの操作。対象は UI ノードの id か文字、または `x,y` |
-| `key <名前>` / `hold <名前> <tick 数>` | キーを押す、押し続ける。`key shift+a` も可 |
+| `key <名前>` / `hold <名前> <tick 数>` | キーを押す、押し続ける。`key shift+a`、`hold right+up 40` も可 |
 | `wait <tick 数>` | 何もせず進める。60 tick が 1 秒 |
 | `until <条件> [within <tick 数>]` | 条件が成り立つまで進める。既定の上限は 600 tick |
 | `expect <条件>` | 成り立たなければそこで止める |
 | `set <対象> <フィールド> <数値>` | ゲームが編集を許可したフィールドを変える |
+| `shot <file.png>` | その時点の画面を撮る。途中で止まったときは `output/stopped.png` にも撮る |
 
-条件は `ui <id> [項目]`、`state <パス>`、`scene <パス> [項目]`、`field <対象> <名前>`、`tick` に
+条件は `ui <id> [項目]`、`state <パス>`、`scene <パス> [項目]`、`field <対象> <名前>`、`screen`（画面の文字全部）、`tick` に
 `exists` / `missing` か、`==` `!=` `<` `<=` `>` `>=` `contains` と値を続けます。
-行を間違えると、全部の書き方を表示します。
+行を間違えるか `kagura play . help` とすると、全部の書き方を表示します。
 
 失敗した行があると終了コード 1 を返し、実際の値を示します。
 `--observe ui|state|scene|fields[:パス]` は終了時の内容を、`--screenshot` は画面を出力します。
 `--json` は同じ報告を JSON で返します。
+`--initial-state <名前>` は、ゲームが名前で知っている場面から始めます。後半の場面を、そこまで遊ばずに確かめられます。
+`--store saves.json` は、保存データをファイルから読んで始め、終わりに書き戻します。
 
 ゲームが公開したものだけを読めます。UI は `@ui` の snapshot、3D は `@scene3d` の snapshot、
 状態は [`@inspection.publish_state`](../../engine/inspection/README.md#状態を読めるようにする) で公開します。
 
+### playkit のゲーム
+
+[playkit](../../playkit/README.md) で作ったゲームは、画面の文字とボタン、`snapshot` の状態を最初から公開しています。
+鳴らした音と、読めない文字・はみ出した文字・重なった文字などの表示の問題も報告します。
+`stage` の立体は、CPU が描いて画像に入れます。
+`--initial-state` の名前は `@kit.host_start()` で受け取ります（雛形の `Game::jump` が例）。
+
+`--browser` は同じ操作を Chromium の WebGPU で行い、開発サーバーの起動と停止も引き受けます。
+`--url` は起動済みのページに対して行います。どちらもプロジェクトの `@playwright/test` を使います（雛形には入っています）。
+`sin` や `atan2` を規則に使うゲームは、末尾の桁が Node とブラウザで違うため、長い操作の結果が変わることがあります。
+
 ### 毎回同じ結果になる条件
 
 時計は tick で進み、`Math.random` と `crypto.getRandomValues` は `--seed`（既定 1）に従います。
-保存データは空から始まります。`fetch` はプロジェクト内のファイルだけを返し、ネットワークには接続しません。
-音は鳴りません。画面は 2D だけを描き、3D の描画命令があると警告します。3D の配置は `--observe scene` で読みます。
+保存データは、`--store` が無ければ空から始まります。`fetch` はプロジェクト内のファイルだけを返し、ネットワークには接続しません。
+音は鳴りません。playkit の `stage` 以外の 3D は画面に描かず、描画命令があると警告します。3D の配置は `--observe scene` で読みます。
 
 `--save` は同じ操作をもう一度実行し、最後の画面と状態が一致することを確かめてからファイルに書きます。
 `--file <ファイル> --exact` はその画面と状態まで比較します。見た目を変えると一致しなくなるため、
@@ -149,7 +171,7 @@ kagura play --file playtests/start.json               # 保存した操作をテ
 | ツール | 動作 |
 | --- | --- |
 | `play_start` | ビルドして開始し、画面と状態を返す。コンパイルエラーも結果として返す |
-| `play_act` | 行を実行し、変わったことを返す。`screenshot` で画面も返す |
+| `play_act` | 行を実行し、変わったことを返す。`shot` の行と `screenshot` の画面も返す |
 | `play_observe` | UI・状態・3D シーン・フィールドのどれかを詳しく読む |
 | `play_screenshot` | 画面を PNG で返す |
 | `play_reload` | コードの変更後に再ビルドし、同じ操作で同じ場面まで戻る。変更前との違いを返す |
@@ -189,7 +211,7 @@ kagura profile http://localhost:8080/ --out-dir output/profile --samples 240 --p
 
 macOS はインストール済みの Google Chrome と Metal を使用し、その他では Chromium と SwiftShader を使用します。
 `KAGURA_PLAYWRIGHT_CHROMIUM_PATH` で実行ファイル、`KAGURA_PLAYWRIGHT_CHROMIUM_ARGS` で追加引数を指定できます。
-Playwright はこの 2 コマンドでのみ読み込み、`new` / `dev` / `build` / ヘルプでは不要です。
+Playwright はこの 2 コマンドと `play --browser` でのみ読み込み、`new` / `dev` / `build` / ヘルプでは不要です。
 
 両コマンドは `--url` でも URL を受け取り、省略時は `http://localhost:8080/` を使います。
 ブラウザの表示領域を指定する `--width` / `--height`、`--headed`、待機時間を指定する `--timeout`（既定 30000 ms）に対応します。
@@ -219,20 +241,21 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 
 - `commands/`（`arguments.mbt` / `browser_arguments.mbt` / `scaffold.mbt`）: 型付きコマンド、引数検証、雛形の展開、JSON 境界
 - `../diagnostics/*.mbt`: フレーム統計、CDP 指標・トレース・CPU プロファイルの集計。JS backend で配布コードを生成
-- `../playtest/*.mbt`: 操作スクリプトの解釈、変化の比較、MCP の応答。JS backend で配布コードを生成
-- `play/`: ゲームを動かす Worker、時計・乱数・ファイルの差し替え、ビルドと標準入出力
-- `browser.mjs` / `performance.mjs`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
+- `../../core/playtest/*.mbt`: 操作スクリプトの解釈と変化の比較。playkit も同じものを使う
+- `../playtest/*.mbt`: それをホストに渡す窓口と MCP の応答。JS backend で配布コードを生成
+- `play/`: ゲームを動かす Worker、時計・乱数・ファイルの差し替え、ビルドと標準入出力、ブラウザでの実行
+- `browser.ts` / `performance.ts`: Playwright の接続とファイル出力、MoonBit 集計への JSON 境界
 - `templates/web/`: リリースパッケージを使う Web 雛形。`.template` を外して生成
 - `main_native.mbt` / `launcher_native.c`: `moon install` 用エントリと Node 起動の小さな FFI
-- `main.mjs` / `host.mjs` / `process.mjs`: Node のファイル・環境・プロセス操作
-- `generate.mjs`: esbuild でホストと生成済みの集計コードを束ね、雛形・ランタイムとともに native 用 MoonBit ソースに圧縮して埋め込み
+- `main.ts` / `host.ts` / `process.ts`: Node のファイル・環境・プロセス操作
+- `generate.ts`: esbuild でホストと生成済みの集計コードを束ね、雛形・ランタイムとともに native 用 MoonBit ソースに圧縮して埋め込み
 - `cli.generated.js` / `cli.generated.d.ts`: MoonBit JS backend の生成物と JSON 境界の型宣言
 - `scripts/{dev-server,build-game,web-project,web-demo-package}.mjs`: 既存ツールと共有するホスト処理
 
 ```sh
 just cli-build       # 埋め込みソースと配布 ESM を再生成
 just cli-install     # 再生成して moon install
-just cli-check       # JS/native の warning-free check と生成物の一致
+just cli-check       # JS/native の warning-free check、生成物の一致、TypeScript の型検査
 just cli-test        # 引数・雛形・パス解決・静的配布・エラー処理
 just cli-e2e         # Playwright: インストール、新規作成、dev、再読み込み、build、Studio
 ```
@@ -241,7 +264,7 @@ just cli-e2e         # Playwright: インストール、新規作成、dev、再
 レジストリの CLI と依存パッケージだけを使った動作を検証できます。
 
 ```sh
-pnpm exec playwright test --config cmd/kagura/playwright.config.mjs scaffold
+pnpm exec playwright test --config cmd/kagura/playwright.config.ts scaffold
 ```
 
 生成物も git に含めるため、利用者の `moon install` に事前の生成コマンドは不要です。

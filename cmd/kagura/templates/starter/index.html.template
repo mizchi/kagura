@@ -19,6 +19,6 @@
       <header><h1>__PROJECT_NAME__</h1><p>WASD move · Shift walk · Space jump · F punch · R roll · C crouch · drag or Q/E to look</p></header>
       <canvas id="app" width="960" height="600" aria-label="Game"></canvas>
     </main>
-    <script type="module" src="./web.mjs"></script>
+    <script type="module" src="./web.ts"></script>
   </body>
 </html>

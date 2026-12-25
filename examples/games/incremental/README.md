@@ -50,7 +50,7 @@ just dev incremental
 - `game.mbt` — 画面の状態と進行、`play.mbt` — 網・買い物・建築の操作、`events.mbt` — 出来事を音と演出に変える、`text.mbt` — 文言、`advice.mbt` — 「今やること」と結果の手がかり。
 - `view.mbt` — 画面全体、`scene.mbt` / `lighthouse.mbt` — 空と工房と灯台、`counter.mbt` — 右の札、`choices.mbt` — 流儀とレンズの選択、`windows.mbt` — 遠征・夜明け・休憩の画面。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 ## 検証
 

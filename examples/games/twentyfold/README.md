@@ -58,7 +58,7 @@ just dev twentyfold
 - `game.mbt` 画面の状態と保存、`prepare.mbt` `fight.mbt` 準備と戦いの操作、`board.mbt` 盤と左の表示、`card.mbt` 右の札、`*_view.mbt` 各画面、`art.mbt` 画像と色と部品。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - `trial/` — 自動プレイ。勝率の表と、英雄・品・遺物の強さの表を出します。`trial saves <種>` は、確認用に各場面の保存データを出します。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 オンライン対戦はありません。戦いは2つの隊(`Force`)と種だけで決まるので、後で足す時は、隊と種を送れば両方で同じ戦いを再現できます。
 

@@ -14,6 +14,7 @@ pub fn PhysicsWorld::new(
     body_index: BodyIndex3D::new(),
     joints_distance: [],
     joints_ball: [],
+    last_gravity: gravity,
   }
 }
 
@@ -273,6 +274,8 @@ fn PhysicsWorld::phase_contact_constraints(
                 let iz = n.z * jn + t.z * jt
                 let ba = self.bodies[idx_a]
                 let ima = body_a.inv_mass
+                let ra = constraint.r_a
+                let iia = body_a.inv_inertia
                 self.bodies[idx_a] = {
                   ..ba,
                   velocity: @math3d.Vec3::new(
@@ -280,15 +283,27 @@ fn PhysicsWorld::phase_contact_constraints(
                     ba.velocity.y + iy * ima,
                     ba.velocity.z + iz * ima,
                   ),
+                  angular_velocity: @math3d.Vec3::new(
+                    ba.angular_velocity.x + (ra.y * iz - ra.z * iy) * iia,
+                    ba.angular_velocity.y + (ra.z * ix - ra.x * iz) * iia,
+                    ba.angular_velocity.z + (ra.x * iy - ra.y * ix) * iia,
+                  ),
                 }
                 let bb = self.bodies[idx_b]
                 let imb = body_b.inv_mass
+                let rb = constraint.r_b
+                let iib = body_b.inv_inertia
                 self.bodies[idx_b] = {
                   ..bb,
                   velocity: @math3d.Vec3::new(
                     bb.velocity.x - ix * imb,
                     bb.velocity.y - iy * imb,
                     bb.velocity.z - iz * imb,
+                  ),
+                  angular_velocity: @math3d.Vec3::new(
+                    bb.angular_velocity.x - (rb.y * iz - rb.z * iy) * iib,
+                    bb.angular_velocity.y - (rb.z * ix - rb.x * iz) * iib,
+                    bb.angular_velocity.z - (rb.x * iy - rb.y * ix) * iib,
                   ),
                 }
               }
@@ -582,6 +597,22 @@ fn PhysicsWorld::phase_clear_forces(self : PhysicsWorld) -> Unit {
 }
 
 ///|
+/// `{ ..world, gravity }` is how a game turns gravity, and says nothing to the
+/// bodies that fell asleep under the old one.
+fn PhysicsWorld::wake_on_new_gravity(self : PhysicsWorld) -> Unit {
+  let (gravity, last) = (self.gravity, self.last_gravity)
+  if gravity.x == last.x && gravity.y == last.y && gravity.z == last.z {
+    return
+  }
+  self.last_gravity = gravity
+  for i, body in self.bodies {
+    if body.is_dynamic() {
+      self.bodies[i] = body.wake()
+    }
+  }
+}
+
+///|
 /// Phase 7: advance sleep timers, then sleep or wake whole contact islands.
 ///
 /// The union-find pass is skipped entirely when no body is asleep and none has
@@ -663,6 +694,7 @@ pub fn PhysicsWorld::step(self : PhysicsWorld, dt : Double) -> Unit {
   let config = self.solver_config
   let substeps = config.substeps
   let sub_dt = dt / substeps.to_double()
+  self.wake_on_new_gravity()
   let pairs = self.phase_broadphase_pairs()
   let constraints = self.phase_contact_constraints(pairs, sub_dt)
   let (dist_constraints, ball_constraints) = self.phase_joint_constraints(

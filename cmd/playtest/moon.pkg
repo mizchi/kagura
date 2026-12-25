@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/json",
-  "moonbitlang/core/string",
+  "mizchi/kagura_core/playtest",
   "mizchi/kagura_core/random",
 }
 

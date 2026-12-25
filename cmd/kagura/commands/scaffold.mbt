@@ -49,43 +49,59 @@ pub fn project_name(directory : String, current_dir : String) -> String {
 ///|
 /// Template selection and substitutions stay in the portable command layer.
 #export_name("scaffoldFiles")
-pub fn scaffold_files(name : String) -> String {
-  project_files(name, None)
+pub fn scaffold_files(name : String, template : String) -> String {
+  project_files(name, Game(template))
 }
 
 ///|
 #export_name("factoryFiles")
 pub fn factory_files(name : String, kit : String) -> String {
-  project_files(name, Some(kit))
+  project_files(name, Factory(kit))
 }
 
 ///|
-/// The 3D starter: the files of the Web template with those of the example
-/// `character_starter` in their place.
+/// The 3D starter: the game of the example `character_starter`.
 #export_name("starterFiles")
 pub fn starter_files(name : String) -> String {
-  let entries = web_template_files.copy()
-  entries.append(starter_template_files)
-  fill_in(name, entries)
+  project_files(name, Starter)
 }
 
 ///|
-pub fn project_files(name : String, factory : String?) -> String {
-  let entries = web_template_files.copy()
-  if factory is Some(kit) {
-    entries.append(factory_template_files)
-    if kit == "guard" {
-      entries.append(guard_template_files)
-    }
-  }
-  fill_in(name, entries)
+/// What a new project starts from.
+pub(all) enum Start {
+  /// A finished small game on playkit: "2d" or "3d".
+  Game(String)
+  /// A character that walks, jumps and fights, with motions for any human model.
+  Starter
+  /// The bare engine loop with production pipelines from a kit.
+  Factory(String)
 }
 
 ///|
-/// A later entry replaces an earlier one of the same path.
-fn fill_in(name : String, entries : Array[(String, String)]) -> String {
+pub fn project_files(name : String, start : Start) -> String {
   let name = project_slug(name)
   let files : Map[String, Json] = Map([])
+  let entries = web_template_files.copy()
+  match start {
+    Game(template) => {
+      entries.append(kit_template_files)
+      entries.append(
+        if template == "3d" {
+          game3d_template_files
+        } else {
+          game2d_template_files
+        },
+      )
+    }
+    Starter => entries.append(starter_template_files)
+    Factory(kit) => {
+      entries.append(bare_template_files)
+      entries.append(factory_template_files)
+      if kit == "guard" {
+        entries.append(guard_template_files)
+      }
+    }
+  }
   for (path, content) in entries {
     files[path] = Json(content.replace_all(old="__PROJECT_NAME__", new=name))
   }

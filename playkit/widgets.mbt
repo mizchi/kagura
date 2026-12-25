@@ -12,34 +12,59 @@ pub fn Canvas::area(
   enabled~ : Bool = true,
   hotkey? : Key,
 ) -> Bool {
-  let spot : Spot = {
-    id,
-    x: x + self.dx,
-    y: y + self.dy,
-    w,
-    h,
-    enabled,
-    hotkey,
-    button: false,
+  let at = self.on_screen(x, y, w, h)
+  guard self.spot(id, at, enabled, hotkey, false) is Some(spot) else {
+    return false
   }
-  self.spots.push(spot)
   self.notes.push({
     id,
     path: "canvas>area[\{self.areas}]",
-    x: spot.x,
-    y: spot.y,
-    w,
-    h,
+    x: at.x,
+    y: at.y,
+    w: at.w,
+    h: at.h,
     text: "",
     text_w: 0.0,
     text_h: 0.0,
     role: Area,
     focused: false,
     enabled,
+    filmed: self.filming,
     covered: false,
   })
   self.areas += 1
   spot.contains(self.pointer_x, self.pointer_y)
+}
+
+///|
+/// Declare what a press on this part of the screen means. Outside of the
+/// picture of a camera there is nothing to press.
+fn Canvas::spot(
+  self : Canvas,
+  id : String,
+  at : Place,
+  enabled : Bool,
+  hotkey : Key?,
+  button : Bool,
+) -> Spot? {
+  let at = if self.filming {
+    guard self.in_picture(at) is Some(seen) else { return None }
+    seen
+  } else {
+    at
+  }
+  let spot : Spot = {
+    id,
+    x: at.x,
+    y: at.y,
+    w: at.w,
+    h: at.h,
+    enabled,
+    hotkey,
+    button,
+  }
+  self.spots.push(spot)
+  Some(spot)
 }
 
 ///|
@@ -59,31 +84,24 @@ pub fn Canvas::button(
   color? : Int32,
   size~ : Double = 1.0,
 ) -> Unit {
-  let spot : Spot = {
-    id,
-    x: x + self.dx,
-    y: y + self.dy,
-    w,
-    h,
-    enabled,
-    hotkey,
-    button: true,
-  }
-  self.spots.push(spot)
+  let at = self.on_screen(x, y, w, h)
+  guard self.spot(id, at, enabled, hotkey, true) is Some(spot) else { return }
   let focused = self.focus == id
   let note : Note = {
     id,
     path: "canvas>button[\{self.notes.length() - self.areas}]",
-    x: spot.x,
-    y: spot.y,
-    w,
-    h,
+    x: at.x,
+    y: at.y,
+    w: at.w,
+    h: at.h,
     text: label,
-    text_w: text_width(label, size~),
-    text_h: label.split("\n").count().to_double() * 18.0 * size - 2.0 * size,
+    text_w: text_width(label, size~) * self.scale,
+    text_h: (label.split("\n").count().to_double() * 18.0 * size - 2.0 * size) *
+    self.scale,
     role: Button,
     focused,
     enabled,
+    filmed: self.filming,
     covered: false,
   }
   let hovered = spot.contains(self.pointer_x, self.pointer_y)
@@ -179,14 +197,35 @@ pub fn Canvas::points_at(self : Canvas, id : String) -> Bool {
 /// dialog after this.
 pub fn Canvas::modal(self : Canvas, alpha~ : Double = 0.72) -> Unit {
   self.rect(
-    0.0 - self.dx,
-    0.0 - self.dy,
-    self.width,
-    self.height,
+    (0.0 - self.dx) / self.scale,
+    (0.0 - self.dy) / self.scale,
+    self.width / self.scale,
+    self.height / self.scale,
     self.theme.veil,
     alpha~,
   )
   self.spots.clear()
   self.notes.clear()
+  self.areas = 0
+}
+
+///|
+/// Stop the buttons drawn so far from answering. Unlike after `modal`, what is
+/// written on the screen can still be read.
+fn Canvas::silence(self : Canvas) -> Unit {
+  self.spots.clear()
+  let labels = self.notes
+    .filter(note => !(note.role is Area))
+    .map(note => {
+      ..note,
+      x: note.left_edge(),
+      y: note.top_edge(),
+      w: note.text_w,
+      h: note.text_h,
+      role: Label,
+      focused: false,
+    })
+  self.notes.clear()
+  self.notes.append(labels)
   self.areas = 0
 }

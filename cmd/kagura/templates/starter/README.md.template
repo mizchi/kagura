@@ -16,16 +16,18 @@ kagura build                # dist/
 | --- | --- |
 | WASD, arrows | run; with Shift, walk |
 | Space | jump |
-| F | punch; the red one goes down after three |
+| F | punch; the red one goes down after three. Near the yellow one, talk |
 | R | roll in the direction of movement |
 | C | crouch, also while moving |
 | drag, Q, E | look around |
+| Space; hold Esc | in a scene: next line; skip it |
 
 ## Check it without a browser
 
 ```sh
 kagura play . "hold up 60" "key f" --observe state
 kagura play --file playtests/knock-down.json
+kagura play --file playtests/lesson.json
 ```
 
 The characters load and move as in the browser, but the picture leaves 3D out. Read
@@ -35,7 +37,8 @@ them instead: `state player.motion`, `state rival.health`, `scene player positio
 ## Where to change what
 
 - `game.mbt`: speeds, blocks, what each character does. `game_wbtest.mbt` tests it.
-- `view.mbt`: camera, light, colours.
+- `lesson.mbt`: what the yellow one tells: a scene that takes the camera and the keys.
+- `view.mbt`: camera, light, colours, and the bars and words of a scene.
 - `load.mbt`: which model is loaded and who uses it. One model plays everyone, in
   other colours and sizes; `Avatar::variant` makes a further one.
 
@@ -54,6 +57,27 @@ avatar.act(direction, motion="sword") // upper body, while the legs go on
 
 `idle` `walk` `run` `jump` `action` `sprint` `crouch` `crouch_walk` `roll` `hit`
 `death` `sword` `cast` `interact` `pick_up` `push` `sit` `talk` `dance`
+
+## Scenes
+
+A scene is a list of steps. `wait`, `line` and `until` take time; the others start
+something and go on.
+
+```moonbit nocheck
+let scene : @cutscene.Cutscene[@camera3d.Camera3D] = @cutscene.Cutscene::new("gate")
+self.director.play(
+  scene
+  ..shot(blend=30, (camera, _) => camera.framing(eye, target))
+  ..line("WHO GOES THERE", by="GUARD")
+  ..during(60, t => self.gate_open = t)
+  ..cue(() => guard.play("interact", Once)) // only to see: left out when skipped
+  ..fact(() => self.gate_known = true),     // stays true: happens also when skipped
+)
+```
+
+`lesson_wbtest.mbt` skips the lesson at every tick and compares how the game is left.
+Do the same for each new scene. The words are drawn as dots, which have only capital
+letters, digits and `: < > ? + - / % $`.
 
 ## Your own character
 

@@ -304,6 +304,7 @@ test "following the hints ends in the light or on a card that says why" {
     let game = Rogue::new(seed~)
     game.click("start")
     game.follow(game => if seed % 2 == 0 { game.tap() } else { game.obey() })
+    game.watch()
     @testing.wait(game, 100)
     assert_true(game.screen.current() == Over)
     check_text(game)

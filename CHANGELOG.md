@@ -108,6 +108,23 @@ All notable changes to this project will be documented in this file.
   jumps, punches and rolls, an opponent and a bystander. The mannequin and its 19
   motions are CC0, so a prototype needs no paid generation. The new project needs
   Kagura packages newer than 0.8.0, or `--link <checkout>`. The same game is `just dev character_starter`.
+- `kagura_core/cutscene`: scenes that play inside a game, written as a list of steps.
+  A `Director` shows lines, moves the camera away and back, limits what the player may
+  do and can be skipped. `cue` is for what is only seen, `fact` for what stays true, and
+  `uneven_skips` tests that skipping leaves the same game. The coach of the `--3d`
+  starter plays one.
+- `kagura_playkit.Cutscenes`: the same scenes in a playkit game, with bars, lines in
+  Japanese in the look of the game's theme, and skipping by key or by pointer. In 3D they
+  look through a `@stage.View`, in 2D through a `@kit.Camera`. `@testing.watch` plays a
+  scene and skips it at every step.
+- `kagura_playkit.Camera` and `Canvas::through`: draw a map larger than the screen, or a
+  part of it enlarged. Buttons and areas on it are pressed where they appear.
+- Three games have a scene: the general in `tower_defense`, the flagship in `ship` and
+  the light in `roguelike`. `kagura play <game> --initial-state general|harbor|light`
+  begins shortly before it.
+- `kagura_core/inputstate.InputGate`: lets only some input through. What was pressed
+  meanwhile stays away from the game until it is let go.
+- `Camera3D::blend` and `Camera3D::framing`.
 - `kagura_game/avatar3d`: `MotionLibrary` gives one set of motions to every human
   model, `Avatar::play` shows any of them by name, and `Avatar::variant` makes another
   character from the same model with its own size and colour.

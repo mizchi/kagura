@@ -122,8 +122,8 @@ pub fn Canvas::box(
   border~ : Int32,
   alpha~ : Double = 1.0,
 ) -> Unit {
-  if alpha >= 0.8 && w > 8.0 && h > 8.0 {
-    self.cover(x + self.dx, y + self.dy, w, h)
+  if alpha >= 0.8 {
+    self.cover(x, y, w, h)
   }
   for shape in cut(look, { w, h, fill, border, alpha, }) {
     let batch = self.batch(shape.color, shape.alpha)

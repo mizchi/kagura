@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "mizchi/geom/camera3d"
 
 import {
@@ -24,6 +24,8 @@ pub struct Camera3D {
   far : Double
   projection_mode : ProjectionMode
 }
+pub fn Camera3D::blend(Self, Self, Double) -> Self
+pub fn Camera3D::framing(Self, @math3d.Vec3, @math3d.Vec3, fov_y_rad? : Double) -> Self
 pub fn Camera3D::new_orthographic(@math3d.Vec3, @math3d.Vec3, @math3d.Vec3, Double, Double, Double, Double, Double, Double) -> Self
 pub fn Camera3D::new_perspective(@math3d.Vec3, @math3d.Vec3, @math3d.Vec3, Double, Double, Double, Double) -> Self
 pub fn Camera3D::projection_matrix(Self) -> @math3d.Mat4

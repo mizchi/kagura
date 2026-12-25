@@ -46,6 +46,9 @@ priv struct TowerDefense {
   tried : Array[@sim.TowerKind]
   fx : @kit.Fx
   traces : @kit.Trails[Trace]
+  cutscenes : @kit.Cutscenes[@kit.Camera]
+  /// The general was introduced in this game.
+  mut met : Bool
 }
 
 ///|
@@ -69,6 +72,8 @@ fn TowerDefense::new() -> TowerDefense {
     tried: [],
     fx: @kit.Fx::new(),
     traces: @kit.Trails::new(14),
+    cutscenes: @kit.Cutscenes::new(),
+    met: false,
   }
 }
 
@@ -79,6 +84,7 @@ fn TowerDefense::restart(self : TowerDefense) -> Unit {
   self.tool = Place(Bow)
   self.notice.clear()
   self.ended = 0
+  self.met = false
   self.fx.clear()
   self.traces.clear()
 }
@@ -88,6 +94,10 @@ impl @kit.Game for TowerDefense with fn step(self, frame) {
   self.fx.step()
   self.traces.step()
   self.notice.step()
+  let frame = self.cutscenes.step(frame)
+  if self.cutscenes.is_playing() {
+    return
+  }
   match self.screen.current() {
     Title =>
       if frame.click == "start" {
@@ -104,6 +114,9 @@ impl @kit.Game for TowerDefense with fn step(self, frame) {
         self.act(frame)
         for _ in 0..<(if self.fast { 2 } else { 1 }) {
           self.world.step()
+        }
+        if !self.met && self.arriving() is Some(general) {
+          self.cutscenes.play(self.meet_general(general))
         }
       } else {
         self.ended += 1

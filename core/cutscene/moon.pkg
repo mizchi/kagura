@@ -1,0 +1,7 @@
+import {
+  "mizchi/geom/camera3d",
+}
+
+import {
+  "mizchi/geom/math3d",
+} for "wbtest"

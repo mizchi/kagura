@@ -1,0 +1,443 @@
+///|
+/// One shot, or the way back to the game when `view` is missing.
+priv struct Layer[V] {
+  view : ((V, Double) -> V)?
+  blend : Int32
+  over : Int32
+  mut age : Int32
+}
+
+///|
+priv struct Span {
+  run : (Double) -> Unit
+  ticks : Int32
+  mut age : Int32
+}
+
+///|
+/// The line on the screen.
+pub struct Line {
+  by : String
+  text : String
+  /// How many characters of `text` have appeared.
+  shown : Int32
+  /// It stays until the player turns the page.
+  waits : Bool
+}
+
+///|
+/// Plays scenes one after another. Only `step`, `play` and `skip` change it, so
+/// a game can draw as often as it likes.
+struct Director[V] {
+  skip_ticks : Int32
+  letters : Double
+  queue : Array[Cutscene[V]]
+  overdue : Array[String]
+  mut now : Cutscene[V]?
+  /// The step that has not ended yet, and for how long it has been going on.
+  mut at : Int32
+  mut waited : Int32
+  mut revealed : Bool
+  mut control : Control
+  /// The last step was a part of a scene, also when it ended there.
+  mut ruled : Bool
+  mut spans : Array[Span]
+  /// Later ones cover earlier ones.
+  mut layers : Array[Layer[V]]
+  mut bars : Int32
+  mut advance_held : Bool
+  mut skip_held : Int32
+  mut skip_armed : Bool
+  /// Skip in the next step, as if the key had been held long enough.
+  mut leaving : Bool
+}
+
+///|
+let bars_ticks : Int32 = 20
+
+///|
+/// A scene is skipped when skip is held for `skip_ticks`. `letters` is how many
+/// characters of a line appear in a tick.
+pub fn[V] Director::new(
+  skip_ticks~ : Int32 = 36,
+  letters~ : Double = 0.5,
+) -> Director[V] {
+  {
+    skip_ticks: skip_ticks.max(1),
+    letters,
+    queue: [],
+    overdue: [],
+    now: None,
+    at: 0,
+    waited: 0,
+    revealed: false,
+    control: Locked,
+    ruled: false,
+    spans: [],
+    layers: [],
+    bars: 0,
+    advance_held: false,
+    skip_held: 0,
+    skip_armed: false,
+    leaving: false,
+  }
+}
+
+///|
+/// Play `scene`, after those that are already waiting. It begins with the next
+/// `step`, but `is_playing` is true at once.
+pub fn[V] Director::play(self : Director[V], scene : Cutscene[V]) -> Unit {
+  self.queue.push(scene)
+}
+
+///|
+/// True until the camera is back in the game.
+pub fn[V] Director::is_playing(self : Director[V]) -> Bool {
+  self.now is Some(_) || !self.queue.is_empty()
+}
+
+///|
+/// Ask after `step`. In the tick that ends a scene it is still the scene's: the
+/// key that turned the last page went down in that tick, and is not for the game.
+pub fn[V] Director::control(self : Director[V]) -> Control {
+  if self.now is Some(_) {
+    self.control
+  } else if !self.queue.is_empty() {
+    Locked
+  } else if self.ruled {
+    self.control
+  } else {
+    Free
+  }
+}
+
+///|
+fn ease(t : Double) -> Double {
+  t * t * (3.0 - 2.0 * t)
+}
+
+///|
+fn portion(age : Int32, ticks : Int32) -> Double {
+  if age >= ticks {
+    1.0
+  } else {
+    age.to_double() / ticks.to_double()
+  }
+}
+
+///|
+/// The view to draw, given the one the game would draw.
+pub fn[V : Blend] Director::view(self : Director[V], game : V) -> V {
+  let mut shown = game
+  for layer in self.layers {
+    let next = match layer.view {
+      Some(view) => view(game, portion(layer.age, layer.over))
+      None => game
+    }
+    shown = if layer.age >= layer.blend {
+      next
+    } else {
+      shown.blend(next, ease(portion(layer.age, layer.blend)))
+    }
+  }
+  shown
+}
+
+///|
+/// How far the black bars have come in, from 0 to 1.
+pub fn[V] Director::bars(self : Director[V]) -> Double {
+  ease(portion(self.bars, bars_ticks))
+}
+
+///|
+/// How long skip has been held, from 0 to 1.
+pub fn[V] Director::skipping(self : Director[V]) -> Double {
+  portion(self.skip_held, self.skip_ticks)
+}
+
+///|
+/// The step that is going on.
+fn[V] Director::current(self : Director[V]) -> Step[V]? {
+  self.now.bind(scene => scene.steps.get(self.at))
+}
+
+///|
+pub fn[V] Director::line(self : Director[V]) -> Line? {
+  guard self.current() is Some(Say(page)) else { return None }
+  Some({
+    by: page.by,
+    text: page.text,
+    shown: self.shown(page),
+    waits: page.ticks is None,
+  })
+}
+
+///|
+fn[V] Director::shown(self : Director[V], page : Page) -> Int32 {
+  if self.revealed {
+    page.length
+  } else {
+    (self.waited.to_double() * self.letters).to_int().min(page.length)
+  }
+}
+
+///|
+/// The part of `text` that has appeared.
+pub fn Line::visible(self : Line) -> String {
+  self.text
+  .iter()
+  .take(self.shown)
+  .fold(init="", (text, letter) => text + letter.to_string())
+}
+
+///|
+/// Every `until` that ran out of time, as "scene: what". A test wants none.
+pub fn[V] Director::overdue(self : Director[V]) -> Array[String] {
+  self.overdue.copy()
+}
+
+///|
+/// For `publish_state`, so that `kagura play` can wait for a scene to end.
+pub fn[V] Director::report(self : Director[V]) -> Json {
+  let playing = self.is_playing()
+  let control = if playing { self.control() } else { Free }
+  let report : Map[String, Json] = {
+    "playing": playing,
+    "control": control.name(),
+  }
+  if self.now is Some(scene) {
+    report["id"] = Json(scene.id)
+    report["step"] = Json(self.at)
+    report["steps"] = Json(scene.steps.length())
+  }
+  if self.line() is Some(line) {
+    report["line"] = Json(line.text)
+  }
+  if !self.overdue.is_empty() {
+    report["overdue"] = Json(self.overdue)
+  }
+  Json::object(report)
+}
+
+///|
+fn[V] Director::begin(self : Director[V]) -> Unit {
+  self.now = Some(self.queue.remove(0))
+  self.at = 0
+  self.waited = 0
+  self.revealed = false
+  self.control = Locked
+  self.skip_held = 0
+  self.skip_armed = false
+}
+
+///|
+/// One tick, before the rest of the game. `advance` and `skip` tell whether
+/// their keys are down. A key that was already down when the scene began counts
+/// only after it was let go.
+pub fn[V] Director::step(
+  self : Director[V],
+  advance~ : Bool = false,
+  skip~ : Bool = false,
+) -> Unit {
+  let begins = self.now is None && !self.queue.is_empty()
+  if begins {
+    self.begin()
+  }
+  let mut turns = advance && !self.advance_held && !begins
+  self.advance_held = advance
+  self.ruled = self.now is Some(_)
+  self.move_bars()
+  if self.now is None {
+    return
+  }
+  // Before any time passes, or what is due in the same tick would change places.
+  if self.holds_skip(skip) || self.leaving {
+    self.leave()
+    if self.queue.is_empty() {
+      return
+    }
+    self.begin()
+  } else if !begins {
+    self.waited += 1
+    for layer in self.layers {
+      layer.age += 1
+    }
+  }
+  self.run_spans()
+  while self.current() is Some(step) {
+    let ended = match step {
+      Wait(ticks) | Say({ ticks: Some(ticks), .. }) => self.waited >= ticks
+      Say(page) => {
+        let turned = turns && self.shown(page) == page.length
+        self.revealed = self.revealed || turns
+        turns = false
+        turned
+      }
+      Until(what, done, limit) => done() || self.runs_out(what, limit)
+      _ => true
+    }
+    if !ended {
+      return
+    }
+    self.at += 1
+    self.waited = 0
+    self.revealed = false
+    self.start(step)
+  }
+  self.finish()
+}
+
+///|
+fn[V] Director::move_bars(self : Director[V]) -> Unit {
+  // They leave while the camera returns.
+  let wanted = self.now is Some(scene) &&
+    scene.bars &&
+    (self.current() is Some(_) || !self.spans.is_empty())
+  self.bars = if wanted {
+    (self.bars + 1).min(bars_ticks)
+  } else {
+    (self.bars - 1).max(0)
+  }
+}
+
+///|
+fn[V] Director::holds_skip(self : Director[V], down : Bool) -> Bool {
+  if !down {
+    self.skip_armed = true
+    self.skip_held = 0
+  } else if self.skip_armed {
+    self.skip_held += 1
+  }
+  self.skip_held >= self.skip_ticks
+}
+
+///|
+fn[V] Director::runs_out(
+  self : Director[V],
+  what : String,
+  limit : Int32,
+) -> Bool {
+  guard self.now is Some(scene) && self.waited >= limit else { return false }
+  self.overdue.push("\{scene.id}: \{what}")
+  true
+}
+
+///|
+fn[V] Director::run_spans(self : Director[V]) -> Unit {
+  for span in self.spans.copy() {
+    // One of the others may have skipped the scene, which ends them all.
+    if span.age < span.ticks {
+      span.age += 1
+      (span.run)(portion(span.age, span.ticks))
+    }
+  }
+  self.spans = self.spans.filter(span => span.age < span.ticks)
+}
+
+///|
+fn[V] Director::start(self : Director[V], step : Step[V]) -> Unit {
+  match step {
+    Cue(run) | Fact(run) => run()
+    During(ticks, run) => {
+      self.spans.push({ run, ticks, age: 0, })
+      run(0.0)
+    }
+    Shot(view, blend, over) => self.look(Some(view), blend, over)
+    Allow(control) => self.control = control
+    Wait(_) | Say(_) | Until(_, _, _) => ()
+  }
+}
+
+///|
+fn[V] Director::look(
+  self : Director[V],
+  view : ((V, Double) -> V)?,
+  blend : Int32,
+  over : Int32,
+) -> Unit {
+  // Forget the shots that another one covers.
+  while self.layers is [_, next, ..] && next.age >= next.blend {
+    ignore(self.layers.remove(0))
+  }
+  self.layers.push({ view, blend, over, age: 0, })
+}
+
+///|
+/// After the last step: let what was started run out, then go on to the next
+/// scene, or take the camera back to the game.
+fn[V] Director::finish(self : Director[V]) -> Unit {
+  guard self.now is Some(scene) && self.spans.is_empty() else { return }
+  if !self.queue.is_empty() {
+    self.begin()
+    return
+  }
+  if self.layers is [.., { view: Some(_), .. }] {
+    self.look(None, scene.back, 0)
+  }
+  if self.layers.last() is Some(layer) && layer.age < layer.blend {
+    return
+  }
+  self.layers = []
+  self.now = None
+}
+
+///|
+/// Leave the scene now. Its remaining facts and the ends of its `during` happen
+/// in the order they would have, and the camera is back at once.
+pub fn[V] Director::skip(self : Director[V]) -> Unit {
+  self.leave()
+  self.ruled = false
+}
+
+///|
+fn[V] Director::leave(self : Director[V]) -> Unit {
+  self.leaving = false
+  if self.now is None && !self.queue.is_empty() {
+    self.begin()
+  }
+  guard self.now is Some(scene) else { return }
+  let ends : Array[(Int32, (Double) -> Unit)] = []
+  for span in self.spans {
+    if span.age < span.ticks {
+      ends.push((span.ticks - span.age, span.run))
+      span.age = span.ticks
+    }
+  }
+  let rest = scene.steps[self.at:].to_owned()
+  let mut waited = self.waited
+  // From here on the scene is over, also for a fact that asks or skips again.
+  self.now = None
+  self.spans = []
+  self.layers = []
+  self.skip_held = 0
+  let mut clock = 0
+  for step in rest {
+    match step {
+      Wait(ticks) | Say({ ticks: Some(ticks), .. }) =>
+        clock += (ticks - waited).max(0)
+      During(ticks, run) => ends.push((clock + ticks, run))
+      Fact(run) => {
+        end_until(ends, clock)
+        run()
+      }
+      _ => ()
+    }
+    waited = 0
+  }
+  end_until(ends, 2147483647)
+}
+
+///|
+/// End everything that is due at `clock`, the earliest first.
+fn end_until(ends : Array[(Int32, (Double) -> Unit)], clock : Int32) -> Unit {
+  while true {
+    let mut first = -1
+    for i, end in ends {
+      if end.0 <= clock && (first < 0 || end.0 < ends[first].0) {
+        first = i
+      }
+    }
+    guard first >= 0 else { break }
+    (ends.remove(first).1)(1.0)
+  }
+}

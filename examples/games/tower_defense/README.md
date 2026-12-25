@@ -24,10 +24,16 @@ just dev tower_defense
 
 波は、数・群れ・速さ・鎧と、効く塔が変わる順に一つずつ出します。塔も一つずつ解放します。戦いの間も、建設・優先する敵の指定・投石ができ、早く次の波を呼ぶと報酬が増えます。
 
+最後の波で大将が道に入ると、短いシーンが入ります。その間、戦いは止まります。クリックで台詞を送り、Esc か右上の表示の長押しで飛ばせます。そこだけ確かめるときは、次のように始めます。
+
+```sh
+kagura play tower_defense --initial-state general "until ui line exists within 900" "shot general.png"
+```
+
 ## 構成
 
 - `sim/` — 規則だけ。時間はステップ数、距離はマス。乱数はありません。
-- `game.mbt` — 画面の状態と操作、`text.mbt` — 文言と「今やること」、`view.mbt` — 盤の描画、`side.mbt` — 右の操作欄。
+- `game.mbt` — 画面の状態と操作、`text.mbt` — 文言と「今やること」、`view.mbt` — 盤の描画、`side.mbt` — 右の操作欄、`scene.mbt` — 大将が現れるシーン。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`playkit`](../../../playkit/README.md)。
 

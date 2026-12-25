@@ -5,6 +5,8 @@ import {
   "mizchi/geom/math3d",
   "mizchi/gfx",
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/cutscene",
+  "mizchi/kagura_core/inputstate",
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_engine/draw3d",

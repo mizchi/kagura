@@ -259,7 +259,12 @@ fn ShipGame::draw_people(
 }
 
 ///|
-fn draw_foe_rooms(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
+/// `asking` while the player may choose one of them.
+fn draw_foe_rooms(
+  canvas : @kit.Canvas,
+  battle : @sim.Battle,
+  asking~ : Bool,
+) -> Unit {
   let foe = battle.foe
   if foe.room(Shield) is Some(_) && foe.room(Engine) is None {
     let (x, y) = foe_corner(Engine)
@@ -268,10 +273,10 @@ fn draw_foe_rooms(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
     canvas.tile((9, 6), x + 52.0, y + 26.0, faded)
     canvas.frame(x, y, room_w, room_h, ui.page)
   }
-  let calling = battle.target is None && canvas.tick / 16 % 2 == 0
+  let calling = asking && battle.target is None && canvas.tick / 16 % 2 == 0
   for room in foe.rooms {
     let (x, y) = foe_corner(room.part)
-    let hovered = canvas.area(foe_id(room.part), x, y, room_w, room_h)
+    let hovered = canvas.area(foe_id(room.part), x, y, room_w, room_h) && asking
     draw_room(canvas, room, x, y, hovered~)
     draw_hazards(canvas, room, x, y)
     canvas.text(x + 5.0, y + 3.0, part_name(room.part), color=ui.soft)

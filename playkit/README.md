@@ -26,6 +26,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `run.mbt` | 60 Hz の固定刻み。入力の取りこぼし防止、クリック・ホットキー・Tab と Enter の処理 |
 | `canvas.mbt` | 1画面ぶんの描画と、押せる場所の一覧。論理 960×540。`run` の `width` / `height` で変えられる |
 | `shapes.mbt` | 矩形・線・矢印・円・多角形(凹みも可)・星・タイル・文字 |
+| `camera.mbt` | 地図のどこを、何倍で映すか。画面より広い地図と、カットシーンの寄り引き |
 | `pixels.mbt` | 文字の並びで描く、自作の多色のドット絵 |
 | `widgets.mbt` | ボタンと押せる範囲。描いた矩形がそのまま当たり判定になる |
 | `board.mbt` | マスの盤の表示位置。マスと画面座標の変換、盤全体の当たり判定 |
@@ -39,13 +40,14 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `numbers.mbt` | 「12.5」「1:05」の表記、部品の id に入れた番号の読み取り、値の間を取る・少しずつ近づける計算 |
 | `fx.mbt` / `sound.mbt` | 浮き文字・破片・画面の揺れ、短い合成音(M で消音) |
 | `trails.mbt` | 弾の軌跡のように、起きたあと少しの間だけ残る表示 |
+| `cutscenes.mbt` | ゲームの途中に入れるシーン。操作の限定、帯、日本語の台詞、飛ばす操作 |
 | `reel.mbt` | 1手で起きたことを順番に見せる列。規則は先に全部進め、画面があとから追う |
 | `check.mbt` | 1画面の点検。読めない文字、画面からはみ出した文字、重なった文字、ボタンより長い見出し |
 | `script.mbt` | `kagura play` と同じ操作の列を、ゲームの中で実行する。解釈は [`kagura_core/playtest`](../core/playtest/) |
 | `rehearsal.mbt` | テストの中で同じ操作の列を使って遊び、同じ操作を繰り返す `kagura play` の命令を作る |
 | `icons/` | 名前つきの絵。`@icons.ghost` のように使う |
 | `stage/` | 立体の表示。箱・玉・柱・床を置くと、光と影がつく。画面の点と床の上の点を互いに変換できる |
-| `testing/` | ゲームの画面のテスト。描いて読めない文字を探す、押せるものだけを押す、時間を進める |
+| `testing/` | ゲームの画面のテスト。描いて読めない文字を探す、押せるものだけを押す、時間を進める、カットシーンを最後まで見て、どこで飛ばしても同じになるか調べる |
 
 ゲームの規則に使うものは、ライブラリ側にあります。
 
@@ -92,6 +94,57 @@ impl @kit.Game for Farm with fn theme(_self) { ui }
 ゲーム側で決めた色を文字や絵に使うときは、`ui.legible(color)` を通すと、パネルの上で読める濃さになります。自分で塗った地の上に書く文字の色は `ui.on(fill)` で決めます。
 
 新しいゲームには、ほかのゲームが使っていないテーマを選ぶか、`themes.mbt` に足します。同じテーマを2つのゲームが使うと `scripts/playkit-themes.test.ts` が落ちます。[二十面の迷宮](../examples/games/twentyfold/)のように、パネルもボタンも自前の絵で描くゲームはテーマを使いません。各テーマの文字が地の色の上で読めることは `playkit_wbtest.mbt` が確かめます。
+
+## 地図を映すカメラ
+
+画面より広い地図を動かすときや、一部を大きく見せるときは、`Camera` を通して描きます。`x`、`y` は画面の中央に来る地図の位置、`zoom` は倍率です。省略すると、カメラなしと同じ画面になります。
+
+```mbt nocheck
+fn Game::camera(self : Game) -> @kit.Camera {
+  @kit.Camera::new(x=self.hero.x, y=self.hero.y, zoom=2.0).within(0.0, 0.0, map_width, map_height)
+}
+
+impl @kit.Game for Game with fn draw(self, canvas) {
+  canvas.rect(0.0, 0.0, canvas.width, canvas.height, 0x1b2433) // 背景は先に
+  canvas.through(self.camera(), () => self.draw_map(canvas))
+  canvas.text(20.0, 14.0, "残り \{self.left}") // 画面に固定する表示はあとに
+}
+```
+
+- `within` は、地図の外が映らない位置までカメラを戻します。地図が画面より小さければ中央に置きます。シーンで端の近くに寄るときも、`camera.framing(…).within(…)` と続けます。
+- ボタンとマスは、見えている場所で押せます。画面の外にあるものは押せず、`kagura play` の一覧にも出ません。
+- `camera.place(frame.x, frame.y)` で、ポインターの下にある地図の位置がわかります。`camera.screen(x, y)` はその逆で、大きさを変えたくない表示を重ねるときに使います。
+- 文字とドット絵は、整数の倍率でいちばんくっきり見えます。
+- 盤も操作欄も1画面に収まるゲームは、全体を `canvas.through(self.cutscenes.view(@kit.Camera::new()), …)` の中に描きます。ふだんの見た目は変わらず、シーンで寄ると、操作欄は画面の外へ流れます。
+- `through` の中の文字は、画面の端で切れても点検で指摘されません。何も指定しない `Camera::new()` のままなら、ふだんどおり指摘されます。
+- `run` の `width` / `height` を変えたら、`Camera::new` にも同じ値を渡します。
+
+## カットシーン
+
+台詞、カメラの切り替え、人物の動きを手順として並べ、ゲームの途中で再生します。台本の書き方は [`kagura_core/cutscene`](../docs/design/cutscenes.md) にあります。playkit の `Cutscenes` は、入力をシーンとゲームに分け、画面に帯と台詞を出します。
+
+```mbt nocheck
+impl @kit.Game for Game with fn step(self, frame) {
+  let frame = self.cutscenes.step(frame) // シーンが使った入力を除いたもの
+  if self.cutscenes.is_playing() { return } // 世界を止めるなら
+  if frame.click == "talk" { self.cutscenes.play(self.arrival()) }
+}
+
+impl @kit.Game for Game with fn draw(self, canvas) {
+  let stage = @stage.Stage::new(canvas, self.cutscenes.view(self.view()))
+  // …
+  self.cutscenes.draw(canvas) // 最後に呼ぶ
+}
+```
+
+- 映すものの型は、立体なら `Cutscenes[@stage.View]`、平面なら `Cutscenes[@kit.Camera]` です。平面では、`canvas.through(self.cutscenes.view(self.camera()), …)` の中に地図を描き、`..shot(blend=40, (camera, _) => camera.framing(x, y, zoom=3.0))` で寄ります。視点を動かさないなら `Cutscenes[Unit]` でも構いません。
+- スペース、Enter、クリックで台詞を送り、Esc か右上の表示の長押しで飛ばします。`kagura play` では `click line` と `hold escape 40` です。
+- シーンの間、それまでに描いたボタンは押せません。`allow(Move)` にすると矢印キーと WASD、押している間の `frame.down` だけがゲームに届き、`allow(Free)` では、シーンが使わないものがすべて届きます。
+- シーンの間に押したキーは、離すまでゲームに届きません。矢印キーと WASD だけは、終わった直後から働きます。変えるときは `Cutscenes::new(walk=…)` で指定します。
+- 台詞の箱はテーマの窓と同じ縁になります。1行は全角で23文字までで、あふれると折り返し、箱が上に伸びます。
+- テストは `@testing.watch(シーンが始まったゲームを作る関数, game => game.cutscenes)` です。最後まで見て、文字が読めて画面に収まるかを調べ、すべての時点で飛ばして `snapshot` を比べます。
+- シーンのあとに説明や結果の札を出すときは、`Cutscene::new("名前", back=0)` にして、`..shot(blend=40, (camera, _) => camera)..wait(40)` で視点を戻してから、`fact` で札を開きます。戻る途中の画面に札が重なりません。
+- 実例は [峠の砦](../examples/games/tower_defense/scene.mbt)、[遠い港まで](../examples/games/ship/scene.mbt)、[地の底の灯](../examples/games/roguelike/scene.mbt) です。後半の場面は `--initial-state` で始められるようにしておくと、そこまで遊ばずにシーンを確かめられます。
 
 ## 保存
 

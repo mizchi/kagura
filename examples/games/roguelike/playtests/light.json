@@ -1,0 +1,25 @@
+{
+  "schema": "kagura.playtest",
+  "version": 1,
+  "project": "..",
+  "seed": 1,
+  "initial_state": "light",
+  "script": [
+    "click stairs",
+    "until ui line exists within 300",
+    "expect state status == won",
+    "wait 90",
+    "click line",
+    "until ui line missing within 60",
+    "until ui line exists within 300",
+    "wait 90",
+    "click line",
+    "until ui line missing within 60",
+    "until ui retry exists within 120",
+    "expect screen contains \"灯にたどり着いた\""
+  ],
+  "end": {
+    "tick": 455,
+    "digest": "sha256:39681029a7dfb56a2140052638393e8690761dcac0eac7801703a1ca7ccb5664"
+  }
+}

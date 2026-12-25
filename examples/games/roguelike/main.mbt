@@ -1,4 +1,6 @@
 ///|
 fn main {
-  @kit.run(Rogue::new(), title="地の底の灯")
+  let game = Rogue::new()
+  game.jump(@kit.host_start())
+  @kit.run(game, title="地の底の灯")
 }

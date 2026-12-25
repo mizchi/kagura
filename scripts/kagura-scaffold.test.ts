@@ -74,6 +74,7 @@ test('new --3d writes the character starter with its models', t => {
   const destination = join(temporary, 'my-game');
   assert.deepEqual(JSON.parse(parseCli(['new', '--3d'])), {ok: true, command: 'new', directory: '.', starter: true, link: null});
   createWebProject(destination, JSON.parse(starterFiles('my-game')), {...runtime, ...starterAssets()});
+  for (const file of ['lesson.mbt', 'lesson_wbtest.mbt', 'playtests/lesson.json']) assert.ok(existsSync(join(destination, file)), file);
   const example = join(root, 'examples/demos-3d/character_starter');
   assert.equal(readFileSync(join(destination, 'game.mbt'), 'utf8'), readFileSync(join(example, 'game.mbt'), 'utf8'));
   const manifest = readFileSync(join(destination, 'moon.mod'), 'utf8');
@@ -234,6 +235,9 @@ test('AGENTS.md names only packages and functions that exist', () => {
   known(guide, /\btrails\.(\w+)/g, member(kit, 'Trails'));
   known(guide, /\bnotice\.(\w+)/g, member(kit, 'Notice'));
   known(guide, /\bplay\.(\w+)\(/g, member(kit, 'Rehearsal'));
+  known(guide, /\bcutscenes\.(\w+)/g, member(kit, 'Cutscenes'));
+  known(guide, /\bcamera\.(\w+)/g, member(kit, 'Camera'));
+  known(guide, /^  \.\.(\w+)\(/gm, member(packages.get('mizchi/kagura_core/cutscene')!, 'Cutscene'));
   known(guide, /@testing\.(\w+)/g, name => new RegExp(`fn(\\[.*\\])? ${name}\\(`).test(testing));
   known(guide, /@kit\.([a-z]\w*)/g, name => new RegExp(`(fn|fn\\[.*\\]|let) ${name}\\b`).test(kit));
   known(guide, /@kit\.([A-Z]\w*)/g, name => new RegExp(`(struct|type|enum|trait) ${name}\\b`).test(kit));

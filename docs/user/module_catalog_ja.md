@@ -46,10 +46,10 @@ import {
 
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
-| [`mizchi/kagura_playkit`](../../playkit/) | 実験API。1手の `step` と1画面の `draw` を書いて `@kit.run` に渡す。ボタン、日本語の文字、画像、音、浮き文字や揺れ、開始と結果の画面を含む。 | [解説](../../playkit/README.md) · [tower_defense](../../examples/games/tower_defense/) |
+| [`mizchi/kagura_playkit`](../../playkit/) | 実験API。1手の `step` と1画面の `draw` を書いて `@kit.run` に渡す。ボタン、日本語の文字、画像、音、浮き文字や揺れ、広い地図を映すカメラ、開始と結果の画面を含む。 | [解説](../../playkit/README.md) · [tower_defense](../../examples/games/tower_defense/) |
 | [`mizchi/kagura_playkit/stage`](../../playkit/stage/) | 実験API。箱・玉・柱・床を置くだけで、光と影のついた立体を描く。画面の点と床の上の点を互いに変換する。 | [雛形](../../cmd/kagura/templates/game3d/) |
 | [`mizchi/kagura_playkit/icons`](../../playkit/icons/) | 実験API。剣、幽霊、コインなどの1色の絵を名前で選ぶ。 | [雛形](../../cmd/kagura/templates/game2d/) |
-| [`mizchi/kagura_playkit/testing`](../../playkit/testing/) | 実験API。画面のボタンを、見えていて押せるときだけ押すテストを書く。 | [テスト](../../playkit/testing/testing_test.mbt) |
+| [`mizchi/kagura_playkit/testing`](../../playkit/testing/) | 実験API。画面のボタンを、見えていて押せるときだけ押すテストを書く。カットシーンを、どこで飛ばしても同じ状態になるか調べる。 | [テスト](../../playkit/testing/testing_test.mbt) |
 
 ## ゲームの起動と入力
 
@@ -61,7 +61,7 @@ import {
 | [`mizchi/kagura_engine/application`](../../engine/application/) | `Game` の更新と描画を実装し、起動オプションを渡して動かす。 | [runtime_smoke](../../examples/smoke/runtime_smoke/) |
 | [`mizchi/kagura`](../../) | 既存のループに固定時間刻みを取り入れ、更新回数と描画補間率を求める。 | [テスト](../../facade_test.mbt) |
 | [`mizchi/kagura_core`](../../core/) | `InputSnapshot` やフレーム予算を作る。描画なしの再現テストにも使える。 | [解説](../../core/README.md) · [scene_demo](../../examples/demos-2d/scene_demo/) |
-| [`mizchi/kagura_core/inputstate`](../../core/inputstate/) | キー、マウス、タッチ、ゲームパッドを押した瞬間・離した瞬間や押下時間を調べる。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
+| [`mizchi/kagura_core/inputstate`](../../core/inputstate/) | キー、マウス、タッチ、ゲームパッドを押した瞬間・離した瞬間や押下時間を調べる。`InputGate` は、許した入力だけをゲームに渡す。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/kagura_game/inpututil`](../../game/inpututil/) | WASD や方向キーを移動、複数のボタンを決定としてまとめて扱う。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/kagura_game/ecs`](../../game/ecs/) | 実験API。大量のオブジェクトを部品の組み合わせで検索し、移動や寿命を一括更新する。 | [ecs_demo](../../examples/demos-2d/ecs_demo/) |
 
@@ -100,6 +100,14 @@ import {
 | [`mizchi/kagura_game/scene_manager`](../../game/scene_manager/) | 実験API。場面ごとに更新と描画を切り替え、フェードの進行率を得る。 | [terrain_demo](../../examples/demos-3d/terrain_demo/) |
 | [`mizchi/kagura_engine/scene2d`](../../engine/scene2d/) | 2D の座標系、背景、図形を JSON から読み、ID で要素を引く。画面を組む関数は `scene`。 | [flappy_bird](../../examples/games/flappy_bird/scenes/) |
 | [`mizchi/kagura_game/scene_flow_web`](../../game/scene_flow_web/) | JS や Studio から遷移定義と関連ドキュメントの JSON を検査する。 | [API](../../game/scene_flow_web/exports.d.ts) |
+
+## カットシーン
+
+**台詞とカメラで人物を紹介する例**　[character_starter の台本](../../examples/demos-3d/character_starter/lesson.mbt)。近くの人物に話しかけると、肩越しの構図から相手の登場へ移り、終わるとゲームのカメラに戻る。飛ばしても同じ状態で終わることを[テスト](../../examples/demos-3d/character_starter/lesson_wbtest.mbt)で確かめている。
+
+| パッケージ | 使いどころ | 作例・資料 |
+| --- | --- | --- |
+| [`mizchi/kagura_core/cutscene`](../../core/cutscene/) | 実験API。台詞、カメラの切り替え、人物の動きを手順として並べ、ゲームの途中で再生する。操作の限定とスキップを扱う。 | [解説](../design/cutscenes.md) · [character_starter](../../examples/demos-3d/character_starter/) |
 
 ## 地形と物理
 

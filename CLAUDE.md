@@ -9,7 +9,7 @@
 - `examples/<category>/<name>/` - サンプルプロジェクト（各ディレクトリが独立した moon プロジェクト）
   - カテゴリ: `games`（遊べるサンプル）, `demos-2d` / `demos-3d`（単機能デモ）, `assets`（MoonBit を持たないエディタ素材プロジェクト）, `smoke`（CI の最小確認）, `experimental`, `shared`（playkit のゲームを途中まで進める操作の列。画像テストとサムネイルが使う）
   - Studio の一覧と用途は `examples/catalog.json`、選び方と統合方針は `examples/README.md`
-- `playkit/` - ゲームを作り始めるための土台 `mizchi/kagura_playkit`。`step` と `draw`、入力、日本語文字、音、効果、開始と結果の画面、`stage`（立体）、`icons`、`testing`。`kagura new --web` の雛形と10本のゲームが使う
+- `playkit/` - ゲームを作り始めるための土台 `mizchi/kagura_playkit`。`step` と `draw`、入力、日本語文字、音、効果、開始と結果の画面、`Cutscenes`（途中に入れるシーン）、`stage`（立体）、`icons`、`testing`。`kagura new --web` の雛形と10本のゲームが使う
 - `scripts/` - ビルド・開発スクリプト
 - `cmd/kagura/` - ルート module 内の開発 CLI（`mizchi/kagura/cmd/kagura`）。`moon install ./cmd/kagura` でインストール、`kagura new --web` で雛形を生成。引数・雛形契約は MoonBit、Node は I/O とプロセスのホスト。`just cli-build` で ESM と native 埋め込みソースを同期
 - `core/playtest/` - `kagura play` の操作スクリプトの解釈と、変化の比較（MoonBit）。CLI・MCP・playkit が同じものを使う。行の種類を足すときはここだけを直す
@@ -691,7 +691,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 - native の保存は、ウィンドウを開く `mizchi/native_runtime_hooks` だけが登録する。`services.install()` に移さないこと。ゲームの native テストも通るので、手元の保存を書き換えてしまう。
 - native の `platform_native/services` は GPU を必要とせず、起動 hook が早期に登録する。キャプチャ設定はウィンドウ初期化前に読まれる。
 - engine の runtime / capture / atlas はこの契約を使う。OS ファイル操作・時計・fetch を engine に戻さない。
-- 再生時間は `core/anim3d/playback`（独立 anim3d module の循環依存を避ける配置）、粒子の運動は `core/particle3d`、矩形配置は `core/packing2d`、統計は `core/statistics`、ゲームの規則に使う乱数は `core/random`、マスの盤と経路の探索は `core/grid2d`。
+- 再生時間は `core/anim3d/playback`（独立 anim3d module の循環依存を避ける配置）、粒子の運動は `core/particle3d`、矩形配置は `core/packing2d`、統計は `core/statistics`、ゲームの規則に使う乱数は `core/random`、マスの盤と経路の探索は `core/grid2d`、カットシーンの台本と進行は `core/cutscene`（使い方は `docs/design/cutscenes.md`）。
 - 手書き Web ホストの原本は `platform_web/host`。`assets/web` を直接編集せず `just web-runtime-build` で同期する。型宣言の原本は各 ESM package の `exports.d.ts`。
 - `benchmarks` と `experiments` は非公開の利用側。ライブラリから依存しない。
 - `cmd/` も非公開の利用側。CLI は既存の dev/build/Studio 処理を呼び、引数の方針を手書き JS に複製しない。検証は `just cli-test` / `just cli-e2e`。

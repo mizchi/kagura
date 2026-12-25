@@ -118,10 +118,13 @@ let memory : Int32 = 4
 ///|
 fn Rogue::shade_of(self : Rogue, at : Int32) -> Int32 {
   let world = self.world
+  let far = @sim.square_gap(at, world.at)
+  if self.glow > 0.0 && far.to_double() < self.spread() * self.spread() {
+    return 0
+  }
   if !world.lit[at] {
     return memory
   }
-  let far = @sim.square_gap(at, world.at)
   if world.torch == 0 {
     3
   } else if far <= 5 {

@@ -54,6 +54,8 @@ priv struct Note {
   role : Role
   focused : Bool
   enabled : Bool
+  /// Seen through a camera.
+  filmed : Bool
   /// Something opaque was drawn over it later.
   mut covered : Bool
 }
@@ -87,8 +89,12 @@ pub struct Canvas {
   /// Texts that fly over the screen for a moment, which a script can wait for.
   priv passing : Array[String]
   priv mut areas : Int32
+  /// What is drawn at x, y shows at x * scale + dx, y * scale + dy.
   priv mut dx : Double
   priv mut dy : Double
+  priv mut scale : Double
+  /// Drawing through a camera, which need not show everything.
+  priv mut filming : Bool
 }
 
 ///|
@@ -119,6 +125,8 @@ pub fn Canvas::new(
     areas: 0,
     dx: 0.0,
     dy: 0.0,
+    scale: 1.0,
+    filming: false,
   }
 }
 
@@ -202,11 +210,14 @@ fn Canvas::ui_snapshot(self : Canvas, state : String) -> @ui.UISnapshot {
     if focusable {
       focus_order.push(note.id)
     }
+    let at : Place = { x: note.x, y: note.y, w: note.w, h: note.h, }
+    // Tools press the middle, which has to be on the screen.
+    let at = if note.filmed { self.in_picture(at).unwrap_or(at) } else { at }
     let hit : @ui.UISnapshotRect = {
-      left: note.x,
-      top: note.y,
-      width: note.w,
-      height: note.h,
+      left: at.x,
+      top: at.y,
+      width: at.w,
+      height: at.h,
     }
     let measured : @ui.UITextMetrics = {
       width: note.text_w,

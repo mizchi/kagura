@@ -1,0 +1,26 @@
+{
+  "schema": "kagura.playtest",
+  "version": 1,
+  "project": "..",
+  "seed": 1,
+  "initial_state": "general",
+  "script": [
+    "until ui line exists within 900",
+    "expect screen contains \"大将だ\"",
+    "wait 90",
+    "click line",
+    "until ui line missing within 60",
+    "until ui line exists within 300",
+    "expect screen contains \"城に入られたら\"",
+    "wait 90",
+    "click line",
+    "until ui line missing within 60",
+    "wait 60",
+    "expect state world.wave == 10",
+    "expect ui call exists"
+  ],
+  "end": {
+    "tick": 761,
+    "digest": "sha256:7bcedd4c492c7ff393dc3c7237dd2fdf39bab73799ca80fd859cead7f508412e"
+  }
+}

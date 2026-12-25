@@ -78,6 +78,9 @@ priv struct Rogue {
   mut camera : (Double, Double)
   mut lunge : (Double, Double)
   mut hurt_ticks : Int32
+  cutscenes : @kit.Cutscenes[@kit.Camera]
+  /// How far the light at the end has spread, from 0 to 1.
+  mut glow : Double
 }
 
 ///|
@@ -114,6 +117,8 @@ fn Rogue::new(seed~ : Int32 = @kit.host_seed()) -> Rogue {
     camera: (0.0, 0.0),
     lunge: (0.0, 0.0),
     hurt_ticks: 0,
+    cutscenes: @kit.Cutscenes::new(),
+    glow: 0.0,
   }
   game.begin(world)
   game
@@ -135,6 +140,7 @@ fn Rogue::begin(self : Rogue, world : @sim.World) -> Unit {
   self.facts_before = world.knowledge.facts()
   self.opened.clear()
   self.ended = 0
+  self.glow = 0.0
   self.fx.clear()
   self.marks.clear()
   self.places.clear()
@@ -163,6 +169,10 @@ impl @kit.Game for Rogue with fn step(self, frame) {
   self.fx.step()
   self.glide()
   self.notice.step()
+  let frame = self.cutscenes.step(frame)
+  if self.cutscenes.is_playing() {
+    return
+  }
   if self.reading {
     if frame.click == "close" || frame.cancel || frame.key(Char('K')) {
       self.reading = false

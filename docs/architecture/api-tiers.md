@@ -15,7 +15,7 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `math3d` | Vec3, Mat4, Quaternion |
 | `mizchi/gfx` (外部 module) | DrawTrianglesCommand, ShaderHandle, ImageHandle |
 | `platform` | PlatformDriver, OutsideSize |
-| `core/inputstate` | just-pressed / just-released、押下時間 |
+| `core/inputstate` | just-pressed / just-released、押下時間（`InputGate` は Tier C） |
 | `game/inpututil` | WASD や決定キーの解釈、InputHelper |
 
 ## Tier B: Stable Features (API 安定だが拡張あり)
@@ -56,6 +56,7 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `ecs` | Entity Component System |
 | `sprite_packer` | スプライトシートパッキング |
 | `scene_manager` | シーン遷移管理 |
+| `cutscene` | カットシーンの台本と進行 |
 | `postfx` | ポストプロセス (Bloom, Tonemap, FXAA) |
 | `ik3d` | Inverse Kinematics |
 | `gltf` | glTF ローダー |

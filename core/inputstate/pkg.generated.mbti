@@ -130,6 +130,10 @@ pub struct GamepadInputState {
   mut button_durations : Array[GamepadButtonDurationEntry]
 }
 
+type InputGate
+pub fn InputGate::filter(Self, @kagura_core.InputSnapshot, Pass) -> @kagura_core.InputSnapshot
+pub fn InputGate::new(carry? : Array[Int32]) -> Self
+
 #derive(@debug.Debug)
 type KeyDurationEntry
 pub fn KeyDurationEntry::output(Self, &Logger) -> Unit
@@ -158,6 +162,12 @@ pub struct MouseButtonInputState {
   mut just_pressed_buttons : Array[Int32]
   mut just_released_buttons : Array[Int32]
   mut durations : Array[MouseButtonDurationEntry]
+}
+
+pub(all) enum Pass {
+  Everything
+  Only(keys~ : Array[Int32], pointer~ : Bool)
+  Nothing
 }
 
 #derive(@debug.Debug)

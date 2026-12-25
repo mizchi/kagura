@@ -6,12 +6,65 @@ pub fn Canvas::shifted(
   dy : Double,
   body : () -> Unit,
 ) -> Unit {
-  let (old_x, old_y) = (self.dx, self.dy)
-  self.dx += dx
-  self.dy += dy
+  self.placed(dx, dy, 1.0, body)
+}
+
+///|
+/// Move what `body` draws, and make it larger around its own 0, 0.
+fn Canvas::placed(
+  self : Canvas,
+  dx : Double,
+  dy : Double,
+  scale : Double,
+  body : () -> Unit,
+) -> Unit {
+  let (old_x, old_y, old_scale) = (self.dx, self.dy, self.scale)
+  self.dx += dx * old_scale
+  self.dy += dy * old_scale
+  self.scale *= scale
   body()
   self.dx = old_x
   self.dy = old_y
+  self.scale = old_scale
+}
+
+///|
+/// A rectangle on the screen.
+priv struct Place {
+  x : Double
+  y : Double
+  w : Double
+  h : Double
+}
+
+///|
+/// Where a part of the drawing is on the screen.
+fn Canvas::on_screen(
+  self : Canvas,
+  x : Double,
+  y : Double,
+  w : Double,
+  h : Double,
+) -> Place {
+  {
+    x: x * self.scale + self.dx,
+    y: y * self.scale + self.dy,
+    w: w * self.scale,
+    h: h * self.scale,
+  }
+}
+
+///|
+/// The part of it that a player can see, or None when that is nothing.
+fn Canvas::in_picture(self : Canvas, at : Place) -> Place? {
+  let (x, y) = (at.x.max(0.0), at.y.max(0.0))
+  let w = (at.x + at.w).min(self.width) - x
+  let h = (at.y + at.h).min(self.height) - y
+  if w > 0.0 && h > 0.0 {
+    Some({ x, y, w, h, })
+  } else {
+    None
+  }
 }
 
 ///|
@@ -48,8 +101,10 @@ fn Canvas::vertex(
   u : Double,
   v : Double,
 ) -> Unit {
-  batch.vertices.push((x + self.dx) / self.width * 2.0 - 1.0)
-  batch.vertices.push(1.0 - (y + self.dy) / self.height * 2.0)
+  let x = x * self.scale + self.dx
+  let y = y * self.scale + self.dy
+  batch.vertices.push(x / self.width * 2.0 - 1.0)
+  batch.vertices.push(1.0 - y / self.height * 2.0)
   batch.vertices.push(u)
   batch.vertices.push(v)
 }
@@ -123,8 +178,8 @@ pub fn Canvas::rect(
   if w <= 0.0 || h <= 0.0 || alpha <= 0.0 {
     return
   }
-  if alpha >= 0.8 && w > 8.0 && h > 8.0 {
-    self.cover(x + self.dx, y + self.dy, w, h)
+  if alpha >= 0.8 {
+    self.cover(x, y, w, h)
   }
   self.quad(
     self.batch(color, alpha),
@@ -273,7 +328,7 @@ pub fn Canvas::circle(
     return
   }
   let batch = self.batch(color, alpha)
-  let count = round_segments(radius)
+  let count = round_segments(radius * self.scale)
   let base = batch.vertices.length() / 4
   for i in 0..<count {
     let angle = i.to_double() / count.to_double() * @math.PI * 2.0
@@ -298,7 +353,7 @@ pub fn Canvas::ring(
   alpha~ : Double = 1.0,
 ) -> Unit {
   let batch = self.batch(color, alpha)
-  let count = round_segments(radius)
+  let count = round_segments(radius * self.scale)
   let base = batch.vertices.length() / 4
   for i in 0..<count {
     let angle = i.to_double() / count.to_double() * @math.PI * 2.0
@@ -458,21 +513,39 @@ pub fn Canvas::text(
   }
   let color = color.unwrap_or(self.theme.ink)
   let (left, top, w, h) = self.write(x, y, text, color, size, align, alpha)
+  self.label(text, left, top, w, h)
+}
+
+///|
+/// Tell tests and tools what a text says and where it is.
+fn Canvas::label(
+  self : Canvas,
+  text : String,
+  x : Double,
+  y : Double,
+  w : Double,
+  h : Double,
+) -> Unit {
+  let at = self.on_screen(x, y, w, h)
+  if self.filming && self.in_picture(at) is None {
+    return
+  }
   // Areas do not count, so a board coming up does not rename the labels.
   let index = self.notes.length() - self.areas
   self.notes.push({
     id: "text_\{index}",
     path: "canvas>text[\{index}]",
-    x: left + self.dx,
-    y: top + self.dy,
-    w,
-    h,
+    x: at.x,
+    y: at.y,
+    w: at.w,
+    h: at.h,
     text,
-    text_w: w,
-    text_h: h,
+    text_w: at.w,
+    text_h: at.h,
     role: Label,
     focused: false,
     enabled: true,
+    filmed: self.filming,
     covered: false,
   })
 }

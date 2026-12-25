@@ -119,54 +119,14 @@ fn box_radius(
 }
 
 ///|
-/// SAT: the six face normals plus the nine edge cross products separate boxes.
-/// Unlike a manifold solver, this engine retains one representative contact.
+/// The one contact that stands for two boxes. The world takes up to four of
+/// them from `ContactPoints3D` where a box can turn.
 fn box_box(a : RigidBody, b : RigidBody) -> Contact? {
-  let (ca, ha, qa) = box_frame(a)
-  let (cb, hb, qb) = box_frame(b)
-  let aa = box_axes(qa)
-  let ab = box_axes(qb)
-  let axes = aa.copy()
-  for n in ab {
-    axes.push(n)
-  }
-  for u in aa {
-    for v in ab {
-      let n = u.cross(v)
-      if n.length_squared() > 1.0e-12 {
-        axes.push(n.normalize())
-      }
-    }
-  }
-  let delta = cb.sub(ca)
-  let mut penetration = 1.0e30
-  let mut normal = @math3d.Vec3::unit_y()
-  for axis in axes {
-    let overlap = box_radius(aa, ha, axis) +
-      box_radius(ab, hb, axis) -
-      delta.dot(axis).abs()
-    if overlap <= 0.0 {
-      return None
-    }
-    if overlap < penetration {
-      penetration = overlap
-      normal = if delta.dot(axis) >= 0.0 { axis } else { axis.negate() }
-    }
-  }
-  // Project the smaller box center onto the larger box; retain its tangential
-  // location so a small box on a large slab does not get a remote contact arm.
-  let (surface_center, surface_half, surface_rotation, point) = if ha.length_squared() >
-    hb.length_squared() {
-    (ca, ha, qa, cb)
+  let pair = BoxPair3D::new()
+  pair.place(a, b)
+  if pair.separate() {
+    None
   } else {
-    (cb, hb, qb, ca)
+    Some(pair.middle_contact(a, b))
   }
-  let local_space = surface_rotation
-    .conjugate()
-    .rotate_vec3(point.sub(surface_center))
-  let closest = @collision3d.AABB::new(surface_half.negate(), surface_half).closest_point(
-    local_space,
-  )
-  let contact_point = surface_center.add(surface_rotation.rotate_vec3(closest))
-  Some({ body_a_id: a.id, body_b_id: b.id, normal, penetration, contact_point, })
 }

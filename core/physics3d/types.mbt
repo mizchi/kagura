@@ -142,6 +142,8 @@ priv struct ContactConstraintRuntime3D {
   idx_a : Int32
   idx_b : Int32
   contact : Contact
+  /// The number of this contact in its pair. See `ContactPoints3D`.
+  point : Int32
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
   r_a_cross_n : @math3d.Vec3
@@ -239,6 +241,8 @@ pub(all) struct PhysicsWorld {
   broadphase : @collision3d.SpatialHashGrid
   solver_config : SolverConfig3D
   contact_cache : ContactCache3D
+  /// Where the contacts of one pair are collected, pooled like the rest.
+  contact_points : ContactPoints3D
   /// The solve pass's velocity working set, pooled here so a steady body count
   /// allocates nothing per frame. Only `phase_solve_velocities` touches it.
   velocity_state : VelocityState3D

@@ -99,6 +99,7 @@ pub struct ContactCache3D {
   mut slot_mask : Int32
   id_a : Array[Int32]
   id_b : Array[Int32]
+  point : Array[Int32]
   normal_x : Array[Double]
   normal_y : Array[Double]
   normal_z : Array[Double]
@@ -107,10 +108,10 @@ pub struct ContactCache3D {
 }
 pub fn ContactCache3D::clear(Self) -> Unit
 pub fn ContactCache3D::contains(Self, Int32, Int32) -> Bool
-pub fn ContactCache3D::find(Self, Int32, Int32) -> Int32
+pub fn ContactCache3D::find(Self, Int32, Int32, point? : Int32) -> Int32
 pub fn ContactCache3D::length(Self) -> Int32
 pub fn ContactCache3D::new() -> Self
-pub fn ContactCache3D::store(Self, Int32, Int32, @math3d.Vec3, Double, Double) -> Unit
+pub fn ContactCache3D::store(Self, Int32, Int32, @math3d.Vec3, Double, Double, point? : Int32) -> Unit
 
 pub(all) struct ContactConstraint3D {
   idx_a : Int32
@@ -128,6 +129,8 @@ pub(all) struct ContactConstraint3D {
   mut acc_jn : Double
   mut acc_jt : Double
 }
+
+type ContactPoints3D
 
 pub(all) struct DistanceJoint3D {
   body_a_id : Int32
@@ -159,6 +162,7 @@ pub(all) struct PhysicsWorld {
   broadphase : @collision3d.SpatialHashGrid
   solver_config : SolverConfig3D
   contact_cache : ContactCache3D
+  contact_points : ContactPoints3D
   velocity_state : VelocityState3D
   body_index : BodyIndex3D
   joints_distance : Array[DistanceJoint3D]
@@ -242,6 +246,9 @@ pub struct VelocityState3D {
   wx : Array[Double]
   wy : Array[Double]
   wz : Array[Double]
+  turned_x : Array[Double]
+  turned_y : Array[Double]
+  turned_z : Array[Double]
   mut count : Int32
 }
 pub fn VelocityState3D::load(Self, Array[RigidBody]) -> Unit

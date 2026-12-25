@@ -236,6 +236,7 @@ fn precompute_constraint3d(
   idx_a : Int32,
   idx_b : Int32,
   contact : Contact,
+  point : Int32,
   gamma : Double,
   bias_coefficient : Double,
 ) -> ContactConstraintRuntime3D {
@@ -332,6 +333,7 @@ fn precompute_constraint3d(
     idx_a,
     idx_b,
     contact,
+    point,
     r_a,
     r_b,
     r_a_cross_n,
@@ -394,7 +396,20 @@ fn solve_constraint3d(
   let dx = b.position.x + r_b.x - (a.position.x + r_a.x)
   let dy = b.position.y + r_b.y - (a.position.y + r_a.y)
   let dz = b.position.z + r_b.z - (a.position.z + r_a.z)
-  let separation = dx * nx + dy * ny + dz * nz - contact.penetration
+  let mut separation = dx * nx + dy * ny + dz * nz - contact.penetration
+  if c.has_normal_angular {
+    // A corner of a box moves with the turn of the box as well.
+    let on_a = c.r_a_cross_n
+    let on_b = c.r_b_cross_n
+    separation += vel.turned_x[ib] * on_b.x +
+      vel.turned_y[ib] * on_b.y +
+      vel.turned_z[ib] * on_b.z -
+      (
+        vel.turned_x[ia] * on_a.x +
+        vel.turned_y[ia] * on_a.y +
+        vel.turned_z[ia] * on_a.z
+      )
+  }
   let bias = if use_bias && separation + slop < 0.0 {
     -c.bias_coefficient * (separation + slop)
   } else {

@@ -24,7 +24,9 @@ test('rifle, missile locks, enemy AI and reset work through normal controls',asy
   await page.keyboard.down('KeyE');await expect.poll(()=>page.evaluate(()=>ironYard.snapshot().units.filter(e=>e.lock>=1).length)).toBeGreaterThan(0);await page.keyboard.up('KeyE');
   await expect.poll(()=>page.evaluate(()=>ironYard.snapshot().missiles)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');await page.locator('#mode').selectOption('combat');await page.getByRole('button',{name:'出撃する',exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>ironYard.snapshot().enemyShots),{timeout:25000}).toBeGreaterThan(0);
+  // Below 10 fps the game falls behind real time, so the enemies get ten seconds of its own clock.
+  await page.waitForFunction(()=>{const s=ironYard.snapshot();return s.enemyShots>0||s.elapsed>10;});
+  expect(await page.evaluate(()=>ironYard.snapshot().enemyShots)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');await page.getByRole('button',{name:'出発地点へ戻す',exact:true}).click();
   expect((await page.evaluate(()=>ironYard.snapshot())).enemyShots).toBe(0);
 });

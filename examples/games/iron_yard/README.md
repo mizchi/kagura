@@ -18,7 +18,9 @@ just iron-yard-e2e-metal        # Apple Silicon + Chrome / Metal、Retina解像�
 just iron-yard-ci               # 上記の検証一式
 ```
 
-Metal検証はGoogle Chromeをヘッドレスの別プロファイルで動かし、Apple／Metalであることを検査する。対話デバッグ時は `IRON_YARD_HEADED=1 just iron-yard-e2e-metal` を明示する。開発用URLは常に `http://127.0.0.1:5192/`、テスト専用プレビューはSwiftShaderが5193、Metalが5195。
+Metal検証はGoogle Chromeをヘッドレスの別プロファイルで動かし、Apple／Metalであることを検査する。対話デバッグ時は `IRON_YARD_HEADED=1 just iron-yard-e2e-metal` を明示する。開発用URLは常に `http://127.0.0.1:5192/`、テスト専用プレビューはSwiftShaderとVulkanが5193、Metalが5195。
+
+LinuxでSwiftShaderがWebGPUのdeviceを失う場合は `mesa-vulkan-drivers` を入れ、`IRON_YARD_GPU=vulkan just iron-yard-e2e` で動かす。
 
 初回は `pnpm exec playwright install chromium` でE2E用ブラウザを取得する。開発コマンドはMoonBitとWGSLの変更を監視する。モデルを変更した場合は再起動してアセット変換をやり直す。独自HTMLと起動処理があるため、汎用の `just dev` / `just render` ではなく上記の専用コマンドを使う。
 

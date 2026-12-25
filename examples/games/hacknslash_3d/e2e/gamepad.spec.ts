@@ -7,10 +7,18 @@ async function install(page){
   await page.addInitScript(()=>{
     globalThis.__pad={index:3,id:'Standard test pad',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
     globalThis.__padMissing=false;globalThis.__padDenied=false;
-    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>{if(globalThis.__padDenied)throw new DOMException('denied','SecurityError');return globalThis.__padMissing?[]:[null,null,null,globalThis.__pad];}});
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>{globalThis.__padReads=(globalThis.__padReads??0)+1;if(globalThis.__padDenied)throw new DOMException('denied','SecurityError');return globalThis.__padMissing?[]:[null,null,null,globalThis.__pad];}});
   });
 }
-async function setPad(page,axes=[0,0,0,0],down=[]){await page.evaluate(({axes,down})=>{globalThis.__pad.axes=axes;globalThis.__pad.buttons=Array.from({length:17},(_,i)=>({pressed:down.includes(i),value:down.includes(i)?1:0}));},{axes,down});}
+// The pad is read once per drawn frame, which under software rendering takes
+// longer than a short press: keep each state until the game has read it.
+async function setPad(page,axes=[0,0,0,0],down=[]){
+  const reads=await page.evaluate(({axes,down})=>{
+    globalThis.__pad.axes=axes;globalThis.__pad.buttons=Array.from({length:17},(_,i)=>({pressed:down.includes(i),value:down.includes(i)?1:0}));
+    return globalThis.__padReads??0;
+  },{axes,down});
+  await page.waitForFunction(reads=>globalThis.__padReads>=reads+2,reads);
+}
 async function tap(page,button,modifier=[]){await setPad(page,[0,0,0,0],[...modifier,button]);await page.waitForTimeout(80);await setPad(page);await page.waitForTimeout(80);}
 
 test('Victrix PS5 raw HID confirms, attacks with square, guards with R1, dodges with circle and channels with R2',async({page},info)=>{

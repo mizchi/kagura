@@ -91,6 +91,144 @@ crossed_edges_are_told_apart :: proc(t: ^testing.T) {
 	testing.expect(t, !ok)
 }
 
+// A cube over a floor whose top is at y = 0, or a cube of the same size as the floor.
+@(private = "file")
+make_cube :: proc(position: Vec3, angle := 0.0, axis := math3d.UNIT_Y) -> physics3d.Rigid_Body {
+	cube := physics3d.make_dynamic(1, position, 1.0, physics3d.Oriented_Box{half_extents = 0.5})
+	cube.rotation = math3d.from_axis_angle(axis, angle)
+	return cube
+}
+
+@(private = "file")
+expect_points :: proc(t: ^testing.T, contacts: []physics3d.Contact, points: []Vec3, loc := #caller_location) {
+	testing.expect_value(t, len(contacts), len(points), loc)
+	for point in points {
+		found := false
+		for contact in contacts {
+			found ||= near(contact.point, point)
+		}
+		testing.expectf(t, found, "no contact at %v: %v", point, contacts, loc = loc)
+	}
+}
+
+@(test)
+a_cube_stands_on_the_corners_of_its_face :: proc(t: ^testing.T) {
+	floor := physics3d.make_static(0, {0, -0.5, 0}, physics3d.Aligned_Box{half_extents = {4.0, 0.5, 4.0}})
+	buffer: [4]physics3d.Contact
+
+	cube := make_cube({3, 0.48, 2})
+	corners := [?]Vec3{{2.5, -0.01, 1.5}, {3.5, -0.01, 1.5}, {2.5, -0.01, 2.5}, {3.5, -0.01, 2.5}}
+	for floor_first in ([?]bool{true, false}) {
+		contacts :=
+			physics3d.generate_contacts(&floor, &cube, &buffer) if floor_first else physics3d.generate_contacts(&cube, &floor, &buffer)
+		expect_points(t, contacts, corners[:])
+		for contact in contacts {
+			testing.expect(t, near(contact.normal, {0, 1 if floor_first else -1, 0}))
+			testing.expect(t, abs(contact.penetration - 0.02) < 1.0e-9)
+		}
+	}
+
+	// Over the edge, only up to the edge.
+	cube = make_cube({3.8, 0.48, 0})
+	expect_points(t, physics3d.generate_contacts(&floor, &cube, &buffer), {{3.3, -0.01, -0.5}, {4, -0.01, -0.5}, {3.3, -0.01, 0.5}, {4, -0.01, 0.5}})
+
+	// Tilted, only the lower edge.
+	cube = make_cube({0, 0.58, 0}, -0.2, math3d.UNIT_Z)
+	low := math3d.rotate(cube.rotation, {0.5, -0.5, 0.5}) + cube.position
+	contacts := physics3d.generate_contacts(&floor, &cube, &buffer)
+	expect_points(t, contacts, {{low.x, low.y * 0.5, -0.5}, {low.x, low.y * 0.5, 0.5}})
+	testing.expect(t, abs(contacts[0].penetration + low.y) < 1.0e-9)
+
+	cube.position.y = 0.61
+	testing.expect_value(t, len(physics3d.generate_contacts(&floor, &cube, &buffer)), 0)
+}
+
+// Their faces share an octagon, of which four corners are kept.
+@(test)
+four_contacts_span_the_faces_of_turned_cubes :: proc(t: ^testing.T) {
+	below, above := make_cube({}), make_cube({0, 0.99, 0}, math.PI / 4)
+	buffer: [4]physics3d.Contact
+	contacts := physics3d.generate_contacts(&below, &above, &buffer)
+	testing.expect_value(t, len(contacts), 4)
+	area := 0.0
+	for contact, i in contacts {
+		p, q := contact.point, contacts[(i + 1) % 4].point
+		area += (p.x * q.z - p.z * q.x) * 0.5
+	}
+	// The octagon has 0.828, and no four corners of it more than 0.586.
+	testing.expectf(t, abs(area) > 0.5, "%v", contacts)
+}
+
+@(test)
+two_edges_touch_between_them :: proc(t: ^testing.T) {
+	buffer: [4]physics3d.Contact
+	half_diagonal := math.SQRT_TWO * 0.5
+	along_x := physics3d.make_dynamic(0, {0, 0, 0.3}, 1.0, physics3d.Oriented_Box{half_extents = {4.0, 0.5, 0.5}})
+	along_z := physics3d.make_dynamic(1, {1.5, half_diagonal * 2 - 0.02, 0}, 1.0, physics3d.Oriented_Box{half_extents = {0.5, 0.5, 4.0}})
+	along_x.rotation = math3d.from_axis_angle(math3d.UNIT_X, math.PI / 4)
+	along_z.rotation = math3d.from_axis_angle(math3d.UNIT_Z, math.PI / 4)
+	contacts := physics3d.generate_contacts(&along_x, &along_z, &buffer)
+	expect_points(t, contacts, {{1.5, half_diagonal - 0.01, 0.3}})
+	testing.expect(t, near(contacts[0].normal, math3d.UNIT_Y))
+
+	// These lines come nearest beyond the end of one edge, of A and then of B. The point
+	// still has to lie in both boxes, or nearly so.
+	Box :: struct {
+		at, half_extents, axis: Vec3,
+		angle:                  f64,
+	}
+	pairs := [?][2]Box {
+		{{{}, {0.45, 0.595, 0.595}, {0.21, -0.13, -0.55}, 0.155}, {{1.29, 0.78, -0.705}, {0.61, 0.81, 0.5}, {-0.43, -0.69, -0.13}, 0.527}},
+		{{{}, {0.9, 0.31, 0.085}, {0.01, -0.56, -0.43}, -2.976}, {{0.465, -1.41, 0.195}, {0.39, 1.025, 0.91}, {0.63, -0.01, 0.0}, -2.759}},
+	}
+	for pair in pairs {
+		bodies: [2]physics3d.Rigid_Body
+		for box, i in pair {
+			bodies[i] = physics3d.make_dynamic(i32(i), box.at, 1.0, physics3d.Oriented_Box{half_extents = box.half_extents})
+			bodies[i].rotation = math3d.from_axis_angle(box.axis, box.angle)
+		}
+		contacts = physics3d.generate_contacts(&bodies[0], &bodies[1], &buffer)
+		testing.expect_value(t, len(contacts), 1)
+		for body, i in bodies {
+			local := math3d.rotate(math3d.conjugate(body.rotation), contacts[0].point - body.position)
+			outside := math3d.abs_components(local) - pair[i].half_extents
+			testing.expectf(t, max(outside.x, outside.y, outside.z) < 0.02, "%v", outside)
+		}
+	}
+}
+
+// Only a direction across the long edges has these apart, and those are almost parallel.
+@(test)
+long_boxes_that_are_almost_parallel_do_not_touch_across_a_gap :: proc(t: ^testing.T) {
+	touches :: proc(t: ^testing.T, distance, angle: f64) -> bool {
+		LONG :: physics3d.Oriented_Box{half_extents = {20.0, 0.1, 0.1}}
+		buffer: [4]physics3d.Contact
+		below := physics3d.make_dynamic(0, {}, 1.0, LONG)
+		above := physics3d.make_dynamic(1, {0, distance, distance}, 1.0, LONG)
+		above.rotation = math3d.from_axis_angle({0, 1, 1}, angle)
+		_, touch := physics3d.generate_contact(&below, &above)
+		testing.expect_value(t, len(physics3d.generate_contacts(&below, &above, &buffer)) > 0, touch)
+		return touch
+	}
+	for angle in ([?]f64{0.0001, 0.0009, 0.0011, 0.01}) {
+		testing.expect(t, !touches(t, 0.201, angle))
+		testing.expect(t, touches(t, 0.199, angle))
+	}
+}
+
+@(test)
+what_cannot_turn_or_is_round_touches_once :: proc(t: ^testing.T) {
+	buffer: [4]physics3d.Contact
+	floor := physics3d.make_static(0, {0, -0.5, 0}, physics3d.Oriented_Box{half_extents = {40.0, 0.5, 40.0}})
+	crate := physics3d.make_dynamic(1, {30, 0.48, 9}, 1.0, physics3d.Aligned_Box{half_extents = 0.5})
+	expect_points(t, physics3d.generate_contacts(&floor, &crate, &buffer), {{30, 0, 9}})
+	expect_points(t, physics3d.generate_contacts(&crate, &floor, &buffer), {{30, 0, 9}})
+	ball := physics3d.make_dynamic(1, {30, 0.48, 9}, 1.0, physics3d.Sphere{radius = 0.5})
+	expect_points(t, physics3d.generate_contacts(&floor, &ball, &buffer), {{30, 0, 9}})
+	ball.position.y = 0.6
+	testing.expect_value(t, len(physics3d.generate_contacts(&floor, &ball, &buffer)), 0)
+}
+
 @(private = "file")
 make_ramp :: proc() -> physics3d.Rigid_Body {
 	ramp := physics3d.make_static(0, {0, 2, 0}, physics3d.Oriented_Box{half_extents = {2.0, 0.12, 4.0}})

@@ -179,7 +179,7 @@ fn BoxPair3D::separate(self : BoxPair3D) -> Bool {
       let c = turn[i * 3 + j]
       let length_sq = 1.0 - c * c
       // Edges that run the same way span no axis that the faces lack.
-      if length_sq < 1.0e-6 {
+      if length_sq < 1.0e-12 {
         continue
       }
       let (j1, j2) = ((j + 1) % 3, (j + 2) % 3)
@@ -189,10 +189,16 @@ fn BoxPair3D::separate(self : BoxPair3D) -> Bool {
         hb[j2] * turn[i * 3 + j1].abs()
       let distance = self.delta_a[i2] * turn[i1 * 3 + j] -
         self.delta_a[i1] * turn[i2 * 3 + j]
-      let overlap = (reach - distance.abs()) / length_sq.sqrt()
-      if overlap <= 0.0 {
+      let room = reach - distance.abs()
+      if room <= 0.0 {
         return true
       }
+      // If they almost do, it can still have long boxes apart, but it is no good as
+      // a normal: the least turn of a box would swing it around.
+      if length_sq < 1.0e-6 {
+        continue
+      }
+      let overlap = room / length_sq.sqrt()
       if overlap < least * box_axis_preference {
         least = overlap
         self.axis = 6 + i * 3 + j

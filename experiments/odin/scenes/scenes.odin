@@ -48,6 +48,7 @@ FINGERPRINT_SCENES :: [?]Scene {
 	{"lean3d_64", Kind_3D.Lean, 64, 150},
 	{"rigid3d_60", Kind_3D.Rigid, 60, 240},
 	{"hit3d_36", Kind_3D.Hit, 36, 120},
+	{"stacks3d_80", Kind_3D.Stacks, 80, 180},
 }
 
 BENCH_SCENES :: [?]Scene {
@@ -65,6 +66,7 @@ BENCH_SCENES :: [?]Scene {
 	{"step_resting3d_256", Kind_3D.Resting, 256, 40},
 	{"step_rope3d_256", Kind_3D.Rope, 256, 8},
 	{"step_ball_chain3d_256", Kind_3D.Ball_Chain, 256, 8},
+	{"step_stacks3d_240", Kind_3D.Stacks, 240, 8},
 }
 
 World :: union {

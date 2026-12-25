@@ -26,6 +26,7 @@ Kind_3D :: enum {
 	Lean,
 	Rigid,
 	Hit,
+	Stacks,
 }
 
 @(private)
@@ -129,6 +130,8 @@ build_3d :: proc(w: ^physics3d.World, kind: Kind_3D, count: i32) {
 			body.angular_velocity.y = 0.4 // still turning when they fall asleep
 		}
 		add_falling_ball_3d(w, count + 1, 3.0)
+	case .Stacks:
+		build_stacks_3d(w, count)
 	}
 }
 
@@ -472,6 +475,65 @@ build_slide_3d :: proc(w: ^physics3d.World, count: i32) {
 		body.is_bullet = i % 2 == 0
 		physics3d.add_body(w, body)
 	}
+}
+
+// Boxes on boxes, five high: cubes that are exactly straight, turned at random, and turned by
+// an eighth in turn, whose faces share an octagon, and crossed planks. Half of the stacks stand
+// on a floor that comes before them in the order of the bodies, the others on one after them.
+// At the ends of the floors, other boxes slide, tip, spin, land and lie across a ridge, and two
+// that do not turn slide and slip off the ridge.
+@(private)
+build_stacks_3d :: proc(w: ^physics3d.World, count: i32) {
+	rows := f64((count + 19) / 20)
+	add_static_box_3d(w, STATIC_ID, {-6.0, -0.5, 0.0}, {6.0, 0.5, rows * 1.5 + 6.0})
+	jitter := Jitter{0x5EED_3D09}
+	for i in 0 ..< count {
+		column, level := i / 5, i % 5
+		half_extents := Vec3{0.5, 0.5, 0.5}
+		position := Vec3{f64(column % 4) * 3.0 - 4.5, 0.495 + f64(level) * 0.995, (f64(column / 4) - (rows - 1.0) * 0.5) * 3.0}
+		aside := next_vec3(&jitter) * {0.1, 0.0, 0.1}
+		angle := next_signed(&jitter) * 0.4
+		switch column % 4 {
+		case 0:
+			angle, aside = 0.0, 0.0
+		case 2:
+			angle = f64(level % 2) * math.PI * 0.25
+		case 3:
+			angle = f64(level % 2) * math.PI * 0.5
+			half_extents = {1.2, 0.5, 0.3}
+		}
+		add_box_3d(w, i, position + aside, half_extents, math3d.UNIT_Y, angle)
+	}
+	end := rows * 1.5 + 3.0
+	for side in i32(0) ..< 2 {
+		x, id := f64(side) * 12.0 - 10.0, 1000 + side * 10
+		add_box_3d(w, id, {x, 0.495, -end}, {0.5, 0.5, 0.5}, math3d.UNIT_Y, 0.3).velocity = {5.0, 0.0, 0.0}
+		add_box_3d(w, id + 1, {x, 0.995, 1.5 - end}, {0.25, 1.0, 0.25}, math3d.UNIT_Y, 0.0).velocity = {4.0, 0.0, 0.0}
+		add_box_3d(w, id + 2, {x, 0.495, end}, {0.5, 0.5, 0.5}, math3d.UNIT_Y, 0.0).angular_velocity = {0.0, 9.0, 0.0}
+		add_box_3d(w, id + 3, {x + 2.0, 1.5, end}, {0.5, 0.4, 0.3}, {0.6, 0.0, 0.8}, 0.7)
+		ridge := add_box_3d(w, id + 4, {x + 6.0, 0.0, end}, {0.5, 0.5, 2.0}, math3d.UNIT_Z, math.PI * 0.25)
+		ridge.type, ridge.inv_mass, ridge.inv_inertia = .Static, 0.0, 0.0
+		add_box_3d(w, id + 5, {x + 6.02, 1.5, end + 0.1}, {2.0, 0.4, 0.4}, math3d.UNIT_X, math.PI * 0.25)
+		for i in i32(0) ..< 2 {
+			at := Vec3{x + 3.0, 0.29, -end} if i == 0 else Vec3{x + 6.1, 1.4, end + 1.5}
+			crate := physics3d.make_dynamic(id + 6 + i, at, 1.0, physics3d.Aligned_Box{half_extents = {0.3, 0.3, 0.25}})
+			crate.velocity = {2.0 * f64(1 - i), 0.0, 0.5}
+			physics3d.add_body(w, crate)
+		}
+	}
+	floor := physics3d.make_static(STATIC_ID + 1, {6.0, -0.5, 0.0}, physics3d.Oriented_Box{half_extents = {6.0, 0.5, rows * 1.5 + 6.0}})
+	physics3d.add_body(w, floor)
+}
+
+// The pointer is valid until the next body is added.
+@(private)
+add_box_3d :: proc(w: ^physics3d.World, id: i32, position, half_extents, axis: Vec3, angle: f64) -> ^physics3d.Rigid_Body {
+	body := physics3d.make_dynamic(id, position, 1.0, physics3d.Oriented_Box{half_extents = half_extents})
+	body.rotation = math3d.from_axis_angle(axis, angle)
+	body.friction = 0.5
+	body.restitution = 0.0
+	physics3d.add_body(w, body)
+	return &w.bodies[len(w.bodies) - 1]
 }
 
 @(private)

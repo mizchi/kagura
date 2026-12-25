@@ -18,6 +18,7 @@ RESTITUTION_VELOCITY_THRESHOLD :: 1.0
 @(private)
 Contact_Constraint :: struct {
 	a, b:             i32, // indices into `World.bodies`
+	point:            i32, // which of the contacts of its pair this is, from 0
 	penetration:      f64,
 	r_a, r_b:         Vec3,
 	normal:           Row,
@@ -78,7 +79,7 @@ clamp_angular :: #force_inline proc "contextless" (omega: Vec3) -> Vec3 {
 @(private)
 make_contact_constraint :: proc(
 	a, b: ^Rigid_Body,
-	index_a, index_b: i32,
+	index_a, index_b, point: i32,
 	contact: Contact,
 	soft: common.Softness,
 ) -> Contact_Constraint {
@@ -100,6 +101,7 @@ make_contact_constraint :: proc(
 	return {
 		a = index_a,
 		b = index_b,
+		point = point,
 		penetration = contact.penetration,
 		r_a = r_a,
 		r_b = r_b,
@@ -143,9 +145,10 @@ apply_contact_impulse :: #force_inline proc "contextless" (a, b: ^Rigid_Body, ro
 }
 
 // One pass over one contact. Without `use_bias` the contact is rigid: nothing pushes
-// overlap out, and there is no softness or restitution.
+// overlap out, and there is no softness or restitution. `turned` is how far the shape of each
+// body has turned since the contacts were found.
 @(private)
-solve_contact :: proc "contextless" (c: ^Contact_Constraint, bodies: []Rigid_Body, use_bias: bool) {
+solve_contact :: proc "contextless" (c: ^Contact_Constraint, bodies: []Rigid_Body, turned: []Vec3, use_bias: bool) {
 	a, b := &bodies[c.a], &bodies[c.b]
 	turning := is_turning(a.angular_velocity) || is_turning(b.angular_velocity)
 	n := c.normal.axis
@@ -155,6 +158,9 @@ solve_contact :: proc "contextless" (c: ^Contact_Constraint, bodies: []Rigid_Bod
 	if use_bias {
 		// More than 0 apart, less than 0 overlapping, from where the bodies are now.
 		separation := math3d.dot(b.position + c.r_b - (a.position + c.r_a), n) - c.penetration
+		if c.normal.turns { // a corner of a box moves with the turn of the box as well
+			separation += math3d.dot(turned[c.b], c.normal.turn_b) - math3d.dot(turned[c.a], c.normal.turn_a)
+		}
 		bias := -c.soft.beta * (separation + SLOP) if separation + SLOP < 0.0 else 0.0
 		lambda = -(v_n + c.restitution_bias + bias + c.soft.gamma * c.normal_impulse) * c.normal_mass
 	} else {

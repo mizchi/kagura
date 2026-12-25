@@ -17,6 +17,7 @@ enum Kind3D {
   Lean
   Rigid
   Hit
+  Stacks
 }
 
 ///|
@@ -148,6 +149,7 @@ fn build_3d(kind : Kind3D, count : Int32) -> @physics3d.PhysicsWorld {
       }
       add_falling_ball_3d(world, count + 1, 3.0)
     }
+    Stacks => build_stacks_3d(world, count)
   }
   world
 }
@@ -685,6 +687,130 @@ fn build_slide_3d(world : @physics3d.PhysicsWorld, count : Int32) -> Unit {
       restitution: 0.25 * (i % 5).to_double(),
       is_bullet: i % 2 == 0,
     })
+  }
+}
+
+///|
+fn build_stacks_3d(world : @physics3d.PhysicsWorld, count : Int32) -> Unit {
+  let rows = ((count + 19) / 20).to_double()
+  let floor = vec3(6.0, 0.5, rows * 1.5 + 6.0)
+  add_static_box_3d(world, static_id, vec3(-6.0, -0.5, 0.0), floor)
+  let jitter : Jitter = { state: 0x5EED_3D09, }
+  let half_pi = @math.PI * 0.5
+  let quarter_pi = @math.PI * 0.25
+  let up = @math3d.Vec3::unit_y()
+  let cube = vec3(0.5, 0.5, 0.5)
+  for i in 0..<count {
+    let column = i / 5
+    let level = i % 5
+    let position = vec3(
+      (column % 4).to_double() * 3.0 - 4.5,
+      0.495 + level.to_double() * 0.995,
+      ((column / 4).to_double() - (rows - 1.0) * 0.5) * 3.0,
+    )
+    let aside = jitter.next_vec3().mul(vec3(0.1, 0.0, 0.1))
+    let turn = jitter.next_signed() * 0.4
+    let position = if column % 4 == 0 { position } else { position.add(aside) }
+    let (angle, half_extents) = match column % 4 {
+      0 => (0.0, cube)
+      1 => (turn, cube)
+      2 => ((level % 2).to_double() * quarter_pi, cube)
+      _ => ((level % 2).to_double() * half_pi, vec3(1.2, 0.5, 0.3))
+    }
+    world.add_body(box_3d(i, position, half_extents, up, angle))
+  }
+  let end = rows * 1.5 + 3.0
+  for side in 0..<2 {
+    let x = side.to_double() * 12.0 - 10.0
+    let id = 1000 + side * 10
+    world.add_body(
+      box_3d(id, vec3(x, 0.495, -end), cube, up, 0.3).with_velocity(
+        vec3(5.0, 0.0, 0.0),
+      ),
+    )
+    let tall = vec3(0.25, 1.0, 0.25)
+    world.add_body(
+      box_3d(id + 1, vec3(x, 0.995, 1.5 - end), tall, up, 0.0).with_velocity(
+        vec3(4.0, 0.0, 0.0),
+      ),
+    )
+    world.add_body({
+      ..box_3d(id + 2, vec3(x, 0.495, end), cube, up, 0.0),
+      angular_velocity: vec3(0.0, 9.0, 0.0),
+    })
+    world.add_body(
+      box_3d(
+        id + 3,
+        vec3(x + 2.0, 1.5, end),
+        vec3(0.5, 0.4, 0.3),
+        vec3(0.6, 0.0, 0.8),
+        0.7,
+      ),
+    )
+    world.add_body({
+      ..box_3d(
+        id + 4,
+        vec3(x + 6.0, 0.0, end),
+        vec3(0.5, 0.5, 2.0),
+        @math3d.Vec3::unit_z(),
+        quarter_pi,
+      ),
+      body_type: Static,
+      inv_mass: 0.0,
+      inv_inertia: 0.0,
+    })
+    world.add_body(
+      box_3d(
+        id + 5,
+        vec3(x + 6.02, 1.5, end + 0.1),
+        vec3(2.0, 0.4, 0.4),
+        @math3d.Vec3::unit_x(),
+        quarter_pi,
+      ),
+    )
+    for i in 0..<2 {
+      let at = if i == 0 {
+        vec3(x + 3.0, 0.29, -end)
+      } else {
+        vec3(x + 6.1, 1.4, end + 1.5)
+      }
+      world.add_body(
+        @physics3d.RigidBody::new_dynamic(
+          id + 6 + i,
+          at,
+          1.0,
+          AABBShape(half_extents=vec3(0.3, 0.3, 0.25), offset=zero3),
+        ).with_velocity(vec3(2.0 * (1 - i).to_double(), 0.0, 0.5)),
+      )
+    }
+  }
+  world.add_body(
+    @physics3d.RigidBody::new_static(
+      static_id + 1,
+      vec3(6.0, -0.5, 0.0),
+      BoxShape(half_extents=floor, offset=zero3),
+    ),
+  )
+}
+
+///|
+fn box_3d(
+  id : Int32,
+  position : @math3d.Vec3,
+  half_extents : @math3d.Vec3,
+  axis : @math3d.Vec3,
+  angle : Double,
+) -> @physics3d.RigidBody {
+  {
+    ..@physics3d.RigidBody::new_dynamic(
+      id,
+      position,
+      1.0,
+      BoxShape(half_extents~, offset=zero3),
+    ),
+    rotation: @math3d.Quaternion::from_axis_angle(axis, angle),
+    friction: 0.5,
+    restitution: 0.0,
   }
 }
 

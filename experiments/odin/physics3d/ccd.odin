@@ -5,6 +5,7 @@ import common "../physics_common"
 
 // How deep a bullet goes into what it hits. More than the `SLOP` that a body rests in
 // another, or the bullet would run into the side of every box in a row that it slides on.
+// The price: a bullet that would graze something and not even get this deep flies past it.
 @(private)
 BULLET_DEPTH :: 4.0 * SLOP
 

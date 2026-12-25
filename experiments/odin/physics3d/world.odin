@@ -26,6 +26,10 @@ World_Internal :: struct {
 	ball_constraints:     [dynamic]Ball_Constraint,
 	islands:              [dynamic]common.Island_Node,
 	start:                [dynamic]Vec3, // where the bodies were before the substep, if there is a bullet
+	// How far the shape of each body has turned since the contacts were found, in radians
+	// around the axes of the world. Only an `Oriented_Box` turns: the point where a ball
+	// touches stays where it is.
+	turned:               [dynamic]Vec3,
 }
 
 // Everything the world allocates, now or later, comes from `allocator`.
@@ -52,6 +56,7 @@ init_world :: proc(
 	w.ball_constraints = make([dynamic]Ball_Constraint, allocator)
 	w.islands = make([dynamic]common.Island_Node, allocator)
 	w.start = make([dynamic]Vec3, allocator)
+	w.turned = make([dynamic]Vec3, allocator)
 }
 
 destroy_world :: proc(w: ^World) {
@@ -66,6 +71,7 @@ destroy_world :: proc(w: ^World) {
 	delete(w.ball_constraints)
 	delete(w.islands)
 	delete(w.start)
+	delete(w.turned)
 	w^ = {}
 }
 
@@ -168,8 +174,10 @@ wake_on_new_gravity :: proc(w: ^World) {
 prepare_contacts :: proc(w: ^World, sub_dt: f64) {
 	spring := common.make_softness(w.config.contact_hertz, w.config.contact_damping_ratio, sub_dt)
 	collision3d.grid_clear(&w.grid)
+	resize(&w.turned, len(w.bodies))
 	for &body, i in w.bodies {
 		collision3d.grid_insert(&w.grid, i32(i), world_aabb(&body))
+		w.turned[i] = {}
 	}
 	clear(&w.contacts)
 	for pair in collision3d.grid_find_pairs(&w.grid) {
@@ -189,24 +197,37 @@ prepare_contacts :: proc(w: ^World, sub_dt: f64) {
 		if a.inv_mass < 1.0e-12 && b.inv_mass < 1.0e-12 {
 			continue
 		}
-		contact := generate_contact(a, b) or_continue
-		soft := common.Softness{} if is_bullet_hit(a, b, contact.normal, sub_dt) else spring
-		c := make_contact_constraint(a, b, pair[0], pair[1], contact, soft)
-		cached, found := common.contact_cache_find(&w.contact_cache, a.id, b.id)
-		// Only if the contact still faces about the same way.
-		if found && math3d.dot(cached.normal, contact.normal) > 0.9 {
-			WARM_FACTOR :: 0.8
-			c.normal_impulse = cached.normal_impulse * WARM_FACTOR
-			c.tangent_impulse = cached.tangent_impulse * WARM_FACTOR
-			if abs(c.normal_impulse) > 1.0e-15 || abs(c.tangent_impulse) > 1.0e-15 {
-				push := c.normal.axis * c.normal_impulse + c.tangent.axis * c.tangent_impulse
-				a.velocity += push * a.inv_mass
-				a.angular_velocity += math3d.cross(c.r_a, push) * a.inv_inertia
-				b.velocity -= push * b.inv_mass
-				b.angular_velocity -= math3d.cross(c.r_b, push) * b.inv_inertia
-			}
+		buffer: [4]Contact
+		first := len(w.contacts)
+		for contact, point in generate_contacts(a, b, &buffer) {
+			soft := common.Softness{} if is_bullet_hit(a, b, contact.normal, sub_dt) else spring
+			append(&w.contacts, make_contact_constraint(a, b, pair[0], pair[1], i32(point), contact, soft))
 		}
-		append(&w.contacts, c)
+		// After all of them are built, so that each sees how the bodies came to the pair.
+		for &c in w.contacts[first:] {
+			warm_start(w, &c)
+		}
+	}
+}
+
+// Start from the impulses that held the contact in the last frame.
+@(private)
+warm_start :: proc(w: ^World, c: ^Contact_Constraint) {
+	a, b := &w.bodies[c.a], &w.bodies[c.b]
+	cached, found := common.contact_cache_find(&w.contact_cache, a.id, b.id, c.point)
+	// Only if the contact still faces about the same way.
+	if !found || !(math3d.dot(cached.normal, c.normal.axis) > 0.9) {
+		return
+	}
+	WARM_FACTOR :: 0.8
+	c.normal_impulse = cached.normal_impulse * WARM_FACTOR
+	c.tangent_impulse = cached.tangent_impulse * WARM_FACTOR
+	if abs(c.normal_impulse) > 1.0e-15 || abs(c.tangent_impulse) > 1.0e-15 {
+		push := c.normal.axis * c.normal_impulse + c.tangent.axis * c.tangent_impulse
+		a.velocity += push * a.inv_mass
+		a.angular_velocity += math3d.cross(c.r_a, push) * a.inv_inertia
+		b.velocity -= push * b.inv_mass
+		b.angular_velocity -= math3d.cross(c.r_b, push) * b.inv_inertia
 	}
 }
 
@@ -247,7 +268,7 @@ integrate_velocities :: proc(w: ^World, sub_dt: f64) {
 solve_velocities :: proc(w: ^World, iterations: i32, use_bias: bool) {
 	for _ in 0 ..< iterations {
 		for &c in w.contacts {
-			solve_contact(&c, w.bodies[:], use_bias)
+			solve_contact(&c, w.bodies[:], w.turned[:], use_bias)
 		}
 		for &c in w.distance_constraints {
 			solve_distance(&c, w.bodies[:], use_bias)
@@ -271,6 +292,9 @@ integrate_positions :: proc(w: ^World, sub_dt: f64) {
 			body.position += body.velocity * sub_dt
 		}
 		if is_turning(body.angular_velocity) {
+			if _, is_turned := body.collider.(Oriented_Box); is_turned {
+				w.turned[i] += body.angular_velocity * sub_dt
+			}
 			speed := math3d.length(body.angular_velocity)
 			turn := math3d.from_axis_angle(body.angular_velocity * (1.0 / speed), speed * sub_dt)
 			body.rotation = math3d.normalize(math3d.then(body.rotation, turn))
@@ -302,6 +326,7 @@ save_impulses :: proc(w: ^World) {
 			w.bodies[c.a].id,
 			w.bodies[c.b].id,
 			common.Cached_Contact(Vec3){c.normal.axis, c.normal_impulse, c.tangent_impulse},
+			c.point,
 		)
 	}
 }

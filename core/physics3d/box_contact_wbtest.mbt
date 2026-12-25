@@ -249,6 +249,24 @@ test "a pair in which nothing can turn has one contact" {
 }
 
 ///|
+/// Only an axis across the long edges has these apart, and those are almost parallel.
+test "long boxes that are almost parallel do not touch across a gap" {
+  let long = (20.0, 0.1, 0.1)
+  for angle in [0.0001, 0.0009, 0.0011, 0.01] {
+    let touches = distance => {
+      let above = box_at(1, (0.0, distance, distance), long)
+      let above = turned(above, (0.0, 1.0, 1.0), angle)
+      let below = box_at(0, (0.0, 0.0, 0.0), long)
+      let touches = !contacts_of(below, above).is_empty()
+      assert_eq(generate_contact(below, above) is Some(_), touches)
+      touches
+    }
+    assert_false(touches(0.201))
+    assert_true(touches(0.199))
+  }
+}
+
+///|
 test "each contact of a pair starts from its own impulse" {
   let cache = ContactCache3D::new()
   let up = @math3d.Vec3::unit_y()

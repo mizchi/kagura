@@ -56,7 +56,9 @@ grid_insert :: proc(g: ^Grid, id: i32, box: Aabb) {
 	for cx in first.x ..= last.x {
 		for cy in first.y ..= last.y {
 			for cz in first.z ..= last.z {
-				row, _ := common.table_put(&g.cells, [3]i32{cx, cy, cz})
+				// The contact cache has keys of the same length, and with two callers the compiler
+				// no longer inlines this on its own. That made a step up to a third longer.
+				row, _ := #force_inline common.table_put(&g.cells, [3]i32{cx, cy, cz})
 				if int(row) == len(g.cell_items) {
 					append(&g.cell_items, make([dynamic]i32, g.cell_items.allocator))
 				}

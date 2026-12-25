@@ -37,6 +37,9 @@ Softness :: struct {
 
 @(private)
 make_softness :: proc(hertz, damping_ratio, sub_dt: f64) -> Softness {
+	if hertz == 0.0 {
+		return {} // no spring: a rigid row that leaves the position error alone
+	}
 	omega := 2.0 * math.PI * hertz
 	gamma := 1.0 / (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
 	return {gamma, sub_dt * omega * omega * gamma}

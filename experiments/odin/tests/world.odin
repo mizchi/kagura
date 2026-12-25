@@ -177,12 +177,18 @@ only_a_bullet_stops_at_a_thin_wall :: proc(t: ^testing.T) {
 
 @(test)
 a_distance_joint_keeps_its_length :: proc(t: ^testing.T) {
+	swing_on_a_rod(t, 30.0)
+	swing_on_a_rod(t, 0.0) // rigid
+}
+
+@(private = "file")
+swing_on_a_rod :: proc(t: ^testing.T, hertz: f64) {
 	w: physics2d.World
 	physics2d.init_world(&w, GRAVITY, 10.0)
 	defer physics2d.destroy_world(&w)
 	physics2d.add_body(&w, physics2d.make_static(0, {0.0, 5.0}, physics2d.Circle{radius = 0.1}))
 	add_dynamic(&w, 1, {2.0, 5.0}, physics2d.Circle{radius = 0.2})
-	physics2d.add_joint(&w, physics2d.Distance_Joint{body_a_id = 0, body_b_id = 1, rest_length = 2.0, hertz = 30.0, damping_ratio = 1.0})
+	physics2d.add_joint(&w, physics2d.Distance_Joint{body_a_id = 0, body_b_id = 1, rest_length = 2.0, hertz = hertz, damping_ratio = 1.0})
 	lowest := 5.0
 	for _ in 0 ..< 180 {
 		physics2d.step(&w, DT)
@@ -195,12 +201,18 @@ a_distance_joint_keeps_its_length :: proc(t: ^testing.T) {
 
 @(test)
 a_revolute_joint_keeps_its_anchors_together :: proc(t: ^testing.T) {
+	swing_on_a_pin(t, 30.0)
+	swing_on_a_pin(t, 0.0) // rigid
+}
+
+@(private = "file")
+swing_on_a_pin :: proc(t: ^testing.T, hertz: f64) {
 	w: physics2d.World
 	physics2d.init_world(&w, GRAVITY, 10.0)
 	defer physics2d.destroy_world(&w)
 	physics2d.add_body(&w, physics2d.make_static(0, {0.0, 5.0}, physics2d.Circle{radius = 0.1}))
 	add_dynamic(&w, 1, {0.75, 5.0}, physics2d.Circle{radius = 0.2})
-	physics2d.add_joint(&w, physics2d.Revolute_Joint{body_a_id = 0, body_b_id = 1, local_anchor_b = {-0.75, 0.0}, hertz = 30.0, damping_ratio = 1.0})
+	physics2d.add_joint(&w, physics2d.Revolute_Joint{body_a_id = 0, body_b_id = 1, local_anchor_b = {-0.75, 0.0}, hertz = hertz, damping_ratio = 1.0})
 	for _ in 0 ..< 180 {
 		physics2d.step(&w, DT)
 		link := physics2d.get_body(&w, 1)
@@ -210,7 +222,6 @@ a_revolute_joint_keeps_its_anchors_together :: proc(t: ^testing.T) {
 	testing.expect(t, abs(physics2d.get_body(&w, 1).angle) > 0.5)
 }
 
-// The MoonBit version gives the second joint the first one's rest length here.
 @(test)
 a_joint_to_a_missing_body_leaves_the_others_alone :: proc(t: ^testing.T) {
 	w: physics2d.World
@@ -293,20 +304,41 @@ a_steady_scene_stops_allocating :: proc(t: ^testing.T) {
 	testing.expect_value(t, counting.count, 0)
 }
 
-// What a paused game asks for. Softness divides by the step, so the impulses are not
-// finite and must not reach the bodies.
+// What a paused game asks for.
 @(test)
-a_step_of_no_time_moves_nothing :: proc(t: ^testing.T) {
+a_step_of_no_time_only_drops_the_forces :: proc(t: ^testing.T) {
+	paused, straight: physics2d.World
+	for w in ([?]^physics2d.World{&paused, &straight}) {
+		physics2d.init_world(w, GRAVITY, 2.0)
+		add_floor(w)
+		add_dynamic(w, 1, {0.0, 0.45}, BALL)
+		run(w, 1)
+	}
+	defer physics2d.destroy_world(&paused)
+	defer physics2d.destroy_world(&straight)
+	for _ in 0 ..< 3 {
+		physics2d.apply_force(physics2d.get_body(&paused, 1), {50.0, 0.0})
+		physics2d.step(&paused, 0.0)
+		testing.expect_value(t, physics2d.get_body(&paused, 1)^, physics2d.get_body(&straight, 1)^)
+	}
+	run(&paused, 60)
+	run(&straight, 60)
+	testing.expect_value(t, physics2d.get_body(&paused, 1)^, physics2d.get_body(&straight, 1)^)
+	testing.expect(t, abs(physics2d.get_body(&paused, 1).position.y - 0.5) < 0.02)
+}
+
+@(test)
+contacts_at_0_hertz_are_rigid :: proc(t: ^testing.T) {
+	config := physics2d.DEFAULT_SOLVER_CONFIG
+	config.contact_hertz = 0.0
 	w: physics2d.World
-	physics2d.init_world(&w, GRAVITY, 2.0)
+	physics2d.init_world(&w, GRAVITY, 2.0, config)
 	defer physics2d.destroy_world(&w)
 	add_floor(&w)
-	physics2d.add_body(&w, physics2d.make_dynamic(1, {0.0, 0.45}, 1.0, BALL))
-	run(&w, 1)
-	before := physics2d.get_body(&w, 1)^
-	physics2d.step(&w, 0.0)
-	after := physics2d.get_body(&w, 1)^
-	testing.expect_value(t, physics2d.contact_count(&w), 1)
-	testing.expect_value(t, after.position, before.position)
-	testing.expect(t, after.velocity.y == after.velocity.y, "velocity is NaN")
+	add_dynamic(&w, 1, {-3.0, 0.6}, BALL)
+	add_dynamic(&w, 2, {3.0, 0.4}, BALL)
+	run(&w, 120)
+	// They hold a body up, and leave one that starts in the floor where it is.
+	testing.expect(t, abs(physics2d.get_body(&w, 1).position.y - 0.5) < 0.05)
+	testing.expect(t, abs(physics2d.get_body(&w, 2).position.y - 0.4) < 1.0e-9)
 }

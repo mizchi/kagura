@@ -40,19 +40,19 @@ just odin-compare --bench   # 比較のあと速度も測る（約 1 分）
 
 | 比較 | 結果 |
 |---|---|
-| Odin native と MoonBit native | 69 / 69 一致 |
-| Odin wasm と MoonBit JS | 67 / 67 一致（物理のシーンのみ） |
+| Odin native と MoonBit native | 77 / 77 一致 |
+| Odin wasm と MoonBit JS | 75 / 75 一致（物理のシーンのみ） |
 
 Odin 版の最適化は `-o:none`、`-o:minimal`、`-o:speed` のどれでも同じ結果になる。
 
-比較が違いを見つけられることは、Odin 版の 38 か所を 1 つずつ書き換えて確かめた。
-定数の変更、符号や順序の入れ替え、式の結合順の変更などで、38 件すべてが不一致になった。
+比較が違いを見つけられることは、Odin 版の 46 か所を 1 つずつ書き換えて確かめた。
+定数の変更、符号や順序の入れ替え、式の結合順の変更などで、46 件すべてが不一致になった。
 
 ### `sin` と `cos`
 
 native と web の組み合わせを分けているのは、`sin` / `cos` の実装が実行環境ごとに違うため。
 **MoonBit 版どうしでも、native と JS の結果は一致しない。** 角度を使う `hinge_64`、`tumble_60`、
-`relax_60`、`overlap_48` で差が出る。リプレイを native と web の間で共有する場合は注意が必要。
+`relax_60`、`overlap_48`、`rigid_60` で差が出る。リプレイを native と web の間で共有する場合は注意が必要。
 
 Odin の wasm は、既定では自前の `sin` / `cos` を使う。ここでは JS の `Math` を呼び、
 MoonBit JS と揃えている（`vector/vector.odin`）。
@@ -95,16 +95,7 @@ MoonBit JS と揃えている（`vector/vector.odin`）。
 
 配列の境界チェックは有効にしたまま測っている。
 
-## MoonBit 版と動作が違う箇所
+## MoonBit 版から引き継いだ制限
 
-存在しない body を指す距離ジョイントがあるとき、MoonBit 版は**それより後のジョイントに、
-別のジョイントの `rest_length` を使う**。`core/physics2d/world.mbt` の `phase_solve_velocities` が、
-スキップした分だけずれた番号で `joints_distance` を引くため。Odin 版は長さを拘束ごとに持つので
-ずれない。比較のシーンには、この条件を含めていない。
-
-次の動作は MoonBit 版と同じで、直していない。
-
-- `AABBShape2D` の箱は、幅の広い床の中心から離れた場所に置くと回転し始め、床を抜ける。
-  箱どうしの接触点を、2 つの中心の中点としているため。`OBBShape2D` と円では起きない
-- `step(0)` を呼ぶと、接触している body の位置と速度が次の `step` で NaN になる。
-  接触の柔らかさを `dt` で割って求めるため。ポーズ中は `step` を呼ばない
+`AABBShape2D` の箱は、幅の広い床の中心から離れた場所に置くと回転し始め、床を抜ける。
+箱どうしの接触点を、2 つの中心の中点としているため。`OBBShape2D` と円では起きない。

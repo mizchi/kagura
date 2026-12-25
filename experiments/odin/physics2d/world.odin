@@ -122,6 +122,12 @@ find_body_index :: proc(w: ^World, id: i32) -> (index: i32, found: bool) {
 
 // Advance the world by `dt` seconds.
 step :: proc(w: ^World, dt: f64) {
+	if dt == 0.0 {
+		// Softness divides by `dt`. Solving here would leave NaN in the contact cache, and
+		// the next step would warm start the bodies with it.
+		clear_forces(w)
+		return
+	}
 	sub_dt := dt / f64(w.config.substeps)
 	wake_on_new_gravity(w)
 	find_touching_pairs(w)

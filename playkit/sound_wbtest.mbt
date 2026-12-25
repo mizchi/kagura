@@ -38,6 +38,21 @@ extern "js" fn heard() -> String =
   #| }
 
 ///|
+/// Let time pass on the device, which tells of the notes that end meanwhile.
+extern "js" fn pass(seconds : Double) -> Unit =
+  #| seconds => {
+  #|   const now = (globalThis.__playkitAudio.currentTime += seconds);
+  #|   for (const note of globalThis.__playkitTestHeard) {
+  #|     if (note.end <= now && !note.over) { note.over = true; note.onended(); }
+  #|   }
+  #| }
+
+///|
+/// How many notes the page still knows.
+extern "js" fn remembered() -> Int32 =
+  #| () => globalThis.__playkitNotes.size
+
+///|
 extern "js" fn stop_listening() -> Unit =
   #| () => {
   #|   for (const name of ["AudioContext", "__playkitTestHeard", "__playkitAudio", "__playkitNotes"]) delete globalThis[name];
@@ -101,5 +116,64 @@ test "a game that skips the scene itself stops the sounds too" {
   runner.game.cutscenes.director.skip()
   runner.act(["wait 1"]) |> ignore
   assert_eq(heard(), "left 500, cut 100")
+  stop_listening()
+}
+
+///|
+test "what a fact sounds at a skip goes on when the next scene is skipped too" {
+  listen()
+  let runner = acting(scene()..wait(200)..fact(() => tone(1.0, 1.0, 9000.0)))
+  runner.game.cutscenes.play(
+    scene()..cue(() => tone(2.0, 2.0, 9000.0))..wait(200),
+  )
+  runner.act(["wait 5", "hold escape 40", "wait 5", "hold escape 40"]) |> ignore
+  assert_eq(heard(), "left 1, cut 2")
+}
+
+///|
+test "a skip does not stop the sounds of the scene before, which was seen to its end" {
+  listen()
+  let runner = acting(scene()..cue(() => tone(1.0, 1.0, 9000.0))..wait(10))
+  runner.game.cutscenes.play(
+    scene()..cue(() => tone(2.0, 2.0, 9000.0))..wait(200),
+  )
+  runner.act(["wait 20", "hold escape 40"]) |> ignore
+  assert_eq(heard(), "left 1, cut 2")
+}
+
+///|
+test "a cue that sounds and then skips the scene is stopped, its facts are not" {
+  listen()
+  let runner = acting(scene())
+  runner.act(["wait 2"]) |> ignore
+  let cutscenes = runner.game.cutscenes
+  cutscenes.play(
+    scene()
+    ..wait(5)
+    ..cue(() => {
+      tone(1.0, 1.0, 9000.0)
+      cutscenes.director.skip()
+    })
+    ..fact(() => tone(2.0, 2.0, 9000.0)),
+  )
+  runner.act(["wait 20"]) |> ignore
+  assert_eq(heard(), "left 2, cut 1")
+}
+
+///|
+test "the page forgets the notes that have ended, also those cut off" {
+  listen()
+  let runner = acting(scene()..cue(() => tone(1.0, 1.0, 9000.0))..wait(200))
+  runner.act(["wait 2"]) |> ignore
+  tone(2.0, 2.0, 1000.0)
+  tone(3.0, 3.0, 5000.0)
+  assert_eq(remembered(), 3)
+  pass(1.5)
+  assert_eq(remembered(), 2)
+  runner.act(["wait 2", "hold escape 40"]) |> ignore
+  pass(0.1)
+  assert_eq(remembered(), 1)
+  pass(4.0)
+  assert_eq(remembered(), 0)
   stop_listening()
 }

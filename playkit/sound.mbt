@@ -40,6 +40,51 @@ fn sound_note(
 }
 
 ///|
+/// The notes of the scene that plays, for stopping them when it is skipped. The
+/// game's own do not belong to it, so they count only from `listen` to `rest`,
+/// while the scene takes a step.
+priv struct SceneSounds {
+  notes : Array[Int32]
+  /// The latest note that is not the scene's, while it takes a step.
+  mut since : Int32?
+}
+
+///|
+fn SceneSounds::listen(self : SceneSounds) -> Unit {
+  self.since = Some(notes.val)
+}
+
+///|
+fn SceneSounds::rest(self : SceneSounds) -> Unit {
+  self.gather()
+  self.since = None
+}
+
+///|
+fn SceneSounds::gather(self : SceneSounds) -> Unit {
+  guard self.since is Some(since) else { return }
+  for id in since..<notes.val {
+    self.notes.push(id + 1)
+  }
+  self.listen()
+}
+
+///|
+/// Another scene begins. What was sounded before rings out.
+fn SceneSounds::begin(self : SceneSounds) -> Unit {
+  self.gather()
+  self.notes.clear()
+}
+
+///|
+/// The scene is skipped. What its facts sound from here on is not a part of it.
+fn SceneSounds::stop(self : SceneSounds) -> Unit {
+  self.gather()
+  host_hush(FixedArray::from_array(self.notes))
+  self.notes.clear()
+}
+
+///|
 /// Play a cue. `pitch` scales its frequency, for telling similar events apart.
 pub fn play(sound : Sound, pitch~ : Double = 1.0) -> Unit {
   host_heard(@debug.to_string(sound))

@@ -50,7 +50,8 @@ struct Director[V] {
   mut skip_armed : Bool
   /// Skip in the next step, as if the key had been held long enough.
   mut leaving : Bool
-  mut skips : Int32
+  begins : () -> Unit
+  skipped : () -> Unit
 }
 
 ///|
@@ -59,9 +60,15 @@ let bars_ticks : Int32 = 20
 ///|
 /// A scene is skipped when skip is held for `skip_ticks`. `letters` is how many
 /// characters of a line appear in a tick.
+///
+/// `begins` is called before the first step of every scene, and `skipped` when one
+/// is left, before its remaining facts happen: there, stop what the scene started
+/// that goes on by itself, such as a long sound.
 pub fn[V] Director::new(
   skip_ticks~ : Int32 = 36,
   letters~ : Double = 0.5,
+  begins~ : () -> Unit = () => (),
+  skipped~ : () -> Unit = () => (),
 ) -> Director[V] {
   {
     skip_ticks: skip_ticks.max(1),
@@ -81,7 +88,8 @@ pub fn[V] Director::new(
     skip_held: 0,
     skip_armed: false,
     leaving: false,
-    skips: 0,
+    begins,
+    skipped,
   }
 }
 
@@ -96,13 +104,6 @@ pub fn[V] Director::play(self : Director[V], scene : Cutscene[V]) -> Unit {
 /// True until the camera is back in the game.
 pub fn[V] Director::is_playing(self : Director[V]) -> Bool {
   self.now is Some(_) || !self.queue.is_empty()
-}
-
-///|
-/// How many scenes were skipped so far. When it grows, stop what a scene started
-/// that goes on by itself, such as a long sound.
-pub fn[V] Director::skips(self : Director[V]) -> Int32 {
-  self.skips
 }
 
 ///|
@@ -230,6 +231,7 @@ pub fn[V] Director::report(self : Director[V]) -> Json {
 
 ///|
 fn[V] Director::begin(self : Director[V]) -> Unit {
+  (self.begins)()
   self.now = Some(self.queue.remove(0))
   self.at = 0
   self.waited = 0
@@ -419,7 +421,7 @@ fn[V] Director::leave(self : Director[V]) -> Unit {
   self.spans = []
   self.layers = []
   self.skip_held = 0
-  self.skips += 1
+  (self.skipped)()
   let mut clock = 0
   for step in rest {
     match step {

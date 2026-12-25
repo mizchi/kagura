@@ -205,17 +205,26 @@ pub(all) struct BallJoint3D {
 }
 
 ///|
+/// The impulse that takes a unit of velocity away at a point which two bodies
+/// share, as a symmetric matrix.
+pub(all) struct PointMass3D {
+  xx : Double
+  xy : Double
+  xz : Double
+  yy : Double
+  yz : Double
+  zz : Double
+}
+
+///|
 pub(all) struct BallJointConstraint3D {
   idx_a : Int32
   idx_b : Int32
+  local_anchor_a : @math3d.Vec3
+  local_anchor_b : @math3d.Vec3
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
-  effective_mass_x : Double
-  effective_mass_y : Double
-  effective_mass_z : Double
-  unbiased_effective_mass_x : Double
-  unbiased_effective_mass_y : Double
-  unbiased_effective_mass_z : Double
+  effective_mass : PointMass3D
   gamma : Double
   bias_coefficient : Double
   mut acc_impulse_x : Double

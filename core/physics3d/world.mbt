@@ -715,7 +715,7 @@ pub fn PhysicsWorld::step(self : PhysicsWorld, dt : Double) -> Unit {
   // so the store has to come before that.
   let vel = self.velocity_state
   vel.load(self.bodies)
-  for _s = 0; _s < substeps; _s = _s + 1 {
+  for s in 0..<substeps {
     self.phase_integrate_velocities(vel, sub_dt)
     self.phase_solve_velocities(
       constraints,
@@ -725,6 +725,11 @@ pub fn PhysicsWorld::step(self : PhysicsWorld, dt : Double) -> Unit {
       config.velocity_iterations,
     )
     self.phase_integrate_positions(vel, sub_dt)
+    if s + 1 < substeps || relax_iterations > 0 {
+      for i, c in ball_constraints {
+        ball_constraints[i] = turn_ball_joint3d(c, self.bodies)
+      }
+    }
     // Relaxation: the biased pass above had to inject velocity to push overlap
     // out, and that velocity is still in the buffer. Solving the same
     // constraints rigidly takes it back out. Off by default.

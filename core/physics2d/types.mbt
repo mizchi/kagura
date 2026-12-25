@@ -153,13 +153,23 @@ pub(all) struct RevoluteJoint2D {
 }
 
 ///|
+/// The impulse that takes a unit of velocity away at a point which two bodies
+/// share, as a symmetric matrix.
+pub(all) struct PointMass2D {
+  xx : Double
+  xy : Double
+  yy : Double
+}
+
+///|
 pub(all) struct RevoluteJointConstraint2D {
   idx_a : Int32
   idx_b : Int32
+  local_anchor_a : @vector.Vec2
+  local_anchor_b : @vector.Vec2
   r_a : @vector.Vec2
   r_b : @vector.Vec2
-  effective_mass_x : Double
-  effective_mass_y : Double
+  effective_mass : PointMass2D
   gamma : Double
   bias_coefficient : Double
   mut acc_impulse_x : Double

@@ -163,6 +163,33 @@ pub fn solve_distance_joint(
 // ============================================================
 
 ///|
+/// A push along x at an anchor beside the center of mass also turns the body,
+/// which moves the anchor along y. So the two rows are solved together: each on
+/// its own overshoots, and a light body on a long arm flies apart.
+fn point_mass2d(
+  a : RigidBody2D,
+  b : RigidBody2D,
+  r_a : @vector.Vec2,
+  r_b : @vector.Vec2,
+  gamma : Double,
+) -> PointMass2D {
+  let ia = a.inv_inertia
+  let ib = b.inv_inertia
+  let linear = a.inv_mass + b.inv_mass + gamma
+  let k_xx = linear + r_a.y * r_a.y * ia + r_b.y * r_b.y * ib
+  let k_yy = linear + r_a.x * r_a.x * ia + r_b.x * r_b.x * ib
+  let k_xy = -(r_a.x * r_a.y * ia + r_b.x * r_b.y * ib)
+  let det = k_xx * k_yy - k_xy * k_xy
+  if det > 1.0e-12 * k_xx * k_yy {
+    let inv_det = 1.0 / det
+    { xx: k_yy * inv_det, xy: -k_xy * inv_det, yy: k_xx * inv_det, }
+  } else {
+    // The bodies cannot be moved in every direction, as when both are static.
+    { xx: 0.0, xy: 0.0, yy: 0.0, }
+  }
+}
+
+///|
 pub fn precompute_revolute_joint(
   joint : RevoluteJoint2D,
   bodies : Array[RigidBody2D],
@@ -180,34 +207,34 @@ pub fn precompute_revolute_joint(
   let r_b = rotate_vec2(joint.local_anchor_b, b.angle)
   // Soft constraint params
   let (gamma, beta) = joint_softness(joint.hertz, joint.damping_ratio, sub_dt)
-  // Effective mass for X axis (1,0)
-  let r_a_cross_x = -r_a.y // r_a cross (1,0) = r_a.x*0 - r_a.y*1
-  let r_b_cross_x = -r_b.y
-  let k_x = a.inv_mass +
-    b.inv_mass +
-    r_a_cross_x * r_a_cross_x * a.inv_inertia +
-    r_b_cross_x * r_b_cross_x * b.inv_inertia
-  // Effective mass for Y axis (0,1)
-  let r_a_cross_y = r_a.x // r_a cross (0,1) = r_a.x*1 - r_a.y*0
-  let r_b_cross_y = r_b.x
-  let k_y = a.inv_mass +
-    b.inv_mass +
-    r_a_cross_y * r_a_cross_y * a.inv_inertia +
-    r_b_cross_y * r_b_cross_y * b.inv_inertia
-  let eff_mass_x = if k_x + gamma > 1.0e-12 { 1.0 / (k_x + gamma) } else { 0.0 }
-  let eff_mass_y = if k_y + gamma > 1.0e-12 { 1.0 / (k_y + gamma) } else { 0.0 }
   Some({
     idx_a,
     idx_b,
+    local_anchor_a: joint.local_anchor_a,
+    local_anchor_b: joint.local_anchor_b,
     r_a,
     r_b,
-    effective_mass_x: eff_mass_x,
-    effective_mass_y: eff_mass_y,
+    effective_mass: point_mass2d(a, b, r_a, r_b, gamma),
     gamma,
     bias_coefficient: beta,
     acc_impulse_x: 0.0,
     acc_impulse_y: 0.0,
   })
+}
+
+///|
+/// Turns the arms of the constraint with its bodies, which have moved on since
+/// it was made. A light body turns far within a frame, and pushing it along the
+/// arm that it had at the start of the frame makes it swing ever faster.
+fn turn_revolute_joint(
+  c : RevoluteJointConstraint2D,
+  bodies : Array[RigidBody2D],
+) -> RevoluteJointConstraint2D {
+  let a = bodies[c.idx_a]
+  let b = bodies[c.idx_b]
+  let r_a = rotate_vec2(c.local_anchor_a, a.angle)
+  let r_b = rotate_vec2(c.local_anchor_b, b.angle)
+  { ..c, r_a, r_b, effective_mass: point_mass2d(a, b, r_a, r_b, c.gamma), }
 }
 
 ///|
@@ -243,55 +270,20 @@ pub fn solve_revolute_joint(
   let vby = bvy + r_b.x * bw
   let v_rel_x = vbx - vax
   let v_rel_y = vby - vay
-  // X constraint
-  // Rigid effective masses on the relax path, recomputed rather than stored --
-  // see `solve_constraint2d`. Same expressions the precompute uses.
-  let rigid_mass_x = if use_bias {
-    0.0
+  let (px, py, mass) = if use_bias {
+    (
+      v_rel_x + c.bias_coefficient * error.x + c.gamma * c.acc_impulse_x,
+      v_rel_y + c.bias_coefficient * error.y + c.gamma * c.acc_impulse_y,
+      c.effective_mass,
+    )
   } else {
-    let r_a_cross_x = -r_a.y
-    let r_b_cross_x = -r_b.y
-    let k_x = a.inv_mass +
-      b.inv_mass +
-      r_a_cross_x * r_a_cross_x * a.inv_inertia +
-      r_b_cross_x * r_b_cross_x * b.inv_inertia
-    if k_x > 1.0e-12 {
-      1.0 / k_x
-    } else {
-      0.0
-    }
+    // Rigid effective mass on the relax path, recomputed rather than stored --
+    // see `solve_constraint2d`.
+    (v_rel_x, v_rel_y, point_mass2d(a, b, r_a, r_b, 0.0))
   }
-  let rigid_mass_y = if use_bias {
-    0.0
-  } else {
-    let r_a_cross_y = r_a.x
-    let r_b_cross_y = r_b.x
-    let k_y = a.inv_mass +
-      b.inv_mass +
-      r_a_cross_y * r_a_cross_y * a.inv_inertia +
-      r_b_cross_y * r_b_cross_y * b.inv_inertia
-    if k_y > 1.0e-12 {
-      1.0 / k_y
-    } else {
-      0.0
-    }
-  }
-  let lambda_x = if use_bias {
-    -(v_rel_x + c.bias_coefficient * error.x + c.gamma * c.acc_impulse_x) *
-    c.effective_mass_x
-  } else {
-    -v_rel_x * rigid_mass_x
-  }
-  let new_acc_x = c.acc_impulse_x + lambda_x
+  let new_acc_x = c.acc_impulse_x - (mass.xx * px + mass.xy * py)
   let delta_x = new_acc_x - c.acc_impulse_x
-  // Y constraint
-  let lambda_y = if use_bias {
-    -(v_rel_y + c.bias_coefficient * error.y + c.gamma * c.acc_impulse_y) *
-    c.effective_mass_y
-  } else {
-    -v_rel_y * rigid_mass_y
-  }
-  let new_acc_y = c.acc_impulse_y + lambda_y
+  let new_acc_y = c.acc_impulse_y - (mass.xy * px + mass.yy * py)
   let delta_y = new_acc_y - c.acc_impulse_y
   if delta_x.abs() > 1.0e-15 || delta_y.abs() > 1.0e-15 {
     // Cross products for angular impulse

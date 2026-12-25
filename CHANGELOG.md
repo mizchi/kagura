@@ -212,6 +212,11 @@ All notable changes to this project will be documented in this file.
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
 - `physics3d`: joints turn their anchors with the bodies. Anchors away from the center
   pointed the wrong way, even on bodies that were not rotated.
+- `physics2d` and `physics3d`: revolute and ball joints hold light bodies on long arms.
+  Such bodies drifted off their joint, and flew apart with `relax_iterations: 1` or in
+  a chain. Scenes with these joints move slightly differently. `RevoluteJointConstraint2D`
+  and `BallJointConstraint3D` now hold the anchors and one `effective_mass`, a matrix, in
+  place of a number per axis.
 - `terrain3d.grid_to_mesh3d`: floors and the top, bottom, left and right of walls face
   outward. They faced inward, so they were not drawn. Code that reversed the indices
   to work around this has to stop doing so.

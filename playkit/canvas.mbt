@@ -27,14 +27,14 @@ pub fn Spot::contains(self : Spot, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Geometry of one color. Fills and glyphs share the page, so color is the only
-/// reason to start another.
+/// Geometry of one color from one picture. Fills and glyphs share a page, so
+/// for them color is the only reason to start another.
 priv struct Batch {
+  /// The page for shapes and text, or a picture of the game's own.
+  page : Int32
   color : Int32
   alpha : Double
-  /// The page for shapes and text, or a picture of the game's own.
-  image : Int32
-  /// Commands that render `image`, submitted before it is shown.
+  /// Commands that render `page`, submitted before it is shown.
   prepare : ((@engine.EngineContext) -> Array[@gfx.DrawTrianglesCommand])?
   vertices : Array[Double]
   indices : Array[Int32]
@@ -179,7 +179,7 @@ fn Canvas::commands(
       blend,
       batch.vertices,
       batch.indices,
-      [batch.image],
+      [batch.page],
       @renderer2d.color_to_uniform_dwords(
         @renderer2d.color_from_hex_alpha(batch.color, batch.alpha),
       ),

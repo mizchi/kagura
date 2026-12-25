@@ -8,6 +8,8 @@ import {
   "mizchi/renderer2d@0.8.0",
   "mizchi/kagura_engine@0.8.0",
   "mizchi/kagura_core@0.8.0",
+  "mizchi/kagura_platform@0.8.0",
+  "mizchi/atlas@0.8.0",
   "mizchi/web_runtime_hooks@0.8.0",
   "mizchi/geom@0.8.0",
   "mizchi/mesh3d@0.8.0",

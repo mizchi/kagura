@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/debug",
+  "mizchi/atlas",
   "mizchi/geom/vector",
   "mizchi/gfx",
   "mizchi/kagura_core" @core,
@@ -7,6 +8,7 @@ import {
   "mizchi/kagura_core/random",
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/runtime",
+  "mizchi/kagura_platform/fetch",
   "mizchi/kagura_ui" @ui,
   "mizchi/renderer2d",
   "mizchi/web_runtime_hooks" @hooks,

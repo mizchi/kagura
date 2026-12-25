@@ -5,6 +5,7 @@ priv struct Pop {
   y : Double
   color : Int32
   size : Double
+  outline : Bool
   mut age : Int32
 }
 
@@ -38,7 +39,8 @@ pub fn Fx::new() -> Fx {
 let pop_life : Int32 = 48
 
 ///|
-/// A short text that rises and fades from its center.
+/// A short text that rises and fades from its center. `outline` makes it
+/// bold with a dark edge all around, for grounds that are pictures.
 pub fn Fx::pop(
   self : Fx,
   x : Double,
@@ -46,6 +48,7 @@ pub fn Fx::pop(
   text : String,
   color : Int32,
   size~ : Double = 1.0,
+  outline~ : Bool = false,
 ) -> Unit {
   // Two numbers from one hit should not print over each other.
   let mut y = y
@@ -56,7 +59,7 @@ pub fn Fx::pop(
       y -= 16.0
     }
   }
-  self.pops.push({ text, x, y, color, size, age: 0, })
+  self.pops.push({ text, x, y, color, size, outline, age: 0, })
 }
 
 ///|
@@ -146,9 +149,40 @@ pub fn Fx::draw(self : Fx, canvas : Canvas) -> Unit {
     canvas.passing.push(pop.text)
     // A dark copy keeps the text readable on any ground. Neither copy is
     // recorded as UI text: they overlap things by design.
-    canvas.write(pop.x + 1.0, y + 1.0, pop.text, night, pop.size, Center, alpha)
-    |> ignore
+    let shades : Array[(Double, Double)] = if pop.outline {
+      // Around strokes that are drawn twice, one pixel apart.
+      [
+        (-1.0, -1.0),
+        (0.0, -1.0),
+        (1.0, -1.0),
+        (2.0, -1.0),
+        (-1.0, 0.0),
+        (2.0, 0.0),
+        (-1.0, 1.0),
+        (0.0, 1.0),
+        (1.0, 1.0),
+        (2.0, 1.0),
+      ]
+    } else {
+      [(1.0, 1.0)]
+    }
+    for shade in shades {
+      canvas.write(
+        pop.x + shade.0,
+        y + shade.1,
+        pop.text,
+        night,
+        pop.size,
+        Center,
+        alpha,
+      )
+      |> ignore
+    }
     canvas.write(pop.x, y, pop.text, pop.color, pop.size, Center, alpha)
     |> ignore
+    if pop.outline {
+      canvas.write(pop.x + 1.0, y, pop.text, pop.color, pop.size, Center, alpha)
+      |> ignore
+    }
   }
 }

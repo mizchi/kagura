@@ -65,6 +65,7 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | タワーディフェンス | [峠の砦](games/tower_defense/README.md) |
 | 所持品対戦 | [背負い袋の決闘](games/pack_duel/README.md) |
 | オートチェス | [盤上の隊](games/autochess/README.md) |
+| オートチェスとローグライクの組み合わせ | [二十面の迷宮](games/twentyfold/README.md) |
 | ローグライク | [地の底の灯](games/roguelike/README.md) |
 | タクティクス | [二つの本陣](games/tactics/README.md) |
 | インクリメンタル | [星くず工房](games/incremental/README.md) |

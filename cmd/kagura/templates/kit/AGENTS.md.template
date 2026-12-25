@@ -55,7 +55,7 @@ waiting between calls.
 
 `step` runs exactly 60 times a second on every display, so count steps instead of
 measuring time. `draw` must not change the state; it also runs for hit tests.
-The screen is 960 x 540, y down. Colors are `0xRRGGBB`.
+The screen is 960 x 540 (`@kit.run(..., width=1280, height=720)` for another size), y down. Colors are `0xRRGGBB`.
 
 ```moonbit
 // step(self, frame)
@@ -81,6 +81,11 @@ canvas.pixels(["..rr..", ".rkkr.", "rrrrrr"], x, y, size=4, flash=@kit.ink) // y
                             // better than an icon, which suits lists, cards and buttons. Letters:
                             // k black w white s silver a gray r red m dark red o orange y yellow g green
                             // e dark green c cyan b blue n navy p purple t brown f skin . empty
+canvas.image(units, (0, 0, 64, 64), x, y, 96, 96, flip=true)     // a part of a picture file: left, top,
+                            // width, height in the file, then where it goes; also turn=, tint=, alpha=.
+                            // `let units = @kit.Sheet::new("assets/units.png", 512, 256)` with the size of
+                            // the file, which is `public/assets/units.png` (PNG or JPEG), and
+                            // `@kit.run(..., sheets=[units])`. smooth=false keeps pixel art sharp
 canvas.text(x, y, "文字", color=@kit.gold, size=2, align=Center)  // 16 px high times size, y: top
 canvas.paragraph(x, y, width, text) |> ignore   canvas.panel(x, y, w, h)
 canvas.button("buy", x, y, w, h, "買う", hotkey=Char('B'), enabled=true) // arrives in frame.click

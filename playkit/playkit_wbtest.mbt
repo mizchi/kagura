@@ -546,3 +546,51 @@ test "a pixel picture paints runs, one command for each color" {
   canvas.pixels(["rw", "x"], 0.0, 0.0, colors={ 'x': 0x123456 }, flash=ink)
   assert_eq(corners(), [(ink, [(0.0, 4.0)])])
 }
+
+///|
+/// Two pixels, red and blue.
+let two_pixels : Bytes = b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x02\x00\x00\x00\x01\x08\x06\x00\x00\x00\xf4\x22\x7f\x8a\x00\x00\x00\x11\x49\x44\x41\x54\x78\x9c\x63\xf8\xcf\xc0\xf0\x9f\x81\xe1\xff\x7f\x00\x0f\xf9\x03\xfd\x68\xff\x7e\xba\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82"
+
+///|
+test "a picture is drawn once it has arrived, from the part asked for" {
+  let sheet = Sheet::new("assets/two.png", 2, 1)
+  let draw = (flip : Bool, turn : Double) => {
+    let canvas = Canvas::new()
+    canvas.image(
+      sheet,
+      (1.0, 0.0, 1.0, 1.0),
+      10.0,
+      20.0,
+      8.0,
+      4.0,
+      flip~,
+      turn~,
+    )
+    canvas.batches
+  }
+  assert_false(sheet.settled() || sheet.ready())
+  assert_eq(draw(false, 0.0).length(), 0)
+  sheet.decode(two_pixels)
+  assert_true(sheet.ready())
+  guard draw(false, 0.0) is [batch] else { fail("one batch expected") }
+  assert_eq(batch.page, sheet.id)
+  assert_eq(batch.indices.length(), 6)
+  // Half a turn around the middle covers the same pixels.
+  guard draw(false, @math.PI) is [turned] else { fail("one batch expected") }
+  assert_eq(turned.indices.length(), 6)
+}
+
+///|
+test "a picture that cannot be read does not keep the game waiting" {
+  let sheet = Sheet::new("assets/broken.png", 2, 1)
+  sheet.decode(b"not a picture")
+  assert_true(sheet.settled())
+  assert_false(sheet.ready())
+}
+
+///|
+test "pictures get pages of their own" {
+  let first = Sheet::new("assets/a.png", 1, 1)
+  let second = Sheet::new("assets/b.png", 1, 1)
+  assert_true(first.id != second.id && first.id > page_id)
+}

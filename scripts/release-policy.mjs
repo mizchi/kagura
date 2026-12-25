@@ -36,5 +36,5 @@ export const RELEASE_DEP_POLICY = Object.freeze({
     'mizchi/kagura_ui', 'mizchi/kagura_audio', 'mizchi/geom', 'mizchi/anim3d'],
   // The entry point for writing a game. Nothing below may depend on it.
   'mizchi/kagura_playkit': ['mizchi/kagura_core', 'mizchi/kagura_engine', 'mizchi/kagura_ui', 'mizchi/renderer2d',
-    'mizchi/geom', 'mizchi/mesh3d', 'mizchi/anim3d', 'mizchi/web_runtime_hooks'],
+    'mizchi/atlas', 'mizchi/geom', 'mizchi/mesh3d', 'mizchi/anim3d', 'mizchi/kagura_platform', 'mizchi/web_runtime_hooks'],
 });

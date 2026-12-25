@@ -77,8 +77,9 @@ async function play(request: PlayRequest, root: string | null): Promise<number> 
       if (!played.ok && shots.length && !request.screenshot) {
         pictures.push(`${keep('output/stopped.png', await session.frame())}, where it stopped`);
       }
-      report = {...rest, pictures};
-    }
+      // What the game said while starting, such as a picture that is not there.
+      report = {...rest, log: [...session.log, ...rest.log], pictures};
+    } else notes.push(...session.log);
     if (request.observe) overview = await session.observe(request.observe.source, request.observe.path);
     if (request.screenshot) notes.push(`saved the frame to ${keep(request.screenshot, await session.frame())}`);
     notes.push(...lacking);

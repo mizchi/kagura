@@ -98,13 +98,15 @@ export async function serveGame(port: MessagePort, options: SessionOptions) {
   const clock = installClock(report);
   installRandom(createRandom(options.seed));
   const saved = installStorage(options.store);
-  installFiles(options.directory);
+  const readFile = installFiles(options.directory);
   // Plain JavaScript, and the types inferred from it miss what has no default.
   const size = {width: options.width, height: options.height};
   installHeadlessViewport(size as Parameters<typeof installHeadlessViewport>[0]);
   const request = {...size, initialState: options.initialState};
   game.__kaguraHeadless = Object.assign(
-    createHeadlessRequest(request as Parameters<typeof createHeadlessRequest>[0]), {session: true, seed: options.seed});
+    createHeadlessRequest(request as Parameters<typeof createHeadlessRequest>[0]),
+    // Games that cannot wait for a promise read `assets/` with this.
+    {session: true, seed: options.seed, read_file: readFile});
 
   let playtest!: Playtest, session!: HeadlessSession;
   let crashed: string | null = null, stopRequest: string | null = null;

@@ -53,6 +53,8 @@ async function playPage(url: string, project: string, saves: Record<string, stri
     await page.waitForFunction(() => globalThis.playkit != null).catch(() => {
       throw new Error('--browser and --url need a game started with @kit.run from mizchi/kagura_playkit');
     });
+    // Without a browser the pictures are there from the start.
+    await page.waitForFunction(() => globalThis.playkit!.ready());
     const shoot = async (file: string) => {
       await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
       return writePicture(file, await captureGameFrame(page));

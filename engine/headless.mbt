@@ -141,6 +141,7 @@ fn rasterize_headless_frame(
       texture.width,
       texture.height,
       texture.pixels,
+      smooth=@services.is_image_smooth(texture.id),
     )
   }
   let color = match clear_color {

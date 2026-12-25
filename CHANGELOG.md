@@ -55,6 +55,9 @@ All notable changes to this project will be documented in this file.
   fails after ten minutes of game time instead of running for ever.
 - `kagura_playkit`: `Canvas::pixels` draws a picture of several colors from rows of
   letters, and `paints` holds the colors.
+- `kagura_playkit`: `Sheet` and `Canvas::image` draw parts of a picture file, a PNG or
+  a JPEG. Without a page `kagura play` draws them too, and it now prints what a game
+  says while starting, such as a picture that is not there.
 - The browser console says when the GPU device was lost. The game used to go on
   behind a picture that stood still.
 - `kagura_playkit/stage`: `light` darkens a scene for a night, `line` can widen towards

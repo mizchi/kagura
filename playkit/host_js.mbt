@@ -4,26 +4,44 @@ pub extern "js" fn is_headless() -> Bool =
   #| () => globalThis.__kaguraHeadless != null
 
 ///|
+/// A file of the game, now. A headless render draws one frame and is done, so
+/// it cannot wait for a page's fetch. Empty when there is no such file.
+extern "js" fn read_now(path : String) -> Bytes =
+  #| path => {
+  #|   const host = globalThis.__kaguraHeadless;
+  #|   // `kagura play` decides which files a game may read.
+  #|   if (host?.read_file) return host.read_file(path) ?? new Uint8Array(0);
+  #|   try { return new Uint8Array(process.getBuiltinModule("node:fs").readFileSync(`${host.asset_root}/${path}`)); }
+  #|   catch { return new Uint8Array(0); }
+  #| }
+
+///|
 extern "js" fn headless_script() -> FixedArray[String] =
   #| () => globalThis.__kaguraHeadless ? [...(globalThis.__playkitScript ?? [])] : []
 
 ///|
+/// For whoever captures a frame, and for whoever reads the console.
 extern "js" fn report_script_error(message : String) -> Unit =
-  #| message => { (globalThis.__playkitErrors ??= []).push(message); }
+  #| message => { (globalThis.__playkitErrors ??= []).push(message); console.error(message); }
 
 ///|
 extern "js" fn publish_probe(
+  width : Int32,
+  height : Int32,
   snapshot : () -> String,
   spots : () -> String,
   tick : () -> Int32,
+  ready : () -> Bool,
   read : (String) -> String,
   play : (FixedArray[String]) -> String,
   play_on : () -> String,
 ) -> Unit =
-  #| (snapshot, spots, tick, read, play, playOn) => {
+  #| (width, height, snapshot, spots, tick, ready, read, play, playOn) => {
   #|   const state = () => JSON.parse(snapshot());
   #|   globalThis.playkit = {
-  #|     state, spots: () => JSON.parse(spots()), tick,
+  #|     width, height, state, spots: () => JSON.parse(spots()), tick,
+  #|     /** Whether the game's pictures have arrived, or will not. */
+  #|     ready,
   #|     /** JSON text of what a playtest reads; see `core/playtest`. */
   #|     read,
   #|     /**

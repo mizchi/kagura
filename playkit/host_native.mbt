@@ -4,6 +4,11 @@ pub fn is_headless() -> Bool {
 }
 
 ///|
+fn read_now(_path : String) -> Bytes {
+  b""
+}
+
+///|
 fn headless_script() -> FixedArray[String] {
   []
 }
@@ -15,9 +20,12 @@ fn report_script_error(_message : String) -> Unit {
 
 ///|
 fn publish_probe(
+  _width : Int32,
+  _height : Int32,
   _snapshot : () -> String,
   _spots : () -> String,
   _tick : () -> Int32,
+  _ready : () -> Bool,
   _read : (String) -> String,
   _play : (FixedArray[String]) -> String,
   _play_on : () -> String,

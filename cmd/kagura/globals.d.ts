@@ -11,9 +11,13 @@ export interface PlayedPart {shots: string[]; report: ScriptReport | null}
 declare global {
   /** Published by a game started with `@kit.run`; see playkit/host_js.mbt. */
   var playkit: {
+    width: number;
+    height: number;
     state(): unknown;
     spots(): Spot[];
     tick(): number;
+    /** Whether the game's pictures have arrived, or will not. */
+    ready(): boolean;
     /** JSON text of what a playtest reads, such as `ui`, `sounds` or `problems`. */
     read(source: string): string;
     /** Stop the clock for good and play these lines, up to the first pictures. */

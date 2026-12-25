@@ -15,17 +15,22 @@ pub fn Canvas::shifted(
 }
 
 ///|
-fn Canvas::batch(self : Canvas, color : Int32, alpha : Double) -> Batch {
+fn Canvas::batch(
+  self : Canvas,
+  color : Int32,
+  alpha : Double,
+  page~ : Int32 = page_id,
+) -> Batch {
   if self.batches.last() is Some(last) &&
-    last.image == page_id &&
+    last.page == page &&
     last.color == color &&
     last.alpha == alpha {
     return last
   }
   let batch : Batch = {
+    page,
     color,
     alpha,
-    image: page_id,
     prepare: None,
     vertices: [],
     indices: [],
@@ -90,9 +95,9 @@ pub fn Canvas::picture(
   prepare? : (@engine.EngineContext) -> Array[@gfx.DrawTrianglesCommand],
 ) -> Unit {
   let batch : Batch = {
+    page: id,
     color: tint,
     alpha,
-    image: id,
     prepare,
     vertices: [],
     indices: [],

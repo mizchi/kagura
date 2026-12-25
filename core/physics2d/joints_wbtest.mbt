@@ -324,3 +324,117 @@ test "a revolute joint at 0 hertz is rigid 2d" {
     }
   }
 }
+
+///|
+test "a revolute joint holds light bodies on long arms 2d" {
+  let zero = @vector.Vec2::zero()
+  let hinge = @vector.Vec2::new(-0.75, 0.0)
+  // The lighter a body turns, the further it gets within a substep.
+  for item in [(0.05, 0.6), (0.2, 0.1), (0.5, 0.03)] {
+    let (radius, limit) = item
+    for hertz in [30.0, 0.0] {
+      for relax_iterations in [0, 1] {
+        let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0, solver_config={
+          ..SolverConfig2D::default(),
+          relax_iterations,
+        })
+        let ball = CircleShape(zero, radius)
+        world.add_body(
+          RigidBody2D::new_static(0, zero, CircleShape(zero, 0.01)),
+        )
+        // Two links, falling from the horizontal.
+        for i in 1..<3 {
+          let x = 1.5 * i.to_double() - 0.75
+          world.add_body(
+            RigidBody2D::new_dynamic(i, @vector.Vec2::new(x, 0.0), 1.0, ball),
+          )
+          world.add_revolute_joint({
+            body_a_id: i - 1,
+            body_b_id: i,
+            local_anchor_a: if i == 1 {
+              zero
+            } else {
+              hinge.scale(-1.0)
+            },
+            local_anchor_b: hinge,
+            hertz,
+            damping_ratio: 1.0,
+          })
+        }
+        for frame in 0..<600 {
+          world.step(1.0 / 60.0)
+          let elbow = world_anchor2d(world, 1, hinge.scale(-1.0))
+          let gap = world_anchor2d(world, 1, hinge)
+            .length()
+            .max(world_anchor2d(world, 2, hinge).sub(elbow).length())
+          assert_true(
+            gap < limit,
+            msg="radius \{radius}, hertz \{hertz}, relax \{relax_iterations}, frame \{frame}: gap \{gap}",
+          )
+        }
+      }
+    }
+  }
+}
+
+///|
+test "one rigid solve stops the anchors of a revolute joint from parting 2d" {
+  let shape = CircleShape(@vector.Vec2::zero(), 0.2)
+  let bodies = [
+    {
+      ..RigidBody2D::new_dynamic(0, @vector.Vec2::new(0.3, -0.2), 2.0, shape),
+      velocity: @vector.Vec2::new(1.0, -2.0),
+      angle: 0.4,
+      angular_velocity: 3.0,
+    },
+    {
+      ..RigidBody2D::new_dynamic(1, @vector.Vec2::new(-0.5, 0.9), 0.7, shape),
+      velocity: @vector.Vec2::new(-0.5, 4.0),
+      angle: -1.1,
+      angular_velocity: -5.0,
+    },
+  ]
+  let index = BodyIndex2D::new()
+  index.ensure(bodies)
+  let joint : RevoluteJoint2D = {
+    body_a_id: 0,
+    body_b_id: 1,
+    local_anchor_a: @vector.Vec2::new(0.8, 0.5),
+    local_anchor_b: @vector.Vec2::new(-0.3, 1.1),
+    hertz: 30.0,
+    damping_ratio: 1.0,
+  }
+  let c = precompute_revolute_joint(joint, bodies, index, 1.0 / 240.0).unwrap()
+  let vel = VelocityState2D::new()
+  vel.load(bodies)
+  solve_revolute_joint([c], 0, bodies, vel, false)
+  vel.store(bodies)
+  let at = (body : RigidBody2D, r : @vector.Vec2) => {
+    @vector.Vec2::new(
+      body.velocity.x - r.y * body.angular_velocity,
+      body.velocity.y + r.x * body.angular_velocity,
+    )
+  }
+  assert_true(at(bodies[1], c.r_b).sub(at(bodies[0], c.r_a)).length() < 1.0e-9)
+}
+
+///|
+test "a revolute joint between static bodies does nothing 2d" {
+  let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0)
+  let ball = CircleShape(@vector.Vec2::zero(), 0.1)
+  for i in 0..<2 {
+    let position = @vector.Vec2::new(i.to_double(), 0.0)
+    world.add_body(RigidBody2D::new_static(i, position, ball))
+  }
+  world.add_revolute_joint({
+    body_a_id: 0,
+    body_b_id: 1,
+    local_anchor_a: @vector.Vec2::zero(),
+    local_anchor_b: @vector.Vec2::zero(),
+    hertz: 0.0,
+    damping_ratio: 1.0,
+  })
+  world.step(1.0 / 60.0)
+  assert_eq(world.bodies[1].velocity.length(), 0.0)
+  assert_eq(world.bodies[1].angular_velocity, 0.0)
+}

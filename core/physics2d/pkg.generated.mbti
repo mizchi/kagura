@@ -187,6 +187,12 @@ pub fn PhysicsWorld2D::get_body(Self, Int32) -> RigidBody2D?
 pub fn PhysicsWorld2D::new(@vector.Vec2, Double, solver_config? : SolverConfig2D) -> Self
 pub fn PhysicsWorld2D::step(Self, Double) -> Unit
 
+pub(all) struct PointMass2D {
+  xx : Double
+  xy : Double
+  yy : Double
+}
+
 pub(all) struct RevoluteJoint2D {
   body_a_id : Int32
   body_b_id : Int32
@@ -199,10 +205,11 @@ pub(all) struct RevoluteJoint2D {
 pub(all) struct RevoluteJointConstraint2D {
   idx_a : Int32
   idx_b : Int32
+  local_anchor_a : @vector.Vec2
+  local_anchor_b : @vector.Vec2
   r_a : @vector.Vec2
   r_b : @vector.Vec2
-  effective_mass_x : Double
-  effective_mass_y : Double
+  effective_mass : PointMass2D
   gamma : Double
   bias_coefficient : Double
   mut acc_impulse_x : Double

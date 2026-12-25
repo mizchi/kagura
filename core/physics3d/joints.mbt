@@ -167,6 +167,49 @@ pub fn solve_distance_joint3d(
 // ============================================================
 
 ///|
+/// A push along x at an anchor beside the center of mass also turns the body,
+/// which moves the anchor along y and z. So the three rows are solved together:
+/// each on its own overshoots, and a light body on a long arm flies apart.
+fn point_mass3d(
+  a : RigidBody,
+  b : RigidBody,
+  r_a : @math3d.Vec3,
+  r_b : @math3d.Vec3,
+  gamma : Double,
+) -> PointMass3D {
+  let ia = a.inv_inertia
+  let ib = b.inv_inertia
+  let xx = r_a.x * r_a.x * ia + r_b.x * r_b.x * ib
+  let yy = r_a.y * r_a.y * ia + r_b.y * r_b.y * ib
+  let zz = r_a.z * r_a.z * ia + r_b.z * r_b.z * ib
+  let linear = a.inv_mass + b.inv_mass + gamma
+  let k_xx = linear + yy + zz
+  let k_yy = linear + xx + zz
+  let k_zz = linear + xx + yy
+  let k_xy = -(r_a.x * r_a.y * ia + r_b.x * r_b.y * ib)
+  let k_xz = -(r_a.x * r_a.z * ia + r_b.x * r_b.z * ib)
+  let k_yz = -(r_a.y * r_a.z * ia + r_b.y * r_b.z * ib)
+  let c_xx = k_yy * k_zz - k_yz * k_yz
+  let c_xy = k_xz * k_yz - k_xy * k_zz
+  let c_xz = k_xy * k_yz - k_xz * k_yy
+  let det = k_xx * c_xx + k_xy * c_xy + k_xz * c_xz
+  if det > 1.0e-12 * k_xx * k_yy * k_zz {
+    let inv_det = 1.0 / det
+    {
+      xx: c_xx * inv_det,
+      xy: c_xy * inv_det,
+      xz: c_xz * inv_det,
+      yy: (k_xx * k_zz - k_xz * k_xz) * inv_det,
+      yz: (k_xy * k_xz - k_xx * k_yz) * inv_det,
+      zz: (k_xx * k_yy - k_xy * k_xy) * inv_det,
+    }
+  } else {
+    // The bodies cannot be moved in every direction, as when both are static.
+    { xx: 0.0, xy: 0.0, xz: 0.0, yy: 0.0, yz: 0.0, zz: 0.0, }
+  }
+}
+
+///|
 pub fn precompute_ball_joint3d(
   joint : BallJoint3D,
   bodies : Array[RigidBody],
@@ -184,45 +227,35 @@ pub fn precompute_ball_joint3d(
   let r_b = rotate_by_quat(joint.local_anchor_b, b.rotation)
   // Soft constraint params
   let (gamma, beta) = joint_softness3d(joint.hertz, joint.damping_ratio, sub_dt)
-  // Effective mass for each axis
-  let ux = @math3d.Vec3::unit_x()
-  let uy = @math3d.Vec3::unit_y()
-  let uz = @math3d.Vec3::unit_z()
-  let k_x = a.inv_mass +
-    b.inv_mass +
-    r_a.cross(ux).dot(r_a.cross(ux)) * a.inv_inertia +
-    r_b.cross(ux).dot(r_b.cross(ux)) * b.inv_inertia
-  let k_y = a.inv_mass +
-    b.inv_mass +
-    r_a.cross(uy).dot(r_a.cross(uy)) * a.inv_inertia +
-    r_b.cross(uy).dot(r_b.cross(uy)) * b.inv_inertia
-  let k_z = a.inv_mass +
-    b.inv_mass +
-    r_a.cross(uz).dot(r_a.cross(uz)) * a.inv_inertia +
-    r_b.cross(uz).dot(r_b.cross(uz)) * b.inv_inertia
-  let eff_x = if k_x + gamma > 1.0e-12 { 1.0 / (k_x + gamma) } else { 0.0 }
-  let eff_y = if k_y + gamma > 1.0e-12 { 1.0 / (k_y + gamma) } else { 0.0 }
-  let eff_z = if k_z + gamma > 1.0e-12 { 1.0 / (k_z + gamma) } else { 0.0 }
-  let unbiased_x = if k_x > 1.0e-12 { 1.0 / k_x } else { 0.0 }
-  let unbiased_y = if k_y > 1.0e-12 { 1.0 / k_y } else { 0.0 }
-  let unbiased_z = if k_z > 1.0e-12 { 1.0 / k_z } else { 0.0 }
   Some({
     idx_a,
     idx_b,
+    local_anchor_a: joint.local_anchor_a,
+    local_anchor_b: joint.local_anchor_b,
     r_a,
     r_b,
-    effective_mass_x: eff_x,
-    effective_mass_y: eff_y,
-    effective_mass_z: eff_z,
-    unbiased_effective_mass_x: unbiased_x,
-    unbiased_effective_mass_y: unbiased_y,
-    unbiased_effective_mass_z: unbiased_z,
+    effective_mass: point_mass3d(a, b, r_a, r_b, gamma),
     gamma,
     bias_coefficient: beta,
     acc_impulse_x: 0.0,
     acc_impulse_y: 0.0,
     acc_impulse_z: 0.0,
   })
+}
+
+///|
+/// Turns the arms of the constraint with its bodies, which have moved on since
+/// it was made. A light body turns far within a frame, and pushing it along the
+/// arm that it had at the start of the frame makes it swing ever faster.
+fn turn_ball_joint3d(
+  c : BallJointConstraint3D,
+  bodies : Array[RigidBody],
+) -> BallJointConstraint3D {
+  let a = bodies[c.idx_a]
+  let b = bodies[c.idx_b]
+  let r_a = rotate_by_quat(c.local_anchor_a, a.rotation)
+  let r_b = rotate_by_quat(c.local_anchor_b, b.rotation)
+  { ..c, r_a, r_b, effective_mass: point_mass3d(a, b, r_a, r_b, c.gamma), }
 }
 
 ///|
@@ -263,30 +296,23 @@ pub fn solve_ball_joint3d(
   let v_rel_x = vbx - vax
   let v_rel_y = vby - vay
   let v_rel_z = vbz - vaz
-  // Per-axis solve
-  let lx = if use_bias {
-    -(v_rel_x + c.bias_coefficient * error.x + c.gamma * c.acc_impulse_x) *
-    c.effective_mass_x
+  let (px, py, pz, mass) = if use_bias {
+    (
+      v_rel_x + c.bias_coefficient * error.x + c.gamma * c.acc_impulse_x,
+      v_rel_y + c.bias_coefficient * error.y + c.gamma * c.acc_impulse_y,
+      v_rel_z + c.bias_coefficient * error.z + c.gamma * c.acc_impulse_z,
+      c.effective_mass,
+    )
   } else {
-    -v_rel_x * c.unbiased_effective_mass_x
+    // Rigid effective mass on the relax path, which is off by default, so it is
+    // not stored.
+    (v_rel_x, v_rel_y, v_rel_z, point_mass3d(a, b, r_a, r_b, 0.0))
   }
-  let new_ax = c.acc_impulse_x + lx
+  let new_ax = c.acc_impulse_x - (mass.xx * px + mass.xy * py + mass.xz * pz)
   let dx = new_ax - c.acc_impulse_x
-  let ly = if use_bias {
-    -(v_rel_y + c.bias_coefficient * error.y + c.gamma * c.acc_impulse_y) *
-    c.effective_mass_y
-  } else {
-    -v_rel_y * c.unbiased_effective_mass_y
-  }
-  let new_ay = c.acc_impulse_y + ly
+  let new_ay = c.acc_impulse_y - (mass.xy * px + mass.yy * py + mass.yz * pz)
   let dy = new_ay - c.acc_impulse_y
-  let lz = if use_bias {
-    -(v_rel_z + c.bias_coefficient * error.z + c.gamma * c.acc_impulse_z) *
-    c.effective_mass_z
-  } else {
-    -v_rel_z * c.unbiased_effective_mass_z
-  }
-  let new_az = c.acc_impulse_z + lz
+  let new_az = c.acc_impulse_z - (mass.xz * px + mass.yz * py + mass.zz * pz)
   let dz = new_az - c.acc_impulse_z
   if dx.abs() > 1.0e-15 || dy.abs() > 1.0e-15 || dz.abs() > 1.0e-15 {
     let impulse = @math3d.Vec3::new(dx, dy, dz)

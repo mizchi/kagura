@@ -43,14 +43,11 @@ pub(all) struct BallJoint3D {
 pub(all) struct BallJointConstraint3D {
   idx_a : Int32
   idx_b : Int32
+  local_anchor_a : @math3d.Vec3
+  local_anchor_b : @math3d.Vec3
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
-  effective_mass_x : Double
-  effective_mass_y : Double
-  effective_mass_z : Double
-  unbiased_effective_mass_x : Double
-  unbiased_effective_mass_y : Double
-  unbiased_effective_mass_z : Double
+  effective_mass : PointMass3D
   gamma : Double
   bias_coefficient : Double
   mut acc_impulse_x : Double
@@ -179,6 +176,15 @@ pub fn PhysicsWorld::body_count(Self) -> Int32
 pub fn PhysicsWorld::get_body(Self, Int32) -> RigidBody?
 pub fn PhysicsWorld::new(@math3d.Vec3, Double, solver_config? : SolverConfig3D) -> Self
 pub fn PhysicsWorld::step(Self, Double) -> Unit
+
+pub(all) struct PointMass3D {
+  xx : Double
+  xy : Double
+  xz : Double
+  yy : Double
+  yz : Double
+  zz : Double
+}
 
 #derive(@debug.Debug)
 pub(all) struct RigidBody {

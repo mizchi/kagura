@@ -209,6 +209,38 @@ view.ground(frame.x, frame.y, height=0)                // Some(point on the floo
 Drawing order does not matter in 3D. Imports: `mizchi/kagura_playkit/stage`, and
 `mizchi/geom/math3d` for `Vec3` (`add sub scale(k) dot cross length normalize lerp`) and `Quaternion`.
 
+## Cutscenes
+
+A scene inside the game: the player may only turn pages or skip, the camera goes elsewhere, people
+talk and move. It is a list of steps, read from top to bottom. Import `mizchi/kagura_core/cutscene`.
+
+```moonbit
+cutscenes : @kit.Cutscenes[@stage.View]     // a field of Game: @kit.Cutscenes::new(). In 2D: [Unit], no shots
+let frame = self.cutscenes.step(frame)      // first in step: the input that is left for the game
+if self.cutscenes.is_playing() { return }   // if the world stands still meanwhile
+self.cutscenes.play(self.arrival())         // where it begins
+let view = self.cutscenes.view(self.view()) // in draw, for the Stage. In step, aim with self.view()
+self.cutscenes.draw(canvas)                 // after all else: bars, words in Japanese, how to skip
+
+fn Game::arrival(self : Game) -> @cutscene.Cutscene[@stage.View] {
+  let scene : @cutscene.Cutscene[@stage.View] = @cutscene.Cutscene::new("arrival")
+  scene
+  ..shot(blend=40, (view, _) => view.framing(vec(2, 2, 6), vec(0, 1, 0), fov=35)) // the camera
+                            // gets there in 40 steps; without blend it is a cut. Lasts until the next shot
+  ..line("来たか。", by="門番") // until Space, Enter or a press; with ticks=90 it leaves by itself
+  ..during(60, t => self.gate = t) // t from 0 to 1, while the steps go on. Set a value, do not add
+  ..wait(60)
+  ..cue(() => @kit.play(Hit))      // only to see or hear: left out when skipped
+  ..fact(() => self.met = true)    // stays true: happens once, skipped or not
+}
+```
+
+Only `line`, `wait` and `until("why", () => condition, limit=300)` take time. `allow(Move)` leaves arrows
+and WASD to the player, `allow(Free)` everything. In scripts: `key space`, `click line`, `hold escape 40`.
+A bot or a script that wants to play has to skip first.
+Test every scene: `@testing.watch(() => { ...a game in which it was just played... }, game => game.cutscenes)`
+finds words the font lacks and anything that is different after a skip. If the snapshot has a clock, pass `state=`.
+
 ## Which package for what
 
 Add the package to `import` in `moon.pkg`; the modules are already in `moon.mod`. The name after the

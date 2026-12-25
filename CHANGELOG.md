@@ -113,6 +113,9 @@ All notable changes to this project will be documented in this file.
   do and can be skipped. `cue` is for what is only seen, `fact` for what stays true, and
   `uneven_skips` tests that skipping leaves the same game. The coach of the `--3d`
   starter plays one.
+- `kagura_playkit.Cutscenes`: the same scenes in a playkit game, with bars, lines in
+  Japanese in the look of the game's theme, and skipping by key or by pointer. In 3D they
+  look through a `@stage.View`. `@testing.watch` plays a scene and skips it at every step.
 - `kagura_core/inputstate.InputGate`: lets only some input through. What was pressed
   meanwhile stays away from the game until it is let go.
 - `Camera3D::blend` and `Camera3D::framing`.

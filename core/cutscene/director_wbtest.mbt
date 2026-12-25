@@ -96,7 +96,7 @@ test "a scene that was watched and one skipped at any tick end alike" {
   }
   inspect(world.state(), content="1 unlocked seen open done")
   let uneven = uneven_skips(
-    World::new,
+    () => World::new(),
     director=world => world.director,
     step=World::step,
     state=World::state,
@@ -271,7 +271,8 @@ test "control is given in steps and returns when the camera has" {
     }
     director.step()
   }
-  assert_eq(seen, [("locked", 0), ("move", 6), ("free", 21)])
+  // The camera is back after 21 steps, and the next input is the game's.
+  assert_eq(seen, [("locked", 0), ("move", 6), ("free", 22)])
 }
 
 ///|
@@ -356,4 +357,23 @@ test "a 3D camera is something to look through" {
     director.step()
   }
   assert_eq(director.view(camera(0.0)).position.x, 2.0)
+}
+
+///|
+test "the press that turns the last page is not for the game" {
+  // Without a shot there is no way back to wait for.
+  let director = playing([scene("talk")..line("ok", ticks=2)..line("bye")])
+  director.run_for(3)
+  assert_true(director.line() is Some({ text: "bye", waits: true, .. }))
+  director.run_for(4)
+  director.step(advance=true)
+  assert_false(director.is_playing())
+  assert_eq(director.control(), Locked)
+  // A report does not depend on how the scene ended.
+  json_inspect(director.report(), content={
+    "playing": false,
+    "control": "free",
+  })
+  director.step(advance=true)
+  assert_eq(director.control(), Free)
 }

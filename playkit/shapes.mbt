@@ -458,13 +458,26 @@ pub fn Canvas::text(
   }
   let color = color.unwrap_or(self.theme.ink)
   let (left, top, w, h) = self.write(x, y, text, color, size, align, alpha)
+  self.label(text, left, top, w, h)
+}
+
+///|
+/// Tell tests and tools what a text says and where it is.
+fn Canvas::label(
+  self : Canvas,
+  text : String,
+  x : Double,
+  y : Double,
+  w : Double,
+  h : Double,
+) -> Unit {
   // Areas do not count, so a board coming up does not rename the labels.
   let index = self.notes.length() - self.areas
   self.notes.push({
     id: "text_\{index}",
     path: "canvas>text[\{index}]",
-    x: left + self.dx,
-    y: top + self.dy,
+    x: x + self.dx,
+    y: y + self.dy,
     w,
     h,
     text,

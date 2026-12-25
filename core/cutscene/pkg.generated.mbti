@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub fn[V, G] uneven_skips(() -> G, director~ : (G) -> Director[V], step~ : (G, Int32) -> Unit, state~ : (G) -> String, limit? : Int32) -> Array[(Int32, String)] raise Failure
+pub fn[V, G] uneven_skips(() -> G raise, director~ : (G) -> Director[V], step~ : (G, Int32) -> Unit, state~ : (G) -> String, limit? : Int32) -> Array[(Int32, String)] raise
 
 // Errors
 
@@ -51,6 +51,7 @@ pub struct Line {
   by : String
   text : String
   shown : Int32
+  waits : Bool
 }
 pub fn Line::visible(Self) -> String
 

@@ -165,3 +165,34 @@ test "a group moves and turns its parts as one" {
     assert_true(places[i].sub(at).length() < 1.0e-9)
   }
 }
+
+///|
+test "a cutscene takes the camera from one view to another and back" {
+  let game = View::new(vec(0.0, 9.0, 0.0), vec(0.0, 0.0, 0.0), width=640.0)
+  let near = game.framing(vec(4.0, 1.0, 2.0), vec(0.0, 1.0, 0.0), fov=30.0)
+  assert_eq((near.width, near.height), (640.0, 540.0))
+  assert_true(
+    (near.framing(vec(1.0, 1.0, 1.0), vec(0.0, 0.0, 0.0)).camera.fov_y_rad -
+    near.camera.fov_y_rad).abs() <
+    1.0e-12,
+  )
+  let scene : @cutscene.Cutscene[View] = @cutscene.Cutscene::new("scene")
+  let cutscenes : @kit.Cutscenes[View] = @kit.Cutscenes::new()
+  cutscenes.play(scene..shot(blend=20, (_, _) => near)..wait(30))
+  let mut last = game
+  let mut steps = 0
+  while cutscenes.is_playing() {
+    cutscenes.step(@kit.Frame::idle()) |> ignore
+    let view = cutscenes.view(game)
+    // Small steps, and what it looks at is always in the picture.
+    assert_true(view.camera.position.distance(last.camera.position) < 1.0)
+    guard! view.screen(vec(0.0, 0.5, 0.0)) is Some((x, y))
+    assert_true(x > 0.0 && x < 640.0 && y > 0.0 && y < 540.0)
+    last = view
+    steps += 1
+    if steps == 30 {
+      assert_eq(view.camera.position, near.camera.position)
+    }
+  }
+  assert_eq(last.camera.position, game.camera.position)
+}

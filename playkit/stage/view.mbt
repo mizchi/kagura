@@ -85,6 +85,30 @@ fn View::of_camera(
 }
 
 ///|
+/// The same picture size, looking from `eye` at `target`: for the shots of a
+/// cutscene. Without `fov` the angle stays as well.
+pub fn View::framing(
+  self : View,
+  eye : @math3d.Vec3,
+  target : @math3d.Vec3,
+  fov? : Double,
+) -> View {
+  View::new(
+    eye,
+    target,
+    fov=fov.unwrap_or(self.camera.fov_y_rad * 180.0 / @math.PI),
+    width=self.width,
+    height=self.height,
+  )
+}
+
+///|
+/// So that a cutscene can take the camera from one view to another.
+pub impl @cutscene.Blend for View with fn blend(self, other, t) {
+  View::of_camera(self.camera.blend(other.camera, t), self.width, self.height)
+}
+
+///|
 /// Canvas position of a place in the world, or None behind the camera.
 pub fn View::screen(self : View, at : @math3d.Vec3) -> (Double, Double)? {
   let clip = self.matrix.mul_vec4(@math3d.Vec4::from_vec3(at, 1.0))

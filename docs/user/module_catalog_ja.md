@@ -49,7 +49,7 @@ import {
 | [`mizchi/kagura_playkit`](../../playkit/) | 実験API。1手の `step` と1画面の `draw` を書いて `@kit.run` に渡す。ボタン、日本語の文字、画像、音、浮き文字や揺れ、開始と結果の画面を含む。 | [解説](../../playkit/README.md) · [tower_defense](../../examples/games/tower_defense/) |
 | [`mizchi/kagura_playkit/stage`](../../playkit/stage/) | 実験API。箱・玉・柱・床を置くだけで、光と影のついた立体を描く。画面の点と床の上の点を互いに変換する。 | [雛形](../../cmd/kagura/templates/game3d/) |
 | [`mizchi/kagura_playkit/icons`](../../playkit/icons/) | 実験API。剣、幽霊、コインなどの1色の絵を名前で選ぶ。 | [雛形](../../cmd/kagura/templates/game2d/) |
-| [`mizchi/kagura_playkit/testing`](../../playkit/testing/) | 実験API。画面のボタンを、見えていて押せるときだけ押すテストを書く。 | [テスト](../../playkit/testing/testing_test.mbt) |
+| [`mizchi/kagura_playkit/testing`](../../playkit/testing/) | 実験API。画面のボタンを、見えていて押せるときだけ押すテストを書く。カットシーンを、どこで飛ばしても同じ状態になるか調べる。 | [テスト](../../playkit/testing/testing_test.mbt) |
 
 ## ゲームの起動と入力
 

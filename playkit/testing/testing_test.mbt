@@ -60,3 +60,68 @@ test "long texts are found" {
   }
   assert_true(refused)
 }
+
+///|
+/// A chest that is opened in a scene.
+priv struct Chest {
+  cutscenes : @kit.Cutscenes[Unit]
+  mut gold : Int32
+}
+
+///|
+impl @kit.Game for Chest with fn step(self, frame) {
+  self.cutscenes.step(frame) |> ignore
+}
+
+///|
+impl @kit.Game for Chest with fn draw(self, canvas) {
+  canvas.text(20.0, 20.0, "所持金 \{self.gold}")
+  self.cutscenes.draw(canvas)
+}
+
+///|
+impl @kit.Game for Chest with fn snapshot(self) {
+  "{\"gold\":\{self.gold}}"
+}
+
+///|
+/// What `watch` says about a scene that `build` writes, or "".
+fn watched(build : (Chest, @cutscene.Cutscene[Unit]) -> Unit) -> String {
+  try {
+    @testing.watch(
+      () => {
+        let game : Chest = { cutscenes: @kit.Cutscenes::new(), gold: 0, }
+        let scene : @cutscene.Cutscene[Unit] = @cutscene.Cutscene::new("chest")
+        build(game, scene)
+        game.cutscenes.play(scene)
+        game
+      },
+      game => game.cutscenes,
+    )
+    ""
+  } catch {
+    Failure(problem) => problem
+    _ => "something else"
+  }
+}
+
+///|
+test "a scene is watched and skipped" {
+  let good = watched((game, scene) => {
+    scene.line("宝箱だ。")
+    scene.fact(() => game.gold += 10)
+  })
+  assert_eq(good, "")
+  // The gold is lost with a skip.
+  let uneven = watched((game, scene) => {
+    scene.line("宝箱だ。")
+    scene.cue(() => game.gold += 10)
+  })
+  assert_true(uneven.contains("skipped after 0 steps"))
+  assert_true(uneven.contains("Watched: {\"gold\":10} Skipped: {\"gold\":0}"))
+  let late = watched((_, scene) => scene.until("a key", () => false, limit=9))
+  assert_true(late.contains("ran out of time: chest: a key"))
+  // Seen before a player gets there.
+  let missing = watched((_, scene) => scene.line("鱻"))
+  assert_true(missing.contains("鱻"))
+}

@@ -7,20 +7,21 @@
 /// game with the keys of a player who turns the pages. `state` is what has to be
 /// the same, which leaves out what goes on by itself, such as a clock.
 pub fn[V, G] uneven_skips(
-  start : () -> G,
+  start : () -> G raise,
   director~ : (G) -> Director[V],
   step~ : (G, Int32) -> Unit,
   state~ : (G) -> String,
   limit~ : Int32 = 3600,
-) -> Array[(Int32, String)] raise Failure {
+) -> Array[(Int32, String)] raise {
   let play = (skip_at : Int32) => {
     let game = start()
     let director = director(game)
     let mut ticks = 0
     while director.is_playing() {
       if ticks == skip_at {
-        director.skip()
-        continue
+        // Within a step, like a player: the game goes on in the same one, as it
+        // does when the scene ends by itself.
+        director.leaving = true
       }
       if ticks >= limit {
         fail("the scene still plays after \{limit} ticks")

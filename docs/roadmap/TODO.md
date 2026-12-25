@@ -42,8 +42,8 @@ crater `0.19.2`・differentiable_ecs `0.2.2` へ更新し、依存ソースの�
   - renderer が対応する hint は 4 / 8 / 16（0 は互換用）。tangent / color 等を追加した任意形式の描画は未対応としてエラーにする。
   - 将来の拡張属性 (Tangent4, Color4) も enum に定義済み
 
-- [ ] カットシーンを playkit と 2D で使えるようにする
-  中核と 3D は `core/cutscene` にある。残りは playkit の表示（帯、日本語の台詞、飛ばす表示）、`@stage.View` の補間、2D の寄り引き。[設計](../design/cutscenes.md) の「残り」。
+- [ ] カットシーンで 2D の画面を寄り引きできるようにする
+  中核は `core/cutscene`、playkit の表示は `@kit.Cutscenes` にある。2D は台詞と人物の動きだけで、視点を動かせない。[設計](../design/cutscenes.md) の「残り」。
 
 ### P1: Engine Performance
 

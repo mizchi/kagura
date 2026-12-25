@@ -21,6 +21,8 @@ pub struct Line {
   text : String
   /// How many characters of `text` have appeared.
   shown : Int32
+  /// It stays until the player turns the page.
+  waits : Bool
 }
 
 ///|
@@ -37,6 +39,8 @@ struct Director[V] {
   mut waited : Int32
   mut revealed : Bool
   mut control : Control
+  /// The last step was a part of a scene, also when it ended there.
+  mut ruled : Bool
   mut spans : Array[Span]
   /// Later ones cover earlier ones.
   mut layers : Array[Layer[V]]
@@ -44,6 +48,8 @@ struct Director[V] {
   mut advance_held : Bool
   mut skip_held : Int32
   mut skip_armed : Bool
+  /// Skip in the next step, as if the key had been held long enough.
+  mut leaving : Bool
 }
 
 ///|
@@ -66,12 +72,14 @@ pub fn[V] Director::new(
     waited: 0,
     revealed: false,
     control: Locked,
+    ruled: false,
     spans: [],
     layers: [],
     bars: 0,
     advance_held: false,
     skip_held: 0,
     skip_armed: false,
+    leaving: false,
   }
 }
 
@@ -89,13 +97,17 @@ pub fn[V] Director::is_playing(self : Director[V]) -> Bool {
 }
 
 ///|
+/// Ask after `step`. In the tick that ends a scene it is still the scene's: the
+/// key that turned the last page went down in that tick, and is not for the game.
 pub fn[V] Director::control(self : Director[V]) -> Control {
   if self.now is Some(_) {
     self.control
-  } else if self.queue.is_empty() {
-    Free
-  } else {
+  } else if !self.queue.is_empty() {
     Locked
+  } else if self.ruled {
+    self.control
+  } else {
+    Free
   }
 }
 
@@ -152,7 +164,12 @@ fn[V] Director::current(self : Director[V]) -> Step[V]? {
 ///|
 pub fn[V] Director::line(self : Director[V]) -> Line? {
   guard self.current() is Some(Say(page)) else { return None }
-  Some({ by: page.by, text: page.text, shown: self.shown(page), })
+  Some({
+    by: page.by,
+    text: page.text,
+    shown: self.shown(page),
+    waits: page.ticks is None,
+  })
 }
 
 ///|
@@ -182,9 +199,11 @@ pub fn[V] Director::overdue(self : Director[V]) -> Array[String] {
 ///|
 /// For `publish_state`, so that `kagura play` can wait for a scene to end.
 pub fn[V] Director::report(self : Director[V]) -> Json {
+  let playing = self.is_playing()
+  let control = if playing { self.control() } else { Free }
   let report : Map[String, Json] = {
-    "playing": self.is_playing(),
-    "control": self.control().name(),
+    "playing": playing,
+    "control": control.name(),
   }
   if self.now is Some(scene) {
     report["id"] = Json(scene.id)
@@ -226,22 +245,23 @@ pub fn[V] Director::step(
   }
   let mut turns = advance && !self.advance_held && !begins
   self.advance_held = advance
+  self.ruled = self.now is Some(_)
   self.move_bars()
   if self.now is None {
     return
   }
-  if !begins {
-    self.waited += 1
-    for layer in self.layers {
-      layer.age += 1
-    }
-  }
-  if self.holds_skip(skip) {
-    self.skip()
+  // Before any time passes, or what is due in the same tick would change places.
+  if self.holds_skip(skip) || self.leaving {
+    self.leave()
     if self.queue.is_empty() {
       return
     }
     self.begin()
+  } else if !begins {
+    self.waited += 1
+    for layer in self.layers {
+      layer.age += 1
+    }
   }
   self.run_spans()
   while self.current() is Some(step) {
@@ -365,6 +385,13 @@ fn[V] Director::finish(self : Director[V]) -> Unit {
 /// Leave the scene now. Its remaining facts and the ends of its `during` happen
 /// in the order they would have, and the camera is back at once.
 pub fn[V] Director::skip(self : Director[V]) -> Unit {
+  self.leave()
+  self.ruled = false
+}
+
+///|
+fn[V] Director::leave(self : Director[V]) -> Unit {
+  self.leaving = false
   if self.now is None && !self.queue.is_empty() {
     self.begin()
   }

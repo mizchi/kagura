@@ -190,3 +190,24 @@ pub fn Canvas::modal(self : Canvas, alpha~ : Double = 0.72) -> Unit {
   self.notes.clear()
   self.areas = 0
 }
+
+///|
+/// Stop the buttons drawn so far from answering. Unlike after `modal`, what is
+/// written on the screen can still be read.
+fn Canvas::silence(self : Canvas) -> Unit {
+  self.spots.clear()
+  let labels = self.notes
+    .filter(note => !(note.role is Area))
+    .map(note => {
+      ..note,
+      x: note.left_edge(),
+      y: note.top_edge(),
+      w: note.text_w,
+      h: note.text_h,
+      role: Label,
+      focused: false,
+    })
+  self.notes.clear()
+  self.notes.append(labels)
+  self.areas = 0
+}

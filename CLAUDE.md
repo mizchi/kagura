@@ -9,7 +9,7 @@
 - `examples/<category>/<name>/` - サンプルプロジェクト（各ディレクトリが独立した moon プロジェクト）
   - カテゴリ: `games`（遊べるサンプル）, `demos-2d` / `demos-3d`（単機能デモ）, `assets`（MoonBit を持たないエディタ素材プロジェクト）, `smoke`（CI の最小確認）, `experimental`, `shared`（playkit のゲームを途中まで進める操作の列。画像テストとサムネイルが使う）
   - Studio の一覧と用途は `examples/catalog.json`、選び方と統合方針は `examples/README.md`
-- `playkit/` - ゲームを作り始めるための土台 `mizchi/kagura_playkit`。`step` と `draw`、入力、日本語文字、音、効果、開始と結果の画面、`stage`（立体）、`icons`、`testing`。`kagura new --web` の雛形と10本のゲームが使う
+- `playkit/` - ゲームを作り始めるための土台 `mizchi/kagura_playkit`。`step` と `draw`、入力、日本語文字、音、効果、開始と結果の画面、`Cutscenes`（途中に入れるシーン）、`stage`（立体）、`icons`、`testing`。`kagura new --web` の雛形と10本のゲームが使う
 - `scripts/` - ビルド・開発スクリプト
 - `cmd/kagura/` - ルート module 内の開発 CLI（`mizchi/kagura/cmd/kagura`）。`moon install ./cmd/kagura` でインストール、`kagura new --web` で雛形を生成。引数・雛形契約は MoonBit、Node は I/O とプロセスのホスト。`just cli-build` で ESM と native 埋め込みソースを同期
 - `core/playtest/` - `kagura play` の操作スクリプトの解釈と、変化の比較（MoonBit）。CLI・MCP・playkit が同じものを使う。行の種類を足すときはここだけを直す

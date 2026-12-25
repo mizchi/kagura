@@ -3,6 +3,7 @@ import {
   "mizchi/geom/math3d",
   "mizchi/gfx",
   "mizchi/kagura_core/collision3d",
+  "mizchi/kagura_core/cutscene",
   "mizchi/kagura_core/physics3d",
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/devtools3d",

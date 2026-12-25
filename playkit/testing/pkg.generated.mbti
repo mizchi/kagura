@@ -18,6 +18,8 @@ pub fn[G : @kagura_playkit.Game] press(G, String) -> Unit raise
 
 pub fn[G : @kagura_playkit.Game] wait(G, Int32) -> Unit
 
+pub fn[G : @kagura_playkit.Game, V] watch(() -> G raise, (G) -> @kagura_playkit.Cutscenes[V], state? : (G) -> String) -> Unit raise
+
 // Errors
 
 // Types and methods

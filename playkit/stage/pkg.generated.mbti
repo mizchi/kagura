@@ -4,6 +4,7 @@ package "mizchi/kagura_playkit/stage"
 import {
   "mizchi/geom/camera3d",
   "mizchi/geom/math3d",
+  "mizchi/kagura_core/cutscene",
   "mizchi/kagura_core/physics3d",
   "mizchi/kagura_playkit",
   "mizchi/mesh3d",
@@ -39,10 +40,12 @@ pub struct View {
   height : Double
   // private fields
 }
+pub fn View::framing(Self, @math3d.Vec3, @math3d.Vec3, fov? : Double) -> Self
 pub fn View::ground(Self, Double, Double, height? : Double) -> @math3d.Vec3?
 pub fn View::new(@math3d.Vec3, @math3d.Vec3, fov? : Double, width? : Double, height? : Double) -> Self
 pub fn View::ray(Self, Double, Double) -> @math3d.Vec3
 pub fn View::screen(Self, @math3d.Vec3) -> (Double, Double)?
+pub impl @cutscene.Blend for View
 
 // Type aliases
 

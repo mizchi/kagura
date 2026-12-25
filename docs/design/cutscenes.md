@@ -63,13 +63,31 @@ let camera = @devtools3d.view_camera(self.director.view(self.camera(aspect)))
 
 ```text
 expect state cutscene.id == lesson
-until state cutscene.playing == false within 900
 hold escape 40
+until state cutscene.playing == false within 60
 ```
+
+飛ばさずに見るときは、`hold escape 40` の代わりに `key space` で台詞を送る。
+
+### playkit のゲーム
+
+`@kit.Cutscenes` が `Director` と入力の限定と表示をまとめて持つので、次の4か所に書くだけで済む。
+
+```moonbit
+let frame = self.cutscenes.step(frame)      // step の先頭: ゲームに残った入力
+self.cutscenes.play(self.arrival())         // 始めるところ
+let view = self.cutscenes.view(self.view()) // draw: 映す視点
+self.cutscenes.draw(canvas)                 // draw の最後: 帯、台詞、飛ばす表示
+```
+
+くわしくは [playkit の説明](../../playkit/README.md#カットシーン)。
 
 ## 飛ばしても、最後まで見たときと同じ状態になる
 
-飛ばすと、残りの `fact` と `during` の終点だけを、本来の時刻の順に実行する。カメラはすぐゲームに戻る。
+飛ばすと、残りの `fact` と `during` の終点だけを、本来の時刻の順に実行する。カメラはすぐゲームに戻る。待たずに進む `until` と送り待ちの台詞は、待ち時間 0 として数える。だから、次の2つは書き手が避ける。試した場面で起きていれば、`uneven_skips` で見つかる。
+
+- `fact` で、進行中の `during` が動かしている途中の値を読む。
+- 同じ値を、`during` と、その途中で実行される `fact` の両方で書く。
 
 ほかのエンジンでは、ここが書き手の責任になっている。Godot の `AnimationPlayer` は、[シークで飛び越えたイベントを実行しない](https://docs.godotengine.org/en/4.1/classes/class_animationplayer.html)。Unity の Timeline は、[途中から再生したときに信号を出すかを `Retroactive` で個別に指定する](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/api/UnityEngine.Timeline.SignalEmitter.html)。Celeste は、[`OnEnd` で `WasSkipped` を見て最終状態を作り直す](https://github-wiki-see.page/m/EverestAPI/Resources/wiki/Creating-Custom-Events)。
 
@@ -85,6 +103,8 @@ let uneven = @cutscene.uneven_skips(
 assert_eq(uneven, [])
 ```
 
+playkit のゲームでは `@testing.watch(…, game => game.cutscenes)` の1行で済む。台詞の文字が描けることも調べる。
+
 `during` に渡す関数は、値を足さずに置く。歩く速さなど、途中だけの値は 1 のときに戻す。
 
 ## 操作は「許す範囲」で限定する
@@ -93,7 +113,7 @@ assert_eq(uneven, [])
 
 - 通さなかったキーは、離すまでゲームに渡さない。渡すと、台詞送りの Space を押したままシーンが終わった瞬間に、プレイヤーが跳ぶ。
 - 移動のキーは例外として指定できる（`InputGate::new(carry=walk_keys)`）。終わった直後から歩き続けられる。
-- シーンを始めたキーでは、最初の台詞は送られない。
+- シーンを始めたキーでは、最初の台詞は送られない。最後の台詞を送ったキーも、ゲームには渡らない。そのため `control()` は、シーンが終わった tick にはまだシーンの値を返す。
 - 飛ばすのは長押し（既定 36 tick）。誤操作を避けるため。
 
 ## カメラは、描くときに重ねて求める
@@ -124,8 +144,9 @@ assert_eq(uneven, [])
 | `Cutscene`、`Director`、`uneven_skips` | `core/cutscene` | 描画にもホストにも依存しない。playkit は `game` に依存していないので、`game` に置くと使えない |
 | `InputGate` | `core/inputstate` | 入力の値だけを扱う |
 | `Camera3D::blend`、`framing` | `core/geom/camera3d` | カメラの計算 |
+| `Cutscenes` | `playkit` | 画面の文字とテーマ、`Frame` を使う |
 
-`Director` は映すものの型を引数に取り、`Blend` を実装した型なら使える。いまは `Camera3D` だけが実装している。
+`Director` は映すものの型を引数に取り、`Blend` を実装した型なら使える。いまは `Camera3D` と `@stage.View` が実装している。
 
 ## やらないこと
 
@@ -135,6 +156,6 @@ assert_eq(uneven, [])
 
 ## 残り
 
-1. playkit の表示（帯、日本語の台詞、飛ばす表示）と `@stage.View` の対応、`AGENTS.md` の早見表。`character_starter` は文字の画像を持たないので、台詞を英大文字のドットで描いている。
-2. 2D の視点。いまの `Canvas` には平行移動（`shifted`）しかないので、寄り引きには拡大縮小を足す必要がある。
+1. 2D の視点。いまの `Canvas` には平行移動（`shifted`）しかないので、寄り引きには拡大縮小を足す必要がある。それまで 2D のゲームは、台詞と人物の動きだけでシーンを作る。
+2. `character_starter` の日本語の台詞。playkit を使わず、文字の画像も持たないので、台詞を英大文字のドットで描いている。
 3. シーン中に鳴らした音を、飛ばしたときに止める処理。

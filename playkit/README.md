@@ -39,13 +39,14 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `numbers.mbt` | 「12.5」「1:05」の表記、部品の id に入れた番号の読み取り、値の間を取る・少しずつ近づける計算 |
 | `fx.mbt` / `sound.mbt` | 浮き文字・破片・画面の揺れ、短い合成音(M で消音) |
 | `trails.mbt` | 弾の軌跡のように、起きたあと少しの間だけ残る表示 |
+| `cutscenes.mbt` | ゲームの途中に入れるシーン。操作の限定、帯、日本語の台詞、飛ばす操作 |
 | `reel.mbt` | 1手で起きたことを順番に見せる列。規則は先に全部進め、画面があとから追う |
 | `check.mbt` | 1画面の点検。読めない文字、画面からはみ出した文字、重なった文字、ボタンより長い見出し |
 | `script.mbt` | `kagura play` と同じ操作の列を、ゲームの中で実行する。解釈は [`kagura_core/playtest`](../core/playtest/) |
 | `rehearsal.mbt` | テストの中で同じ操作の列を使って遊び、同じ操作を繰り返す `kagura play` の命令を作る |
 | `icons/` | 名前つきの絵。`@icons.ghost` のように使う |
 | `stage/` | 立体の表示。箱・玉・柱・床を置くと、光と影がつく。画面の点と床の上の点を互いに変換できる |
-| `testing/` | ゲームの画面のテスト。描いて読めない文字を探す、押せるものだけを押す、時間を進める |
+| `testing/` | ゲームの画面のテスト。描いて読めない文字を探す、押せるものだけを押す、時間を進める、カットシーンを最後まで見て、どこで飛ばしても同じになるか調べる |
 
 ゲームの規則に使うものは、ライブラリ側にあります。
 
@@ -92,6 +93,31 @@ impl @kit.Game for Farm with fn theme(_self) { ui }
 ゲーム側で決めた色を文字や絵に使うときは、`ui.legible(color)` を通すと、パネルの上で読める濃さになります。自分で塗った地の上に書く文字の色は `ui.on(fill)` で決めます。
 
 新しいゲームには、ほかのゲームが使っていないテーマを選ぶか、`themes.mbt` に足します。同じテーマを2つのゲームが使うと `scripts/playkit-themes.test.ts` が落ちます。[二十面の迷宮](../examples/games/twentyfold/)のように、パネルもボタンも自前の絵で描くゲームはテーマを使いません。各テーマの文字が地の色の上で読めることは `playkit_wbtest.mbt` が確かめます。
+
+## カットシーン
+
+台詞、カメラの切り替え、人物の動きを手順として並べ、ゲームの途中で再生します。台本の書き方は [`kagura_core/cutscene`](../docs/design/cutscenes.md) にあります。playkit の `Cutscenes` は、入力をシーンとゲームに分け、画面に帯と台詞を出します。
+
+```mbt nocheck
+impl @kit.Game for Game with fn step(self, frame) {
+  let frame = self.cutscenes.step(frame) // シーンが使った入力を除いたもの
+  if self.cutscenes.is_playing() { return } // 世界を止めるなら
+  if frame.click == "talk" { self.cutscenes.play(self.arrival()) }
+}
+
+impl @kit.Game for Game with fn draw(self, canvas) {
+  let stage = @stage.Stage::new(canvas, self.cutscenes.view(self.view()))
+  // …
+  self.cutscenes.draw(canvas) // 最後に呼ぶ
+}
+```
+
+- 映すものの型は、立体なら `Cutscenes[@stage.View]` です。平面のゲームは `Cutscenes[Unit]` とし、`shot` は使いません。
+- スペース、Enter、クリックで台詞を送り、Esc か右上の表示の長押しで飛ばします。`kagura play` では `click line` と `hold escape 40` です。
+- シーンの間、それまでに描いたボタンは押せません。`allow(Move)` にすると矢印キーと WASD、押している間の `frame.down` だけがゲームに届き、`allow(Free)` では、シーンが使わないものがすべて届きます。
+- シーンの間に押したキーは、離すまでゲームに届きません。矢印キーと WASD だけは、終わった直後から働きます。変えるときは `Cutscenes::new(walk=…)` で指定します。
+- 台詞の箱はテーマの窓と同じ縁になります。1行は全角で23文字までで、あふれると折り返し、箱が上に伸びます。
+- テストは `@testing.watch(シーンが始まったゲームを作る関数, game => game.cutscenes)` です。最後まで見て、文字が読めて画面に収まるかを調べ、すべての時点で飛ばして `snapshot` を比べます。
 
 ## 保存
 

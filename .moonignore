@@ -42,6 +42,7 @@ package.json
 skills-lock.json
 pnpm-lock.yaml
 playwright.config.ts
+tsconfig.json
 
 # The root module includes cmd/; workspace libraries and runtime assets ship separately.
 core

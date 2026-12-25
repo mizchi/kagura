@@ -18,9 +18,9 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 
 画像は [assets/pages/thumbnails](../assets/pages/thumbnails/) の実プレイ画面。全画像をコミットし、Pages の CI ではゲームの撮影や GPU の起動を行わない。一覧自体も静的 HTML / CSS と画像だけで動き、ゲーム本体を先読みしない。
 
-トップページ（`/`）が唯一の一覧で、旧 `/examples/` はそこへ転送する。生成元は `scripts/pages-game-gallery.mjs`。
+トップページ（`/`）が唯一の一覧で、旧 `/examples/` はそこへ転送する。生成元は `scripts/pages-game-gallery.ts`。
 
-- 公開デモの説明・操作・画面サイズは `scripts/web-demo-data.mjs` の `DEMO_PAGES` に置く。追加すると `/<id>/` のビルドと一覧への掲載が同時に行われる。
+- 公開デモの説明・操作・画面サイズは `scripts/web-demo-data.ts` の `DEMO_PAGES` に置く。追加すると `/<id>/` のビルドと一覧への掲載が同時に行われる。
 - 掲載する example はブラウザで動くこと。native 専用の動作確認は `smoke/` と `experimental/` に置く。
 - `catalog.json` の項目が一覧のどこからも辿れない場合は `just pages-gallery-test` が失敗する。
 - ゲーム・デモ・Studio・IRON YARD の画面には一覧へ戻るリンクを出す。Studio は `studio/?example=<id>` で指定した example を開く。

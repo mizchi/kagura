@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 
 for(const [site,name] of [['ruins','街道の宿場跡'],['camp','灰狼の野営地'],['chapel','崩れた礼拝堂'],['outpost','盗賊の野営地']]){
   test(`${name} has visible structures, a treasure marker and a road connection`,async({page},info)=>{

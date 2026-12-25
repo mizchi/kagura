@@ -4,7 +4,7 @@ Kagura はゲームの実装と、そのゲームを作り続ける工程を一�
 
 ## 護衛のキットを動かす
 
-MoonBit 1.0.0-rc1、Node.js 24 以上、pnpm、WebGPU ブラウザを使う。チェックアウトで `node scripts/prepare-moon-deps.mjs`、続けて `moon install ./cmd/kagura` を実行してから次を実行する。
+MoonBit 1.0.0-rc1、Node.js 24 以上、pnpm、WebGPU ブラウザを使う。チェックアウトで `node scripts/prepare-moon-deps.ts`、続けて `moon install ./cmd/kagura` を実行してから次を実行する。
 
 ```sh
 kagura new guard-trial --web --factory guard
@@ -65,7 +65,7 @@ AI に新しいキットの設計を依頼するときは、「対象プレイ�
   "version": 1,
   "brief": "小さな画面でも味方のシルエットを読み分けたい",
   "pipelines": {
-    "modeling": {"contract": "sprite/v1", "use": "factory/pipelines/model.json", "validate": "factory/model.mjs"}
+    "modeling": {"contract": "sprite/v1", "use": "factory/pipelines/model.json", "validate": "factory/model.ts"}
   }
 }
 ```
@@ -73,7 +73,7 @@ AI に新しいキットの設計を依頼するときは、「対象プレイ�
 パイプライン定義は同じ `contract` を宣言し、順に実行する `steps` と、入力にする他のパイプライン名の配列 `needs` を持つ。`validate` はレシピ側に置くため、生成器を交換してもゲームが必要とする条件は維持される。検査モジュールの `validate(contract, value)` は不適合を例外で知らせる。
 
 ```json
-{"contract":"sprite/v1","steps":[{"module":"factory/model.mjs","export":"generate"}]}
+{"contract":"sprite/v1","steps":[{"module":"factory/model.ts","export":"generate"}]}
 ```
 
 - `read` はプロジェクト相対の JSON を読む。`module` は同じプロジェクトの ESM 関数を呼び出す。`command` は実行ファイル名と引数の配列をシェルを介さず起動する。

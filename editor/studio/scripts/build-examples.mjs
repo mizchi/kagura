@@ -1,6 +1,6 @@
-import {copyWebRuntimeAssets} from '../../../scripts/web-runtime-assets.mjs';
-import {buildWebRuntime} from '../../../scripts/build-web-runtime.mjs';
-import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.mjs';
+import {copyWebRuntimeAssets} from '../../../scripts/web-runtime-assets.ts';
+import {buildWebRuntime} from '../../../scripts/build-web-runtime.ts';
+import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.ts';
 
 import { packagedPath } from '../examples/files.mjs';
 import { runtimeEntry, projectBuild } from '../projects/settings.mjs';
@@ -8,9 +8,9 @@ import { validateProject } from '../projects/project.mjs';
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { catalog, catalogProjectDir } from '../../../scripts/example-catalog.mjs';
-import { resolveBuildArtifact } from '../../../scripts/moon-build-artifact-utils.mjs';
-import {sceneFlowExamples, buildExampleSceneFlow} from '../../../scripts/scene-flow-examples.mjs';
+import { catalog, catalogProjectDir } from '../../../scripts/example-catalog.ts';
+import { resolveBuildArtifact } from '../../../scripts/moon-build-artifact-utils.ts';
+import {sceneFlowExamples, buildExampleSceneFlow} from '../../../scripts/scene-flow-examples.ts';
 
 buildWebRuntime();
 

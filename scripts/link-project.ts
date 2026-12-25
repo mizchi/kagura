@@ -1,8 +1,8 @@
 // A workspace file that builds a game outside this repository against its source.
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {readModuleManifest} from './moon-mod-manifest.mjs';
-import {PUBLISH_MODULE_DIRS} from './release-policy.mjs';
+import {readModuleManifest} from './moon-mod-manifest.ts';
+import {PUBLISH_MODULE_DIRS} from './release-policy.ts';
 
 const root = resolve(import.meta.dirname, '..');
 

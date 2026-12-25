@@ -29,10 +29,10 @@
 旧 manifest の検出は compiler の診断文に依存しません。
 crater `0.19.2` と differentiable_ecs `0.2.2` への更新でソース補修パッチを撤去しました。
 現行形式の依存 package や source は変更せず、旧 manifest の形式移行だけを行います。
-検査対象と target は `scripts/moon-check-plan.mjs` の plan から実行し、
+検査対象と target は `scripts/moon-check-plan.ts` の plan から実行し、
 独立 module・外部 example の一覧を一つの catalog で管理します。
 
-`just publish` は `scripts/publish-moon-module.mjs` を通じて、公開検査用の
+`just publish` は `scripts/publish-moon-module.ts` を通じて、公開検査用の
 新しい cache にも旧 manifest の移行を適用します。通常の archive コンパイル検査を
 実行し、失敗したら公開を停止します。module ごとの一時 adapter は終了時に削除し、
 ローカル設定 `skills-lock.json` は staging と archive 検査の両方で配布対象から除外します。

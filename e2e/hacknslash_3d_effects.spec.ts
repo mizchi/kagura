@@ -19,13 +19,13 @@ async function waitForHacknslashRuntime(page: import("@playwright/test").Page) {
     { timeout: 15_000 },
   );
   return await page.evaluate(() => {
-    return (window as { __hacknslash3dRuntime: HacknslashRuntime }).__hacknslash3dRuntime;
+    return (window as { __hacknslash3dRuntime?: HacknslashRuntime }).__hacknslash3dRuntime!;
   });
 }
 
 async function readHacknslashRuntime(page: import("@playwright/test").Page) {
   return await page.evaluate(() => {
-    return (window as { __hacknslash3dRuntime: HacknslashRuntime }).__hacknslash3dRuntime;
+    return (window as { __hacknslash3dRuntime?: HacknslashRuntime }).__hacknslash3dRuntime!;
   });
 }
 

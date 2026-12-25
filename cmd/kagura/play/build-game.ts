@@ -3,21 +3,21 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {describeMoonProject, resolveProjectArtifact} from '../../../scripts/moon-project.mjs';
-import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.mjs';
+import {describeMoonProject, resolveProjectArtifact, type WebProject as Game} from '../../../scripts/moon-project.ts';
+import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.ts';
 
 const MAX_OUTPUT = 8000;
 const isModule = (directory: string) => existsSync(join(directory, 'moon.mod')) || existsSync(join(directory, 'moon.mod.json'));
 
-export type Game = NonNullable<ReturnType<typeof describeMoonProject>>;
+export type {Game};
 
 /** `root` is a Kagura checkout, whose examples can be named without a path. */
 export async function resolveGame(selector: string | null = null,
   {cwd = process.cwd(), root = null}: {cwd?: string; root?: string | null} = {}): Promise<Game> {
   let directory = resolve(cwd, selector ?? '.');
-  if (!isModule(directory) && root && /^[\w-]+$/.test(selector ?? '') && existsSync(join(root, 'scripts/web-project.mjs'))) {
-    const {resolveWebProject}: typeof import('../../../scripts/web-project.mjs') =
-      await import(pathToFileURL(join(root, 'scripts/web-project.mjs')).href);
+  if (!isModule(directory) && root && /^[\w-]+$/.test(selector ?? '') && existsSync(join(root, 'scripts/web-project.ts'))) {
+    const {resolveWebProject}: typeof import('../../../scripts/web-project.ts') =
+      await import(pathToFileURL(join(root, 'scripts/web-project.ts')).href);
     return resolveWebProject(selector, cwd);
   }
   if (!selector) while (!isModule(directory) && dirname(directory) !== directory) directory = dirname(directory);
@@ -37,7 +37,7 @@ export function compilerErrors(output: string): string {
 
 /** Build a project and return the path of its bundle. */
 export async function buildGame(project: Game, {signal}: {signal?: AbortSignal} = {}): Promise<string> {
-  prepareMoonDeps(project.directory, {target: 'js'} as Parameters<typeof prepareMoonDeps>[1]);
+  prepareMoonDeps(project.directory, {target: 'js'});
   const {status, output} = await new Promise<{status: number | null; output: string}>((done, fail) => {
     const child = spawn('moon', ['build', '--target', 'js'], {cwd: project.directory, signal, stdio: ['ignore', 'pipe', 'pipe']});
     let output = '';

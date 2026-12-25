@@ -1,4 +1,4 @@
-import { catalog, catalogProjectDir } from '../../../scripts/example-catalog.mjs';
+import { catalog, catalogProjectDir } from '../../../scripts/example-catalog.ts';
 import { runtimeEntry } from '../projects/settings.mjs';
 import { decodeSceneFile } from '../scene/moonbit.mjs';
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import {
   EXAMPLE_ROOT,
   listExampleNames,
   findExampleCategory,
-} from '../../../scripts/example-dirs.mjs';
+} from '../../../scripts/example-dirs.ts';
 import { validateProject } from '../projects/project.mjs';
 import { createHeadlessEditor } from '../headless/index.mjs';
 import {

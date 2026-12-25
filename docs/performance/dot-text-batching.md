@@ -2,7 +2,7 @@
 
 - Date: 2026-09-11
 - Scope: `engine/renderer2d`、`engine`（headless の meta）、
-  `engine/scene`（bench）、`assets/web`、`scripts/render-frame.mjs`
+  `engine/scene`（bench）、`assets/web`、`scripts/render-frame.ts`
 - 出発点: [physics-followups.md](./physics-followups.md) の作業項目
   「4.2x 速い `new_atlas_quad_batch_draw_command` が誰からも呼ばれていない」。
   **その関数は配線しなかった** —— まとめて描くべき quad が atlas ではなく
@@ -180,7 +180,7 @@ label の値段は 3x5 ドットマトリクスそのものである。
   バッチ側はループの外で screen サイズを変換でき、ドットごとの `RectFill2D` も作らない。
   `append_rect_fill_geometry` はその薄いラッパになった
 - `HeadlessFrame` に `draw_commands` を足し、`assets/web/kagura-headless-frame.js` →
-  `scripts/render-frame.mjs` まで通した。`just render` が
+  `scripts/render-frame.ts` まで通した。`just render` が
   `N triangles in M command(s)` を出す
 - bench を 2 箇所に足した: `engine/renderer2d/primitives_bench.mbt`（primitive builder
   4 本 + 床 + cross-module ペアの片方）、`engine/scene/renderer_bench.mbt`

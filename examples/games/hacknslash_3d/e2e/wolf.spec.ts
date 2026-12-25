@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 
 for(const width of [1280,390]){
   test(`wolf walk, run and bite render articulated grey silhouettes at ${width}px`,async({page},info)=>{

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 
 const project = process.argv[2];
 if (!project) throw new Error('Usage: node audit.mjs <generated guard project>');
-const {loadTurn, playtest, reducedMotion, validate} = await import(pathToFileURL(resolve(project, 'factory/guard.mjs')));
+const {loadTurn, playtest, reducedMotion, validate} = await import(pathToFileURL(resolve(project, 'factory/guard.ts')));
 const turn = await loadTurn();
 const strategies = {
   readCue: ({threat}) => threat,

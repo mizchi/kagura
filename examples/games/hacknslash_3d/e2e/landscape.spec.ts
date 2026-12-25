@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 
 test.beforeEach(async({page})=>{

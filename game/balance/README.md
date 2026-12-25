@@ -45,10 +45,10 @@ Jevの体験レビューは`model-hypothesis`として記録する。勝敗を�
 
 ## ゲームを接続する
 
-契約は[scripts/balance/contracts.d.mts](../../scripts/balance/contracts.d.mts)。実行側は描画やゲームルールを持たず、次のアダプターを受け取る。
+契約は[scripts/balance/contracts.ts](../../scripts/balance/contracts.ts)。実行側は描画やゲームルールを持たず、次のアダプターを受け取る。
 
 ```js
-import {tune} from '../../scripts/balance/tune.mjs';
+import {tune} from '../../scripts/balance/tune.ts';
 const result = await tune({
   experiment, // パラメータ範囲、方針、座席、探索seed、検証seed、指標とレビュー項目
   async runTrial({params, seed, policy, seat, signal}) {
@@ -71,7 +71,7 @@ const result = await tune({
 - `game/balance/src/`：MoonBitのCMA-ES ask/tell。最適化本体は公開版`differentiable_ecs`を使用。
 - `scripts/balance/`：非同期の試行、体験の代理指標、範囲評価、検証、Jevレビュー。ゲームに依存しない部分。
 - `scripts/balance/adapters/`：ゲーム固有の方針・計測・仮の目標範囲。範囲は研究が保証した基準ではなく、試作の設定。
-- `scripts/balance/experience.mjs`：FATHOMのラウンド単位の消耗・回復・表示記録の監査。画面・音の知覚は測らない。
+- `scripts/balance/experience.ts`：FATHOMのラウンド単位の消耗・回復・表示記録の監査。画面・音の知覚は測らない。
 
 FATHOMの数値は出発前だけ設定し、戦闘中の敵HPや確率を変更しない。カードゲームの実装範囲は単体戦闘で、遠征全体の調整ではない。ボードゲームには方針・座席・先後差の契約を提供するが、既存の全ゲームにアダプターを実装したわけではない。
 

@@ -155,7 +155,7 @@ let skin = shape.build_skin()
 
 ## Webでの配布
 
-`scripts/web-runtime-assets.mjs` の `WEB_RUNTIME_FILES` を配布ファイルの単一の一覧にしています。
+`scripts/web-runtime-assets.ts` の `WEB_RUNTIME_FILES` を配布ファイルの単一の一覧にしています。
 `copyWebRuntimeAssets(destination)` はギャラリーとStudioの両方で使います。
 新しい共有モジュールを追加するときは一覧へ登録してください。依存先の同梱をテストで検証します。
 

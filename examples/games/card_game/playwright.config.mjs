@@ -10,7 +10,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `PORT=${port} node ../../../scripts/dev-server.mjs card_game`,
+    command: `PORT=${port} node ../../../scripts/dev-server.ts card_game`,
     url: `http://127.0.0.1:${port}`, reuseExistingServer: !process.env.CI,
     timeout: 120000,
   },

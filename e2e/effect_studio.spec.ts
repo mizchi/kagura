@@ -67,7 +67,7 @@ test("effect_studio downloads bundle JSON and review markdown", async ({ page })
   await waitForEffectStudioExports(page);
 
   await page.evaluate(() => {
-    (window as { __kaguraEffectStudioExports: EffectStudioExports }).__kaguraEffectStudioExports.downloadBundle();
+    (window as { __kaguraEffectStudioExports?: EffectStudioExports }).__kaguraEffectStudioExports!.downloadBundle();
   });
   await page.waitForFunction(
     () => (window as { __kaguraEffectStudioDownload?: EffectStudioDownload }).__kaguraEffectStudioDownload?.filename === "forge_burst-effect-bundle.json",
@@ -83,7 +83,7 @@ test("effect_studio downloads bundle JSON and review markdown", async ({ page })
   expect(bundleText).toContain("\"track_targets\":[");
 
   await page.evaluate(() => {
-    (window as { __kaguraEffectStudioExports: EffectStudioExports }).__kaguraEffectStudioExports.downloadReview();
+    (window as { __kaguraEffectStudioExports?: EffectStudioExports }).__kaguraEffectStudioExports!.downloadReview();
   });
   await page.waitForFunction(
     () => (window as { __kaguraEffectStudioDownload?: EffectStudioDownload }).__kaguraEffectStudioDownload?.filename === "forge_burst-effect-review.md",

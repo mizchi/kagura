@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 import {openLegacyMage} from './legacy-hunter';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const hero=page=>page.evaluate(()=>globalThis.__ashenHunt);

@@ -2,8 +2,8 @@ import {gzipSync} from 'node:zlib';
 import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {type BuildOptions, buildSync} from 'esbuild';
-import {readModuleManifest} from '../../scripts/moon-mod-manifest.mjs';
-import {WEB_RUNTIME_FILES} from '../../scripts/web-runtime-assets.mjs';
+import {readModuleManifest} from '../../scripts/moon-mod-manifest.ts';
+import {WEB_RUNTIME_FILES} from '../../scripts/web-runtime-assets.ts';
 
 const directory = import.meta.dirname;
 /** The 3D starter is an example of this repository; its files become the template. */
@@ -56,7 +56,7 @@ export function generatedSources(): Record<string, string> {
     if (kit === 'starter') entries.push(...STARTER_SOURCES.map((name): [string, string] => [name, readFileSync(join(starter, name), 'utf8')
       .replaceAll('mizchi/character_starter', 'username/__PROJECT_NAME__')
       .replaceAll('Character Starter', '__PROJECT_NAME__')]));
-    if (kit === 'guard') entries.push(['factory/prepare-moon-deps.mjs', readFileSync(resolve(directory, '../../scripts/prepare-moon-deps.mjs'), 'utf8')]);
+    if (kit === 'guard') entries.push(['factory/prepare-moon-deps.ts', readFileSync(resolve(directory, '../../scripts/prepare-moon-deps.ts'), 'utf8')]);
     return '///|\nlet ' + kit + '_template_files : Array[(String, String)] = [\n' +
       entries.map(templateEntry).join('\n') + '\n]\n';
   }

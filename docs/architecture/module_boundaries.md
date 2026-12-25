@@ -83,11 +83,11 @@ module 内に置く。共通 prebuild 変数を同じ module で解決できる�
 
 `just check-release` で次を検証する。
 
-- `moon-layer-utils.mjs`：全 workspace member の manifest と `moon.pkg` を検査。
+- `moon-layer-utils.ts`：全 workspace member の manifest と `moon.pkg` を検査。
   入れ子の独立 module、外部 gfx への core 依存、core のホスト FFI も対象。
-- `moon-boundary-utils.mjs` / `moon-release-utils.mjs`：公開 module の import / version / staging 境界。
-- `repository-layout.test.mjs`：責務の所属、親の配布物への子 module 混入、各 workspace の依存参照漏れ。
-- `platform-layout.test.mjs`：共通 contract と実装の配布分離、native prebuild の参照。
+- `moon-boundary-utils.ts` / `moon-release-utils.ts`：公開 module の import / version / staging 境界。
+- `repository-layout.test.ts`：責務の所属、親の配布物への子 module 混入、各 workspace の依存参照漏れ。
+- `platform-layout.test.ts`：共通 contract と実装の配布分離、native prebuild の参照。
 
 移動時は MoonBit import、module 依存、全 `moon.work`、justfile、配布・ビルドスクリプト、
 生成インターフェース、ドキュメントを同時に更新する。公開 import の移行一覧は以下。

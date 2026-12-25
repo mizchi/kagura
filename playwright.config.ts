@@ -13,7 +13,7 @@ const chromiumArgs = [
 
 export function serverFor(suite: "all" | "smoke" | "vrt") {
   return {
-    command: `node scripts/serve-wasm-smoke.mjs ${suite}`,
+    command: `node scripts/serve-wasm-smoke.ts ${suite}`,
     env: { PORT: String(e2ePort) },
     url: `${e2eBaseURL}/healthz/${suite}`,
     timeout: 120_000,
@@ -23,7 +23,7 @@ export function serverFor(suite: "all" | "smoke" | "vrt") {
 
 export default defineConfig({
   testDir: "./e2e",
-  // Public release pages use playwright.pages.config.mjs and a static site.
+  // Public release pages use playwright.pages.config.ts and a static site.
   testIgnore: ["pages*.spec.ts", "**/runtime-session/**"],
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,

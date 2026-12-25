@@ -90,7 +90,7 @@ test('external edits in the managed region cause a save conflict', async () => {
   assert.equal(decodeMoonScene(await files.get(path).text()).name, changed.name);
 });
 test('compiled MoonBit and the browser literal reader produce the same scene', async () => {
-  const { resolveBuildArtifact } = await import('../../../scripts/moon-build-artifact-utils.mjs');
+  const { resolveBuildArtifact } = await import('../../../scripts/moon-build-artifact-utils.ts');
   const { fileURLToPath, pathToFileURL } = await import('node:url');
   for (const game of ['arena3d']) {
     const root = new URL(`../../../examples/games/${game}/`, import.meta.url);

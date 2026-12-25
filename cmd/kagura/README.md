@@ -233,7 +233,7 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 - `profile.cpuprofile`：Chrome DevTools で読み込める CPU プロファイル
 
 計測の既定出力先は `output/cpu/<timestamp>/` です。ページエラーがあればレポート保存後に失敗を返します。
-`just capture-web` / `just profile-web` と旧 `scripts/{capture-web,profile-web}.mjs` は同じ実装へ委譲します。
+`just capture-web` / `just profile-web` と旧 `scripts/{capture-web,profile-web}.ts` は同じ実装へ委譲します。
 
 終了コードは成功 `0`、引数エラー `2`、起動失敗 `1`。子プロセスの失敗コードを引き継ぎます。
 
@@ -254,7 +254,7 @@ PNG の大きさはその中の実際のゲーム領域に従い、ページの�
 - `main.ts` / `host.ts` / `process.ts`: Node のファイル・環境・プロセス操作
 - `generate.ts`: esbuild でホストと生成済みの集計コードを束ね、雛形・ランタイムとともに native 用 MoonBit ソースに圧縮して埋め込み
 - `cli.generated.js` / `cli.generated.d.ts`: MoonBit JS backend の生成物と JSON 境界の型宣言
-- `scripts/{dev-server,build-game,web-project,web-demo-package}.mjs`: 既存ツールと共有するホスト処理
+- `scripts/{dev-server,build-game,web-project,web-demo-package}.ts`: 既存ツールと共有するホスト処理
 
 ```sh
 just cli-build       # 埋め込みソースと配布 ESM を再生成

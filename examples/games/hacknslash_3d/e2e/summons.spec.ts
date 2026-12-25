@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const quiet='/?snapshot=summons&peaceful=1&seed=42&mute=1';
 const waitReady=page=>expect.poll(async()=>(await hud(page))?.weapon_locked).toBe(false);

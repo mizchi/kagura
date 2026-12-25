@@ -37,7 +37,7 @@ test('Arena source documents compile to the actual portal flow through MoonBit',
   assert.deepEqual(result.report.issues, []);
 });
 test('CLI exports diagrams and rejects problems for CI', () => {
-  const cli = new URL('../../scripts/scene-flow.mjs', import.meta.url);
+  const cli = new URL('../../scripts/scene-flow.ts', import.meta.url);
   const run = (args, input) => spawnSync(process.execPath,[cli.pathname,...args],{input,encoding:'utf8'});
   const ok = run(['--mermaid','-'], JSON.stringify(example()));
   assert.equal(ok.status,0,ok.stderr);

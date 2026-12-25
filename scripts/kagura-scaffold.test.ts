@@ -9,7 +9,7 @@ import {factoryFiles, parseCli, scaffoldFiles, starterFiles} from '../cmd/kagura
 import {linkedWorkspace, moduleClosure} from './link-project.ts';
 import {createWebProject} from '../cmd/kagura/host.ts';
 import {generatedSources, runtimeFiles, starterAssets} from '../cmd/kagura/generate.ts';
-import {readModuleManifest} from './moon-mod-manifest.mjs';
+import {readModuleManifest} from './moon-mod-manifest.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const runtime = Object.fromEntries(readdirSync(join(root, 'assets/web')).filter(name => name.endsWith('.js'))
@@ -106,7 +106,7 @@ test('a game kit can replace a production pipeline and publish its assets and de
   const kit = join(dir, 'kit'), game = join(dir, 'my-game');
   mkdirSync(join(kit, 'factory'), {recursive:true});
   function json(path: string, data: unknown) { writeFileSync(path, JSON.stringify(data)); }
-  const model = {contract:'sprite/v1', steps:[{module:'factory/model.mjs'}]};
+  const model = {contract:'sprite/v1', steps:[{module:'factory/model.ts'}]};
   const recipe = {version:1, brief:'Catch the lantern', pipelines:{
     feedback:{use:'factory/feedback.json', contract:'text/v1'},
     modeling:{use:'factory/model.json', contract:'sprite/v1'},
@@ -116,19 +116,19 @@ test('a game kit can replace a production pipeline and publish its assets and de
   json(join(kit,'factory/feedback.json'), {contract:'text/v1', needs:['modeling'], steps:[{
     command:[process.execPath, '-e', "let s='';process.stdin.on('data',c=>s+=c).on('end',()=>console.log(JSON.stringify({value:JSON.parse(s).inputs.modeling.name})))"],
   }]});
-  writeFileSync(join(kit,'factory/model.mjs'), `
+  writeFileSync(join(kit,'factory/model.ts'), `
     import {writeFileSync} from 'node:fs';
     export default ({assetDir, assetBase}) => {
       writeFileSync(assetDir+'/sprite.bin', Buffer.from([0,255,1]));
       return {value:{name:'sun', file:assetBase+'sprite.bin'}, evidence:'model built'};
     };`);
   writeFileSync(join(kit,'title.txt.template'),'__PROJECT_NAME__');
-  json(join(kit,'kit.json'), {version:1, files:['factory/recipe.json','factory/model.json','factory/feedback.json','factory/model.mjs','title.txt.template']});
+  json(join(kit,'kit.json'), {version:1, files:['factory/recipe.json','factory/model.json','factory/feedback.json','factory/model.ts','title.txt.template']});
   const create = spawnSync(process.execPath, [join(root,'cmd/kagura/main.ts'),'new',game,'--web','--factory',kit], {encoding:'utf8'});
   assert.equal(create.status,0,create.stderr);
   assert.equal(readFileSync(join(game,'title.txt'),'utf8'),'my_game');
-  assert.equal(existsSync(join(game,'factory/guard.mjs')),false);
-  const run = (...args: string[]) => spawnSync(process.execPath,['factory/run.mjs',...args],{cwd:game,encoding:'utf8'});
+  assert.equal(existsSync(join(game,'factory/guard.ts')),false);
+  const run = (...args: string[]) => spawnSync(process.execPath,['factory/run.ts',...args],{cwd:game,encoding:'utf8'});
   const current = () => JSON.parse(readFileSync(join(game,'factory-output.json'),'utf8'));
   const initial = run();
   assert.equal(initial.status,0, initial.stderr);

@@ -38,6 +38,15 @@ let q = turn_z.then(turn_x) // == turn_x.multiply(turn_z)
 **roll → yaw → pitch の順**（固定されたワールド軸まわり）で回転がかかる。
 3 つとも `Double` なので、取り違えても型エラーにならない。そのため引数はラベル付きにしてある。
 
+## 剛体の角速度（`@physics3d.RigidBody.angular_velocity`）
+
+**ワールド軸**まわりの角速度（ラジアン/秒、右手系）。body と一緒に回る軸ではない。
+`step` は `rotation.then(from_axis_angle(軸, 角度))` の順で回転に足す。
+
+Z 軸まわりに 90° 回した body（body の +X がワールドの +Y を向く）に `(0, pi / 2, 0)` を与えると、
++X は +Y を向いたまま、1 秒後に body の +Z がワールドの +X を向く。
+この例は `core/physics3d/world_wbtest.mbt` が固定している。
+
 ## 当たり判定の形状（`@physics3d.ColliderShape`）
 
 コンストラクタも pattern もラベル付きでしか書けない。位置付き引数で書くとコンパイルエラーになる。

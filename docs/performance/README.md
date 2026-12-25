@@ -44,7 +44,7 @@ just bench-gate
 just bench-update
 ```
 
-## 回帰検知ゲート (`scripts/bench-gate.mjs`)
+## 回帰検知ゲート (`scripts/bench-gate.ts`)
 
 `moon bench` の出力をパースし、`scripts/bench-baseline.json` と比較して 1.5x 以上遅くなったベンチを `REGRESSION` として exit 1 します。
 
@@ -74,7 +74,7 @@ just bench-update
   MISSING: ecs/legacy_path (baseline 10µs, not in output)
 ```
 
-`bench-gate.mjs` のロジックは `scripts/bench-gate-utils.mjs` に分離されており、`node --test scripts/bench-gate-utils.test.mjs` でテスト可能です。
+`bench-gate.ts` のロジックは `scripts/bench-gate-utils.ts` に分離されており、`node --test scripts/bench-gate-utils.test.ts` でテスト可能です。
 
 ## 新しい bench を追加する
 
@@ -109,10 +109,10 @@ just bench-update
 
 ## GPU パフォーマンス計測 (hacknslash_3d)
 
-`scripts/hacknslash_3d_gpu_perf.mjs` で Playwright + Chromium 環境で実 GPU の指標 (fps / frameTimeMs / updateMs / drawMs) を計測できます。
+`scripts/hacknslash_3d_gpu_perf.ts` で Playwright + Chromium 環境で実 GPU の指標 (fps / frameTimeMs / updateMs / drawMs) を計測できます。
 
 ```sh
 just hacknslash3d-gpu-perf samples=120 warmup=30
 ```
 
-統計処理 (percentile / IQR outlier 除外) は `scripts/hacknslash_3d_gpu_perf_utils.mjs` にあり、unit test は `scripts/hacknslash_3d_gpu_perf_utils.test.mjs`。
+統計処理 (percentile / IQR outlier 除外) は `scripts/hacknslash_3d_gpu_perf_utils.ts` にあり、unit test は `scripts/hacknslash_3d_gpu_perf_utils.test.ts`。

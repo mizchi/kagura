@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 async function start(page){await page.goto('/?snapshot=arts&seed=42&mute=1');await page.waitForFunction(()=>globalThis.__ashenHunt&&globalThis.__ashenHud?.mode==='playing');}
 

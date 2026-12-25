@@ -1,4 +1,4 @@
-import {renderWebRuntimeImportMap} from '../../../../scripts/web-runtime-assets.mjs';
+import {renderWebRuntimeImportMap} from '../../../../scripts/web-runtime-assets.ts';
 // Shared dev/gallery shell. Gameplay HUD is part of Kagura's capture surface.
 export function renderHunterPage({scriptTag,homeHref,homeLabel,libPrefix}) {
   const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');

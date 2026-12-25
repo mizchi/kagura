@@ -85,6 +85,45 @@ test "distance joint with gravity pendulum" {
 }
 
 ///|
+test "a distance joint to a missing body leaves the other joints alone" {
+  let world = PhysicsWorld2D::new(@vector.Vec2::zero(), 10.0)
+  world.add_body(
+    RigidBody2D::new_static(
+      0,
+      @vector.Vec2::zero(),
+      CircleShape(@vector.Vec2::zero(), 0.2),
+    ),
+  )
+  world.add_body(
+    RigidBody2D::new_dynamic(
+      1,
+      @vector.Vec2::new(3.0, 0.0),
+      1.0,
+      CircleShape(@vector.Vec2::zero(), 0.2),
+    ),
+  )
+  // Body 99 is never added, so the first joint does nothing. The second one
+  // starts at its own rest length and has no reason to move.
+  for joint in [(99, 8.0), (1, 3.0)] {
+    let (body_b_id, rest_length) = joint
+    world.add_distance_joint({
+      body_a_id: 0,
+      body_b_id,
+      local_anchor_a: @vector.Vec2::zero(),
+      local_anchor_b: @vector.Vec2::zero(),
+      rest_length,
+      hertz: 30.0,
+      damping_ratio: 1.0,
+    })
+  }
+  for _frame in 0..<120 {
+    world.step(1.0 / 60.0)
+  }
+  let x = world.get_body(1).unwrap().position.x
+  assert_true((x - 3.0).abs() < 1.0e-9, msg="x is \{x}, not 3")
+}
+
+///|
 test "revolute joint keeps points together" {
   let world = PhysicsWorld2D::new(@vector.Vec2::zero(), 10.0)
   // Two dynamic bodies at the same point
@@ -191,4 +230,97 @@ test "revolute joint with gravity chain" {
   // Velocities should be low (settled)
   assert_true(l1.velocity.length() < 2.0)
   assert_true(l2.velocity.length() < 2.0)
+}
+
+///|
+fn world_anchor2d(
+  world : PhysicsWorld2D,
+  body : Int32,
+  anchor : @vector.Vec2,
+) -> @vector.Vec2 {
+  let body = world.bodies[body]
+  body.position.add(rotate_vec2(anchor, body.angle))
+}
+
+///|
+test "a distance joint at 0 hertz is rigid 2d" {
+  // Rigid joints do not stretch under a heavy body, soft ones do.
+  for mass in [1.0, 100.0] {
+    for relax_iterations in [0, 1] {
+      let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0, solver_config={
+        ..SolverConfig2D::default(),
+        relax_iterations,
+      })
+      let ball = CircleShape(@vector.Vec2::zero(), 0.1)
+      world.add_body(RigidBody2D::new_static(0, @vector.Vec2::zero(), ball))
+      // Starts 1 too far away.
+      world.add_body(
+        RigidBody2D::new_dynamic(1, @vector.Vec2::new(3.0, 0.0), mass, ball),
+      )
+      world.add_distance_joint({
+        body_a_id: 0,
+        body_b_id: 1,
+        local_anchor_a: @vector.Vec2::zero(),
+        local_anchor_b: @vector.Vec2::zero(),
+        rest_length: 2.0,
+        hertz: 0.0,
+        damping_ratio: 1.0,
+      })
+      for frame in 0..<600 {
+        world.step(1.0 / 60.0)
+        if frame >= 30 {
+          let length = world.bodies[1].position.length()
+          assert_true(
+            (length - 2.0).abs() < 0.02,
+            msg="mass \{mass}, relax \{relax_iterations}, frame \{frame}: length \{length}",
+          )
+        }
+      }
+    }
+  }
+}
+
+///|
+test "a revolute joint at 0 hertz is rigid 2d" {
+  for mass in [1.0, 100.0] {
+    for relax_iterations in [0, 1] {
+      let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0, solver_config={
+        ..SolverConfig2D::default(),
+        relax_iterations,
+      })
+      world.add_body(
+        RigidBody2D::new_static(
+          0,
+          @vector.Vec2::zero(),
+          CircleShape(@vector.Vec2::zero(), 0.05),
+        ),
+      )
+      // A rod hinged beside its end, falling from the horizontal.
+      world.add_body(
+        RigidBody2D::new_dynamic(
+          1,
+          @vector.Vec2::new(0.6, 0.0),
+          mass,
+          OBBShape2D(@vector.Vec2::new(0.5, 0.05), @vector.Vec2::zero()),
+        ),
+      )
+      let hinge = @vector.Vec2::new(-0.6, 0.0)
+      world.add_revolute_joint({
+        body_a_id: 0,
+        body_b_id: 1,
+        local_anchor_a: @vector.Vec2::zero(),
+        local_anchor_b: hinge,
+        hertz: 0.0,
+        damping_ratio: 1.0,
+      })
+      for frame in 0..<600 {
+        world.step(1.0 / 60.0)
+        let gap = world_anchor2d(world, 1, hinge).length()
+        assert_true(
+          gap < 0.05,
+          msg="mass \{mass}, relax \{relax_iterations}, frame \{frame}: gap \{gap}",
+        )
+      }
+    }
+  }
 }

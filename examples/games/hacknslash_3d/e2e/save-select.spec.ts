@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const storage=page=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.startsWith('hacknslash3d_save'))));
 const slot= (page,index)=>page.locator(`[data-save-slot="${index}"]`);

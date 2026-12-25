@@ -39,13 +39,13 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: |
           moon update
-          node scripts/prepare-moon-deps.mjs
+          node scripts/prepare-moon-deps.ts
       - name: Install Studio build dependencies
         run: just studio-install
       - run: just pages-gallery-test
       - name: Verify release UI identities and modal controls
         run: moon -C engine test scene --target js --release --filter '*release*'
-      - run: node --test scripts/moon-build-artifact-utils.test.mjs
+      - run: node --test scripts/moon-build-artifact-utils.test.ts
       - run: bash scripts/build-pages.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

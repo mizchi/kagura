@@ -228,7 +228,7 @@ fixture 8 個 × 50 フレームの fingerprint（pair 数と cache 長も含む
 **bit 一致は 2 通りで確認する。** fingerprint（solver の出力そのもの）と、2D では
 frame VRT の描画バイト。前者だけだと「physics は同じだが描画経路で違いが出る」を
 見落とし、後者だけだと環境の都合で回せないことがある（このコンテナには `vlmkit` が
-無いので `scripts/frame-vrt.mjs` は描画までして diff 段で落ちる。描画された PNG を
+無いので `scripts/frame-vrt.ts` は描画までして diff 段で落ちる。描画された PNG を
 `cmp` で比べれば代用できる）。
 
 ### `ecs/spawn_10000` はゲートの閾値と同じだけ揺れる
@@ -270,7 +270,7 @@ baseline を撮り直して緑にしたが、これは数字を合わせただ�
    要求する以上、閾値か relax 回数のチューニングになる。閾値はユーザーが決める値なので
    触っていない
 6. **`just bench-gate` は CI で回っていない**（持ち越し）。baseline が機械依存なので、
-   入れるなら runner を固定する必要がある。加えて `scripts/bench-gate.mjs` は 1 回の run を
+   入れるなら runner を固定する必要がある。加えて `scripts/bench-gate.ts` は 1 回の run を
    そのまま記録するので、`ecs/spawn_10000` のように**それ自体が 1.5x 揺れる** bench は
    閾値と区別できない。記録側を中央値にするのが素直
 7. **2D には未接続の relax pass がある**（`_solve_relaxation2d`、`_` 接頭辞で warning を

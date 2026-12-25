@@ -431,14 +431,7 @@ fn PhysicsWorld::phase_solve_velocities(
       solve_constraint3d(constraints, ci, self.bodies, vel, use_bias)
     }
     for di = 0; di < dist_constraints.length(); di = di + 1 {
-      solve_distance_joint3d(
-        dist_constraints,
-        di,
-        self.bodies,
-        self.joints_distance[di],
-        vel,
-        use_bias,
-      )
+      solve_distance_joint3d(dist_constraints, di, self.bodies, vel, use_bias)
     }
     for bi = 0; bi < ball_constraints.length(); bi = bi + 1 {
       solve_ball_joint3d(ball_constraints, bi, self.bodies, vel, use_bias)
@@ -480,7 +473,7 @@ fn PhysicsWorld::phase_integrate_positions(
         )
         let angle = omega_len * sub_dt
         body.rotation
-        .multiply(@math3d.Quaternion::from_axis_angle(axis, angle))
+        .then(@math3d.Quaternion::from_axis_angle(axis, angle))
         .normalize()
       } else {
         body.rotation
@@ -518,7 +511,7 @@ fn PhysicsWorld::phase_integrate_positions(
               )
               let angle = omega_len * sub_dt * safe_toi
               body.rotation
-              .multiply(@math3d.Quaternion::from_axis_angle(axis, angle))
+              .then(@math3d.Quaternion::from_axis_angle(axis, angle))
               .normalize()
             } else {
               body.rotation
@@ -690,7 +683,16 @@ fn PhysicsWorld::phase_update_sleep(
 }
 
 ///|
+/// Advances the world by `dt` seconds and drops the forces applied since the
+/// last step. With a `dt` of 0, as in a paused game, it does only the latter:
+/// the bodies and the contact cache stay as they are.
 pub fn PhysicsWorld::step(self : PhysicsWorld, dt : Double) -> Unit {
+  if dt == 0.0 {
+    // The soft constraints divide by `dt`. Solving them here would leave NaN in
+    // the contact cache, and the next step would warm start the bodies with it.
+    self.phase_clear_forces()
+    return
+  }
   let config = self.solver_config
   let substeps = config.substeps
   let sub_dt = dt / substeps.to_double()

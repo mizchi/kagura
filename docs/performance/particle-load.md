@@ -14,7 +14,7 @@ python3 -m http.server 8080 --directory /tmp/kagura-particles
 別の端末で次を実行する。スクリプトはカメラを固定し、条件ごとに新しいブラウザを起動する。既存の `profileWeb` を使い、各サンプルのインデックス数が指定数 × 6 に一致することも検査する。
 
 ```sh
-node scripts/profile-particles.mjs --url http://localhost:8080/ \
+node scripts/profile-particles.ts --url http://localhost:8080/ \
   --counts 256,4096,16384 --samples 120 --out-dir output/particles
 ```
 

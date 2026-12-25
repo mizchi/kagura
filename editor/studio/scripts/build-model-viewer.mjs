@@ -1,10 +1,10 @@
-import {copyWebRuntimeAssets} from '../../../scripts/web-runtime-assets.mjs';
-import {buildWebRuntime} from '../../../scripts/build-web-runtime.mjs';
-import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.mjs';
+import {copyWebRuntimeAssets} from '../../../scripts/web-runtime-assets.ts';
+import {buildWebRuntime} from '../../../scripts/build-web-runtime.ts';
+import {prepareMoonDeps} from '../../../scripts/prepare-moon-deps.ts';
 
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir } from 'node:fs/promises';
-import { resolveBuildArtifact } from '../../../scripts/moon-build-artifact-utils.mjs';
+import { resolveBuildArtifact } from '../../../scripts/moon-build-artifact-utils.ts';
 import { fileURLToPath } from 'node:url';
 buildWebRuntime();
 

@@ -1,1 +1,1 @@
-export * from '../../../../scripts/agents/errors.mjs';
+export * from '../../../../scripts/agents/errors.ts';

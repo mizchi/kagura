@@ -1,5 +1,5 @@
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { resolveBuildArtifact } from '../../../../scripts/moon-build-artifact-utils.mjs';
+import { resolveBuildArtifact } from '../../../../scripts/moon-build-artifact-utils.ts';
 import { compileScene } from './scene.mjs';
 const artifact = resolveBuildArtifact(
   fileURLToPath(new URL('../_build/js/release/build/scene_api.js', import.meta.url)),

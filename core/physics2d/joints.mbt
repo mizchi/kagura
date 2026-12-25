@@ -1,6 +1,29 @@
 ///|
 let joint_pi : Double = 3.14159265358979323846
 
+///|
+/// The softness of a joint and the rate at which it closes its position error,
+/// as `(gamma, bias_coefficient)`.
+fn joint_softness(
+  hertz : Double,
+  damping_ratio : Double,
+  sub_dt : Double,
+) -> (Double, Double) {
+  if hertz == 0.0 {
+    // A rigid joint: no softness, whatever the masses. It still has to close the
+    // position error, or it would drift apart. The rate is the one of a joint
+    // with 60 hertz and a damping ratio of 2, the defaults of Box2D v3 for rigid
+    // joints. Closing half of the error or more in each substep made rotating
+    // bodies blow up.
+    let omega = 2.0 * joint_pi * 60.0
+    return (0.0, omega / (2.0 * 2.0 + sub_dt * omega))
+  }
+  let omega = 2.0 * joint_pi * hertz
+  let gamma = 1.0 /
+    (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
+  (gamma, sub_dt * omega * omega * gamma)
+}
+
 // ============================================================
 // Distance Joint
 // ============================================================
@@ -46,10 +69,7 @@ pub fn precompute_distance_joint(
     r_a_cross_n * r_a_cross_n * a.inv_inertia +
     r_b_cross_n * r_b_cross_n * b.inv_inertia
   // Soft constraint params
-  let omega = 2.0 * joint_pi * joint.hertz
-  let gamma = 1.0 /
-    (sub_dt * (2.0 * joint.damping_ratio * omega + sub_dt * omega * omega))
-  let beta = sub_dt * omega * omega * gamma
+  let (gamma, beta) = joint_softness(joint.hertz, joint.damping_ratio, sub_dt)
   let effective_mass = if k + gamma > 1.0e-12 { 1.0 / (k + gamma) } else { 0.0 }
   Some({
     idx_a,
@@ -57,6 +77,7 @@ pub fn precompute_distance_joint(
     r_a,
     r_b,
     axis,
+    rest_length: joint.rest_length,
     effective_mass,
     gamma,
     bias_coefficient: beta,
@@ -71,7 +92,6 @@ pub fn solve_distance_joint(
   constraints : Array[DistanceJointConstraint2D],
   ci : Int32,
   bodies : Array[RigidBody2D],
-  joint : DistanceJoint2D,
   vel : VelocityState2D,
   use_bias : Bool,
 ) -> Unit {
@@ -88,7 +108,7 @@ pub fn solve_distance_joint(
   let world_b = b.position.add(r_b)
   let delta = world_b.sub(world_a)
   let current_length = delta.dot(axis)
-  let error = current_length - joint.rest_length
+  let error = current_length - c.rest_length
   let bias = if use_bias { c.bias_coefficient * error } else { 0.0 }
   // Relative velocity along axis
   let avx = vel.vx[ia]
@@ -159,10 +179,7 @@ pub fn precompute_revolute_joint(
   let r_a = rotate_vec2(joint.local_anchor_a, a.angle)
   let r_b = rotate_vec2(joint.local_anchor_b, b.angle)
   // Soft constraint params
-  let omega = 2.0 * joint_pi * joint.hertz
-  let gamma = 1.0 /
-    (sub_dt * (2.0 * joint.damping_ratio * omega + sub_dt * omega * omega))
-  let beta = sub_dt * omega * omega * gamma
+  let (gamma, beta) = joint_softness(joint.hertz, joint.damping_ratio, sub_dt)
   // Effective mass for X axis (1,0)
   let r_a_cross_x = -r_a.y // r_a cross (1,0) = r_a.x*0 - r_a.y*1
   let r_b_cross_x = -r_b.y

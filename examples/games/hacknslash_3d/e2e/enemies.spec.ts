@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { captureGameFrame } from '../../../../scripts/capture-web.mjs';
+import { captureGameFrame } from '../../../../scripts/capture-web.ts';
 
 test('goblin, kobold and skeleton silhouettes are rendered on desktop and portrait screens', async ({ page }, testInfo) => {
   for (const viewport of [{width:1280,height:900}, {width:390,height:844}]) {

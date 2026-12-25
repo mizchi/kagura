@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_experiments/odin/moonbit"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Jitter
+
+type Kind
+
+type Scene
+
+// Type aliases
+
+// Traits

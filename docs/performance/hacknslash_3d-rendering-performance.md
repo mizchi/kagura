@@ -22,7 +22,7 @@
 計測コマンド:
 
 ```sh
-node scripts/hacknslash_3d_gpu_perf.mjs \
+node scripts/hacknslash_3d_gpu_perf.ts \
   --serve \
   --port 8318 \
   --samples 6 \

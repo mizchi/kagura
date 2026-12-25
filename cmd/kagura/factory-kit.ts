@@ -20,7 +20,7 @@ export function readFactoryKit(directory: string, projectName: string): Record<s
   for (const name of kit.files as string[]) {
     const data = read(name);
     const path = name.replace(/\.template$/, '');
-    if (Object.hasOwn(files, path) || path === 'factory/run.mjs') throw new Error(`Conflicting kit file: ${path}`);
+    if (Object.hasOwn(files, path) || path === 'factory/run.ts') throw new Error(`Conflicting kit file: ${path}`);
     files[path] = name.endsWith('.template') ? data.toString('utf8').replaceAll('__PROJECT_NAME__', projectName) : data;
   }
   if (!Object.hasOwn(files, 'factory/recipe.json')) throw new Error('Kit must include factory/recipe.json');

@@ -1,6 +1,6 @@
 import * as core from '../_build/js/release/build/mizchi/dungeon_rpg/agent_host/agent_host.js';
 import defaultMasterData from '../assets/master-data.json' with {type:'json'};
-import {AgentError,int32} from '../../../../scripts/agents/errors.mjs';
+import {AgentError,int32} from '../../../../scripts/agents/errors.ts';
 export function freeze(value){if(value&&typeof value==='object'){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;}
 export function createHeadlessSession({seed=731,balance={},masterData=defaultMasterData}={}){
   int32(seed,'seed');let game;

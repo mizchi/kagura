@@ -19,7 +19,7 @@
 # auto-bump: publishing as-is would 409, and silently bumping would move a
 # version behind your back. Run `just version X.Y.Z`, then re-run.
 #
-# The shared release-modules.mjs catalog includes libraries, runtime adapters
+# The shared release-modules.ts catalog includes libraries, runtime adapters
 # and the CLI. Example games, authoring tools and development-only modules
 # are intentionally NOT published.
 #
@@ -42,7 +42,7 @@ if command -v brew >/dev/null 2>&1; then
 fi
 
 # Share the version updater's publication catalog; support macOS Bash 3 too.
-MODULE_DIRS=$(node scripts/release-modules.mjs) || exit 1
+MODULE_DIRS=$(node scripts/release-modules.ts) || exit 1
 MODULES=()
 while IFS= read -r module_dir; do
   MODULES+=("$module_dir")
@@ -104,9 +104,9 @@ fi
 # Staging also brings each module's prebuild scripts inside its distribution.
 STAGING_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/kagura-publish.XXXXXX") || exit 1
 trap 'rm -rf "$STAGING_ROOT"' EXIT
-node scripts/prepare-moon-release.mjs --out "$STAGING_ROOT" || exit 1
+node scripts/prepare-moon-release.ts --out "$STAGING_ROOT" || exit 1
 node --input-type=module - "$STAGING_ROOT" <<'JS' || exit 1
-import {prepareMoonDeps} from './scripts/prepare-moon-deps.mjs';
+import {prepareMoonDeps} from './scripts/prepare-moon-deps.ts';
 prepareMoonDeps(process.argv[2], {target:'js'});
 JS
 moon -C "$STAGING_ROOT" check --deny-warn --target js || exit 1
@@ -141,7 +141,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     files = archive.namelist()
     assert 'skills-lock.json' not in files, 'local skill configuration must not be published'
     source = archive.read('moon.mod').decode('utf8')
-    parser = (pathlib.Path.cwd() / 'scripts/moon-mod-manifest.mjs').as_uri()
+    parser = (pathlib.Path.cwd() / 'scripts/moon-mod-manifest.ts').as_uri()
     program = 'import {parseMoonMod} from ' + json.dumps(parser) + '; let source=""; for await (const chunk of process.stdin) source+=chunk; console.log(JSON.stringify(parseMoonMod(source)));'
     parsed = subprocess.run(['node', '--input-type=module', '-e', program], input=source, text=True, capture_output=True, check=True)
     manifest = json.loads(parsed.stdout)
@@ -211,7 +211,7 @@ for i in "${!names[@]}"; do
       ;;
   esac
   echo "=== publishing ${name}@${ver} (${m}) ==="
-  out=$(node scripts/publish-moon-module.mjs "$m" 2>&1)
+  out=$(node scripts/publish-moon-module.ts "$m" 2>&1)
   status=$?
   if [ "$status" -eq 0 ]; then
     printf '%s\n' "$out" | tail -3

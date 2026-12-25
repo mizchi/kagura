@@ -1,5 +1,5 @@
-import {JevClient as SharedClient,makeJevRequest as request} from '../../../../scripts/agents/jev.mjs';
-export {loadApiKey} from '../../../../scripts/agents/jev.mjs';
+import {JevClient as SharedClient,makeJevRequest as request} from '../../../../scripts/agents/jev.ts';
+export {loadApiKey} from '../../../../scripts/agents/jev.ts';
 const instructions = 'Choose one offered action to maximize the probability of completing the adventure alive. ' +
           'In menus prefer a viable character and adventure; the ascent allows building a stronger deck before bosses. ' +
           'On the map plan along connected nodes: balance battles, healing, treasure and shops using HP, gold and deck quality. ' +

@@ -9,7 +9,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `PORT=${port} node ../../../scripts/dev-server.mjs .`,
+    command: `PORT=${port} node ../../../scripts/dev-server.ts .`,
     url: `http://localhost:${port}`,reuseExistingServer: !process.env.CI,
   },
 });

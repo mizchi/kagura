@@ -65,7 +65,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 ## 保存
 
 `@kit.save(key, text)` で文字列を残し、`@kit.load(key)` で読みます。保存がなければ `""` が返ります。
-同じ配信元のページや同じコンピューターのゲームは保存先を共有するので、キーは `kagura.twentyfold.run` のようにゲームの名前から始め、英数字で100文字以内にします。
+同じ配信元のページや同じコンピューターのゲームは保存先を共有するので、キーは `kagura.twentyfold.run` のようにゲームの名前から始め、英小文字・数字・`.`・`-`・`_` で100文字以内にします。
 
 | 動かし方 | 保存先 |
 | --- | --- |
@@ -80,7 +80,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 手元の保存を使わずに試すときは、環境変数 `KAGURA_SAVE_DIR` で別のディレクトリを指定します。
 
 ```sh
-KAGURA_SAVE_DIR="$(mktemp -d)" just run-native twentyfold
+saves="$(mktemp -d)" && KAGURA_SAVE_DIR="$saves" just run-native twentyfold
 ```
 
 書けなかったときは標準エラー出力に知らせ、ゲームは続きます。

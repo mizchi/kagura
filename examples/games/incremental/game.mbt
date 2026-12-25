@@ -161,8 +161,12 @@ fn Workshop::start_over(self : Workshop, seed : Int32) -> Unit {
 }
 
 ///|
+/// A finished night cannot be taken up again, so the last one before it stays
+/// until `finish` has stored the result.
 fn Workshop::keep(self : Workshop) -> Unit {
-  @kit.save(save_key, self.world.save())
+  if !self.world.done() {
+    @kit.save(save_key, self.world.save())
+  }
 }
 
 ///|
@@ -233,12 +237,11 @@ fn Workshop::finish(self : Workshop) -> Unit {
   if self.record == 0 || ticks < self.record {
     self.record = ticks
   }
-  let record = self.record.to_string()
-  if @kit.load(record_key) != record {
-    @kit.save(record_key, record)
+  if self.record != stored {
+    @kit.save(record_key, self.record.to_string())
   }
-  // The night stays until its result is stored.
-  if @kit.load(record_key) == record {
+  let kept = read_record(@kit.load(record_key))
+  if kept > 0 && kept <= self.record {
     @kit.save(save_key, "")
   }
 }

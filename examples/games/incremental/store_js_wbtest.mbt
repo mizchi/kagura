@@ -12,35 +12,57 @@ extern "js" fn close_store() -> Unit =
   #| () => { delete globalThis.__playkitStore; }
 
 ///|
-/// Finish the night in hand, and what the storage has afterwards.
-fn stored_after(game : Workshop) -> (String, String) {
-  game.finish()
+/// A night of so many ticks with only the lamp left to build.
+fn last_floor(ticks : Int32) -> Workshop raise {
+  let night = stored(
+    floor=6,
+    night=2,
+    dust=6.0e8,
+    owned="30,25,20,10,12,8,8",
+    style=2,
+    lens=1,
+    ticks~,
+  )
+  let game = go_on(night)
+  game.keep()
+  game
+}
+
+///|
+/// Light the lamp, and what the storage has afterwards.
+fn stored_after(game : Workshop) -> (String, String) raise {
+  game.press("floor")
+  @testing.wait(game, 300)
+  assert_true(game.screen.current() == Over)
   (@kit.load(record_key), @kit.load(save_key))
 }
 
 ///|
 test "a night is given up only when its result is stored" {
-  for locked in ["", record_key] {
-    open_store(locked)
-    let game = Workshop::open(stored(ticks=36000), "")
-    game.keep()
-    let night = @kit.load(save_key)
-    let after = stored_after(game)
-    close_store()
-    assert_true(night != "")
-    assert_eq(after, if locked == "" { ("36000", "") } else { ("", night) })
-  }
+  open_store(record_key)
+  let (record, night) = stored_after(last_floor(36000))
+  // The storage takes records again, and the player comes back.
+  open_store("")
+  @kit.save(save_key, night)
+  let game = Workshop::new()
+  let floor = game.saved.map(world => world.floor)
+  game.press("start")
+  let after = stored_after(game)
+  close_store()
+  assert_eq(record, "")
+  assert_eq(floor, Some(6))
+  assert_eq(after, (game.record.to_string(), ""))
 }
 
 ///|
 test "two windows keep the shorter night" {
   open_store("")
-  let first = Workshop::open(stored(ticks=36000), "")
-  let second = Workshop::open(stored(ticks=43200), "")
+  let first = last_floor(36000)
+  let second = last_floor(43200)
   let one = stored_after(first)
   let two = stored_after(second)
   close_store()
-  assert_eq(one, ("36000", ""))
-  assert_eq(two, ("36000", ""))
-  assert_eq((second.record, second.last_record), (36000, 36000))
+  assert_eq(one, (first.record.to_string(), ""))
+  assert_eq(two, one)
+  assert_eq((second.record, second.last_record), (first.record, first.record))
 }

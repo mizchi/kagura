@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const run = promisify(execFile);
-const script = fileURLToPath(new URL('../../../../scripts/card-game-agent.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../../../../scripts/card-game-agent.ts', import.meta.url));
 
 test('CLI help works without reading an API key', async () => {
   const { stdout } = await run(process.execPath, [script, '--help']);

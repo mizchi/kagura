@@ -4,7 +4,7 @@ import {expect, type Page} from '@playwright/test';
 // release to be observed rather than assuming a fixed browser frame rate.
 async function nextFrame(page: Page) {
   const frames = () => page.evaluate(() =>
-    (globalThis as any).__kaguraPresentation.captureTarget().renderedFrames);
+    globalThis.__kaguraPresentation!.captureTarget().renderedFrames);
   const before = await frames();
   await expect.poll(frames, {intervals: [5]}).toBeGreaterThan(before);
 }

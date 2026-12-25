@@ -65,7 +65,7 @@ Builds and serves at `http://localhost:8080`. Browser demos currently require We
 With MoonBit 1.0.0-rc1 and Node.js 24+, create a playable guard encounter and its five production pipelines from this checkout.
 
 ```sh
-node scripts/prepare-moon-deps.mjs
+node scripts/prepare-moon-deps.ts
 moon install ./cmd/kagura
 kagura new guard-trial --web --factory guard
 cd guard-trial
@@ -223,7 +223,7 @@ just check-release
 just publish-status         # Inspect packaged modules without uploading
 ```
 
-The publication catalog in `scripts/release-policy.mjs` is shared with
+The publication catalog in `scripts/release-policy.ts` is shared with
 `just publish`. It includes the reusable libraries, platform runtime hooks and
 CLI. The updater changes their versions and internal dependency references in
 source manifests, examples, editors and Web scaffolding, preserving external

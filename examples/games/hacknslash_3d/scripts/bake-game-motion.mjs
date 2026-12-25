@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
-import { retargetRotationClip } from "../../../../scripts/motion/retarget.mjs";
+import { retargetRotationClip } from "../../../../scripts/motion/retarget.ts";
 const smooth = (t) => {
   t = Math.max(0, Math.min(1, t));
   return t * t * (3 - 2 * t);

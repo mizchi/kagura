@@ -8,7 +8,7 @@
 //
 // This was previously private to the 3D authoring example. Generalising it is
 // what lets a 2D UI example capture frames too, which is the missing input for
-// the deterministic UI gates (`scripts/ui-integrity-gate.mjs`) and for
+// the deterministic UI gates (`scripts/ui-integrity-gate.ts`) and for
 // `vlmkit diff png` — the web canvas capture and the Linux Dawn readback are
 // both unusable, so native capture is the portable path.
 //

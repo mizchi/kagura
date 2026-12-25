@@ -9,7 +9,7 @@ export type CardGameSnapshot = {
 };
 
 export const cardGameSnapshot = (page: Page): Promise<CardGameSnapshot | undefined> =>
-  page.evaluate(() => (globalThis as any).__kaguraUISnapshot?.parsed);
+  page.evaluate(() => globalThis.__kaguraUISnapshot?.parsed as CardGameSnapshot | undefined);
 
 export async function waitForCardGameState(page: Page, state: string) {
   await expect.poll(async () => (await cardGameSnapshot(page))?.state).toBe(state);

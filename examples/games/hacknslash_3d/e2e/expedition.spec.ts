@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 
 test('exploration terrain, local return travel and permanent cache unlocks',async({page},info)=>{

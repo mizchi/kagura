@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { catalog, catalogProjectDir } from '../../../scripts/example-catalog.mjs';
+import { catalog, catalogProjectDir } from '../../../scripts/example-catalog.ts';
 import { validateProject } from '../projects/project.mjs';
 
 test('all Studio projects use flat MoonBit roots and explicit conventional entries', async () => {

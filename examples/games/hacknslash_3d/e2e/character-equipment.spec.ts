@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const appearance=page=>page.evaluate(()=>globalThis.__ashenHunt);
 async function openBag(page){
   await page.keyboard.press('KeyI');

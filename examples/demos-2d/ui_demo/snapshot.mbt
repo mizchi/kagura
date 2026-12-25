@@ -4,7 +4,7 @@
 //
 // Publishes where every UI node ended up, what text it carries and how wide
 // that text actually renders. A canvas UI has no DOM, so this is the only way
-// `scripts/ui-integrity-gate.mjs` and `vlmkit diff png --elements-json` can
+// `scripts/ui-integrity-gate.ts` and `vlmkit diff png --elements-json` can
 // name a node instead of seeing one opaque canvas.
 
 ///|

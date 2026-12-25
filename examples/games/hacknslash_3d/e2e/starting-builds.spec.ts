@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud = page => page.evaluate(() => globalThis.__ashenHud);
 
 for (const [id, name, weapon, helmet] of [

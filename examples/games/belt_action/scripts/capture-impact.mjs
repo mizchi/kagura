@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderHeadlessFrame } from '../../../../assets/web/kagura-headless-frame.js';
-import { prepareMoonDeps } from '../../../../scripts/prepare-moon-deps.mjs';
-import { prepareBundle } from '../../../../scripts/render-frame.mjs';
-import { diffPng } from '../../../../scripts/vlmkit-png.mjs';
+import { prepareMoonDeps } from '../../../../scripts/prepare-moon-deps.ts';
+import { prepareBundle } from '../../../../scripts/render-frame.ts';
+import { diffPng } from '../../../../scripts/vlmkit-png.ts';
 
 const gameDir = resolve(import.meta.dirname, '..');
 const out = resolve(gameDir, '../../../output/belt_action/impact');

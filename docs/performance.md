@@ -31,7 +31,7 @@ just profile-web --url 'http://localhost:8080/?snapshot=playing&seed=42' --out-d
 ゲーム固有の再現操作は薄いアダプターに置く。
 
 ```js
-import {profileWeb} from './scripts/profile-web.mjs';
+import {profileWeb} from './scripts/profile-web.ts';
 
 await profileWeb({
   url: 'http://localhost:8080/?seed=42',

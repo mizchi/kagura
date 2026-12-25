@@ -106,17 +106,24 @@ cells_round_down_and_saturate :: proc(t: ^testing.T) {
 }
 
 @(test)
-sweeping_circles :: proc(t: ^testing.T) {
-	// 5 apart, closing at 10 a physics2d.step, touching at 1.
-	toi, hit := physics2d.sweep_circle_circle({0, 0}, {10, 0}, 0.5, {5, 0}, {0, 0}, 0.5)
-	testing.expect(t, hit && abs(toi - 0.4) < 1.0e-9)
-	_, hit = physics2d.sweep_circle_circle({0, 0}, {10, 0}, 0.5, {0, 5}, {0, 0}, 0.5)
-	testing.expect(t, !hit)
-	toi, hit = physics2d.sweep_circle_circle({0, 0}, {1, 0}, 1.0, {0.5, 0}, {0, 0}, 1.0)
-	testing.expect(t, hit && toi == 0.0)
-
-	toi, hit = physics2d.sweep_circle_aabb({-5, 0}, {20, 0}, 0.5, {{-1, -1}, {1, 1}})
+sweeping_a_point_against_a_flat_box :: proc(t: ^testing.T) {
+	SLOP :: 0.005
+	half := [2]f64{1.0, 1.0}
+	toi, hit := common.sweep_point_box([2]f64{-5.0, 0.0}, [2]f64{20.0, 0.0}, half, 0.5, SLOP)
 	testing.expect(t, hit && abs(toi - 0.175) < 1.0e-9)
-	_, hit = physics2d.sweep_circle_aabb({-5, 3}, {20, 0}, 0.5, {{-1, -1}, {1, 1}})
+	// Past a corner: closer than the reach along both axes, and still clear of it.
+	_, hit = common.sweep_point_box([2]f64{-5.0, 6.8}, [2]f64{10.0, -10.0}, half, 0.5, SLOP)
+	testing.expect(t, hit)
+	_, hit = common.sweep_point_box([2]f64{-5.0, 1.4 + 1.4 + 5.0}, [2]f64{10.0, -10.0}, half, 0.5, SLOP)
+	testing.expect(t, !hit)
+	// Moving away, too slow to matter, and not there yet.
+	for move in ([?][2]f64{{-20.0, 0.0}, {0.004, 0.0}, {3.4, 0.0}}) {
+		_, hit = common.sweep_point_box([2]f64{-5.0, 0.0}, move, half, 0.5, SLOP)
+		testing.expect(t, !hit)
+	}
+	// Within reach from the start: at once, unless it moves away.
+	toi, hit = common.sweep_point_box([2]f64{-1.2, 0.0}, [2]f64{1.0, 0.0}, half, 0.5, SLOP)
+	testing.expect(t, hit && toi == 0.0)
+	_, hit = common.sweep_point_box([2]f64{-1.2, 0.0}, [2]f64{-1.0, 0.0}, half, 0.5, SLOP)
 	testing.expect(t, !hit)
 }

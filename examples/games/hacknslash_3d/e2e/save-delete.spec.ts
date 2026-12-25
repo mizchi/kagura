@@ -81,14 +81,20 @@ test.describe('mobile save deletion',()=>{
   test('invalid saves can be deleted with touch and pad confirm/cancel in narrow screens',async({page},info)=>{
     await page.addInitScript(()=>{
       globalThis.__deletePad={index:0,id:'Standard delete test',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-      Object.defineProperty(navigator,'getGamepads',{value:()=>[globalThis.__deletePad]});
+      globalThis.__padReads=0;
+      Object.defineProperty(navigator,'getGamepads',{value:()=>{globalThis.__padReads++;return [globalThis.__deletePad];}});
     });
-    const press=async i=>{
-      await page.evaluate(i=>{globalThis.__deletePad.buttons[i]={pressed:true,value:1};},i);
+    // The pad is read once per drawn frame, and a slow renderer can take longer
+    // than 80 ms over one: hold each state until the game has read it.
+    const setButton=async(i:number,pressed:boolean)=>{
+      const reads=await page.evaluate(({i,pressed})=>{
+        globalThis.__deletePad.buttons[i]={pressed,value:pressed?1:0};
+        return globalThis.__padReads;
+      },{i,pressed});
       await page.waitForTimeout(80);
-      await page.evaluate(i=>{globalThis.__deletePad.buttons[i]={pressed:false,value:0};},i);
-      await page.waitForTimeout(80);
+      await page.waitForFunction(reads=>globalThis.__padReads>=reads+2,reads);
     };
+    const press=async(i:number)=>{await setButton(i,true);await setButton(i,false);};
     await setup(page);
     await expect(page.locator('[data-save-slot="2"]')).toBeDisabled();
     for(const size of [{width:390,height:844},{width:320,height:640},{width:844,height:390}]){

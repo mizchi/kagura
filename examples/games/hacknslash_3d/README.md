@@ -17,6 +17,7 @@ just hunter-cpu-profile # フレーム当たりのCPU時間とChrome用コール
 
 Node.js 24+、pnpm、MoonBit、just、WebGPU対応ブラウザが必要。
 E2EはmacOSではインストール済みChromeのMetal、他OSではPlaywright ChromiumのSwiftShaderを使用する。
+LinuxでSwiftShaderがWebGPUのdeviceを失う場合は `mesa-vulkan-drivers` を入れ、`HUNTER_GPU=vulkan just hunter-e2e` で動かす。
 `?snapshot=playing&frames=0` で直接プレイ画面を開ける。
 起動直後から画面全体を使い、カメラの縦横比と描画バッファを表示サイズに合わせる。
 3Dの描画は最大921,600ピクセルに抑え、HUDの文字・ボタンは表示解像度で描く。

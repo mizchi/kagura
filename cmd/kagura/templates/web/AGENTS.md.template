@@ -24,9 +24,9 @@ the rules or the screen. Time and randomness are the same in every run.
 
 ## Let tools read the game
 
-A playtest can only check what the game publishes. Add
-`mizchi/kagura_engine/inspection` to the imports in `moon.pkg`, and call this once
-before `@engine.run`:
+A playtest can only check what the game publishes. If `main.mbt` does not call
+`publish_state` yet, add `mizchi/kagura_engine/inspection` to the imports in
+`moon.pkg`, and call this once before the engine runs:
 
 ```moonbit
 @inspection.publish_state(() => { "x": player.x, "y": player.y })

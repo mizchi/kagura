@@ -119,6 +119,10 @@ All notable changes to this project will be documented in this file.
   character. Hold Shift to walk.
 - `kagura_engine/gltf.base_color_image` and `web_runtime_hooks.load_source_image`:
   read and decode the base color texture inside a GLB. Only the JS target decodes.
+  Without a browser, as in `kagura play`, it decodes PNG and JPEG at once.
+- `kagura_platform/fetch.fetch_bytes`: answers at once in `kagura play` and
+  `just render`, so a game's models and pictures are there from the first frame. The
+  `--3d` starter uses it, and publishes where its characters are and what they do.
 - `kagura_engine/devtools`: every game started with `@engine.run` can be paused
   and stepped from the browser through `globalThis.kaguraDevtools`. Drawing
   continues while paused.

@@ -93,6 +93,34 @@ fn Game::new() -> Game {
 }
 
 ///|
+/// What `kagura play` and Studio read under `state`.
+fn Game::report(self : Game) -> Json {
+  {
+    "player": self.player.report(),
+    "rival": self.rival.report(),
+    "coach": self.coach.report(),
+    "camera_yaw": self.camera_yaw,
+  }
+}
+
+///|
+/// `motion` is null until the model has loaded.
+fn Actor::report(self : Actor) -> Json {
+  let motion = self.avatar.map(avatar => {
+    avatar.playing().unwrap_or(avatar.motion().name())
+  })
+  {
+    "x": self.position.x,
+    "y": self.position.y,
+    "z": self.position.z,
+    "grounded": self.grounded,
+    "health": self.health,
+    "motion": motion.map_or(Json::null(), name => Json(name)),
+    "acting": self.avatar.map_or(false, avatar => avatar.is_acting()),
+  }
+}
+
+///|
 /// Key codes of the browser: letters are their upper-case character code.
 let key_shift : Int32 = 16
 

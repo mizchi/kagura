@@ -845,3 +845,19 @@ test "bridge_web_capture_input reads mouse touch and gamepad state" {
 
   test_reset_gamepad_state()
 }
+
+///|
+/// These tests run in Node, as `kagura play` does.
+test "without a browser, load_source_image decodes before it returns" {
+  let image = @atlas.image_spec_with_rgba8(1, 2, [
+    255, 0, 0, 255, 0, 0, 255, 255,
+  ])
+  let results : Array[Bool] = []
+  load_source_image(9101, @atlas.encode_png_image_spec(image), "image/png", done => {
+    results.push(done)
+  })
+  load_source_image(9102, b"not a picture", "image/webp", done => {
+    results.push(done)
+  })
+  assert_eq(results, [true, false])
+}

@@ -4,11 +4,6 @@ pub fn is_headless() -> Bool {
 }
 
 ///|
-fn read_now(_path : String) -> Bytes {
-  b""
-}
-
-///|
 fn headless_script() -> FixedArray[String] {
   []
 }

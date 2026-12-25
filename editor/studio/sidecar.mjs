@@ -7,7 +7,7 @@ import { encodePtyBytes, readControl, selectGespenstProtocol } from './terminal/
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
-export function attachStudioSidecar(httpServer, { cwd = repoRoot } = {}) {
+export function attachStudioSidecar(httpServer, { cwd = repoRoot, open = openShell } = {}) {
   const ptyServer = new WebSocketServer({ noServer: true, handleProtocols: selectGespenstProtocol });
   const agentServer = new WebSocketServer({ noServer: true });
   function onUpgrade(request, socket, head) {
@@ -21,7 +21,12 @@ export function attachStudioSidecar(httpServer, { cwd = repoRoot } = {}) {
   httpServer.on('upgrade', onUpgrade);
   const shells = new Set();
   ptyServer.on('connection', async (ws) => {
-    const shell = await openShell({ cwd });
+    const shell = await open({ cwd });
+    // Whoever asked for it may have left meanwhile.
+    if (ws.readyState !== ws.OPEN) {
+      shell.kill();
+      return;
+    }
     shells.add(shell);
     const drop = () => {
       shells.delete(shell);

@@ -30,10 +30,14 @@ pub fn Canvas::problems(self : Canvas) -> Array[String] {
     if missing != "" {
       problems.push("the font cannot draw \{missing} in: \{note.text}")
     }
-    if left < 0.0 ||
-      top < 0.0 ||
-      left + note.text_w > self.width ||
-      top + note.text_h > self.height {
+    // A camera may well cut something off at the edge.
+    if !note.filmed &&
+      (
+        left < 0.0 ||
+        top < 0.0 ||
+        left + note.text_w > self.width ||
+        top + note.text_h > self.height
+      ) {
       problems.push("text leaves the screen: \{note.text}")
     }
     if note.role is Button && note.text_w > note.w {
@@ -67,6 +71,10 @@ fn Canvas::cover(
   w : Double,
   h : Double,
 ) -> Unit {
+  let { x, y, w, h, } = self.on_screen(x, y, w, h)
+  if w <= 8.0 || h <= 8.0 {
+    return
+  }
   for note in self.notes {
     let (left, top) = (note.left_edge(), note.top_edge())
     if left < x + w &&

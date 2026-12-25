@@ -236,6 +236,7 @@ test('AGENTS.md names only packages and functions that exist', () => {
   known(guide, /\bnotice\.(\w+)/g, member(kit, 'Notice'));
   known(guide, /\bplay\.(\w+)\(/g, member(kit, 'Rehearsal'));
   known(guide, /\bcutscenes\.(\w+)/g, member(kit, 'Cutscenes'));
+  known(guide, /\bcamera\.(\w+)/g, member(kit, 'Camera'));
   known(guide, /^  \.\.(\w+)\(/gm, member(packages.get('mizchi/kagura_core/cutscene')!, 'Cutscene'));
   known(guide, /@testing\.(\w+)/g, name => new RegExp(`fn(\\[.*\\])? ${name}\\(`).test(testing));
   known(guide, /@kit\.([a-z]\w*)/g, name => new RegExp(`(fn|fn\\[.*\\]|let) ${name}\\b`).test(kit));

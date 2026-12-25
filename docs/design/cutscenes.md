@@ -80,6 +80,8 @@ let view = self.cutscenes.view(self.view()) // draw: 映す視点
 self.cutscenes.draw(canvas)                 // draw の最後: 帯、台詞、飛ばす表示
 ```
 
+平面のゲームでは `@kit.Camera` を使い、`canvas.through(self.cutscenes.view(self.camera()), …)` の中に地図を描く。寄りは `camera.framing(x, y, zoom=3.0)`、引きは小さい `zoom` で書く。
+
 くわしくは [playkit の説明](../../playkit/README.md#カットシーン)。
 
 ## 飛ばしても、最後まで見たときと同じ状態になる
@@ -123,6 +125,7 @@ playkit のゲームでは `@testing.watch(…, game => game.cutscenes)` の1行
 - `shot` の関数は描くたびに呼ばれるので、動く人物を追える。引数にゲームのカメラが入り、縦横比や描画距離を書き直さなくて済む。
 - `Camera3D::blend` は、位置を直線で、向きを方位と仰角に分けて補間する。最短の回転では、振り返る途中で空や地面を向く。
 - 位置は直線で動くので、間に壁や人物があると通り抜ける。離れた場所へはカットにする。
+- `@kit.Camera` は、倍率を毎 tick 同じ比で変え、位置を「映る範囲の広さ」に比例させて動かす。両方を同じ割合で動かすと、寄る先が画面の中でいったん流れる。両端で同じ場所に映るものは、途中も動かない。
 - 透視投影と平行投影の間は補間できないので、カットになる。
 - シーンの終わりは、カメラがゲームに戻り終えたとき。戻る途中で操作を返すと、カメラ基準の移動方向が動いている間に変わる。
 - 次のシーンが待っていれば、カメラも帯も戻さずに続ける。
@@ -145,8 +148,9 @@ playkit のゲームでは `@testing.watch(…, game => game.cutscenes)` の1行
 | `InputGate` | `core/inputstate` | 入力の値だけを扱う |
 | `Camera3D::blend`、`framing` | `core/geom/camera3d` | カメラの計算 |
 | `Cutscenes` | `playkit` | 画面の文字とテーマ、`Frame` を使う |
+| `Camera` | `playkit` | `Canvas` の描画と当たり判定を一緒に動かす。`core/geom/camera2d` は倍率を持たず、キャラクターを追うだけ |
 
-`Director` は映すものの型を引数に取り、`Blend` を実装した型なら使える。いまは `Camera3D` と `@stage.View` が実装している。
+`Director` は映すものの型を引数に取り、`Blend` を実装した型なら使える。いまは `Camera3D`、`@stage.View`、`@kit.Camera` が実装している。
 
 ## やらないこと
 
@@ -156,6 +160,5 @@ playkit のゲームでは `@testing.watch(…, game => game.cutscenes)` の1行
 
 ## 残り
 
-1. 2D の視点。いまの `Canvas` には平行移動（`shifted`）しかないので、寄り引きには拡大縮小を足す必要がある。それまで 2D のゲームは、台詞と人物の動きだけでシーンを作る。
-2. `character_starter` の日本語の台詞。playkit を使わず、文字の画像も持たないので、台詞を英大文字のドットで描いている。
-3. シーン中に鳴らした音を、飛ばしたときに止める処理。
+1. `character_starter` の日本語の台詞。playkit を使わず、文字の画像も持たないので、台詞を英大文字のドットで描いている。
+2. シーン中に鳴らした音を、飛ばしたときに止める処理。

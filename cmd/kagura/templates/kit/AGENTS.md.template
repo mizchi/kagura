@@ -95,6 +95,13 @@ canvas.area("card 3", x, y, w, h, enabled=true, hotkey=Char('3')) |> ignore // t
 canvas.modal()              // dims what is drawn so far and disables its buttons
 canvas.tick  canvas.pointer()  canvas.points_at("buy")
 
+// a map larger than the screen, or a closer look: x, y of the map is in the middle of the screen
+let camera = @kit.Camera::new(x=hero.x, y=hero.y, zoom=2).within(0, 0, map_width, map_height)
+canvas.through(camera, () => { ... })           // draw the map; the background before, the HUD after
+                            // buttons and areas inside are pressed where they appear
+camera.place(frame.x, frame.y)                  // (x, y) on the map under the pointer
+camera.screen(x, y)                             // the other way round, for what keeps its size
+
 // feedback: `fx : @kit.Fx`, call fx.step() each step
 fx.pop(x, y, "+5", color)   fx.burst(x, y, color, count=20)   fx.shake(10)   fx.draw(canvas)
 fx.shaken(canvas, () => { ... })                // what is drawn inside shakes
@@ -215,11 +222,12 @@ A scene inside the game: the player may only turn pages or skip, the camera goes
 talk and move. It is a list of steps, read from top to bottom. Import `mizchi/kagura_core/cutscene`.
 
 ```moonbit
-cutscenes : @kit.Cutscenes[@stage.View]     // a field of Game: @kit.Cutscenes::new(). In 2D: [Unit], no shots
+cutscenes : @kit.Cutscenes[@stage.View]     // a field of Game: @kit.Cutscenes::new(). In 2D: [@kit.Camera]
 let frame = self.cutscenes.step(frame)      // first in step: the input that is left for the game
 if self.cutscenes.is_playing() { return }   // if the world stands still meanwhile
 self.cutscenes.play(self.arrival())         // where it begins
 let view = self.cutscenes.view(self.view()) // in draw, for the Stage. In step, aim with self.view()
+let camera = self.cutscenes.view(self.camera()) // in 2D, for canvas.through. All on one screen: @kit.Camera::new()
 self.cutscenes.draw(canvas)                 // after all else: bars, words in Japanese, how to skip
 
 fn Game::arrival(self : Game) -> @cutscene.Cutscene[@stage.View] {
@@ -227,6 +235,7 @@ fn Game::arrival(self : Game) -> @cutscene.Cutscene[@stage.View] {
   scene
   ..shot(blend=40, (view, _) => view.framing(vec(2, 2, 6), vec(0, 1, 0), fov=35)) // the camera
                             // gets there in 40 steps; without blend it is a cut. Lasts until the next shot
+                            // in 2D: (camera, _) => camera.framing(hero.x, hero.y, zoom=3)
   ..line("来たか。", by="門番") // until Space, Enter or a press; with ticks=90 it leaves by itself
   ..during(60, t => self.gate = t) // t from 0 to 1, while the steps go on. Set a value, do not add
   ..wait(60)

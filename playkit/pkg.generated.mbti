@@ -132,6 +132,20 @@ pub fn Board::place(Self, Double, Double) -> (Double, Double)
 pub fn Board::point(Self, (Double, Double)) -> (Double, Double)
 pub fn Board::width(Self) -> Double
 
+pub struct Camera {
+  x : Double
+  y : Double
+  zoom : Double
+  width : Double
+  height : Double
+}
+pub fn Camera::framing(Self, Double, Double, zoom? : Double) -> Self
+pub fn Camera::new(x? : Double, y? : Double, zoom? : Double, width? : Double, height? : Double) -> Self
+pub fn Camera::place(Self, Double, Double) -> (Double, Double)
+pub fn Camera::screen(Self, Double, Double) -> (Double, Double)
+pub fn Camera::within(Self, Double, Double, Double, Double) -> Self
+pub impl @cutscene.Blend for Camera
+
 pub struct Canvas {
   width : Double
   height : Double
@@ -166,6 +180,7 @@ pub fn Canvas::spots(Self) -> Array[Spot]
 pub fn Canvas::star(Self, Double, Double, Double, Int32, inner? : Double, alpha? : Double) -> Unit
 pub fn Canvas::text(Self, Double, Double, String, color? : Int32, size? : Double, align? : Align, alpha? : Double) -> Unit
 pub fn Canvas::texts(Self) -> Array[String]
+pub fn Canvas::through(Self, Camera, () -> Unit) -> Unit
 pub fn Canvas::tile(Self, (Int32, Int32), Double, Double, Int32, size? : Double, alpha? : Double, flip? : Bool) -> Unit
 
 pub struct Cutscenes[V] {

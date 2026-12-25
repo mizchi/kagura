@@ -26,6 +26,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `run.mbt` | 60 Hz の固定刻み。入力の取りこぼし防止、クリック・ホットキー・Tab と Enter の処理 |
 | `canvas.mbt` | 1画面ぶんの描画と、押せる場所の一覧。論理 960×540。`run` の `width` / `height` で変えられる |
 | `shapes.mbt` | 矩形・線・矢印・円・多角形(凹みも可)・星・タイル・文字 |
+| `camera.mbt` | 地図のどこを、何倍で映すか。画面より広い地図と、カットシーンの寄り引き |
 | `pixels.mbt` | 文字の並びで描く、自作の多色のドット絵 |
 | `widgets.mbt` | ボタンと押せる範囲。描いた矩形がそのまま当たり判定になる |
 | `board.mbt` | マスの盤の表示位置。マスと画面座標の変換、盤全体の当たり判定 |
@@ -94,6 +95,29 @@ impl @kit.Game for Farm with fn theme(_self) { ui }
 
 新しいゲームには、ほかのゲームが使っていないテーマを選ぶか、`themes.mbt` に足します。同じテーマを2つのゲームが使うと `scripts/playkit-themes.test.ts` が落ちます。[二十面の迷宮](../examples/games/twentyfold/)のように、パネルもボタンも自前の絵で描くゲームはテーマを使いません。各テーマの文字が地の色の上で読めることは `playkit_wbtest.mbt` が確かめます。
 
+## 地図を映すカメラ
+
+画面より広い地図を動かすときや、一部を大きく見せるときは、`Camera` を通して描きます。`x`、`y` は画面の中央に来る地図の位置、`zoom` は倍率です。省略すると、カメラなしと同じ画面になります。
+
+```mbt nocheck
+fn Game::camera(self : Game) -> @kit.Camera {
+  @kit.Camera::new(x=self.hero.x, y=self.hero.y, zoom=2.0).within(0.0, 0.0, map_width, map_height)
+}
+
+impl @kit.Game for Game with fn draw(self, canvas) {
+  canvas.rect(0.0, 0.0, canvas.width, canvas.height, 0x1b2433) // 背景は先に
+  canvas.through(self.camera(), () => self.draw_map(canvas))
+  canvas.text(20.0, 14.0, "残り \{self.left}") // 画面に固定する表示はあとに
+}
+```
+
+- `within` は、地図の外が映らない位置までカメラを戻します。地図が画面より小さければ中央に置きます。シーンで端の近くに寄るときも、`camera.framing(…).within(…)` と続けます。
+- ボタンとマスは、見えている場所で押せます。画面の外にあるものは押せず、`kagura play` の一覧にも出ません。
+- `camera.place(frame.x, frame.y)` で、ポインターの下にある地図の位置がわかります。`camera.screen(x, y)` はその逆で、大きさを変えたくない表示を重ねるときに使います。
+- 文字とドット絵は、整数の倍率でいちばんくっきり見えます。
+- `through` の中の文字は、画面の端で切れても点検で指摘されません。
+- `run` の `width` / `height` を変えたら、`Camera::new` にも同じ値を渡します。
+
 ## カットシーン
 
 台詞、カメラの切り替え、人物の動きを手順として並べ、ゲームの途中で再生します。台本の書き方は [`kagura_core/cutscene`](../docs/design/cutscenes.md) にあります。playkit の `Cutscenes` は、入力をシーンとゲームに分け、画面に帯と台詞を出します。
@@ -112,7 +136,7 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 }
 ```
 
-- 映すものの型は、立体なら `Cutscenes[@stage.View]` です。平面のゲームは `Cutscenes[Unit]` とし、`shot` は使いません。
+- 映すものの型は、立体なら `Cutscenes[@stage.View]`、平面なら `Cutscenes[@kit.Camera]` です。平面では、`canvas.through(self.cutscenes.view(self.camera()), …)` の中に地図を描き、`..shot(blend=40, (camera, _) => camera.framing(x, y, zoom=3.0))` で寄ります。視点を動かさないなら `Cutscenes[Unit]` でも構いません。
 - スペース、Enter、クリックで台詞を送り、Esc か右上の表示の長押しで飛ばします。`kagura play` では `click line` と `hold escape 40` です。
 - シーンの間、それまでに描いたボタンは押せません。`allow(Move)` にすると矢印キーと WASD、押している間の `frame.down` だけがゲームに届き、`allow(Free)` では、シーンが使わないものがすべて届きます。
 - シーンの間に押したキーは、離すまでゲームに届きません。矢印キーと WASD だけは、終わった直後から働きます。変えるときは `Cutscenes::new(walk=…)` で指定します。

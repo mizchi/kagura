@@ -68,6 +68,12 @@ fn load_native_capture() -> NativeCapture? {
 }
 
 ///|
+/// Whether this run draws a requested frame into a file instead of being played.
+pub fn is_native_capture() -> Bool {
+  load_native_capture() is Some(_)
+}
+
+///|
 /// Resolve the capture size before constructing game state and laying out UI.
 pub fn capture_viewport(width : Int32, height : Int32) -> (Int32, Int32) {
   match load_native_capture() {

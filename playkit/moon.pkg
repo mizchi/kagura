@@ -9,6 +9,7 @@ import {
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/runtime",
   "mizchi/kagura_platform/fetch",
+  "mizchi/kagura_platform/services",
   "mizchi/kagura_ui" @ui,
   "mizchi/kagura_ui/skin",
   "mizchi/renderer2d",

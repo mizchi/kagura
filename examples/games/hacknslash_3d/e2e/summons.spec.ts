@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
 import {captureGameFrame} from '../../../../scripts/capture-web.ts';
+import {waitInGame} from './game-time';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const quiet='/?snapshot=summons&peaceful=1&seed=42&mute=1';
 const waitReady=page=>expect.poll(async()=>(await hud(page))?.weapon_locked).toBe(false);
@@ -31,7 +32,7 @@ test('mouse raises a zombie and holds a capped skull swarm; pause freezes it and
   await expect.poll(async()=>(await hud(page)).summons.zombies.length).toBe(1);
   await waitReady(page);
   await page.mouse.move(580,400);await page.mouse.down();
-  await expect.poll(async()=>(await hud(page)).summons.skulls.length,{timeout:12000}).toBe(8);
+  await waitInGame(page,()=>globalThis.__ashenHud.summons.skulls.length===8,null,12);
   expect(await page.evaluate(()=>globalThis.__ashenControls.snapshot().attack)).toBe(false);
   await page.mouse.up();
   const bytes=await captureGameFrame(page,{path:info.outputPath('skull-swarm-desktop.png')});
@@ -47,7 +48,7 @@ test('mouse raises a zombie and holds a capped skull swarm; pause freezes it and
   await page.waitForTimeout(450);
   expect((await hud(page)).summons).toEqual(before);
   await page.keyboard.press('Escape');
-  await expect.poll(async()=>(await hud(page)).summons.skulls.length,{timeout:12000}).toBe(0);
+  await waitInGame(page,()=>globalThis.__ashenHud.summons.skulls.length===0,null,12);
   expect((await hud(page)).summons.zombies.length).toBe(1);
   expect(errors).toEqual([]);
 });
@@ -59,10 +60,10 @@ test('allied zombies tank attacks while spirits autonomously damage and kill ene
   await page.keyboard.press('Digit2');
   await expect.poll(async()=>(await hud(page)).summons.zombies.length).toBe(1);
   await waitReady(page);await page.keyboard.down('Digit1');
-  await expect.poll(async()=>(await hud(page)).summons.zombies.some(z=>z.hp<z.max_hp),{timeout:15000}).toBe(true);
+  await waitInGame(page,()=>globalThis.__ashenHud.summons.zombies.some(z=>z.hp<z.max_hp),null,15);
   expect((await hud(page)).hp).toBe(hp);
   await captureGameFrame(page,{path:info.outputPath('summoner-combat.png')});
-  await expect.poll(async()=>(await hud(page)).remaining,{timeout:20000}).toBeLessThan(3);
+  await waitInGame(page,()=>globalThis.__ashenHud.remaining<3,null,20);
   await page.keyboard.up('Digit1');
   expect(errors).toEqual([]);
 });

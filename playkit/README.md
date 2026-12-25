@@ -93,6 +93,43 @@ impl @kit.Game for Farm with fn theme(_self) { ui }
 
 新しいゲームには、ほかのゲームが使っていないテーマを選ぶか、`themes.mbt` に足します。同じテーマを2つのゲームが使うと `scripts/playkit-themes.test.ts` が落ちます。[二十面の迷宮](../examples/games/twentyfold/)のように、パネルもボタンも自前の絵で描くゲームはテーマを使いません。各テーマの文字が地の色の上で読めることは `playkit_wbtest.mbt` が確かめます。
 
+## 保存
+
+`@kit.save(key, text)` で文字列を残し、`@kit.load(key)` で読みます。保存がなければ `""` が返ります。
+同じ配信元のページや同じコンピューターのゲームは保存先を共有するので、キーは `kagura.twentyfold.run` のようにゲームの名前から始め、英小文字・数字・`.`・`-`・`_` で100文字以内にします。
+
+| 動かし方 | 保存先 |
+| --- | --- |
+| ブラウザ | `localStorage` |
+| デスクトップ (Linux) | `$XDG_DATA_HOME/kagura/saves`。なければ `~/.local/share/kagura/saves` |
+| デスクトップ (macOS) | `~/Library/Application Support/kagura/saves` |
+| デスクトップ (Windows) | `%APPDATA%\kagura\saves` |
+| `kagura play` | 実行ごとに空の保存先 |
+| native のテストと撮影 | 読まず、書かない |
+
+デスクトップでは1つのキーが1つのファイルになります。書き込みの途中でゲームが落ちても、前の内容か新しい内容のどちらかが残ります。1つの保存は16MBまでです。
+手元の保存を使わずに試すときは、環境変数 `KAGURA_SAVE_DIR` で別のディレクトリを指定します。
+
+```sh
+saves="$(mktemp -d)" && KAGURA_SAVE_DIR="$saves" just run-native twentyfold
+```
+
+書けなかったときは標準エラー出力に知らせ、ゲームは続きます。
+
+### 複数の窓で同じ保存を使う
+
+`@kit.update(key, change)` は、保存した文字列を読み、`change` が返した文字列に置き換えます。残せたら `true` を返します。記録のように、どの窓からも書き足すものに使います。`@kit.load` と `@kit.save` に分けると、その間に別の窓が書いた内容を消すことがあります。
+
+```moonbit
+let stored = @kit.update("kagura.mygame.wins", text => add_wins(text, unsaved))
+```
+
+- 残せなかった結果は捨てずに持っておき、次の `update` で足します。
+- 1つを残してから別の1つを消すときは、`true` を確かめてから消します。消す側も `update` を使い、中身が自分の窓のものだったときだけ `""` を返します([twentyfold の例](../examples/games/twentyfold/game.mbt)の `keep`)。
+- 保存があるのに読めないときは、`change` を呼ばずに `false` を返し、元の保存を残します。
+- デスクトップでは、書く間はほかの窓を待たせます。同時に呼んでも、`true` が返った変更は残ります。1秒待っても順番が来なければ `false` を返します。順番待ちには、保存先の `saves.lock` を使います。このファイルを開けない場所や、ロックに対応しない場所では、順番を待たずに保存します。
+- ブラウザには、その場で待つしくみがありません。別々のタブが数十ミリ秒以内に続けて書くと、片方の変更が失われることがあります。
+
 ## 確かめる
 
 `kagura play <ゲーム> "click start" "wait 60"` で、実際の画面をブラウザなしで操作できます。

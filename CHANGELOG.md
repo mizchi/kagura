@@ -47,6 +47,11 @@ All notable changes to this project will be documented in this file.
 - `kagura new --web --template 2d|3d`: a finished small game with rules, screens, tests
   and an `AGENTS.md` for coding agents. `--link <checkout>` builds it against the source
   of a checkout.
+- `kagura_playkit`: `save` and `load` work on the desktop. Each key is a file in the
+  player's data directory, or in `KAGURA_SAVE_DIR`. Other games can use the same files
+  through `load_save` and `store_save` of `kagura_platform/services`.
+- `kagura_playkit`: `update` changes a save in one go, for what several windows add to.
+  On the desktop the windows take turns (`update_save` of `kagura_platform/services`).
 - `Mesh3D::cylinder`: cylinders and cones.
 - `kagura_playkit`: `Reel` shows the moves of a turn one after another, `Rehearsal`
   plays a game in a test with `kagura play` lines and gives the command that repeats
@@ -230,11 +235,20 @@ All notable changes to this project will be documented in this file.
 - `physics2d` and `physics3d`: `contact_hertz: 0` makes contacts rigid. They stop bodies
   but do not push overlap out. Bodies used to fall through each other or turn into NaN.
 - Two or more texture patches between frames all reach the GPU.
+- `mizchi/audio` is `0.1.4`. Sounds keep their pitch however long they play: at another
+  rate than the mixer they went flat, and a minute in, sharp. After 6 minutes a sound
+  at the rate of the mixer got stuck. Short loops keep their length, and effects apply
+  to both channels of stereo sounds. `Voice.position` of its mixer is now a `Double`.
 - Native frames no longer wait for the GPU to copy pixels back unless something
   reads them, and a new color no longer compiles a new pipeline.
 - `physics2d` and `physics3d`: `step(0)` leaves the bodies and contacts as they are.
   It used to turn every body in contact into NaN on the following step. Forces applied
   before it are still dropped.
+- `MixerAudioContext.current_position` returns seconds, as documented. It returned
+  frames of the clip. Code that divided the result by the sample rate has to stop
+  doing so.
+- `MixerAudioContext.stop` rewinds, as documented. `play` went on from where the sound
+  had been stopped. Use `pause` to keep the position.
 
 ## [0.8.0] - 2026-12-23
 

@@ -32,7 +32,7 @@ fn Twentyfold::step_prepare(self : Twentyfold, frame : @kit.Frame) -> Unit {
 /// The run changed in a way worth keeping.
 fn Twentyfold::settle(self : Twentyfold, run : @sim.Run) -> Unit {
   self.celebrate(run)
-  @kit.save(run_key, run.save())
+  self.keep(run)
 }
 
 ///|

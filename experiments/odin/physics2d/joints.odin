@@ -1,6 +1,19 @@
 package physics2d
 
 import "../vector"
+import "core:math"
+
+// A rigid joint still has to close its position error, or it would drift apart. It does so
+// at the rate of a joint with 60 hertz and a damping ratio of 2, the defaults of Box2D v3
+// for rigid joints.
+@(private = "file")
+make_joint_softness :: proc(hertz, damping_ratio, sub_dt: f64) -> Softness {
+	if hertz == 0.0 {
+		omega := 2.0 * math.PI * f64(60.0)
+		return {gamma = 0.0, beta = omega / (2.0 * 2.0 + sub_dt * omega)}
+	}
+	return make_softness(hertz, damping_ratio, sub_dt)
+}
 
 @(private)
 Distance_Constraint :: struct {
@@ -31,7 +44,7 @@ make_distance_constraint :: proc(
 	length := vector.length(delta)
 	c.axis = delta * (1.0 / length) if length > 1.0e-8 else vector.UNIT_X
 	c.rest_length = joint.rest_length
-	c.soft = make_softness(joint.hertz, joint.damping_ratio, sub_dt)
+	c.soft = make_joint_softness(joint.hertz, joint.damping_ratio, sub_dt)
 	c.effective_mass = inverse_or_zero(inverse_effective_mass(a, b, c.r_a, c.r_b, c.axis) + c.soft.gamma)
 	return c, true
 }
@@ -83,7 +96,7 @@ make_revolute_constraint :: proc(
 	a, b := &w.bodies[c.a], &w.bodies[c.b]
 	c.r_a = vector.rotate(joint.local_anchor_a, a.angle)
 	c.r_b = vector.rotate(joint.local_anchor_b, b.angle)
-	c.soft = make_softness(joint.hertz, joint.damping_ratio, sub_dt)
+	c.soft = make_joint_softness(joint.hertz, joint.damping_ratio, sub_dt)
 	k := revolute_inverse_mass(a, b, c.r_a, c.r_b)
 	c.effective_mass = {inverse_or_zero(k.x + c.soft.gamma), inverse_or_zero(k.y + c.soft.gamma)}
 	return c, true

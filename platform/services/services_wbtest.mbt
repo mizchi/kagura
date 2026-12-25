@@ -71,3 +71,29 @@ test "render settings have defaults and can be replaced" {
     Some({ cull: None, depth_compare: Some(Always), depth_write: None, }),
   )
 }
+
+///|
+test "without a host nothing is saved" {
+  reset_save_access()
+  assert_false(store_save("game.run", "floor 3"))
+  assert_false(update_save("game.run", _ => "floor 3"))
+  assert_eq(load_save("game.run"), "")
+  let saves : Map[String, String] = Map([])
+  set_save_access({
+    load: key => saves.get_or_default(key, ""),
+    store: (key, text) => {
+      saves[key] = text
+      true
+    },
+    update: (key, change) => {
+      saves[key] = change(saves.get_or_default(key, ""))
+      true
+    },
+  })
+  assert_true(store_save("game.run", "floor 3"))
+  assert_eq(load_save("game.run"), "floor 3")
+  assert_true(update_save("game.run", text => "\{text}, room 2"))
+  assert_eq(load_save("game.run"), "floor 3, room 2")
+  assert_eq(load_save("game.record"), "")
+  reset_save_access()
+}

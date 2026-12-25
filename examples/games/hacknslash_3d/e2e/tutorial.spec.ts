@@ -1,7 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
+import {waitInGame} from './game-time';
 
 const hud=(page:Page)=>page.evaluate(()=>globalThis.__ashenHud);
-const stage=(page:Page,id:string)=>page.waitForFunction(id=>globalThis.__ashenHud?.journey===id,id,{timeout:10000});
+const stage=(page:Page,id:string)=>waitInGame(page,id=>globalThis.__ashenHud?.journey===id,id);
 const slots=(page:Page)=>page.evaluate(()=>globalThis.__ashenHud.skills.map(s=>s.key));
 
 async function holdUntil(page:Page,key:string,id:string){
@@ -38,7 +39,7 @@ for(const [build,art] of [['melee',50],['mage',53],['ranger',54],['summoner',57]
     await holdUntil(page,'KeyW','art');
     expect(await slots(page)).toEqual([74,art,0,0]);
     await page.keyboard.down('Digit2');
-    try { await page.waitForFunction(()=>['clear','bind'].includes(globalThis.__ashenHud.journey)); }
+    try { await waitInGame(page,ids=>ids.includes(globalThis.__ashenHud.journey),['clear','bind']); }
     finally { await page.keyboard.up('Digit2'); }
     await holdUntil(page,'KeyJ','bind');
     if(build==='mage')await resume(page,'bind');
@@ -59,7 +60,7 @@ for(const [build,art] of [['melee',50],['mage',53],['ranger',54],['summoner',57]
     expect((await hud(page)).remaining).toBe(3);
     if(build==='melee'){
       await page.keyboard.down('KeyW');
-      await page.waitForFunction(()=>globalThis.__ashenHud.map_z<=21);
+      await waitInGame(page,z=>globalThis.__ashenHud.map_z<=z,21);
       await page.keyboard.up('KeyW');
       await holdUntil(page,'Digit2','gate');
       await holdUntil(page,'KeyW','adventure');

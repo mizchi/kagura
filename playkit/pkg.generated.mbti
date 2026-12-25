@@ -95,6 +95,8 @@ pub fn tone(Double, Double, Double, wave? : String, delay? : Double, volume? : D
 
 pub fn tooltip(Canvas, Double, Double, String, String, color? : Int32, width? : Double) -> Unit
 
+pub fn update(String, (String) -> String) -> Bool
+
 pub let violet : Int32
 
 pub fn window(Canvas, Double, Double, String, y? : Double, color? : Int32, border? : Int32, head? : Double, dim? : Double) -> (Double, Double)

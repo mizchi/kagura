@@ -70,6 +70,8 @@ Contact :: struct {
 Solver_Config :: struct {
 	substeps:              i32,
 	velocity_iterations:   i32, // per substep
+	// Stiffness of the contacts. At 0 they are rigid: they stop bodies from moving further
+	// in, but do not push overlap out.
 	contact_hertz:         f64,
 	contact_damping_ratio: f64, // 1 is critically damped
 	// Extra rigid passes per substep, after positions integrate. They take back out the
@@ -86,7 +88,8 @@ DEFAULT_SOLVER_CONFIG :: Solver_Config {
 }
 
 // Anchors are in each body's local space. Both ends must name bodies in the world;
-// otherwise the joint does nothing.
+// otherwise the joint does nothing. At 0 `hertz` it is rigid, and `damping_ratio` is not
+// used.
 Distance_Joint :: struct {
 	body_a_id, body_b_id:           i32,
 	local_anchor_a, local_anchor_b: Vec2,

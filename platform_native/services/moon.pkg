@@ -2,14 +2,17 @@ import {
   "mizchi/kagura_platform/fetch",
   "mizchi/kagura_platform/services" @host,
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
 }
 
 options(
-  "native-stub": [ "files_native.c", "clock_native.c" ],
+  "native-stub": [ "files_native.c", "clock_native.c", "saves_native.c" ],
   targets: {
     "clock.mbt": [ "native" ],
     "files.mbt": [ "native" ],
     "geometry.mbt": [ "native" ],
     "images.mbt": [ "native" ],
+    "saves.mbt": [ "native" ],
+    "saves_wbtest.mbt": [ "native" ],
   },
 )

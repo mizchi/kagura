@@ -15,6 +15,8 @@ test('runtime hierarchy follows the declared scene, including generated branches
     .getByRole('button', { name: 'Pause', exact: true })
     .click();
   const tree = page.getByLabel('Scene hierarchy');
+  // The panel opens on the game's logical objects; the drawn tree has its own tab.
+  await page.getByRole('button', { name: 'Render nodes', exact: true }).click();
   await expect(tree.locator('[data-scene-id="world/body"]')).toBeVisible();
   await expect(tree.locator('[data-scene-id="world/hud/score"]')).toBeVisible();
   await expect(tree.locator('[data-scene-id="world/body"]')).toHaveAttribute(

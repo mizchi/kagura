@@ -84,6 +84,8 @@ pub impl AudioContext for MixerAudioContext with fn stop(self, id) {
   match self.find_voice_id(id) {
     Some(vid) => {
       let _ = @ma.stop_voice(self.mixer, vid)
+      // The mixer leaves the voice where it is.
+      let _ = @ma.seek_voice(self.mixer, vid, 0)
     }
     None => ()
   }

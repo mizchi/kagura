@@ -231,6 +231,8 @@ All notable changes to this project will be documented in this file.
 - `MixerAudioContext.current_position` returns seconds, as documented. It returned
   frames of the clip. Code that divided the result by the sample rate has to stop
   doing so.
+- `MixerAudioContext.stop` rewinds, as documented. `play` went on from where the sound
+  had been stopped. Use `pause` to keep the position.
 
 ## [0.8.0] - 2026-12-23
 

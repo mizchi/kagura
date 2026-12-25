@@ -277,6 +277,65 @@ test "sleeping body wakes on new contact 3d" {
 }
 
 ///|
+/// A sphere whose own +X points along the world's +Y, spinning around the
+/// world's +Y at 90 degrees per second. Its +X has to stay where it is.
+fn spinning_body3d(id : Int32) -> RigidBody {
+  {
+    ..RigidBody::new_dynamic(
+      id,
+      @math3d.Vec3::zero(),
+      1.0,
+      SphereShape(offset=@math3d.Vec3::zero(), radius=0.5),
+    ),
+    rotation: @math3d.Quaternion::from_axis_angle(
+      @math3d.Vec3::unit_z(),
+      pi3d / 2.0,
+    ),
+    angular_velocity: @math3d.Vec3::new(0.0, pi3d / 2.0, 0.0),
+    angular_damping: 0.0,
+    friction: 0.0,
+  }
+}
+
+///|
+test "angular velocity is around the axes of the world 3d" {
+  let world = PhysicsWorld::new(@math3d.Vec3::zero(), 2.0)
+  world.add_body(spinning_body3d(0))
+  for _ in 0..<60 {
+    world.step(1.0 / 60.0)
+  }
+  let rotation = world.bodies[0].rotation
+  let x = rotation.rotate_vec3(@math3d.Vec3::unit_x())
+  let z = rotation.rotate_vec3(@math3d.Vec3::unit_z())
+  assert_true(x.sub(@math3d.Vec3::unit_y()).length() < 1.0e-9)
+  assert_true(z.sub(@math3d.Vec3::unit_x()).length() < 1.0e-9)
+}
+
+///|
+test "a bullet stopped by a sweep spins around the axes of the world 3d" {
+  let world = PhysicsWorld::new(@math3d.Vec3::zero(), 2.0)
+  world.add_body(
+    { ..spinning_body3d(0), velocity: @math3d.Vec3::new(100.0, 0.0, 0.0), }.with_bullet(),
+  )
+  world.add_body(
+    RigidBody::new_static(
+      1,
+      @math3d.Vec3::new(5.0, 0.0, 0.0),
+      SphereShape(offset=@math3d.Vec3::zero(), radius=0.5),
+    ),
+  )
+  for _ in 0..<30 {
+    world.step(1.0 / 60.0)
+    let body = world.bodies[0]
+    let x = body.rotation.rotate_vec3(@math3d.Vec3::unit_x())
+    assert_true(x.sub(@math3d.Vec3::unit_y()).length() < 1.0e-9)
+  }
+  // The sweep has shortened a step: the bullet did not pass the other ball.
+  let x = world.bodies[0].position.x
+  assert_true(x > 3.9 && x < 4.0, msg="stopped at \{x}")
+}
+
+///|
 test "step populates contact cache for warm starting 3d" {
   let world = PhysicsWorld::new(@math3d.Vec3::zero(), 4.0)
   world.add_body(

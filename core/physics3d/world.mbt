@@ -473,7 +473,7 @@ fn PhysicsWorld::phase_integrate_positions(
         )
         let angle = omega_len * sub_dt
         body.rotation
-        .multiply(@math3d.Quaternion::from_axis_angle(axis, angle))
+        .then(@math3d.Quaternion::from_axis_angle(axis, angle))
         .normalize()
       } else {
         body.rotation
@@ -511,7 +511,7 @@ fn PhysicsWorld::phase_integrate_positions(
               )
               let angle = omega_len * sub_dt * safe_toi
               body.rotation
-              .multiply(@math3d.Quaternion::from_axis_angle(axis, angle))
+              .then(@math3d.Quaternion::from_axis_angle(axis, angle))
               .normalize()
             } else {
               body.rotation

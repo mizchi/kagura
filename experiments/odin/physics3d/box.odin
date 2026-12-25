@@ -12,13 +12,19 @@ Placed_Box :: struct {
 // For a sphere, the box around it.
 @(private)
 place_box :: proc "contextless" (body: ^Rigid_Body) -> Placed_Box {
+	return place_box_at(body, body.position)
+}
+
+// As if the body was at `position`.
+@(private)
+place_box_at :: proc "contextless" (body: ^Rigid_Body, position: Vec3) -> Placed_Box {
 	switch s in body.collider {
 	case Sphere:
-		return {body.position + s.offset, s.radius, math3d.IDENTITY}
+		return {position + s.offset, s.radius, math3d.IDENTITY}
 	case Aligned_Box:
-		return {body.position + s.offset, s.half_extents, math3d.IDENTITY}
+		return {position + s.offset, s.half_extents, math3d.IDENTITY}
 	case Oriented_Box:
-		return {body.position + math3d.rotate(body.rotation, s.offset), s.half_extents, body.rotation}
+		return {position + math3d.rotate(body.rotation, s.offset), s.half_extents, body.rotation}
 	}
 	return {}
 }

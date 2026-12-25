@@ -239,7 +239,7 @@ fn Game::arrival(self : Game) -> @cutscene.Cutscene[@stage.View] {
   ..line("来たか。", by="門番") // until Space, Enter or a press; with ticks=90 it leaves by itself
   ..during(60, t => self.gate = t) // t from 0 to 1, while the steps go on. Set a value, do not add
   ..wait(60)
-  ..cue(() => @kit.play(Hit))      // only to see or hear: left out when skipped
+  ..cue(() => @kit.play(Hit))      // only to see or hear: left out when skipped, which also stops its sounds
   ..fact(() => self.met = true)    // stays true: happens once, skipped or not
 }
 ```

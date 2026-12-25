@@ -13,6 +13,7 @@ pub struct Cutscenes[V] {
   /// Went down during a scene, so the game must not see them until they go up.
   priv mut kept : Array[Key]
   priv mut grip : Grip
+  priv sounds : SceneSounds
 }
 
 ///|
@@ -41,12 +42,16 @@ pub fn[V] Cutscenes::new(
     Char('S'),
   ],
 ) -> Cutscenes[V] {
+  let sounds : SceneSounds = { notes: [], since: None, }
   {
-    director: @cutscene.Director::new(),
+    director: @cutscene.Director::new(begins=() => sounds.begin(), skipped=() => {
+      sounds.stop()
+    }),
     look,
     walk: [..look, ..walk],
     kept: [],
     grip: Playing,
+    sounds,
   }
 }
 
@@ -99,11 +104,13 @@ pub fn[V] Cutscenes::step(self : Cutscenes[V], frame : Frame) -> Frame {
   } else {
     [Escape]
   }
+  self.sounds.listen()
   director.step(
     advance=down(Space) || down(Enter) || (self.grip is TurningPage && pointing),
     skip=down(Escape) ||
       (self.grip is Skipping && pointing && frame.hover == "skip"),
   )
+  self.sounds.rest()
   let control = director.control()
   if control is Locked && pointing && self.grip is Playing {
     self.grip = Kept

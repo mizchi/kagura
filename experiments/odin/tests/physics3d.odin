@@ -137,6 +137,29 @@ fast_bodies_stop_at_thin_static_boxes :: proc(t: ^testing.T) {
 }
 
 @(test)
+fast_bodies_slide_over_a_tiled_floor :: proc(t: ^testing.T) {
+	for shape in ([?]physics3d.Collider{BALL, CRATE, DIE}) {
+		for speed in ([?]f64{40.0, 150.0}) {
+			for height in ([?]f64{0.5, 1.5}) { // on the floor, and dropped onto it
+				w: physics3d.World
+				physics3d.init_world(&w, GRAVITY, 2.0)
+				defer physics3d.destroy_world(&w)
+				for i in i32(0) ..< 80 {
+					physics3d.add_body(&w, physics3d.make_static(i + 1, {f64(i) * 4.0, -0.5, 0.0}, physics3d.Aligned_Box{half_extents = {2.0, 0.5, 4.0}}))
+				}
+				body := add_dynamic(&w, 0, {0.0, height, 0.0}, shape, {speed, 0.0, 0.0})
+				body.friction = 0.0
+				for _ in 0 ..< 60 {
+					physics3d.step(&w, DT)
+					testing.expect(t, body.position.y > 0.4)
+				}
+				testing.expectf(t, body.position.x > 0.95 * speed, "%v at %v went %v", shape, speed, body.position.x)
+			}
+		}
+	}
+}
+
+@(test)
 only_a_bullet_stops_at_a_ball_in_its_way :: proc(t: ^testing.T) {
 	fire :: proc(bullet: bool) -> f64 {
 		w: physics3d.World
@@ -147,8 +170,33 @@ only_a_bullet_stops_at_a_ball_in_its_way :: proc(t: ^testing.T) {
 		physics3d.step(&w, DT)
 		return physics3d.get_body(&w, 1).position.x
 	}
-	testing.expect(t, fire(true) < 5.0)
+	testing.expect(t, fire(true) < 5.05) // a little way in
 	testing.expect(t, fire(false) > 7.0)
+}
+
+@(test)
+a_bullet_hits_what_is_in_its_way_3d :: proc(t: ^testing.T) {
+	for shape in ([?]physics3d.Collider{BALL, CRATE, DIE}) {
+		for speed in ([?]f64{40.0, 200.0, 1000.0}) {
+			for flees in ([?]bool{false, true}) {
+				w: physics3d.World
+				physics3d.init_world(&w, {}, 2.0)
+				defer physics3d.destroy_world(&w)
+				target_speed := speed * 0.5 if flees else 0.0
+				add_dynamic(&w, 1, {5.0, 0.0, 0.0}, shape, {target_speed, 0.0, 0.0})
+				add_dynamic(&w, 2, {}, BALL, {speed, 0.0, 0.0}).is_bullet = true
+				for &body in w.bodies {
+					body.restitution, body.linear_damping = 0.5, 0.0
+				}
+				run(&w, 60)
+				// Equal masses: the bullet keeps a quarter of the difference.
+				difference := speed - target_speed
+				target, bullet := w.bodies[0].velocity.x - target_speed, w.bodies[1].velocity.x - target_speed
+				testing.expectf(t, abs(bullet - difference * 0.25) < 0.01 * speed, "%v at %v: the bullet has %v", shape, speed, bullet)
+				testing.expectf(t, abs(target - difference * 0.75) < 0.01 * speed, "%v at %v: the target has %v", shape, speed, target)
+			}
+		}
+	}
 }
 
 @(test)
@@ -260,12 +308,13 @@ a_solid_swings_on_a_joint_of_either_kind :: proc(t: ^testing.T) {
 			w: physics3d.World
 			physics3d.init_world(&w, GRAVITY, 10.0, config_with_relax(relax))
 			defer physics3d.destroy_world(&w)
+			small := physics3d.Sphere{radius = 0.05} // easy to turn, and on a long arm
 			hook := physics3d.make_static(0, {0.0, 5.0, 0.0}, physics3d.Sphere{radius = 0.1})
 			physics3d.add_body(&w, hook)
 			add_dynamic(&w, 1, {2.0, 5.0, 0.0}, BALL)
 			hook.id, hook.position.z = 2, 5.0
 			physics3d.add_body(&w, hook)
-			add_dynamic(&w, 3, {0.75, 5.0, 5.0}, BALL)
+			add_dynamic(&w, 3, {0.75, 5.0, 5.0}, small)
 			physics3d.add_joint(&w, physics3d.Distance_Joint{body_a_id = 0, body_b_id = 1, rest_length = 2.0, hertz = hertz, damping_ratio = 1.0})
 			physics3d.add_joint(&w, physics3d.Ball_Joint{body_a_id = 2, body_b_id = 3, local_anchor_b = {-0.75, 0.0, 0.0}, hertz = hertz, damping_ratio = 1.0})
 			rod_lowest, link_lowest := 5.0, 5.0

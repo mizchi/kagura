@@ -316,3 +316,62 @@ test "relaxation reduces excess energy" {
   // Relaxation should keep velocity bounded (not add energy)
   assert_true(vy_after_relax.abs() <= vy_after_solve.abs() + 1.0e-6)
 }
+
+///|
+/// A floor whose top is at y = 0 and a column of balls above it, in rigid
+/// contacts: `contact_hertz` is 0.
+fn rigid_contact_world2d(
+  heights : Array[Double],
+  relax_iterations : Int32,
+) -> PhysicsWorld2D {
+  let world = PhysicsWorld2D::new(@vector.Vec2::new(0.0, -9.8), 2.0, solver_config={
+    ..SolverConfig2D::default(),
+    contact_hertz: 0.0,
+    relax_iterations,
+  })
+  world.add_body(
+    RigidBody2D::new_static(
+      0,
+      @vector.Vec2::new(0.0, -0.5),
+      OBBShape2D(@vector.Vec2::new(40.0, 0.5), @vector.Vec2::zero()),
+    ),
+  )
+  for i, y in heights {
+    world.add_body(
+      RigidBody2D::new_dynamic(
+        i + 1,
+        @vector.Vec2::new(i.to_double() * 0.05, y),
+        1.0,
+        CircleShape(@vector.Vec2::zero(), 0.5),
+      ),
+    )
+  }
+  world
+}
+
+///|
+test "contacts at 0 hertz are rigid and hold bodies up 2d" {
+  for relax_iterations in [0, 1] {
+    let world = rigid_contact_world2d([0.6, 1.7, 2.8], relax_iterations)
+    for _ in 0..<300 {
+      world.step(1.0 / 60.0)
+      for body in world.bodies {
+        // Also false for NaN.
+        assert_true(body.position.y > -0.6 && body.position.y < 3.0)
+        assert_true(body.velocity.length() < 10.0)
+      }
+    }
+    for i in 1..<4 {
+      assert_true(world.bodies[i].position.y > 0.4)
+    }
+  }
+}
+
+///|
+test "contacts at 0 hertz do not push overlap out 2d" {
+  let world = rigid_contact_world2d([0.4], 0)
+  for _ in 0..<60 {
+    world.step(1.0 / 60.0)
+  }
+  assert_true((world.bodies[1].position.y - 0.4).abs() < 1.0e-9)
+}

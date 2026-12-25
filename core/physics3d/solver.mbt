@@ -220,8 +220,11 @@ fn soft_constraint_params3d(
   sub_dt : Double,
 ) -> (Double, Double) {
   let omega = 2.0 * pi3d * hertz
-  let gamma = 1.0 /
-    (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
+  let gamma = if hertz == 0.0 {
+    0.0 // no spring: a rigid contact, as in Box2D's `b2MakeSoft`
+  } else {
+    1.0 / (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
+  }
   let bias_coefficient = sub_dt * omega * omega * gamma
   (gamma, bias_coefficient)
 }

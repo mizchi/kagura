@@ -187,6 +187,10 @@ All notable changes to this project will be documented in this file.
   an edge runs exactly through pixel centers: those on the top and left edges. It
   covered those on the bottom and right edges, so such shapes were drawn one pixel
   off in headless frames.
+- `physics2d` and `physics3d`: a distance joint that names a missing body no longer
+  gives the distance joints after it another joint's `rest_length`.
+  `DistanceJointConstraint2D` and `DistanceJointConstraint3D` now hold the length, and
+  `solve_distance_joint` and `solve_distance_joint3d` no longer take the joint.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
@@ -196,6 +200,9 @@ All notable changes to this project will be documented in this file.
 - `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
   their unlit inside. Code that reversed the indices to work around this has to
   stop doing so.
+- `physics3d`: `angular_velocity` turns bodies around the axes of the world, as the
+  contact and joint solvers assume. `step` used the axes of the body, so a body that
+  turned around more than one axis moved wrongly.
 - `kagura_engine/gltf.skinned_scene_from_gltf`: rigged GLBs from auto-rigging services
   load without distortion. Nodes above the root joint become extra bones after the
   skin's joints, joints may be listed before their parents, vertices with more than
@@ -203,6 +210,8 @@ All notable changes to this project will be documented in this file.
   Bones are named after their nodes.
 - `kagura_engine/gltf`: a node transform stored as `matrix` is applied. It used to
   be ignored, so the node and its children lost their position, rotation and scale.
+- `physics2d` and `physics3d`: a joint with `hertz: 0` is rigid. It used to have no
+  effect at all.
 - `just run-native` opens a window for the games that also run in the browser. They
   used to exit with "Native runtime hooks are not installed".
   `--backend gpu` captures work for them too.
@@ -212,6 +221,9 @@ All notable changes to this project will be documented in this file.
 - Two or more texture patches between frames all reach the GPU.
 - Native frames no longer wait for the GPU to copy pixels back unless something
   reads them, and a new color no longer compiles a new pipeline.
+- `physics2d` and `physics3d`: `step(0)` leaves the bodies and contacts as they are.
+  It used to turn every body in contact into NaN on the following step. Forces applied
+  before it are still dropped.
 
 ## [0.8.0] - 2026-12-23
 

@@ -352,14 +352,7 @@ fn PhysicsWorld2D::phase_solve_velocities(
       solve_constraint2d(constraints, ci, self.bodies, vel, use_bias)
     }
     for di = 0; di < dist_constraints.length(); di = di + 1 {
-      solve_distance_joint(
-        dist_constraints,
-        di,
-        self.bodies,
-        self.joints_distance[di],
-        vel,
-        use_bias,
-      )
+      solve_distance_joint(dist_constraints, di, self.bodies, vel, use_bias)
     }
     for ri = 0; ri < rev_constraints.length(); ri = ri + 1 {
       solve_revolute_joint(rev_constraints, ri, self.bodies, vel, use_bias)
@@ -570,7 +563,16 @@ fn PhysicsWorld2D::phase_update_sleep(
 }
 
 ///|
+/// Advances the world by `dt` seconds and drops the forces applied since the
+/// last step. With a `dt` of 0, as in a paused game, it does only the latter:
+/// the bodies and the contact cache stay as they are.
 pub fn PhysicsWorld2D::step(self : PhysicsWorld2D, dt : Double) -> Unit {
+  if dt == 0.0 {
+    // The soft constraints divide by `dt`. Solving them here would leave NaN in
+    // the contact cache, and the next step would warm start the bodies with it.
+    self.phase_clear_forces()
+    return
+  }
   let config = self.solver_config
   let substeps = config.substeps
   let sub_dt = dt / substeps.to_double()

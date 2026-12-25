@@ -22,7 +22,7 @@ pub fn resolve_velocity3d(RigidBody, RigidBody, Contact) -> (RigidBody, RigidBod
 
 pub fn solve_ball_joint3d(Array[BallJointConstraint3D], Int32, Array[RigidBody], VelocityState3D, Bool) -> Unit
 
-pub fn solve_distance_joint3d(Array[DistanceJointConstraint3D], Int32, Array[RigidBody], DistanceJoint3D, VelocityState3D, Bool) -> Unit
+pub fn solve_distance_joint3d(Array[DistanceJointConstraint3D], Int32, Array[RigidBody], VelocityState3D, Bool) -> Unit
 
 pub fn sweep_sphere_aabb(@math3d.Vec3, @math3d.Vec3, Double, @math3d.Vec3, @math3d.Vec3) -> Double?
 
@@ -150,6 +150,7 @@ pub(all) struct DistanceJointConstraint3D {
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
   axis : @math3d.Vec3
+  rest_length : Double
   effective_mass : Double
   unbiased_effective_mass : Double
   gamma : Double

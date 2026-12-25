@@ -128,6 +128,9 @@ export interface UiReview {
 export interface VlmkitDiff {
   /** 0 to 1; null when the report has no measurement. */
   changedRatio: number | null;
+  /** At least this many; null when the report has no measurement. */
+  changedPixels: number | null;
+  totalPixels: number | null;
   selectors: string[];
   regions: string[];
 }
@@ -554,6 +557,15 @@ export function formatReviewReport({
 }
 
 /**
+ * The count, since a share rounds a small change down to 0.00%. "At least",
+ * since vlmkit leaves out the changed pixels it takes for anti-aliasing.
+ */
+export function formatChangedPixels(diff: VlmkitDiff) {
+  const share = (diff.changedRatio! * 100).toFixed(2);
+  return `at least ${diff.changedPixels} of ${diff.totalPixels} pixels changed (${share}%)`;
+}
+
+/**
  * `vlmkit diff png --elements-json` output, trimmed to the lines that say what
  * changed and which UI node owns it. The raw output is a full markdown report;
  * what a fix loop needs from it is the attribution.
@@ -565,7 +577,7 @@ export function formatDiffLines(diff: VlmkitDiff) {
   if (diff.changedRatio === 0) {
     return ["No pixel changed -- the edit did not reach this frame."];
   }
-  const lines = [`${(diff.changedRatio * 100).toFixed(2)}% of pixels changed.`];
+  const lines = [`${formatChangedPixels(diff)}.`];
   if (diff.selectors.length > 0) {
     lines.push("", "Attributed to:");
     for (const selector of diff.selectors) lines.push(`- ${selector}`);
@@ -581,15 +593,24 @@ export function formatDiffLines(diff: VlmkitDiff) {
  * Parse the `diff png` report. vlmkit prints a human report rather than JSON,
  * so this reads the lines a fix loop acts on and leaves the rest alone.
  *
- * `changedRatio` is null when the report carried no `diff:` line at all -- the
+ * The numbers come from the pixel counts, never from the printed percentage: 29
+ * pixels of 1280x720 print as 0.00%. vlmkit leaves pixels it takes for
+ * anti-aliasing out of the `diff:` count, at any threshold. When that leaves
+ * nothing, a `below:` line has the number that differ, so zero here means the
+ * two pictures are the same. Any other count is a lower bound.
+ *
+ * `changedRatio` is null when the report carried no pixel count at all -- the
  * measurement did not happen. That must never be mistaken for "nothing
  * changed": a gate reading a missing number as zero passes everything, which is
  * the failure mode this whole tool exists to remove. Callers decide what to do
  * with null; `regressionVerdict` treats it as a failure.
  */
 export function parseVlmkitDiff(stdout: string): VlmkitDiff {
-  const ratioMatch = /diff:\s+([0-9.]+)%/.exec(stdout);
-  const changedRatio = ratioMatch == null ? null : Number(ratioMatch[1]) / 100;
+  const counted = /^\s*diff:\s+[0-9.]+%\s+\((\d+) \/ (\d+) px\)/m.exec(stdout);
+  const below = /^\s*below:\s+(\d+) px/m.exec(stdout);
+  const totalPixels = counted == null ? null : Number(counted[2]);
+  const changedPixels = counted == null ? null : Number(counted[1]) + Number(below?.[1] ?? 0);
+  const changedRatio = totalPixels ? changedPixels! / totalPixels : null;
   const selectors: string[] = [];
   const regions: string[] = [];
   let section: "selectors" | "regions" | null = null;
@@ -610,7 +631,7 @@ export function parseVlmkitDiff(stdout: string): VlmkitDiff {
     if (section === "selectors") selectors.push(line);
     else if (section === "regions") regions.push(line);
   }
-  return { changedRatio, selectors, regions };
+  return { changedRatio, changedPixels, totalPixels, selectors, regions };
 }
 
 export function vlmUiReviewUsage() {

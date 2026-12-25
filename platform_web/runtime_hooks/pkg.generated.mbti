@@ -39,6 +39,8 @@ pub fn set_render_target_msaa(Int32, Bool) -> Unit
 
 pub fn set_shader_raster_state(Int32, cull? : @services.CullMode, depth_compare? : @services.DepthCompare, depth_write? : Bool) -> Unit
 
+pub fn set_source_image_smoothing(Int32, Bool) -> Unit
+
 pub fn shutdown() -> Unit
 
 pub fn source_image_cache_count() -> Int32

@@ -24,12 +24,13 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | ファイル | 内容 |
 | --- | --- |
 | `run.mbt` | 60 Hz の固定刻み。入力の取りこぼし防止、クリック・ホットキー・Tab と Enter の処理 |
-| `canvas.mbt` | 1画面ぶんの描画と、押せる場所の一覧。論理 960×540 |
+| `canvas.mbt` | 1画面ぶんの描画と、押せる場所の一覧。論理 960×540。`run` の `width` / `height` で変えられる |
 | `shapes.mbt` | 矩形・線・円・多角形・星・タイル・文字 |
 | `widgets.mbt` | ボタンと押せる範囲。描いた矩形がそのまま当たり判定になる |
 | `board.mbt` | マスの盤の表示位置。マスと画面座標の変換、盤全体の当たり判定 |
 | `screens.mbt` | 開始画面、結果画面、見出しつきの窓、「今やること」の1行、説明の吹き出し |
 | `notice.mbt` | 「今やること」の代わりにしばらく出す1行。断った理由や知らせ |
+| `sheets.mbt` | ゲームの `assets/` に置いた画像。`Sheet` を `run` の `sheets` に渡し、`Canvas::image` で一部を描く |
 | `glyphs.mbt` | 日本語の 16 px ビットマップ文字と折り返し |
 | `input.mbt` | `Frame`。クリックした部品の id、ドラッグの終点、キーとその繰り返し |
 | `numbers.mbt` | 「12.5」「1:05」の表記、部品の id に入れた番号の読み取り、値を少しずつ近づける計算 |
@@ -95,4 +96,5 @@ export KAGURA_PLAYWRIGHT_CHROMIUM_ARGS="--enable-features=Vulkan --use-angle=vul
 ## 素材
 
 - 文字は [DotGothic16](https://github.com/fontworks-fonts/DotGothic16)(SIL Open Font License 1.1、`assets/DotGothic16-OFL.txt`)の字形を `scripts/generate-glyphs.py` で焼き込んでいます。ASCII、JIS X 0208 の記号・かな、第1水準漢字を含みます。ギリシャ文字と第2水準漢字はありません。`missing_glyphs` で確かめられます。
-- 絵は `assets/kenney_1bit`(CC0)です。番号の一覧は `python3 scripts/tile-sheet.py <出力先>` で作れます。
+- ゲーム自身の絵は、PNG か JPEG を `<ゲーム>/assets/` に置き、`Sheet::new("assets/units.png", 幅, 高さ)` で宣言します。読み終わるまで `Canvas::image` は何も描きません。全部の `settled()` を待ってから始めれば、読めない画像があっても止まりません。既定では拡大縮小をなめらかにします。ドット絵を整数倍で描くなら `smooth=false` を付けます。Studio で動かすには、`.kgrprj` の `resources` にも並べます。例は [二十面の迷宮](../../games/twentyfold/)。
+- `Canvas::tile` の絵は `assets/kenney_1bit`(CC0)です。番号の一覧は `python3 scripts/tile-sheet.py <出力先>` で作れます。

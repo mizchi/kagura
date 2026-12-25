@@ -223,18 +223,25 @@ fn[G : Game] Runner::step(self : Runner[G]) -> Unit {
 
 ///|
 /// Run a game in the page's canvas, or in the headless renderer when
-/// `just render` or `scripts/play.mjs` asked for a frame.
+/// `just render` or `scripts/play.mjs` asked for a frame. The pictures in
+/// `sheets` start loading at once and are drawn as soon as they have arrived.
 pub fn[G : Game] run(
   game : G,
   title~ : String,
   width~ : Int32 = 960,
   height~ : Int32 = 540,
+  sheets~ : Array[Sheet] = [],
 ) -> Unit {
   @hooks.install("#app")
+  for sheet in sheets {
+    sheet.load()
+  }
   let runner = Runner::new(game, width, height)
   let script = headless_script()
   let mut line = 0
   publish_probe(
+    width,
+    height,
     () => runner.game.snapshot(),
     () => spots_json(runner.current().spots()),
     () => runner.tick,

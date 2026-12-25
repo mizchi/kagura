@@ -1,0 +1,183 @@
+{
+  "entry": "title",
+  "scenes": [
+    "title",
+    "embark",
+    "map",
+    "prepare",
+    "spoils",
+    "camp",
+    "event",
+    "merchant",
+    "fight",
+    "over"
+  ],
+  "terminal": [],
+  "transitions": [
+    {
+      "from": "embark",
+      "event": "chosen",
+      "to": "map"
+    },
+    {
+      "from": "map",
+      "event": "battle",
+      "to": "prepare"
+    },
+    {
+      "from": "map",
+      "event": "treasure",
+      "to": "spoils"
+    },
+    {
+      "from": "map",
+      "event": "camp",
+      "to": "camp"
+    },
+    {
+      "from": "map",
+      "event": "event",
+      "to": "event"
+    },
+    {
+      "from": "map",
+      "event": "merchant",
+      "to": "merchant"
+    },
+    {
+      "from": "prepare",
+      "event": "begin",
+      "to": "fight"
+    },
+    {
+      "from": "fight",
+      "event": "won",
+      "to": "spoils"
+    },
+    {
+      "from": "fight",
+      "event": "lost",
+      "to": "map"
+    },
+    {
+      "from": "fight",
+      "event": "again",
+      "to": "prepare"
+    },
+    {
+      "from": "fight",
+      "event": "finish",
+      "to": "over"
+    },
+    {
+      "from": "spoils",
+      "event": "taken",
+      "to": "map"
+    },
+    {
+      "from": "spoils",
+      "event": "finish",
+      "to": "over"
+    },
+    {
+      "from": "camp",
+      "event": "rested",
+      "to": "map"
+    },
+    {
+      "from": "event",
+      "event": "told",
+      "to": "map"
+    },
+    {
+      "from": "merchant",
+      "event": "left",
+      "to": "map"
+    },
+    {
+      "from": "over",
+      "event": "retry",
+      "to": "embark"
+    },
+    {
+      "from": "over",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "start",
+      "to": "embark"
+    },
+    {
+      "from": "embark",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "resume_map",
+      "to": "map"
+    },
+    {
+      "from": "map",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "resume_prepare",
+      "to": "prepare"
+    },
+    {
+      "from": "prepare",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "resume_spoils",
+      "to": "spoils"
+    },
+    {
+      "from": "spoils",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "resume_camp",
+      "to": "camp"
+    },
+    {
+      "from": "camp",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "resume_event",
+      "to": "event"
+    },
+    {
+      "from": "event",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "title",
+      "event": "resume_merchant",
+      "to": "merchant"
+    },
+    {
+      "from": "merchant",
+      "event": "title",
+      "to": "title"
+    },
+    {
+      "from": "fight",
+      "event": "title",
+      "to": "title"
+    }
+  ]
+}

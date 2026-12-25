@@ -3,7 +3,6 @@
  * Every pause counts the game's own steps, so a slow machine plays the same game.
  */
 
-const LOGICAL = { width: 960, height: 540 };
 const KEYS = {
   up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight",
   enter: "Enter", escape: "Escape", space: "Space", tab: "Tab", backspace: "Backspace",
@@ -25,6 +24,7 @@ export async function installStore(page, store = {}) {
 export async function playInPage(page, script) {
   await waitForGame(page);
   const canvas = page.locator("#app");
+  const logical = await page.evaluate(() => ({ width: playkit.width, height: playkit.height }));
   async function steps(count) {
     await page.evaluate(async (count) => {
       const end = globalThis.playkit.tick() + count;
@@ -34,8 +34,8 @@ export async function playInPage(page, script) {
   async function move(x, y) {
     const box = await canvas.boundingBox();
     await page.mouse.move(
-      box.x + (x / LOGICAL.width) * box.width,
-      box.y + (y / LOGICAL.height) * box.height,
+      box.x + (x / logical.width) * box.width,
+      box.y + (y / logical.height) * box.height,
     );
     await steps(1);
   }

@@ -15,13 +15,19 @@ pub fn Canvas::shifted(
 }
 
 ///|
-fn Canvas::batch(self : Canvas, color : Int32, alpha : Double) -> Batch {
+fn Canvas::batch(
+  self : Canvas,
+  color : Int32,
+  alpha : Double,
+  page~ : Int32 = page_id,
+) -> Batch {
   if self.batches.last() is Some(last) &&
+    last.page == page &&
     last.color == color &&
     last.alpha == alpha {
     return last
   }
-  let batch = { color, alpha, vertices: [], indices: [], }
+  let batch = { page, color, alpha, vertices: [], indices: [], }
   self.batches.push(batch)
   batch
 }

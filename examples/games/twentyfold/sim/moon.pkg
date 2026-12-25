@@ -1,0 +1,6 @@
+import {
+  "mizchi/kagura_core/random",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "js+native+wasm+wasm-gc"

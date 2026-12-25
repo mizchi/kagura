@@ -46,6 +46,8 @@ for (const game of catalog.filter(item => item.gallery)) {
     } else if (game.id in PLAYKIT_SCENES) {
       test.setTimeout(120_000);
       await playInPage(page, PLAYKIT_SCENES[game.id].script);
+      // Pictures that could not be read.
+      errors.push(...await page.evaluate(() => globalThis.__playkitErrors ?? []));
     } else if (game.id === 'vesper') {
       await page.waitForFunction(() => globalThis.vesper?.state?.tick > 0);
     } else if (game.id === 'emberwing') {

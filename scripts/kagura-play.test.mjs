@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
-import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
@@ -24,6 +24,9 @@ fetch('assets/level.json').then(r => r.json()).then(level => { state.level = lev
 fetch('../secret.txt').then(r => { state.secret = r.status; });
 fetch('/models/hero.txt').then(r => r.text()).then(name => { state.hero = name; });
 fetch('https://example.com/').catch(error => { console.warn(error.message); });
+const read = path => { const bytes = globalThis.__kaguraHeadless.read_file(path); return bytes && new TextDecoder().decode(bytes); };
+state.read = JSON.parse(read('assets/level.json')).name;
+state.outside = [read('../secret.txt'), read('assets/link.txt')];
 let ticks = 0;
 const {width = 320, height = 200} = globalThis.__kaguraHeadless;
 globalThis.__kaguraHeadlessViewport = {width, height};
@@ -68,6 +71,7 @@ function fixture(t) {
   writeFileSync(join(project, 'moon.pkg'), 'pkgtype(kind: "executable")\n');
   writeFileSync(join(project, 'source.js'), GAME);
   writeFileSync(join(project, 'assets/level.json'), '{"name": "cave"}');
+  symlinkSync('../../secret.txt', join(project, 'assets/link.txt'));
   mkdirSync(join(project, 'public/models'), {recursive: true});
   writeFileSync(join(project, 'public/models/hero.txt'), 'knight');
   writeFileSync(join(bin, 'moon'), MOON);
@@ -91,6 +95,8 @@ test('play shows the game, runs a script and reports what changed', t => {
   assert.equal(shown.status, 0, shown.text);
   assert.match(shown.text, /go button "Go" at 60,20/);
   assert.match(shown.text, /"level":"cave"/, 'the game reads its own files');
+  assert.match(shown.text, /"read":"cave"/, 'also at once, without a promise');
+  assert.match(shown.text, /"outside":\[null,null\]/, 'and none outside its directory, by a link either');
   assert.match(shown.text, /"hero":"knight"/, 'also those the dev server serves from public');
   assert.match(shown.text, /"secret":404/, 'but none outside its directory');
 

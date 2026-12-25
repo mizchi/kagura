@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 
 import {
+  assetRootOf,
   createHeadlessRequest,
   installHeadlessViewport,
   renderHeadlessFrame,
@@ -53,6 +54,16 @@ globalThis.__kaguraUISnapshot = {
   parsed: { screen: { width, height }, nodes: [{ id: "root" }] },
 };
 `;
+
+test("a bundle finds its files beside _build, as a page does", async () => {
+  assert.equal(assetRootOf("/work/game/_build/js/debug/build/game.js"), "/work/game");
+  assert.equal(assetRootOf("/work/dist/game.js"), "/work/dist");
+  const path = writeFakeBundle(`${ENGINE_LIKE_BUNDLE}
+globalThis.__assetRoot = globalThis.__kaguraHeadless.asset_root;`);
+  await renderHeadlessFrame(path);
+  assert.equal(globalThis.__assetRoot, dirname(path));
+  delete globalThis.__assetRoot;
+});
 
 test("the request only carries the fields that were actually asked for", () => {
   assert.deepEqual(createHeadlessRequest({ frames: 3 }), { frames: 3 });

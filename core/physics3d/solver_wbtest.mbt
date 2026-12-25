@@ -140,7 +140,7 @@ fn rigid_contact_world3d(
       @math3d.Vec3::new(0.0, -0.5, 0.0),
       AABBShape(
         offset=@math3d.Vec3::zero(),
-        half_extents=@math3d.Vec3::new(10.0, 0.5, 10.0),
+        half_extents=@math3d.Vec3::new(40.0, 0.5, 10.0),
       ),
     ),
   )

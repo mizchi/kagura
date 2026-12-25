@@ -333,7 +333,7 @@ fn rigid_contact_world2d(
     RigidBody2D::new_static(
       0,
       @vector.Vec2::new(0.0, -0.5),
-      OBBShape2D(@vector.Vec2::new(10.0, 0.5), @vector.Vec2::zero()),
+      OBBShape2D(@vector.Vec2::new(40.0, 0.5), @vector.Vec2::zero()),
     ),
   )
   for i, y in heights {

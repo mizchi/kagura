@@ -141,110 +141,31 @@ pub fn sweep_sphere_aabb(
 }
 
 ///|
-/// Sweep a bullet body against every other body, returning the earliest time of
-/// impact in `[0, 1]`.
-///
-/// Velocities come from `vel`, not from the bodies: during the substep loop the
-/// bodies' own velocity fields are a substep stale (see `PhysicsWorld::step`).
-/// Positions still come from the bodies, and are read as the loop has mutated
-/// them so far, which is the behaviour this had before the buffer existed.
-///
-/// Static boxes are left out: `move_past_static_boxes` has dealt with them, and
-/// one that the bullet slides on would hold it in place here.
-pub fn ccd_sweep_body3d(
-  bullet_idx : Int32,
-  bodies : Array[RigidBody],
-  vel : VelocityState3D,
-  dt : Double,
-) -> Double? {
-  let bullet = bodies[bullet_idx]
-  let displacement = @math3d.Vec3::new(
-    vel.vx[bullet_idx] * dt,
-    vel.vy[bullet_idx] * dt,
-    vel.vz[bullet_idx] * dt,
-  )
-  let speed = displacement.length()
-  let bullet_radius = match bullet.collider {
-    SphereShape(radius=r, ..) => r
-    AABBShape(half_extents=he, ..) | BoxShape(half_extents=he, ..) =>
-      he.length()
-  }
-  if speed < bullet_radius * 0.5 {
-    return None
-  }
-  let mut min_toi : Double? = None
-  for i = 0; i < bodies.length(); i = i + 1 {
-    if i == bullet_idx ||
-      (
-        bodies[i].body_type is Static &&
-        !(bodies[i].collider is SphereShape(..))
-      ) {
-      // Not in its way.
-    } else {
-      let other = bodies[i]
-      let other_vel = @math3d.Vec3::new(
-        vel.vx[i] * dt,
-        vel.vy[i] * dt,
-        vel.vz[i] * dt,
-      )
-      let toi : Double? = match (bullet.collider, other.collider) {
-        (
-          SphereShape(offset=off_a, radius=r_a),
-          SphereShape(offset=off_b, radius=r_b),
-        ) =>
-          sweep_sphere_sphere(
-            bullet.position.add(off_a),
-            displacement,
-            r_a,
-            other.position.add(off_b),
-            other_vel,
-            r_b,
-          )
-        (
-          SphereShape(offset=off_a, radius=r_a),
-          AABBShape(half_extents=he, offset=off_b),
-        ) => {
-          let center = other.position.add(off_b)
-          sweep_sphere_aabb(
-            bullet.position.add(off_a),
-            displacement.sub(other_vel),
-            r_a,
-            center.sub(he),
-            center.add(he),
-          )
-        }
-        _ => None
-      }
-      match toi {
-        Some(t) =>
-          match min_toi {
-            Some(prev) => if t < prev { min_toi = Some(t) }
-            None => min_toi = Some(t)
-          }
-        None => ()
-      }
-    }
-  }
-  min_toi
-}
-
-///|
-/// How many static boxes a body can run into within one substep. What is left
-/// of its motion after the last of them is dropped.
-let max_static_hits : Int32 = 4
+/// How many bodies a body can run into within one substep. What is left of its
+/// motion after the last of them is dropped.
+let max_sweep_hits : Int32 = 4
 
 ///|
 /// Carries a fast body through one substep and returns where it ends up, or
-/// `None` if no static box is in its way. Slow motion is left to the contact
-/// solver.
+/// `None` if nothing is in its way. Slow motion is left to the contact solver.
 ///
-/// A box takes away only the motion into it, and the body goes on along its
-/// surface, or away from it with restitution. Ending the substep at the box
+/// A static box takes away only the motion into it, and the body goes on along
+/// its surface, or away from it with restitution. Ending the substep at the box
 /// instead would hold a body that slides on a floor in place for good: gravity
 /// makes it hit the floor in every substep.
-fn move_past_static_boxes(
+///
+/// A bullet is stopped by all other bodies too. It stays with what it hits for the
+/// rest of the substep, a little way in, so that the next `step` finds the two in
+/// contact and the solver settles the hit. Stopping short of it would leave them
+/// apart for good: the bullet would stand still at full speed and never touch.
+///
+/// `start` holds the positions of all bodies at the beginning of the substep, if
+/// there is a bullet: those before the body have moved already, those after it
+/// have not.
+fn move_fast_body(
   idx : Int32,
   bodies : Array[RigidBody],
+  start : Array[@math3d.Vec3],
   vel : VelocityState3D,
   dt : Double,
 ) -> @math3d.Vec3? {
@@ -258,9 +179,18 @@ fn move_past_static_boxes(
   }
   let mut displacement = @math3d.Vec3::new(dx, dy, dz)
   let mut left = dt
-  for hits in 0..<max_static_hits {
-    guard sweep_static_boxes(body, bodies, displacement)
-      is Some((toi, normal, restitution)) else {
+  for hits in 0..<max_sweep_hits {
+    let wall = sweep_static_boxes(body, bodies, displacement)
+    if body.is_bullet &&
+      sweep_bullet(body, idx, displacement, left, bodies, start, vel, dt)
+      is Some((toi, motion)) &&
+      !(wall is Some((earlier, _, _)) && earlier < toi) {
+      body = { ..body, position: body.position.add(displacement.scale(toi)), }
+      left *= 1.0 - toi
+      displacement = motion.scale(left / dt)
+      continue
+    }
+    guard wall is Some((toi, normal, restitution)) else {
       return if hits == 0 {
         None
       } else {
@@ -285,6 +215,125 @@ fn move_past_static_boxes(
     )
   }
   Some(body.position)
+}
+
+///|
+/// The first body that a bullet hits along `displacement`, in the time that is
+/// `left` of the substep: when, as a share of `displacement`, and how far that body
+/// moves in the whole substep. Static boxes are left to `sweep_static_boxes`.
+///
+/// Only spheres are swept.
+fn sweep_bullet(
+  bullet : RigidBody,
+  idx : Int32,
+  displacement : @math3d.Vec3,
+  left : Double,
+  bodies : Array[RigidBody],
+  start : Array[@math3d.Vec3],
+  vel : VelocityState3D,
+  dt : Double,
+) -> (Double, @math3d.Vec3)? {
+  guard bullet.collider is SphereShape(offset~, radius~) else { return None }
+  let center = bullet.position.add(offset)
+  let depth = (radius * 0.25).min(bullet_depth)
+  let share = left / dt
+  let mut result = None
+  let mut earliest = 1.0
+  for i, other in bodies {
+    let sphere = other.collider is SphereShape(..)
+    if i != idx && (sphere || !(other.body_type is Static)) {
+      let motion = if i < idx {
+        other.position.sub(start[i])
+      } else if other.is_dynamic() && !other.is_sleeping {
+        @math3d.Vec3::new(vel.vx[i] * dt, vel.vy[i] * dt, vel.vz[i] * dt)
+      } else {
+        @math3d.Vec3::zero()
+      }
+      let position = start[i].add(motion.scale(1.0 - share))
+      let (target, half, rotation, rounding) = match other.collider {
+        SphereShape(offset~, radius=r) =>
+          (
+            position.add(offset),
+            @math3d.Vec3::zero(),
+            @math3d.Quaternion::identity(),
+            r,
+          )
+        _ => {
+          let (target, half, rotation) = box_frame({ ..other, position, })
+          (target, half, rotation.conjugate(), 0.0)
+        }
+      }
+      let toi = sweep_point_box(
+        rotation.rotate_vec3(center.sub(target)),
+        rotation.rotate_vec3(displacement.sub(motion.scale(share))),
+        half,
+        radius + rounding - depth,
+      )
+      if toi is Some(toi) && toi <= earliest {
+        earliest = toi
+        result = Some((toi, motion))
+      }
+    }
+  }
+  result
+}
+
+///|
+/// Whether a bullet closes in too fast for a soft contact. A soft contact leaves
+/// it almost a third of its speed after a whole `step`, and would hold it in place
+/// for several of them. A rigid one stops it at once, and makes it bounce as far as
+/// its restitution says.
+fn is_bullet_hit(
+  a : RigidBody,
+  b : RigidBody,
+  normal : @math3d.Vec3,
+  dt : Double,
+) -> Bool {
+  (a.is_bullet || b.is_bullet) &&
+  a.velocity.sub(b.velocity).dot(normal) * dt > slop
+}
+
+///|
+/// How deep a bullet goes into what it hits. More than the `slop` that a body
+/// rests on another, or the bullet would run into the side of every box in a row
+/// that it slides on.
+let bullet_depth : Double = 4.0 * slop
+
+///|
+/// When a point that moves by `motion` first comes within `reach` of a box around
+/// the origin, from 0 to 1. `None` as well if it hardly closes in, which the
+/// contact solver can deal with.
+///
+/// The distance to a box is a convex function of time, so Newton's method comes
+/// up to the hit from below and never skips it.
+fn sweep_point_box(
+  point : @math3d.Vec3,
+  motion : @math3d.Vec3,
+  half : @math3d.Vec3,
+  reach : Double,
+) -> Double? {
+  let mut toi = 0.0
+  for _ in 0..<32 {
+    let x = point.x + motion.x * toi
+    let y = point.y + motion.y * toi
+    let z = point.z + motion.z * toi
+    let away_x = x - x.clamp(min=-half.x, max=half.x)
+    let away_y = y - y.clamp(min=-half.y, max=half.y)
+    let away_z = z - z.clamp(min=-half.z, max=half.z)
+    let distance = (away_x * away_x + away_y * away_y + away_z * away_z).sqrt()
+    let closing = -(motion.x * away_x + motion.y * away_y + motion.z * away_z) /
+      distance
+    guard closing > slop else { return None }
+    let gap = distance - reach
+    if gap < 1.0e-9 {
+      return Some(toi)
+    }
+    toi += gap / closing
+    if toi > 1.0 {
+      return None
+    }
+  }
+  None
 }
 
 ///|

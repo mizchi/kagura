@@ -89,6 +89,86 @@ friction_slows_a_sliding_crate :: proc(t: ^testing.T) {
 	testing.expect(t, slide(0.0) > 2.5)
 }
 
+// Its corners hold a die down. At one point below its center friction would tip it over.
+@(test)
+a_die_slides_flat_and_stops_where_friction_says :: proc(t: ^testing.T) {
+	for friction in ([?]f64{0.1, 0.5}) {
+		w: physics3d.World
+		physics3d.init_world(&w, GRAVITY, 4.0)
+		defer physics3d.destroy_world(&w)
+		add_floor(&w)
+		w.bodies[0].friction = friction
+		die := add_dynamic(&w, 1, {-6.0, 0.495, 0.0}, DIE, {3.0, 0.0, 0.0})
+		die.friction = friction
+		die.linear_damping = 0.0
+		for _ in 0 ..< 300 {
+			physics3d.step(&w, DT)
+			testing.expect(t, die.position.y < 0.51)
+		}
+		distance := 3.0 * 3.0 / (2.0 * friction * 9.8)
+		testing.expect(t, die.is_sleeping)
+		testing.expectf(t, abs(die.position.x + 6.0 - distance) < distance * 0.02, "%v for %v", die.position.x + 6.0, distance)
+	}
+}
+
+@(test)
+friction_stops_a_die_that_spins_on_its_face :: proc(t: ^testing.T) {
+	spin_after_a_second :: proc(friction: f64) -> f64 {
+		w: physics3d.World
+		physics3d.init_world(&w, GRAVITY, 4.0)
+		defer physics3d.destroy_world(&w)
+		add_floor(&w)
+		w.bodies[0].friction = friction
+		die := add_dynamic(&w, 1, {0.0, 0.495, 0.0}, DIE)
+		die.friction = friction
+		die.angular_velocity = {0.0, 6.0, 0.0}
+		run(&w, 60)
+		return math3d.length(die.angular_velocity)
+	}
+	testing.expect(t, spin_after_a_second(0.0) > 5.0)
+	testing.expect(t, spin_after_a_second(0.5) < 0.05)
+}
+
+@(test)
+a_die_that_lands_on_a_corner_comes_to_rest_on_a_face :: proc(t: ^testing.T) {
+	for angle in ([?]f64{0.05, 0.3, 0.7}) {
+		w: physics3d.World
+		physics3d.init_world(&w, GRAVITY, 4.0)
+		defer physics3d.destroy_world(&w)
+		add_floor(&w)
+		die := add_dynamic(&w, 1, {0.0, 1.5, 0.0}, DIE)
+		die.rotation = math3d.from_axis_angle({0.6, 0.0, 0.8}, angle)
+		run(&w, 300)
+		testing.expect(t, die.is_sleeping)
+		testing.expectf(t, abs(die.position.y - 0.495) < 0.005, "%v", die.position)
+	}
+}
+
+// In steps this long the solver has to follow how the dice turn within one.
+@(test)
+stacks_of_dice_stand_and_fall_asleep :: proc(t: ^testing.T) {
+	for angle in ([?]f64{0.0, 0.2, 0.4}) {
+		for aside in ([?]f64{0.0, 0.05, 0.1}) {
+			w: physics3d.World
+			physics3d.init_world(&w, GRAVITY, 4.0)
+			defer physics3d.destroy_world(&w)
+			add_floor(&w)
+			for i in i32(0) ..< 5 {
+				side := 1.0 if i % 2 == 0 else -1.0
+				die := add_dynamic(&w, i + 1, {side * aside, 0.495 + f64(i) * 0.995, side * aside * 0.5}, DIE)
+				die.rotation = math3d.from_axis_angle(math3d.UNIT_Y, side * angle)
+				die.friction = 0.5
+			}
+			w.bodies[0].friction = 0.5
+			for _ in 0 ..< 90 {
+				physics3d.step(&w, 1.0 / 30.0)
+			}
+			top := physics3d.get_body(&w, 5)
+			testing.expectf(t, top.is_sleeping && top.position.y > 4.2, "%v aside and turned by %v: %v", aside, angle, top.position)
+		}
+	}
+}
+
 // The contact point has to be under the crate, not halfway to the middle of the floor.
 @(test)
 a_crate_stays_on_a_thin_floor_far_from_its_middle :: proc(t: ^testing.T) {

@@ -4,7 +4,7 @@ import "core:mem"
 
 // Last frame's impulses, for warm starting. Rebuilt every frame.
 Contact_Cache :: struct($Vector: typeid) {
-	rows:    Table(2), // body ids, smaller first
+	rows:    Table(3), // body ids, smaller first, and which of the contacts between them
 	entries: [dynamic]Cached_Contact(Vector),
 }
 
@@ -29,13 +29,20 @@ contact_cache_clear :: proc(c: ^Contact_Cache($V)) {
 	clear(&c.entries)
 }
 
-contact_cache_find :: proc(c: ^Contact_Cache($V), id_a, id_b: i32) -> (cached: Cached_Contact(V), found: bool) {
-	row := table_find(&c.rows, [2]i32{min(id_a, id_b), max(id_a, id_b)}) or_return
+contact_cache_find :: proc(
+	c: ^Contact_Cache($V),
+	id_a, id_b: i32,
+	point: i32 = 0,
+) -> (
+	cached: Cached_Contact(V),
+	found: bool,
+) {
+	row := table_find(&c.rows, [3]i32{min(id_a, id_b), max(id_a, id_b), point}) or_return
 	return c.entries[row], true
 }
 
-contact_cache_store :: proc(c: ^Contact_Cache($V), id_a, id_b: i32, contact: Cached_Contact(V)) {
-	row, inserted := table_put(&c.rows, [2]i32{min(id_a, id_b), max(id_a, id_b)})
+contact_cache_store :: proc(c: ^Contact_Cache($V), id_a, id_b: i32, contact: Cached_Contact(V), point: i32 = 0) {
+	row, inserted := table_put(&c.rows, [3]i32{min(id_a, id_b), max(id_a, id_b), point})
 	if inserted {
 		append(&c.entries, contact)
 	} else {

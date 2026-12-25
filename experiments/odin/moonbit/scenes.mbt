@@ -47,6 +47,7 @@ let fingerprint_scenes : Array[Scene] = [
   { name: "lean3d_64", kind: Solid(Lean), count: 64, frames: 150, },
   { name: "rigid3d_60", kind: Solid(Rigid), count: 60, frames: 240, },
   { name: "hit3d_36", kind: Solid(Hit), count: 36, frames: 120, },
+  { name: "stacks3d_80", kind: Solid(Stacks), count: 80, frames: 180, },
 ]
 
 ///|
@@ -70,6 +71,7 @@ let bench_scenes : Array[Scene] = [
     count: 256,
     frames: 8,
   },
+  { name: "step_stacks3d_240", kind: Solid(Stacks), count: 240, frames: 8, },
 ]
 
 ///|

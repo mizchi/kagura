@@ -4,8 +4,26 @@ import "../collision3d"
 import "../math3d"
 import "core:math"
 
-// The contact between two bodies, or `ok == false` when they do not touch. There is one
-// at most, even between two faces.
+// Where two bodies touch: once, or up to four times between two boxes. The result is part of
+// `buffer`.
+//
+// Once is enough for a ball, and for boxes that cannot turn. A box that can needs the corners
+// of the face it lies on: held at one point below its center it has nothing to stand on, so
+// friction tips it over and it comes to rest on an edge.
+generate_contacts :: proc(a, b: ^Rigid_Body, buffer: ^[4]Contact) -> []Contact {
+	_, ball_a := a.collider.(Sphere)
+	_, ball_b := b.collider.(Sphere)
+	if !ball_a && !ball_b && (a.inv_inertia > 0.0 || b.inv_inertia > 0.0) {
+		pair, touch := make_box_pair(place_box(a), place_box(b))
+		return pair_contacts(&pair, buffer) if touch else nil
+	}
+	contact, touch := generate_contact(a, b)
+	buffer[0] = contact
+	return buffer[:1] if touch else nil
+}
+
+// One contact that stands for all those of two bodies, or `ok == false` when they do not
+// touch.
 generate_contact :: proc(a, b: ^Rigid_Body) -> (contact: Contact, ok: bool) {
 	switch sa in a.collider {
 	case Sphere:
@@ -131,35 +149,8 @@ oriented_box_sphere :: proc(
 	return contact, true
 }
 
-// Separating axis test.
 @(private = "file")
 oriented_box_oriented_box :: proc(a, b: Placed_Box) -> (contact: Contact, ok: bool) {
-	axes_a, axes_b := box_axes(a.rotation), box_axes(b.rotation)
-	tests: Separating_Axes
-	add_face_axes(&tests, axes_a)
-	add_face_axes(&tests, axes_b)
-	add_edge_axes(&tests, axes_a, axes_b)
-	delta := b.center - a.center
-	contact.penetration = 1.0e30
-	for axis in tests.axes[:tests.count] {
-		along := math3d.dot(delta, axis)
-		overlap := box_reach(axes_a, a.half_extents, axis) + box_reach(axes_b, b.half_extents, axis) - abs(along)
-		if overlap <= 0.0 {
-			return {}, false
-		}
-		if overlap < contact.penetration {
-			contact.penetration = overlap
-			contact.normal = axis if along >= 0.0 else -axis
-		}
-	}
-	// The point of the larger box that is closest to the center of the smaller one, so that
-	// a small box on a large slab is held up from below, not from the middle of the slab.
-	surface, point := b, a.center
-	if math3d.length_squared(a.half_extents) > math3d.length_squared(b.half_extents) {
-		surface, point = a, b.center
-	}
-	local := math3d.rotate(math3d.conjugate(surface.rotation), point - surface.center)
-	closest := math3d.clamp_components(local, -surface.half_extents, surface.half_extents)
-	contact.point = surface.center + math3d.rotate(surface.rotation, closest)
-	return contact, true
+	pair := make_box_pair(a, b) or_return
+	return middle_contact(&pair), true
 }

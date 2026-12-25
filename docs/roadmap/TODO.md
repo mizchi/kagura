@@ -42,6 +42,9 @@ crater `0.19.2`・differentiable_ecs `0.2.2` へ更新し、依存ソースの�
   - renderer が対応する hint は 4 / 8 / 16（0 は互換用）。tangent / color 等を追加した任意形式の描画は未対応としてエラーにする。
   - 将来の拡張属性 (Tangent4, Color4) も enum に定義済み
 
+- [ ] カットシーンの仕組みを入れる
+  操作の限定、カメラの切り替え、飛ばしたときの扱い。[設計](../design/cutscenes.md) と試作は済み。
+
 ### P1: Engine Performance
 
 - [ ] `physics3d.PhysicsWorld::step` の substep hot path をさらに削る

@@ -1,6 +1,7 @@
 package scenes
 
 import "../physics2d"
+import "core:math"
 
 @(private)
 Vec2 :: physics2d.Vec2
@@ -17,6 +18,7 @@ Kind_2D :: enum {
 	Boxes,
 	Tumble,
 	Bullets,
+	Shots,
 	Relax,
 	Overlap,
 	Lean,
@@ -99,6 +101,8 @@ build_2d :: proc(w: ^physics2d.World, kind: Kind_2D, count: i32) {
 		build_tumble(w, count)
 	case .Bullets:
 		build_bullets(w, count)
+	case .Shots:
+		build_shots(w, count)
 	case .Overlap:
 		build_overlap(w, count)
 	case .Relax:
@@ -268,6 +272,58 @@ build_bullets :: proc(w: ^physics2d.World, count: i32) {
 		}
 		physics2d.add_body(w, body)
 	}
+}
+
+// Bullets and other bodies of every shape in a room with thin walls and a tiled floor. The
+// bullets hit each other, what is already behind them, and several things in one substep.
+@(private)
+build_shots :: proc(w: ^physics2d.World, count: i32) {
+	for i in i32(0) ..< 6 {
+		tile: physics2d.Collider = physics2d.Box{half_extents = {2.0, 0.05}}
+		if i % 2 == 0 {
+			tile = physics2d.Oriented_Box{half_extents = {2.0, 0.05}}
+		}
+		body := physics2d.make_static(STATIC_ID + i, {f64(i) * 4.0 - 10.0, -0.05}, tile)
+		body.friction = 0.0
+		physics2d.add_body(w, body)
+	}
+	add_static_box(w, STATIC_ID + 6, {0.0, 10.05}, {12.0, 0.05})
+	for i in i32(0) ..< 2 {
+		wall := physics2d.make_static(STATIC_ID + 7 + i, {f64(i) * 24.1 - 12.05, 5.0}, physics2d.Oriented_Box{half_extents = {5.1, 0.05}})
+		wall.angle = math.PI * 0.5
+		wall.restitution = 0.8
+		physics2d.add_body(w, wall)
+	}
+	jitter := Jitter{0x5EED_2D07}
+	for i in 0 ..< count {
+		at := Vec2{f64(i % 15) * 1.5 - 10.5, 0.295 + f64(i / 15) * 1.6}
+		shape: physics2d.Collider
+		switch i % 5 {
+		case 0, 2:
+			shape = physics2d.Circle{radius = 0.3, offset = {0.02, 0.0}}
+		case 1:
+			shape = physics2d.Box{half_extents = {0.3, 0.3}}
+		case 3:
+			shape = physics2d.Oriented_Box{half_extents = {0.4, 0.2}, offset = {0.05, 0.0}}
+		case:
+			shape = physics2d.Circle{radius = 0.06}
+		}
+		body := physics2d.make_dynamic(i, at, 1.0 + f64(i % 3), shape)
+		if i % 5 == 0 || i % 5 == 4 {
+			body.is_bullet = true
+			body.velocity = {next_signed(&jitter) * 400.0, next_signed(&jitter) * 40.0}
+			body.friction = 0.0
+		} else {
+			body.angular_velocity = next_signed(&jitter) * 5.0
+			body.velocity.x = next_signed(&jitter) * 10.0
+		}
+		body.restitution = 0.25 * f64(i % 4)
+		physics2d.add_body(w, body)
+	}
+	// Takes no part in the motion, though it has a velocity.
+	lift := physics2d.make_kinematic(STATIC_ID + 9, {0.7, 8.0}, physics2d.Circle{radius = 0.6})
+	lift.velocity = {-60.0, 0.0}
+	physics2d.add_body(w, lift)
 }
 
 // Pairs that start deep in each other, which a settled scene never reaches: a circle's

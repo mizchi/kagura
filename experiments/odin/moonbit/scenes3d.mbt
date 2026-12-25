@@ -616,6 +616,53 @@ fn build_slide_3d(world : @physics3d.PhysicsWorld, count : Int32) -> Unit {
       restitution: 1.0,
     })
   }
+  add_static_box_3d(
+    world,
+    static_id + 16,
+    vec3(20.0, 40.0, 0.0),
+    vec3(0.05, 5.0, 5.0),
+  )
+  for i in 0..<3 {
+    let y = i.to_double() * 3.0 + 37.0
+    world.add_body(
+      @physics3d.RigidBody::new_dynamic(
+        1020 + i,
+        vec3(0.5, y, 0.0),
+        0.2,
+        SphereShape(offset=zero3, radius=0.06),
+      )
+      .with_bullet()
+      .with_velocity(vec3(300.0, 0.0, 0.0)),
+    )
+    let ball : @physics3d.ColliderShape = SphereShape(offset=zero3, radius=0.3)
+    if i == 2 {
+      world.add_body({
+        ..@physics3d.RigidBody::new_kinematic(1012, vec3(10.0, y, 0.0), ball),
+        velocity: vec3(-90.0, 0.0, 0.0),
+      })
+    } else {
+      world.add_body(
+        @physics3d.RigidBody::new_dynamic(
+          1010 + i,
+          vec3(20.5 - i.to_double(), y, 0.0),
+          1.0,
+          ball,
+        ),
+      )
+    }
+  }
+  for i in 0..<5 {
+    world.add_body({
+      ..@physics3d.RigidBody::new_dynamic(
+        1030 + i,
+        vec3(i.to_double() * 4.0 - 12.4, 0.288 - 0.002 * i.to_double(), 5.0),
+        1.0,
+        shape_of_kind(1 + i % 2, vec3(0.3, 0.3, 0.3)),
+      ),
+      velocity: vec3(60.0, 0.0, 0.0),
+      friction: 0.0,
+    })
+  }
   let jitter : Jitter = { state: 0x5EED_3D08, }
   for i in 0..<count {
     let position = vec3(
@@ -623,17 +670,20 @@ fn build_slide_3d(world : @physics3d.PhysicsWorld, count : Int32) -> Unit {
       0.295 + (i / 12).to_double(),
       (i / 6 % 2).to_double() * 4.0 - 2.0,
     )
+    let size = if i % 8 == 7 { 0.06 } else { 0.3 }
     world.add_body({
       ..@physics3d.RigidBody::new_dynamic(
         i,
         position,
         1.0,
-        shape_of_kind(i % 3, vec3(0.3, 0.3, 0.3)),
+        shape_of_kind(i % 3, vec3(size, size, size)),
       ),
-      velocity: jitter.next_vec3().mul(vec3(120.0, 0.0, 20.0)),
+      velocity: jitter
+      .next_vec3()
+      .mul(vec3(if i % 2 == 0 { 500.0 } else { 120.0 }, 0.0, 20.0)),
       friction: 0.1 * (i % 4).to_double(),
       restitution: 0.25 * (i % 5).to_double(),
-      is_bullet: i % 4 == 0,
+      is_bullet: i % 2 == 0,
     })
   }
 }

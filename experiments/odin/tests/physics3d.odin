@@ -170,8 +170,33 @@ only_a_bullet_stops_at_a_ball_in_its_way :: proc(t: ^testing.T) {
 		physics3d.step(&w, DT)
 		return physics3d.get_body(&w, 1).position.x
 	}
-	testing.expect(t, fire(true) < 5.0)
+	testing.expect(t, fire(true) < 5.05) // a little way in
 	testing.expect(t, fire(false) > 7.0)
+}
+
+@(test)
+a_bullet_hits_what_is_in_its_way_3d :: proc(t: ^testing.T) {
+	for shape in ([?]physics3d.Collider{BALL, CRATE, DIE}) {
+		for speed in ([?]f64{40.0, 200.0, 1000.0}) {
+			for flees in ([?]bool{false, true}) {
+				w: physics3d.World
+				physics3d.init_world(&w, {}, 2.0)
+				defer physics3d.destroy_world(&w)
+				target_speed := speed * 0.5 if flees else 0.0
+				add_dynamic(&w, 1, {5.0, 0.0, 0.0}, shape, {target_speed, 0.0, 0.0})
+				add_dynamic(&w, 2, {}, BALL, {speed, 0.0, 0.0}).is_bullet = true
+				for &body in w.bodies {
+					body.restitution, body.linear_damping = 0.5, 0.0
+				}
+				run(&w, 60)
+				// Equal masses: the bullet keeps a quarter of the difference.
+				difference := speed - target_speed
+				target, bullet := w.bodies[0].velocity.x - target_speed, w.bodies[1].velocity.x - target_speed
+				testing.expectf(t, abs(bullet - difference * 0.25) < 0.01 * speed, "%v at %v: the bullet has %v", shape, speed, bullet)
+				testing.expectf(t, abs(target - difference * 0.75) < 0.01 * speed, "%v at %v: the target has %v", shape, speed, target)
+			}
+		}
+	}
 }
 
 @(test)

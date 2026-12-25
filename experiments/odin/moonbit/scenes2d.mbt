@@ -10,6 +10,7 @@ enum Kind2D {
   Boxes
   Tumble
   Bullets
+  Shots
   Relax
   Overlap
   Lean
@@ -93,6 +94,7 @@ fn build_2d(kind : Kind2D, count : Int32) -> @physics2d.PhysicsWorld2D {
     Boxes => build_boxes(world, count)
     Tumble => build_tumble(world, count)
     Bullets => build_bullets(world, count)
+    Shots => build_shots(world, count)
     Overlap => build_overlap(world, count)
     Relax => {
       build_tumble(world, count)
@@ -350,6 +352,82 @@ fn build_bullets(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
       })
     }
   }
+}
+
+///|
+fn build_shots(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
+  let zero = vec2(0.0, 0.0)
+  for i in 0..<6 {
+    let half = vec2(2.0, 0.05)
+    world.add_body({
+      ..@physics2d.RigidBody2D::new_static(
+        static_id + i,
+        vec2(i.to_double() * 4.0 - 10.0, -0.05),
+        if i % 2 == 0 {
+          OBBShape2D(half, zero)
+        } else {
+          AABBShape2D(half, zero)
+        },
+      ),
+      friction: 0.0,
+    })
+  }
+  add_static_box(world, static_id + 6, vec2(0.0, 10.05), vec2(12.0, 0.05))
+  for i in 0..<2 {
+    world.add_body({
+      ..@physics2d.RigidBody2D::new_static(
+        static_id + 7 + i,
+        vec2(i.to_double() * 24.1 - 12.05, 5.0),
+        OBBShape2D(vec2(5.1, 0.05), zero),
+      ),
+      angle: @math.PI * 0.5,
+      restitution: 0.8,
+    })
+  }
+  let jitter : Jitter = { state: 0x5EED_2D07, }
+  for i in 0..<count {
+    let at = vec2(
+      (i % 15).to_double() * 1.5 - 10.5,
+      0.295 + (i / 15).to_double() * 1.6,
+    )
+    let shape : @physics2d.ColliderShape2D = match i % 5 {
+      0 | 2 => CircleShape(vec2(0.02, 0.0), 0.3)
+      1 => AABBShape2D(vec2(0.3, 0.3), zero)
+      3 => OBBShape2D(vec2(0.4, 0.2), vec2(0.05, 0.0))
+      _ => CircleShape(zero, 0.06)
+    }
+    let body = {
+      ..@physics2d.RigidBody2D::new_dynamic(
+        i,
+        at,
+        1.0 + (i % 3).to_double(),
+        shape,
+      ),
+      restitution: 0.25 * (i % 4).to_double(),
+    }
+    if i % 5 == 0 || i % 5 == 4 {
+      let vx = jitter.next_signed() * 400.0
+      let vy = jitter.next_signed() * 40.0
+      world.add_body({
+        ..body,
+        is_bullet: true,
+        velocity: vec2(vx, vy),
+        friction: 0.0,
+      })
+    } else {
+      let angular_velocity = jitter.next_signed() * 5.0
+      let vx = jitter.next_signed() * 10.0
+      world.add_body({ ..body, angular_velocity, velocity: vec2(vx, 0.0), })
+    }
+  }
+  world.add_body({
+    ..@physics2d.RigidBody2D::new_kinematic(
+      static_id + 9,
+      vec2(0.7, 8.0),
+      CircleShape(zero, 0.6),
+    ),
+    velocity: vec2(-60.0, 0.0),
+  })
 }
 
 ///|

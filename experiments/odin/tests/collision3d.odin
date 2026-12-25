@@ -3,6 +3,7 @@ package tests
 import "../collision3d"
 import "../math3d"
 import "../physics3d"
+import common "../physics_common"
 import "core:math"
 import "core:testing"
 
@@ -174,17 +175,15 @@ the_3d_grid_reports_every_overlap_once :: proc(t: ^testing.T) {
 }
 
 @(test)
-a_sweep_finds_the_time_of_impact :: proc(t: ^testing.T) {
-	toi, hit := physics3d.sweep_sphere_sphere({0, 0, 0}, {10, 0, 0}, 0.5, {6, 0, 0}, {0, 0, 0}, 0.5)
-	testing.expect(t, hit && abs(toi - 0.5) < 1.0e-12)
-	_, hit = physics3d.sweep_sphere_sphere({0, 0, 0}, {10, 0, 0}, 0.5, {6, 1.1, 0}, {0, 0, 0}, 0.5)
+sweeping_a_point_against_a_solid_box :: proc(t: ^testing.T) {
+	SLOP :: 0.005
+	toi, hit := common.sweep_point_box(Vec3{}, Vec3{10.0, 0.0, 0.0}, Vec3{}, 0.5, SLOP)
+	testing.expect(t, !hit) // from the very center it only moves away
+	toi, hit = common.sweep_point_box(Vec3{0.0, 0.0, -6.0}, Vec3{0.0, 0.0, 10.0}, Vec3{}, 1.0, SLOP)
+	testing.expect(t, hit && abs(toi - 0.5) < 1.0e-9)
+	_, hit = common.sweep_point_box(Vec3{0.0, 1.1, -6.0}, Vec3{0.0, 0.0, 10.0}, Vec3{}, 1.0, SLOP)
 	testing.expect(t, !hit)
-	_, hit = physics3d.sweep_sphere_sphere({0, 0, 0}, {-10, 0, 0}, 0.5, {6, 0, 0}, {0, 0, 0}, 0.5)
-	testing.expect(t, !hit)
-
-	wall := collision3d.Aabb{{5, -5, -5}, {5.1, 5, 5}}
-	toi, hit = physics3d.sweep_sphere_aabb({0, 0, 0}, {0, 0, 10}, 0.5, wall)
-	testing.expect(t, !hit)
-	toi, hit = physics3d.sweep_sphere_aabb({0, 0, 0}, {10, 0, 0}, 0.5, wall)
-	testing.expect(t, hit && abs(toi - 0.45) < 1.0e-12)
+	// Against an edge, straight at it: from 3 * sqrt(2) away to 0.5.
+	toi, hit = common.sweep_point_box(Vec3{-4.0, 0.3, -4.0}, Vec3{4.0, 0.0, 4.0}, Vec3{1.0, 1.0, 1.0}, 0.5, SLOP)
+	testing.expect(t, hit && abs(toi - (3.0 - 0.5 / math.SQRT_TWO) / 4.0) < 1.0e-9)
 }

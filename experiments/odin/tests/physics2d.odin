@@ -176,6 +176,50 @@ only_a_bullet_stops_at_a_thin_wall :: proc(t: ^testing.T) {
 }
 
 @(test)
+a_bullet_hits_what_is_in_its_way :: proc(t: ^testing.T) {
+	for shape in ([?]physics2d.Collider{BALL, physics2d.Box{half_extents = {0.5, 0.5}}, physics2d.Oriented_Box{half_extents = {0.5, 0.5}}}) {
+		for speed in ([?]f64{40.0, 200.0, 1000.0}) {
+			for flees in ([?]bool{false, true}) {
+				w: physics2d.World
+				physics2d.init_world(&w, {}, 2.0)
+				defer physics2d.destroy_world(&w)
+				target_speed := speed * 0.5 if flees else 0.0
+				add_dynamic(&w, 1, {5.0, 0.0}, shape, {target_speed, 0.0})
+				add_dynamic(&w, 2, {}, BALL, {speed, 0.0}).is_bullet = true
+				for &body in w.bodies {
+					body.restitution, body.linear_damping = 0.5, 0.0
+				}
+				run(&w, 60)
+				// Equal masses: the bullet keeps a quarter of the difference.
+				difference := speed - target_speed
+				target, bullet := w.bodies[0].velocity.x - target_speed, w.bodies[1].velocity.x - target_speed
+				testing.expectf(t, abs(bullet - difference * 0.25) < 0.01 * speed, "%v at %v: the bullet has %v", shape, speed, bullet)
+				testing.expectf(t, abs(target - difference * 0.75) < 0.01 * speed, "%v at %v: the target has %v", shape, speed, target)
+			}
+		}
+	}
+}
+
+@(test)
+a_bullet_slides_over_a_tiled_floor :: proc(t: ^testing.T) {
+	for speed in ([?]f64{60.0, 150.0}) {
+		for height in ([?]f64{0.5, 1.5}) { // on the floor, and dropped onto it
+			w: physics2d.World
+			physics2d.init_world(&w, GRAVITY, 2.0)
+			defer physics2d.destroy_world(&w)
+			for i in i32(0) ..< 80 {
+				physics2d.add_body(&w, physics2d.make_static(i + 1, {f64(i) * 4.0, -0.5}, physics2d.Box{half_extents = {2.0, 0.5}}))
+			}
+			bullet := add_dynamic(&w, 0, {0.0, height}, BALL, {speed, 0.0})
+			bullet.is_bullet, bullet.friction = true, 0.0
+			run(&w, 60)
+			testing.expectf(t, bullet.position.x > 0.95 * speed, "at %v it went %v", speed, bullet.position.x)
+			testing.expect(t, bullet.position.y > 0.4)
+		}
+	}
+}
+
+@(test)
 a_distance_joint_keeps_its_length :: proc(t: ^testing.T) {
 	swing_on_a_rod(t, 30.0)
 	swing_on_a_rod(t, 0.0) // rigid

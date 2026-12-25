@@ -25,6 +25,7 @@ World_Internal :: struct {
 	distance_constraints: [dynamic]Distance_Constraint,
 	ball_constraints:     [dynamic]Ball_Constraint,
 	islands:              [dynamic]common.Island_Node,
+	start:                [dynamic]Vec3, // where the bodies were before the substep, if there is a bullet
 }
 
 // Everything the world allocates, now or later, comes from `allocator`.
@@ -50,6 +51,7 @@ init_world :: proc(
 	w.distance_constraints = make([dynamic]Distance_Constraint, allocator)
 	w.ball_constraints = make([dynamic]Ball_Constraint, allocator)
 	w.islands = make([dynamic]common.Island_Node, allocator)
+	w.start = make([dynamic]Vec3, allocator)
 }
 
 destroy_world :: proc(w: ^World) {
@@ -63,6 +65,7 @@ destroy_world :: proc(w: ^World) {
 	delete(w.distance_constraints)
 	delete(w.ball_constraints)
 	delete(w.islands)
+	delete(w.start)
 	w^ = {}
 }
 
@@ -163,7 +166,7 @@ wake_on_new_gravity :: proc(w: ^World) {
 // separate loops.
 @(private)
 prepare_contacts :: proc(w: ^World, sub_dt: f64) {
-	soft := common.make_softness(w.config.contact_hertz, w.config.contact_damping_ratio, sub_dt)
+	spring := common.make_softness(w.config.contact_hertz, w.config.contact_damping_ratio, sub_dt)
 	collision3d.grid_clear(&w.grid)
 	for &body, i in w.bodies {
 		collision3d.grid_insert(&w.grid, i32(i), world_aabb(&body))
@@ -187,6 +190,7 @@ prepare_contacts :: proc(w: ^World, sub_dt: f64) {
 			continue
 		}
 		contact := generate_contact(a, b) or_continue
+		soft := common.Softness{} if is_bullet_hit(a, b, contact.normal, sub_dt) else spring
 		c := make_contact_constraint(a, b, pair[0], pair[1], contact, soft)
 		cached, found := common.contact_cache_find(&w.contact_cache, a.id, b.id)
 		// Only if the contact still faces about the same way.
@@ -256,36 +260,37 @@ solve_velocities :: proc(w: ^World, iterations: i32, use_bias: bool) {
 
 @(private)
 integrate_positions :: proc(w: ^World, sub_dt: f64) {
+	record_start(w)
 	for &body, i in w.bodies {
 		if !is_awake_dynamic(&body) {
 			continue
 		}
-		if position, hit := move_past_static_boxes(&body, w.bodies[:], sub_dt); hit {
+		if position, hit := move_fast_body(i, w.bodies[:], w.start[:], sub_dt); hit {
 			body.position = position
-			body.rotation = turned(body.rotation, body.angular_velocity, sub_dt, 1.0)
-			continue
+		} else {
+			body.position += body.velocity * sub_dt
 		}
-		fraction := 1.0
-		if body.is_bullet {
-			if toi, hit := sweep_bullet(i, w.bodies[:], sub_dt); hit {
-				// Stop just short of the impact; the next frame finds the contact.
-				fraction = toi * 0.95 if toi > 0.01 else 0.0
-			}
+		if is_turning(body.angular_velocity) {
+			speed := math3d.length(body.angular_velocity)
+			turn := math3d.from_axis_angle(body.angular_velocity * (1.0 / speed), speed * sub_dt)
+			body.rotation = math3d.normalize(math3d.then(body.rotation, turn))
 		}
-		body.position += body.velocity * (sub_dt * fraction)
-		body.rotation = turned(body.rotation, body.angular_velocity, sub_dt, fraction)
 	}
 }
 
-// `rotation` after turning at `angular_velocity` for a part of `sub_dt`.
+// A bullet is swept against where the others are during the substep, and those before it
+// have moved by the time that it does.
 @(private)
-turned :: proc(rotation: Quaternion, angular_velocity: Vec3, sub_dt, fraction: f64) -> Quaternion {
-	if !is_turning(angular_velocity) {
-		return rotation
+record_start :: proc(w: ^World) {
+	clear(&w.start)
+	for &bullet in w.bodies {
+		if bullet.is_bullet {
+			for &body in w.bodies {
+				append(&w.start, body.position)
+			}
+			return
+		}
 	}
-	speed := math3d.length(angular_velocity)
-	turn := math3d.from_axis_angle(angular_velocity * (1.0 / speed), speed * sub_dt * fraction)
-	return math3d.normalize(math3d.then(rotation, turn))
 }
 
 @(private)

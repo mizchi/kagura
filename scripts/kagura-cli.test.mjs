@@ -7,11 +7,11 @@ import {join, resolve} from 'node:path';
 import {parseCli} from '../cmd/kagura/cli.generated.js';
 import {resolveWebProject, resolveProjectArtifact} from './web-project.mjs';
 import {buildGame} from './build-game.mjs';
-import {sourceHash} from '../cmd/kagura/build.mjs';
-import {runProcess} from '../cmd/kagura/process.mjs';
+import {sourceHash} from '../cmd/kagura/build.ts';
+import {runProcess} from '../cmd/kagura/process.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const cli = join(root, 'cmd/kagura/main.mjs');
+const cli = join(root, 'cmd/kagura/main.ts');
 
 test('checked-in CLI matches its MoonBit sources and preserves subprocess failures', async () => {
   assert.ok(readFileSync(join(root, 'cmd/kagura/cli.generated.js'), 'utf8').includes(`Source SHA-256: ${sourceHash()}`));
@@ -40,7 +40,7 @@ test('compiled CLI contract and executable help work without starting MoonBit', 
   assert.match(result.stdout, /kagura new/);
   assert.doesNotMatch(result.stdout, /kaguya/i);
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.deepEqual(manifest.bin, {kagura: 'cmd/kagura/main.mjs'});
+  assert.deepEqual(manifest.bin, {kagura: 'cmd/kagura/main.ts'});
   const invalid = spawnSync(process.execPath, [cli, 'dev', '--port', 'bad'], {encoding: 'utf8'});
   assert.equal(invalid.status, 2);
   assert.match(invalid.stderr, /port/);

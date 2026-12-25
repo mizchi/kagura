@@ -3,6 +3,9 @@
 pub fn Game::preview(name : String, width : Int32, height : Int32) -> Game {
   let game = Game::new()
   game.set_viewport(width, height)
+  // This seed opens against two enemies with Strike, Defend and Bash in hand.
+  // The browser tests play that hand.
+  game.run.set(RunState::new(seed=2000))
   let run = game.run.get()
   match name {
     "map"
@@ -137,9 +140,9 @@ pub fn Game::preview(name : String, width : Int32, height : Int32) -> Game {
       b.phase = Victory
       game.present(BattleOutcome([0, 1]))
     }
-    "title" => game.scene = Title
-    "settings" => game.scene = Settings
-    "character_select" => game.scene = CharacterSelect
+    "title" => game.scene.restore(Title)
+    "settings" => game.scene.restore(Settings)
+    "character_select" => game.scene.restore(CharacterSelect)
     "boss" => game.run.set(RunState::start(Ironclad, GuardianTrial))
     "deck" => game.open_pile(Deck)
     "draw_pile" => game.open_pile(Draw)

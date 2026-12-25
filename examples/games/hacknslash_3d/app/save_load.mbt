@@ -74,7 +74,13 @@ fn GameState::serialize_save(self : GameState) -> String {
   parts.push("inventory-v1")
   parts.push(js_encode_world_progress(self.world.serialize_world_progress()))
   parts.push(self.world.archetype.to_string())
-  parts.push(if self.world.mode == @game.GameOver { "dead" } else { "alive" })
+  parts.push(
+    if self.world.mode.current() == @game.GameOver {
+      "dead"
+    } else {
+      "alive"
+    },
+  )
   parts.push(self.world.hunter_preset.profile().id)
   parts.push(self.world.hunter_slots.map(key => key.to_string()).join(","))
   if self.world.journey != @game.FreeHunt {
@@ -515,7 +521,7 @@ fn GameState::restore_save(self : GameState, data : String) -> Bool {
     false
   }
   if parts.length() > 20 && parts[20] == "dead" {
-    self.world.mode = @game.GameOver
+    self.world.mode.restore(@game.GameOver)
     ignore(self.world.respawn_at_waypoint())
   }
   // Rebuild rendering state

@@ -128,7 +128,7 @@ fn update(a : App) -> Unit {
   let current = now()
   let dt = @sim.clamp(current - a.previous, 0, 0.1)
   a.previous = current
-  if a.game.mode == "playing" || a.game.mode == "title" {
+  if a.game.mode.current() == Playing || a.game.mode.current() == Title {
     a.clock += dt
   }
   a.accumulator += dt
@@ -294,7 +294,7 @@ fn hud(a : App, vp : @math3d.Mat4) -> String {
   let player_screen = @sim.project(vp, g.player)
   let view : Hud = {
     inspection_paused: a.inspection.paused,
-    mode: g.mode,
+    mode: g.mode.id(),
     time: g.time,
     wave: g.wave,
     hp: g.hp,

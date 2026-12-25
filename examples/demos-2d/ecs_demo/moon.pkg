@@ -1,4 +1,5 @@
 import {
+  "mizchi/kagura_core/random",
   "mizchi/kagura_game/inpututil",
   "mizchi/kagura_game/ecs",
   "mizchi/geom/math3d",

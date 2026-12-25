@@ -1,0 +1,779 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/twentyfold/sim"
+
+import {
+  "mizchi/kagura_core/random",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub let abilities : Array[Ability]
+
+pub let anvil : Int32
+
+pub let archmage_hat : Int32
+
+pub let attunement : Int32
+
+pub let bench : Int32
+
+pub let black_cat : Int32
+
+pub let black_knight : Int32
+
+pub let blood_axe : Int32
+
+pub let blood_cup : Int32
+
+pub let bone_archer : Int32
+
+pub let bone_key : Int32
+
+pub let bonfire : Int32
+
+pub let calm_amulet : Int32
+
+pub let camp_fate : Int32
+
+pub let camp_xp : Int32
+
+pub fn cell_at(Int32, Int32) -> Int32
+
+pub let cells : Int32
+
+pub let cleaver : Int32
+
+pub let columns : Int32
+
+pub fn combine(Int32, Int32) -> Int32?
+
+pub let contract : Int32
+
+pub fn count_traits(Array[Int32]) -> Array[Int32]
+
+pub let cultist : Int32
+
+pub fn d(Int32, Int32, bonus? : Int32) -> Dice
+
+pub fn damage_at(Int32) -> Int32
+
+pub let depth : Int32
+
+pub let difficulty_names : Array[String]
+
+pub fn distance(Int32, Int32) -> Int32
+
+pub let divine_dice : Int32
+
+pub let dragon_heart : Int32
+
+pub let drake : Int32
+
+pub let echo_scroll : Int32
+
+pub let far_bow : Int32
+
+pub let first_fate : Int32
+
+pub let first_gold : Int32
+
+pub let first_rank : Int32
+
+pub let flame_tongue : Int32
+
+pub let floor_names : Array[String]
+
+pub let floors : Int32
+
+pub let gale_sword : Int32
+
+pub let gargoyle : Int32
+
+pub let ghost : Int32
+
+pub let ghoul : Int32
+
+pub let giant_belt : Int32
+
+pub let giant_statue : Int32
+
+pub let goblin : Int32
+
+pub let goblin_archer : Int32
+
+pub let goblin_king : Int32
+
+pub let gold_pot : Int32
+
+pub let golden_oil : Int32
+
+pub let half : Int32
+
+pub let happenings : Array[Happening]
+
+pub fn health_at(Int32, Int32) -> Int32
+
+pub let hero_count : Int32
+
+pub let hex_ring : Int32
+
+pub let hobgoblin : Int32
+
+pub let holy_lamp : Int32
+
+pub let hourglass : Int32
+
+pub let imp : Int32
+
+pub let items : Array[Item]
+
+pub let lanes : Int32
+
+pub let last_rank : Int32
+
+pub let lesson_price : Int32
+
+pub let lesson_xp : Int32
+
+pub let lich : Int32
+
+pub fn line(Int32, Int32, Int32) -> Array[Int32]
+
+pub let lion_shield : Int32
+
+pub let lucky_coin : Int32
+
+pub let marked_cards : Int32
+
+pub let maul : Int32
+
+pub fn middle(Int32) -> (Double, Double)
+
+pub let mimic : Int32
+
+pub let minotaur : Int32
+
+pub let necromancer : Int32
+
+pub fn neighbors(Int32) -> Array[Int32]
+
+pub let ogre : Int32
+
+pub fn parts(Int32) -> (Int32, Int32)?
+
+pub let phoenix_feather : Int32
+
+pub fn place_of(Int32) -> (Int32, Int32)
+
+pub let potion_crate : Int32
+
+pub let rat : Int32
+
+pub let red_dragon : Int32
+
+pub let relics : Array[Relic]
+
+pub let reroll_price : Int32
+
+pub fn roll_d20(@random.Rng, Int32, Int32, edge? : Edge, critical_from? : Int32, lucky? : Int32) -> Roll
+
+pub let roster : Array[Kind]
+
+pub let rows : Int32
+
+pub let royal_crown : Int32
+
+pub let rune_count : Int32
+
+pub let sage_stone : Int32
+
+pub let salamander : Int32
+
+pub fn sample_encounter(Int32, Int32, Place) -> Encounter
+
+pub let shadow_cloak : Int32
+
+pub let shaman : Int32
+
+pub let shop_size : Int32
+
+pub let skeleton : Int32
+
+pub let slime : Int32
+
+pub let small_crown : Int32
+
+pub let spider : Int32
+
+pub let sprout_ring : Int32
+
+pub let spy_map : Int32
+
+pub let spyglass : Int32
+
+pub let star_wand : Int32
+
+pub let sun_blade : Int32
+
+pub let swift_boots : Int32
+
+pub let thorn_mail : Int32
+
+pub let time_limit : Int32
+
+pub let tiring_at : Int32
+
+pub let traits : Array[Trait]
+
+pub let travel_lamp : Int32
+
+pub let troll : Int32
+
+pub let twin_mirror : Int32
+
+pub let twisted_dagger : Int32
+
+pub let war_banner : Int32
+
+pub let war_horn : Int32
+
+pub fn within(Int32, Int32) -> Array[Int32]
+
+pub let wolf : Int32
+
+pub let worn_die : Int32
+
+pub fn worth(Int32, Int32) -> Int32
+
+pub let zombie : Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Ability {
+  Might
+  Grace
+  Vigor
+  Wit
+  Sense
+  Charm
+}
+pub fn Ability::experts(Self) -> Array[Trait]
+pub fn Ability::name(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct Act {
+  aim : Aim
+  area : Area
+  effects : Array[Effect]
+  times : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Aim {
+  Foe
+  WeakestFoe
+  StrongestFoe
+  FarthestFoe
+  RandomFoe
+  EveryFoe
+  Me
+  WeakestAlly
+  EveryAlly
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Area {
+  One
+  Burst(Int32)
+  Line(Int32)
+  Fan(Int32)
+}
+
+pub struct Battle {
+  fighters : Array[Fighter]
+  flights : Array[Flight]
+  events : Array[Event]
+  mut tick : Int32
+  mut outcome : Outcome?
+  mut timed_out : Bool
+  // private fields
+}
+pub fn Battle::edge(Self, Fighter, Fighter) -> Edge
+pub fn Battle::finish(Self) -> Outcome
+pub fn Battle::inspire(Self, Side) -> Unit
+pub fn Battle::living(Self, Side) -> Array[Fighter]
+pub fn Battle::new(Force, Force, seed~ : Int32) -> Self
+pub fn Battle::step(Self) -> Unit
+pub fn Battle::strength(Self, Side) -> Int32
+
+pub struct Choice {
+  label : String
+  check : (Ability, Int32)?
+  toll : Array[Prize]
+  good : Array[Prize]
+  good_text : String
+  bad : Array[Prize]
+  bad_text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Dice {
+  count : Int32
+  sides : Int32
+  bonus : Int32
+}
+pub fn Dice::doubled_average(Self) -> Int32
+pub fn Dice::roll(Self, @random.Rng, times? : Int32) -> Int32
+pub fn Dice::text(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Edge {
+  Flat
+  Advantage
+  Disadvantage
+}
+pub fn Edge::of(Bool, Bool) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Effect {
+  Harm(Dice)
+  Pierce(Dice)
+  Crush(Int32)
+  Mend(Dice)
+  Shield(Dice)
+  Stun(Int32)
+  Blind(Int32)
+  Taunt(Int32)
+  Haste(Int32, Int32)
+  Untouched(Int32)
+  Leap
+  Summon(Int32, Int32)
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Encounter {
+  name : String
+  words : String
+  place : Place
+  posts : Array[Post]
+  health : Int32
+  damage : Int32
+}
+pub fn Encounter::force(Self) -> Force
+
+#derive(@debug.Debug)
+pub(all) enum Event {
+  Rolled(Int32, Int32, Roll, Int32)
+  Harmed(Int32, Int32, Int32, School, Bool)
+  Mended(Int32, Int32)
+  Shielded(Int32, Int32)
+  Cast(Int32)
+  Beam(Int32, Int32, School)
+  Blast(Int32, Int32, School)
+  Held(Int32)
+  Resisted(Int32)
+  Leapt(Int32)
+  Rose(Int32)
+  Arrived(Int32)
+  Fell(Int32)
+  Inspired(Side)
+  Tiring
+}
+
+pub struct Fighter {
+  id : Int32
+  side : Side
+  kind : Int32
+  stars : Int32
+  items : Array[Int32]
+  summoned : Bool
+  max_hp : Int32
+  mut hp : Int32
+  mut shield : Int32
+  ac : Int32
+  hit : Int32
+  might : Int32
+  strength : Int32
+  power : Int32
+  care : Int32
+  range : Int32
+  pace : Int32
+  critical_from : Int32
+  leech : Int32
+  thirst : Int32
+  ward : Int32
+  regrowth : Int32
+  keen : Bool
+  elusive : Bool
+  mut cell : Int32
+  mut from : Int32
+  mut walking : Int32
+  mut walk_ticks : Int32
+  mut leaping : Bool
+  mut focus : Int32
+  mut wait : Int32
+  mut swinging : Int32
+  mut casting : Int32
+  mut target : Int32
+  mut stunned : Int32
+  mut blinded : Int32
+  mut taunted : Int32
+  mut taunter : Int32
+  mut untouched : Int32
+  mut hasted : Int32
+  mut haste : Int32
+  mut momentum : Int32
+  mut sundered : Int32
+  mut blessed : Bool
+  mut rises : Int32
+  rise_percent : Int32
+  mut breathed : Bool
+  mut swung_at : Int32
+  mut hurt_at : Int32
+  mut cast_at : Int32
+  mut fell_at : Int32
+  mut dealt : Int32
+  mut taken : Int32
+  mut healed : Int32
+}
+pub fn Fighter::alive(Self) -> Bool
+pub fn Fighter::armor(Self) -> Int32
+pub fn Fighter::nature(Self) -> Kind
+pub fn Fighter::position(Self) -> (Double, Double, Double)
+
+pub struct Flight {
+  source : Int32
+  target : Int32
+  school : School
+  from : (Double, Double)
+  born : Int32
+  lands : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct Force {
+  posts : Array[Post]
+  relics : Array[Int32]
+  health : Int32
+  damage : Int32
+}
+pub fn Force::mirrored(Self) -> Self
+
+pub struct Happening {
+  name : String
+  text : String
+  choices : Array[Choice]
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Hero {
+  id : Int32
+  kind : Int32
+  mut stars : Int32
+  mut cell : Int32
+  mut seat : Int32
+  items : Array[Int32]
+}
+
+#derive(@debug.Debug)
+pub(all) struct Item {
+  name : String
+  text : String
+}
+
+#derive(@debug.Debug)
+pub(all) struct Kind {
+  name : String
+  title : String
+  tier : Int32
+  traits : Array[Trait]
+  quirks : Array[Quirk]
+  hp : Int32
+  ac : Int32
+  hit : Int32
+  dice : Dice
+  school : School
+  period : Int32
+  range : Int32
+  focus : Int32
+  spell : Spell
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum News {
+  Raised(Int32)
+  RankedUp(Int32)
+  Forged(Int32)
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Node {
+  place : Place
+  row : Int32
+  lane : Int32
+  next : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Won
+  Lost
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Patron {
+  relic : Int32
+  heroes : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Place {
+  Fight
+  Elite
+  Treasure
+  Camp
+  Event
+  Merchant
+  Boss
+}
+pub fn Place::name(Self) -> String
+pub fn Place::text(Self) -> String
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Post {
+  kind : Int32
+  stars : Int32
+  cell : Int32
+  items : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Prize {
+  Gold(Int32)
+  Xp(Int32)
+  Fate(Int32)
+  Inspiration(Int32)
+  Heart(Int32)
+  Item(Int32)
+  Relic(Int32)
+  Recruit(Int32, Int32)
+  AnyRune
+  AnyItem
+  AnyRelic
+  AnyHero(Int32)
+}
+pub fn Prize::text(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Quirk {
+  Pack
+  Undying
+  Fiery
+  Regrows
+  Misty
+  Prowler
+  Boss
+}
+pub fn Quirk::text(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct Relic {
+  name : String
+  text : String
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Report {
+  won : Bool
+  encounter : String
+  place : Place
+  wage : Int32
+  interest : Int32
+  bonus : Int32
+  lost_fate : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Roll {
+  die : Int32
+  spare : Int32
+  bonus : Int32
+  against : Int32
+  success : Bool
+  critical : Bool
+}
+pub fn Roll::total(Self) -> Int32
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Run {
+  seed : Int32
+  difficulty : Int32
+  mut draws : Int32
+  mut stage : Stage
+  mut floor : Int32
+  mut nodes : Array[Node]
+  mut at : Int32
+  trail : Array[Int32]
+  mut fate : Int32
+  mut gold : Int32
+  mut rank : Int32
+  mut xp : Int32
+  mut inspiration : Int32
+  mut heart : Int32
+  mut next_id : Int32
+  party : Array[Hero]
+  bag : Array[Int32]
+  relics : Array[Int32]
+  shop : Array[Int32]
+  mut held : Bool
+  mut free_rolls : Int32
+  mut wins : Int32
+  mut losses : Int32
+  mut felled : Int32
+  mut last_foe : String
+  mut report : Report?
+  news : Array[News]
+}
+pub fn Run::affords(Self, Choice) -> Bool
+pub fn Run::begin(Self) -> Battle?
+pub fn Run::buy(Self, Int32) -> Bool
+pub fn Run::can_buy(Self, Int32) -> Bool
+pub fn Run::can_learn(Self) -> Bool
+pub fn Run::can_reroll(Self) -> Bool
+pub fn Run::choose(Self, Int32, inspired? : Bool) -> Bool
+pub fn Run::conclude(Self, Battle) -> Unit
+pub fn Run::copies(Self, Int32, Int32) -> Int32
+pub fn Run::counts(Self) -> Array[Int32]
+pub fn Run::embark(Self, Int32) -> Unit
+pub fn Run::equip(Self, Int32, Int32) -> Bool
+pub fn Run::evenings(Self) -> Array[(String, String, Prize)]
+pub fn Run::fielded(Self) -> Array[Hero]
+pub fn Run::fitting(Self, Int32, Int32) -> (Int32, Int32)?
+pub fn Run::force(Self) -> Force
+pub fn Run::has(Self, Int32) -> Bool
+pub fn Run::hero(Self, Int32) -> Hero?
+pub fn Run::hold(Self) -> Unit
+pub fn Run::inspire(Self, Battle) -> Bool
+pub fn Run::interest(Self) -> Int32
+pub fn Run::knack(Self, Ability) -> Int32
+pub fn Run::learn(Self) -> Bool
+pub fn Run::leave(Self) -> Unit
+pub fn Run::limit(Self) -> Int32
+pub fn Run::most_inspiration(Self) -> Int32
+pub fn Run::muster(Self) -> Unit
+pub fn Run::new(Int32, difficulty? : Int32) -> Self
+pub fn Run::next_rank(Self) -> Int32?
+pub fn Run::odds(Self) -> Array[Int32]
+pub fn Run::on_cell(Self, Int32) -> Hero?
+pub fn Run::on_seat(Self, Int32) -> Hero?
+pub fn Run::paths(Self) -> Array[Int32]
+pub fn Run::progress(Self) -> Int32
+pub fn Run::ready(Self) -> Bool
+pub fn Run::reroll(Self) -> Bool
+pub fn Run::restore(String) -> Self?
+pub fn Run::save(Self) -> String
+pub fn Run::seat(Self, Int32, Int32) -> Bool
+pub fn Run::sell(Self, Int32) -> Bool
+pub fn Run::skip(Self) -> Unit
+pub fn Run::spend_evening(Self, Int32) -> Bool
+pub fn Run::station(Self, Int32, Int32) -> Bool
+pub fn Run::take(Self, Int32) -> Bool
+pub fn Run::trade(Self, Int32) -> Bool
+pub fn Run::unequip(Self, Int32, Int32) -> Bool
+pub fn Run::visit(Self, Int32) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum School {
+  Steel
+  Fire
+  Frost
+  Holy
+  Shadow
+  Arcane
+  Nature
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Side {
+  Ours
+  Theirs
+}
+pub fn Side::other(Self) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct Spell {
+  name : String
+  text : String
+  school : School
+  acts : Array[Act]
+  drain : Int32
+  again : Bool
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Spoil {
+  title : String
+  offers : Array[Prize]
+  mut picks : Int32
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub enum Stage {
+  Embark(Array[Patron])
+  Road
+  Prepare(Encounter)
+  Spoils(Array[Spoil])
+  Camp
+  Happen(Int32)
+  Told(Tale)
+  Trade(Array[Ware])
+  Ended(Bool)
+}
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Tale {
+  happening : Int32
+  choice : Int32
+  roll : Roll?
+  success : Bool
+  gains : Array[Prize]
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Trait {
+  Human
+  Elf
+  Dwarf
+  Halfling
+  Orc
+  Fiendkin
+  Dragonkin
+  Fighter
+  Barbarian
+  Paladin
+  Rogue
+  Ranger
+  Wizard
+  Cleric
+  Bard
+}
+pub fn Trait::amount(Self, Int32) -> Int32
+pub fn Trait::effect(Self, Int32) -> String
+pub fn Trait::index(Self) -> Int32
+pub fn Trait::is_folk(Self) -> Bool
+pub fn Trait::level(Self, Int32) -> Int32
+pub fn Trait::name(Self) -> String
+pub fn Trait::steps(Self) -> Array[Int32]
+
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+pub struct Ware {
+  prize : Prize
+  price : Int32
+}
+
+// Type aliases
+
+// Traits

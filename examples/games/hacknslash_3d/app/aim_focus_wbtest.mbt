@@ -1,7 +1,7 @@
 ///|
 fn aim_test_state() -> GameState {
   let s = GameState::new(seed=42)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.player.x = 120.0
   s.world.player.y = 120.0
   s.world.enemies.clear()

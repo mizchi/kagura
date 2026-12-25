@@ -22,6 +22,17 @@ GPU 内にコピーを残す。コピーは初めて `clear_enabled=false` を�
 wasm のホストには、`gfx_begin` の末尾に `clear_enabled`、`gfx_draw_begin` の末尾に `dst` の幅と高さ、
 切り抜きの左・上・右・下が渡る。引数を読まないホストは、今までどおり全体に描く。
 
+# カーソルの座標
+
+ブラウザの `InputSnapshot.cursor_x` / `cursor_y` は Canvas の CSS ピクセルで届く。ページが Canvas を縮めて表示すると、ゲームの座標とずれる。
+
+```moonbit
+// ゲームの座標に直したカーソル位置。native では値をそのまま返す。
+let (x, y) = @hooks.cursor_in_viewport(input, width=640.0, height=480.0)
+// ページ上の Canvas の大きさ。native では None。
+let size = @hooks.canvas_css_size()
+```
+
 # Webポインター入力
 
 JS用の`WebPointerInput`はCanvasごとにマウス・タッチ・ペンの入力を保持し、共通UIの`UIPointerFrame`へ変換する。

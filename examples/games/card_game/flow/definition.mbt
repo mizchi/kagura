@@ -19,11 +19,6 @@ pub fn definition() -> @scene_flow.Definition {
 }
 
 ///|
-pub fn check(from : String, to : String) -> Unit raise {
-  definition().require_transition(from, to)
-}
-
-///|
 #export_name("definition_json")
 pub fn definition_json() -> String {
   definition().to_json().stringify()

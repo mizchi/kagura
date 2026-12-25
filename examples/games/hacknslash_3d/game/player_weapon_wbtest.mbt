@@ -2,7 +2,7 @@
 test "player weapons release once at their motion contact and cannot swap during an attack" {
   for weapon in [Bow, Focus] {
     let world = GameWorld::new(seed=42)
-    world.mode = Playing
+    world.mode.restore(Playing)
     world.manual_combat = true
     world.enemies.clear()
     assert_true(world.equip_player_weapon(weapon))
@@ -35,7 +35,7 @@ test "player weapons release once at their motion contact and cannot swap during
 ///|
 test "dodging cancels an unreleased player attack" {
   let world = GameWorld::new(seed=42)
-  world.mode = Playing
+  world.mode.restore(Playing)
   assert_true(world.equip_player_weapon(Bow))
   assert_true(world.request_basic_attack(0.0))
   world.player.dash_timer = 6
@@ -50,7 +50,7 @@ test "dodging cancels an unreleased player attack" {
 test "spear and fists have directional contact damage instead of circular slashes" {
   for weapon in [Spear, Knuckles] {
     let world = GameWorld::new(seed=42)
-    world.mode = Playing
+    world.mode.restore(Playing)
     let x = world.player.x
     let y = world.player.y
     let front = make_enemy(x + 10.0, y, Basic, 1000, 0.0, 8.0)
@@ -75,7 +75,7 @@ test "spear and fists have directional contact damage instead of circular slashe
 ///|
 test "hunter autoplay uses the equipped weapon and cancels attacks when changing floors" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   world.auto_play = true
   for node in world.skills.nodes {

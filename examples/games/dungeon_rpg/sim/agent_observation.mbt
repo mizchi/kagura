@@ -109,7 +109,7 @@ pub fn AgentSession::observe(self : AgentSession) -> Json {
     "phase": if self.outcome != "" {
       self.outcome
     } else {
-      g.mode_name()
+      g.mode.id()
     },
     "terminal": self.outcome != "",
     "choices": choices,

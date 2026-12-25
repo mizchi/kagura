@@ -1,11 +1,16 @@
 // Generated file, DON'T EDIT IT
 package "mizchi/kagura_core/random"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 
 // Errors
 
 // Types and methods
+#derive(@debug.Debug)
 type Rng
 pub fn Rng::below(Self, Int32) -> Int32
 pub fn Rng::between(Self, Double, Double) -> Double

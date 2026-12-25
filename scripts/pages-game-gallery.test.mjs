@@ -4,7 +4,7 @@ import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync}
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {catalog} from './example-catalog.mjs';
-import {DEMO_GROUPS, DEMO_PAGES, NATIVE_DEMOS} from './web-demo-data.mjs';
+import {DEMO_GROUPS, DEMO_PAGES} from './web-demo-data.mjs';
 import {galleryExamples, emitGameGallery, linkStudioToGallery, renderLandingHtml} from './pages-game-gallery.mjs';
 
 function temporarySite(t) {
@@ -48,12 +48,10 @@ test('the top page is a complete static list that works under a project subpath'
 
 test('each published example appears exactly once, in a listed group', () => {
   const html = renderLandingHtml({catalog, demos: DEMO_PAGES});
-  const names = [...DEMO_PAGES, ...NATIVE_DEMOS].map(demo => demo.name);
-  for (const name of names) assert.equal(html.split(`id="${name}"`).length, 2, name);
+  for (const {name} of DEMO_PAGES) assert.equal(html.split(`id="${name}"`).length, 2, name);
   const illustrated = new Set(galleryExamples(catalog).map(item => item.id));
   // An unknown group would silently drop the page from the list.
   for (const demo of DEMO_PAGES) assert.ok(illustrated.has(demo.name) || DEMO_GROUPS.includes(demo.group), demo.name);
-  for (const demo of NATIVE_DEMOS) assert.ok(!html.includes(`href="./${demo.name}/"`), demo.name);
   assert.doesNotMatch(html, /gltf_viewer|obj_viewer|_authoring/);
 });
 

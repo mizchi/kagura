@@ -1,0 +1,68 @@
+# __PROJECT_NAME__
+
+A 3D game in MoonBit that starts with a character you can play.
+
+Requires Node.js 24+, pnpm, MoonBit, and a WebGPU browser.
+
+```sh
+pnpm install
+kagura dev                  # http://127.0.0.1:8080
+kagura build                # dist/
+```
+
+`pnpm dev`, `pnpm build`, and the provided `justfile` also work without the CLI.
+
+| Key | |
+| --- | --- |
+| WASD, arrows | run; with Shift, walk |
+| Space | jump |
+| F | punch; the red one goes down after three |
+| R | roll in the direction of movement |
+| C | crouch, also while moving |
+| drag, Q, E | look around |
+
+## Where to change what
+
+- `game.mbt`: speeds, blocks, what each character does. `game_wbtest.mbt` tests it.
+- `view.mbt`: camera, light, colours.
+- `load.mbt`: which model is loaded and who uses it. One model plays everyone, in
+  other colours and sizes; `Avatar::variant` makes a further one.
+
+## Motions
+
+`public/assets/characters/motions.glb` holds motions for any human model whose bones
+have the usual names (`Hips`, `Spine`, `LeftArm`, ...). Standing, walking, running and
+jumping follow from the speed. Start the others by name:
+
+```moonbit nocheck
+avatar.play("dance", playback=Loop)   // whole body, until avatar.stop()
+avatar.play("death", playback=Hold)   // stays in the last pose
+avatar.play("hit")                    // once
+avatar.act(direction, motion="sword") // upper body, while the legs go on
+```
+
+`idle` `walk` `run` `jump` `action` `sprint` `crouch` `crouch_walk` `roll` `hit`
+`death` `sword` `cast` `interact` `pick_up` `push` `sit` `talk` `dance`
+
+## Your own character
+
+Models are listed in `public/assets/characters/index.json`; the game takes the first
+one, or the one named in the address: `?character=knight`. A checkout of
+[Kagura](https://github.com/mizchi/kagura) can make one from a picture and add it to
+the list. Generating uses a paid service.
+
+```sh
+just character knight "--image knight.png --game /path/to/__PROJECT_NAME__/public"
+```
+
+Without its own clip for a motion, a model uses the shared one, so `"motions": {}` is
+enough for any other rigged human model you add by hand. It must face +Z.
+
+## Licences
+
+The mannequin and the motions are by [Quaternius](https://quaternius.com) and in the
+public domain (CC0); see `public/assets/characters/LICENSE.txt`. `runtime/` is
+Kagura's browser host (Apache-2.0). Keep it with this project.
+
+`username/__PROJECT_NAME__` is the starter module name. When changing it, update both
+`moon.mod` and the `mbt:` import in `web.ts`.

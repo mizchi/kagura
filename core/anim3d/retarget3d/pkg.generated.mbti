@@ -1,0 +1,30 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/anim3d/retarget3d"
+
+import {
+  "mizchi/anim3d/animation3d",
+  "mizchi/anim3d/skeleton3d",
+  "mizchi/geom/math3d",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Retarget {
+  source : @skeleton3d.Skeleton
+  target : @skeleton3d.Skeleton
+  matches : Array[Int32]
+  turns : Array[@math3d.Quaternion]
+  source_order : Array[Int32]
+  target_order : Array[Int32]
+  hips : (Int32, Int32)?
+  scale : Double
+}
+pub fn Retarget::clip(Self, @animation3d.AnimationClip, fps? : Double) -> @animation3d.AnimationClip
+pub fn Retarget::new(@skeleton3d.Skeleton, @skeleton3d.Skeleton) -> Self
+
+// Type aliases
+
+// Traits

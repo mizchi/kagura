@@ -1,6 +1,6 @@
 members = [
   ".",
-  "../../shared/playkit",
+  "../../../playkit",
   "../../../platform_web",
   "../../../core/anim3d",
   "../../../engine/atlas",

@@ -1,0 +1,49 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_playkit/stage"
+
+import {
+  "mizchi/geom/camera3d",
+  "mizchi/geom/math3d",
+  "mizchi/kagura_core/physics3d",
+  "mizchi/kagura_playkit",
+  "mizchi/mesh3d",
+}
+
+// Values
+pub fn facing(@math3d.Vec3) -> @math3d.Quaternion
+
+pub fn turn(yaw? : Double, pitch? : Double, roll? : Double) -> @math3d.Quaternion
+
+pub fn vec(Double, Double, Double) -> @math3d.Vec3
+
+// Errors
+
+// Types and methods
+pub struct Stage {
+  view : View
+  // private fields
+}
+pub fn Stage::ball(Self, @math3d.Vec3, Double, Int32, turn? : @math3d.Quaternion, band? : Int32, alpha? : Double, glow? : Bool, name? : String) -> Unit
+pub fn Stage::body(Self, @physics3d.RigidBody, Int32, band? : Int32, alpha? : Double, name? : String) -> Unit
+pub fn Stage::box(Self, @math3d.Vec3, @math3d.Vec3, Int32, turn? : @math3d.Quaternion, alpha? : Double, glow? : Bool, name? : String) -> Unit
+pub fn Stage::cylinder(Self, @math3d.Vec3, Double, Double, Int32, top? : Double, turn? : @math3d.Quaternion, alpha? : Double, glow? : Bool, name? : String) -> Unit
+pub fn Stage::floor(Self, @math3d.Vec3, Double, Double, Int32, other? : Int32, cell? : Double, name? : String) -> Unit
+pub fn Stage::group(Self, @math3d.Vec3, turn? : @math3d.Quaternion, () -> Unit) -> Unit
+pub fn Stage::line(Self, @math3d.Vec3, @math3d.Vec3, Int32, width? : Double, end? : Double, alpha? : Double, glow? : Bool, name? : String) -> Unit
+pub fn Stage::mesh(Self, @mesh3d.Mesh3D, @math3d.Vec3, Int32, turn? : @math3d.Quaternion, scale? : @math3d.Vec3, alpha? : Double, glow? : Bool, name? : String) -> Unit
+pub fn Stage::new(@kagura_playkit.Canvas, View, sky? : Int32, sun? : @math3d.Vec3, light? : Double, x? : Double, y? : Double) -> Self
+
+pub struct View {
+  camera : @camera3d.Camera3D
+  width : Double
+  height : Double
+  // private fields
+}
+pub fn View::ground(Self, Double, Double, height? : Double) -> @math3d.Vec3?
+pub fn View::new(@math3d.Vec3, @math3d.Vec3, fov? : Double, width? : Double, height? : Double) -> Self
+pub fn View::ray(Self, Double, Double) -> @math3d.Vec3
+pub fn View::screen(Self, @math3d.Vec3) -> (Double, Double)?
+
+// Type aliases
+
+// Traits

@@ -130,7 +130,7 @@ pub fn GameWorld::equip_player_weapon(
 ) -> Bool {
   if self.journey.on_road() ||
     self.hunter_action_locked() ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != UIMode::None ||
     self.weapon_attack is Some(_) ||
     self.player_charge is Some(_) ||

@@ -7,7 +7,7 @@ fn GameState::resolve_hunter_hotbar(
 ) -> @core.InputSnapshot {
   if hunter_web_enabled() ||
     !self.world.hunting_grounds ||
-    self.world.mode != @game.Playing ||
+    self.world.mode.current() != @game.Playing ||
     self.paused ||
     self.world.ui_mode != @game.UIMode::None {
     return input

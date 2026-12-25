@@ -5,7 +5,7 @@ test "boundary preload spreads mesh work across frames and reuses a completed ar
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   assert_false(state.update_region_streaming())
   assert_eq(state.region_chunks_built, 0)
   state.world.player.x = 80.0 * tile_size
@@ -41,7 +41,7 @@ test "stopped menus pause background preparation and waypoint cancellation never
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.player.x = 80.0 * tile_size
   state.world.ui_mode = @game.Inventory
   assert_false(state.update_region_streaming())
@@ -69,7 +69,7 @@ test "cached area meshes stay bounded while revisiting the connected world" {
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   for id in [1, 3, 2, 0] {
     let atlas = state.world.atlas.unwrap()
     atlas.unlocked[id] = true
@@ -95,7 +95,7 @@ test "prepared neighbor batches retain visible geometry with bounded draws and n
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.player.x = 80.0 * tile_size
   state.world.player.y = 40.0 * tile_size
   ignore(state.update_region_streaming())
@@ -136,7 +136,7 @@ test "active terrain selects stable mesh ranges with identical color and depth c
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   ignore(state.update_region_streaming())
   let cache = state.region_meshes[0].unwrap()
   // Both partial preparation and the completed atlas must cover exactly the
@@ -190,7 +190,7 @@ test "outdoor SSAO depth renders every selected chunk after static batching" {
       ssao_config: @render_pipeline3d.SSAOConfig::enabled_default(),
     },
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   ignore(state.update_region_streaming())
   let commands = state.draw_playing(test_engine_context())
   let depth = commands.filter(c => {

@@ -45,7 +45,7 @@ const RAW_DEMO_PAGES = [
     height: 640,
     pixelArt: true,
   },
-  // Small genre games on examples/shared/playkit.
+  // Small genre games on playkit.
   {
     name: "tower_defense",
     title: "峠の砦 (Pass Fort)",
@@ -83,6 +83,19 @@ const RAW_DEMO_PAGES = [
     sourcePath: "examples/games/autochess/game.mbt",
     width: 960,
     height: 540,
+    pixelArt: true,
+  },
+  {
+    name: "twentyfold",
+    title: "二十面の迷宮 (Twentyfold)",
+    group: "Games",
+    summary: "Hire heroes, merge three copies, mix peoples and callings, and hand out items; battles then run on d20 rolls. Choose a path through three floors with treasures, camps, events and bosses. Japanese text.",
+    start: "Press start, pick a backer, then a glowing stop on the map. Click a hero in the tavern to hire one.",
+    controls: ["Click or drag: hire, place, swap and sell heroes, hand out items; D: reroll; F: train", "Space: fight / spend inspiration; Enter: next; S: speed; M: mute"],
+    tags: ["2D", "Auto Chess", "Roguelike"],
+    sourcePath: "examples/games/twentyfold/game.mbt",
+    width: 1280,
+    height: 720,
     pixelArt: true,
   },
   {
@@ -359,6 +372,58 @@ const RAW_DEMO_PAGES = [
     height: 480,
   },
   {
+    name: "ik_demo",
+    title: "Inverse Kinematics",
+    group: "3D Rendering",
+    summary: "A two-bone arm and a FABRIK chain follow moving targets, and a cube blends between two animations.",
+    start: "The camera and targets move automatically.",
+    controls: ["No input required"],
+    tags: ["3D", "IK", "Animation"],
+    sourcePath: "examples/demos-3d/ik_demo/game.mbt",
+    width: 640,
+    height: 480,
+  },
+  {
+    name: "pbr_demo",
+    title: "PBR Materials",
+    group: "3D Rendering",
+    summary: "Metallic and roughness variations under physically based lighting.",
+    start: "Orbit the material samples to compare their highlights.",
+    controls: ["Left drag: orbit camera", "Wheel: zoom"],
+    tags: ["3D", "PBR"],
+    sourcePath: "examples/demos-3d/pbr_demo/game.mbt",
+    width: 640,
+    height: 480,
+  },
+  {
+    name: "terrain_demo",
+    title: "Terrain",
+    group: "3D Rendering",
+    summary: "A generated dungeon grid as one mesh, a path found through it, and instanced enemies.",
+    start: "The dungeon appears after two seconds. Drag to orbit it.",
+    controls: ["Left drag: orbit camera", "Wheel: zoom"],
+    tags: ["3D", "Terrain", "Pathfinding"],
+    sourcePath: "examples/demos-3d/terrain_demo/game.mbt",
+    width: 640,
+    height: 480,
+  },
+  {
+    name: "character_starter",
+    title: "Character Starter",
+    group: "3D Rendering",
+    summary: "A mannequin that runs, jumps, punches and rolls. The same game as kagura new --3d.",
+    start: "Loads directly into the scene.",
+    controls: [
+      "WASD / arrow keys: run (Shift: walk)",
+      "Space: jump, F: punch, R: roll, C: crouch",
+      "Drag or Q/E: look around",
+    ],
+    tags: ["Animation", "3D"],
+    sourcePath: "examples/demos-3d/character_starter/game.mbt",
+    width: 960,
+    height: 600,
+  },
+  {
     name: "physics3d_demo",
     title: "Physics 3D",
     group: "Physics",
@@ -484,40 +549,6 @@ const RAW_DEMO_PAGES = [
     sourcePath: "examples/demos-2d/ecs_demo/main.mbt",
   },
 ];
-
-/** Desktop-only examples: listed with a run command, never built for Pages. */
-export const NATIVE_DEMOS = [
-  {
-    name: "pbr_demo",
-    title: "PBR Materials",
-    group: "3D Rendering",
-    summary: "Metallic and roughness variations under physically based lighting.",
-    start: "Orbit the material samples to compare their highlights.",
-    controls: ["Left drag: orbit camera", "Wheel: zoom"],
-    tags: ["3D", "PBR"],
-    sourcePath: "examples/demos-3d/pbr_demo/game.mbt",
-  },
-  {
-    name: "terrain_demo",
-    title: "Terrain",
-    group: "3D Rendering",
-    summary: "Terrain meshes, a dungeon grid and pathfinding in one scene.",
-    start: "Orbit the generated terrain.",
-    controls: ["Left drag: orbit camera", "Wheel: zoom"],
-    tags: ["3D", "Terrain", "Pathfinding"],
-    sourcePath: "examples/demos-3d/terrain_demo/game.mbt",
-  },
-  {
-    name: "ik_demo",
-    title: "Inverse Kinematics",
-    group: "3D Rendering",
-    summary: "A two-bone arm and a FABRIK chain following moving targets.",
-    start: "The camera and targets move automatically.",
-    controls: ["No input required"],
-    tags: ["3D", "IK", "Animation"],
-    sourcePath: "examples/demos-3d/ik_demo/game.mbt",
-  },
-].map(demo => ({ ...demo, githubHref: `${GITHUB_BLOB_ROOT}/${demo.sourcePath}` }));
 
 export const DEMO_PAGES = RAW_DEMO_PAGES
   .map((demo) => ({

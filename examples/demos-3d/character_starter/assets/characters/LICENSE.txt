@@ -1,0 +1,9 @@
+mannequin.glb and motions.glb are made from the Universal Animation Library
+(Standard) by Quaternius.
+https://quaternius.com/packs/universalanimationlibrary.html
+
+CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes: fewer triangles and clips, renamed bones and clips, compressed.
+scripts/build-mannequin.mjs in https://github.com/mizchi/kagura makes them.

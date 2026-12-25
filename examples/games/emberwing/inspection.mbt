@@ -8,7 +8,7 @@ fn register_inspection(a : App) -> Unit {
     pause=value => {
       if value {
         @sim.command(a.game, "pause")
-      } else if a.game.mode == "paused" {
+      } else if a.game.mode.current() == Paused {
         @sim.command(a.game, "resume")
       }
       a.inspection.set_paused(value)

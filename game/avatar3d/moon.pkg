@@ -3,6 +3,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/math",
   "mizchi/anim3d/animation3d",
+  "mizchi/anim3d/retarget3d",
   "mizchi/anim3d/skeleton3d",
   "mizchi/anim3d/transform3d",
   "mizchi/geom/math3d",

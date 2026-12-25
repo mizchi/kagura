@@ -364,7 +364,7 @@ pub fn GameWorld::request_basic_attack(
   angle : Double,
 ) -> Bool {
   if self.hunter_action_locked() ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != UIMode::None ||
     self.attack_timer > 0 ||
     self.weapon_attack is Some(_) ||

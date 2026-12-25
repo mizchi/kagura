@@ -31,7 +31,7 @@ test "target cancellation and guard respect pause and preserve skill cooldowns" 
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.enemies.clear()
   s.update(@core.new_input_snapshot(320.0, 240.0, 0.0, 0.0, [84]))
   assert_true(s.ground_targeting)

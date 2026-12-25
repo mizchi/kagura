@@ -44,6 +44,7 @@ const ROOT_FACADE_EXCLUDES = [
   "platform_web",
   "platform_native",
   "game",
+  "playkit",
   "editor",
   "assets",
   "examples",

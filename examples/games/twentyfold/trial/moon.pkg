@@ -1,0 +1,9 @@
+import {
+  "mizchi/twentyfold/sim",
+  "mizchi/kagura_core/random",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "js+native"
+
+pkgtype(kind: "executable")

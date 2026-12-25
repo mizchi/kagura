@@ -5,7 +5,7 @@ pub fn Game::tuning_subjects(self : Game) -> Array[@inspection.Subject] {
       id: "game",
       name: "Game",
       fields: [
-        @inspection.Field::Text("phase", "Phase", self.phase, false),
+        @inspection.Field::Text("phase", "Phase", self.phase.id(), false),
         @inspection.number("elapsed", self.elapsed, label="Elapsed", unit="s"),
         @inspection.number("kills", self.kills.to_double(), label="Kills"),
       ],

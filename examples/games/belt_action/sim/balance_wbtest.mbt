@@ -57,7 +57,9 @@ test "attack-only mashing loses while blind evasion outcomes are measured separa
   for policy in 0..<17 {
     let g = new_game()
     g.start()
-    for frame = 0; frame < 12000 && g.mode == "playing"; frame = frame + 1 {
+    for frame = 0
+        frame < 12000 && g.mode.current() == Playing
+        frame = frame + 1 {
       let moving = chase(g)
       let input = match policy {
         0 => { ..moving, strike: true, }
@@ -84,9 +86,9 @@ test "attack-only mashing loses while blind evasion outcomes are measured separa
       g.step(input)
     }
     println(
-      "blind policy \{policy}: mode=\{g.mode} sector=\{g.stage + 1} hp=\{g.player.hp} hits=\{g.hits} taken=\{g.taken} frames=\{g.frames}",
+      "blind policy \{policy}: mode=\{g.mode.id()} sector=\{g.stage + 1} hp=\{g.player.hp} hits=\{g.hits} taken=\{g.taken} frames=\{g.frames}",
     )
-    if policy < 13 && g.mode != "lost" {
+    if policy < 13 && g.mode.current() != Lost {
       winners.push(policy)
     }
     if policy >= 13 {

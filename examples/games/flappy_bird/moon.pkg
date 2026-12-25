@@ -1,4 +1,5 @@
 import {
+  "mizchi/kagura_core/random",
   "mizchi/flappy_bird/flow",
   "mizchi/gfx",
   "mizchi/kagura_game/inpututil",

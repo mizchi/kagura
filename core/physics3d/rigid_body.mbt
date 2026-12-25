@@ -117,6 +117,23 @@ pub fn RigidBody::new_kinematic(
 }
 
 ///|
+/// Let the solver move the body again. Setting `velocity` on a body that came
+/// to rest is not enough: a body falls asleep half a second after it stops, and
+/// a sleeping one keeps still.
+pub fn RigidBody::wake(self : RigidBody) -> RigidBody {
+  { ..self, is_sleeping: false, sleep_timer: 0.0, }
+}
+
+///|
+/// Give the body this velocity, and wake it.
+pub fn RigidBody::with_velocity(
+  self : RigidBody,
+  velocity : @math3d.Vec3,
+) -> RigidBody {
+  { ..self.wake(), velocity, }
+}
+
+///|
 pub fn RigidBody::apply_force(self : RigidBody, f : @math3d.Vec3) -> RigidBody {
   let wake = self.is_dynamic() && f.length_squared() > 0.0
   {

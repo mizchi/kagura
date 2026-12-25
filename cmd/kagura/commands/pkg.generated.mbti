@@ -14,13 +14,15 @@ pub fn parse_args(Array[String]) -> Result[Command, String]
 
 pub fn parse_cli(FixedArray[String]) -> String
 
-pub fn project_files(String, String?) -> String
+pub fn project_files(String, Start) -> String
 
 pub fn project_name(String, String) -> String
 
 pub fn project_slug(String) -> String
 
-pub fn scaffold_files(String) -> String
+pub fn scaffold_files(String, String) -> String
+
+pub fn starter_files(String) -> String
 
 // Errors
 
@@ -45,11 +47,34 @@ pub enum Command {
   Dev(String?, Int32?, String)
   Build(String?, String?)
   Studio(Int32?, String)
-  NewWeb(String)
+  NewWeb(String, template~ : String, link~ : String?)
+  NewStarter(String, link~ : String?)
   NewFactory(String, String)
   Capture(BrowserOptions)
   Profile(BrowserOptions)
   Scene3D(Scene3DOptions)
+  Play(PlayOptions)
+  Mcp
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlayOptions {
+  project : String?
+  script : Array[String]
+  file : String?
+  exact : Bool
+  seed : Int32?
+  width : Int32?
+  height : Int32?
+  initial_state : String?
+  screenshot : String?
+  observe : String?
+  save : String?
+  store : String?
+  browser : Bool
+  url : String?
+  build : Bool
+  json : Bool
 }
 
 #derive(Eq, @debug.Debug)
@@ -62,6 +87,12 @@ pub(all) struct Scene3DOptions {
   allow : Array[String]
   tolerance : Double?
   json : Bool
+}
+
+pub(all) enum Start {
+  Game(String)
+  Starter
+  Factory(String)
 }
 
 // Type aliases

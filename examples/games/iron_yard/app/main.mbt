@@ -232,7 +232,7 @@ pub fn command(operation : String) -> Unit {
         play_sound("battle", restart=false)
       }
       "pause" => {
-        if a.game.phase == "playing" {
+        if a.game.phase.current() == Playing {
           pause_audio()
         }
         @sim.pause(a.game)
@@ -244,7 +244,7 @@ pub fn command(operation : String) -> Unit {
         } else {
           operation == "combat"
         }
-        a.game.set_phase("ready")
+        a.game.phase.show(Ready)
         a.game = @sim.new_game(ai~)
         a.animator = @rig.new_animator(a.strix)
         a.eye = @sim.camera_position(a.game.pilot)
@@ -310,7 +310,7 @@ fn update(a : App) -> Unit {
   let hits = a.game.hits
   let kills = a.game.kills
   let enemy_hits = a.game.enemy_hits
-  let phase = a.game.phase
+  let phase = a.game.phase.current()
   @sim.advance_motion(a.game, a.input, dt)
   let boxes = @sim.colliders(a.game)
   let pilot = a.game.pilot
@@ -324,7 +324,7 @@ fn update(a : App) -> Unit {
     a.animator,
     pilot,
     focus,
-    if a.game.phase == "playing" {
+    if a.game.phase.current() == Playing {
       dt
     } else {
       0.0
@@ -333,7 +333,7 @@ fn update(a : App) -> Unit {
     recoil_duration=@sim.rifle_action(a.game).recoilDuration,
     recoil_strength=@sim.rifle_action(a.game).recoilStrength,
   )
-  if a.game.phase == "playing" {
+  if a.game.phase.current() == Playing {
     @sim.advance_combat(a.game, a.input, { ..frame, eye: a.eye, }, dt)
     @sim.finish_mission(a.game, dt)
   }
@@ -349,9 +349,9 @@ fn update(a : App) -> Unit {
   if a.game.enemy_hits > enemy_hits {
     play_sound("hit")
   }
-  if phase == "playing" && a.game.phase != "playing" {
+  if phase == Playing && a.game.phase.current() != Playing {
     pause_audio()
-    play_sound(if a.game.phase == "won" { "confirm" } else { "cancel" })
+    play_sound(if a.game.phase.current() == Won { "confirm" } else { "cancel" })
   }
   publish_state(a)
 }

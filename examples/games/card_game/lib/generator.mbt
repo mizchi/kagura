@@ -56,28 +56,10 @@ pub impl Show for SynthEval with fn output(self, logger) {
 }
 
 ///|
-/// Tiny linear-congruential PRNG (same family as the battle RNG).
-priv struct Rng {
-  mut s : Int32
-}
-
-///|
-fn Rng::next(self : Rng) -> Int32 {
-  self.s = self.s * 1103515245 + 12345
-  (self.s >> 16) & 0x7FFF
-}
-
-///|
-/// Inclusive range.
-fn Rng::range(self : Rng, lo : Int32, hi : Int32) -> Int32 {
-  lo + self.next() % (hi - lo + 1)
-}
-
-///|
 /// Generate one card from the parametric core of the IR. Every branch yields a
 /// runnable effect, so the generator can never emit an invalid card.
 pub fn gen_card(seed : Int32) -> SynthCard {
-  let rng = { s: seed, }
+  let rng = @random.Rng::new(seed)
   let cost = rng.range(0, 3)
   let n_effects = rng.range(1, 2)
   let effects : Array[Effect] = []

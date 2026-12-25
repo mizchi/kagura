@@ -124,10 +124,10 @@ test "hunter camera drag starts without a jump, zoom clamps, reset restores quar
     [],
     [],
   )
-  let first = hunter_camera_input(camera, drag, 0.0, 0.0, false, 1.0, 1.0)
+  let first = hunter_camera_input(camera, drag, 20.0, 10.0, false)
   assert_eq(first.yaw, camera.yaw)
   assert_eq(first.distance, 8.0)
-  let second = hunter_camera_input(first, drag, 80.0, 60.0, true, 1.0, 1.0)
+  let second = hunter_camera_input(first, drag, 20.0, 10.0, true)
   assert_true(second.yaw > first.yaw)
   let reset = hunter_camera_input(
     second,
@@ -135,8 +135,6 @@ test "hunter camera drag starts without a jump, zoom clamps, reset restores quar
     0.0,
     0.0,
     false,
-    1.0,
-    1.0,
   )
   assert_eq(reset.distance, 18.0)
   assert_eq(reset.pitch, 0.78)

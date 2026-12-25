@@ -44,6 +44,9 @@ let render_target_formats : Map[Int32, RenderTargetFormat] = Map([])
 let render_target_msaa : Map[Int32, Bool] = Map([])
 
 ///|
+let smooth_images : Map[Int32, Bool] = Map([])
+
+///|
 let shader_raster_states : Map[Int32, RasterState] = Map([])
 
 ///|
@@ -62,6 +65,16 @@ pub fn set_render_target_format(
 pub fn set_render_target_msaa(image_id : Int32, enabled : Bool) -> Unit {
   guard image_id > 0 else { abort("a render target needs a positive image id") }
   render_target_msaa[image_id] = enabled
+}
+
+///|
+/// Blend neighboring pixels of a source image when it is drawn larger or
+/// smaller than it is, instead of repeating the nearest one. For painted
+/// pictures; pixel art and glyphs stay sharp without it. Set it before the
+/// image is registered.
+pub fn set_image_smoothing(image_id : Int32, enabled : Bool) -> Unit {
+  guard image_id > 0 else { abort("an image needs a positive id") }
+  smooth_images[image_id] = enabled
 }
 
 ///|
@@ -84,6 +97,11 @@ pub fn render_target_format(image_id : Int32) -> RenderTargetFormat {
 ///|
 pub fn is_render_target_msaa(image_id : Int32) -> Bool {
   render_target_msaa.get(image_id).unwrap_or(false)
+}
+
+///|
+pub fn is_image_smooth(image_id : Int32) -> Bool {
+  smooth_images.get(image_id).unwrap_or(false)
 }
 
 ///|

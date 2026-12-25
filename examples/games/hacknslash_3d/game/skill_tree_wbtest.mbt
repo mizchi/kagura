@@ -1,7 +1,7 @@
 ///|
 test "hunter tree spends points atomically, enforces prerequisites and updates combat stats" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Skills
   assert_eq(world.skills.skill_points, 3)
   let hp = world.player_stats.max_hp
@@ -29,7 +29,7 @@ test "hunter tree spends points atomically, enforces prerequisites and updates c
 ///|
 test "counter ranks shorten the actual stance cooldown" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Skills
   world.skills.skill_points = 6
   for _ in 0..<3 {
@@ -43,7 +43,7 @@ test "counter ranks shorten the actual stance cooldown" {
 ///|
 test "hunter tree allows hybrid paths and replenishes points only when leveling" {
   let world = GameWorld::new(seed=42, hunting_grounds=true, archetype=Melee)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Skills
   assert_true(world.allocate_skill(FireMastery))
   let points = world.skills.skill_points
@@ -78,7 +78,7 @@ test "hunter tree allows hybrid paths and replenishes points only when leveling"
 ///|
 test "buying a pending level reward cannot strand a maxed offer" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Skills
   world.skills.find(Vitality).unwrap().level = 4
   world.level_progress.pending_choices = 1

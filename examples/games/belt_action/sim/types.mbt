@@ -75,7 +75,7 @@ pub(all) struct Burst {
 
 ///|
 pub(all) struct Game {
-  mut mode : String
+  mode : @scene_flow.SceneState[Mode]
   mut generation : Int32
   mut tick : Int32
   mut frames : Int32
@@ -133,7 +133,7 @@ fn new_player() -> Player {
 ///|
 pub fn new_game() -> Game {
   let g : Game = {
-    mode: "title",
+    mode: @scene_flow.SceneState::new(@flow.definition(), Title, Mode::id),
     generation: 0,
     tick: 0,
     frames: 0,
@@ -234,7 +234,7 @@ fn Game::spawn_stage(self : Game) -> Unit {
 ///|
 pub fn Game::start(self : Game) -> Unit {
   self.generation += 1
-  self.set_mode("playing")
+  self.mode.show(Playing)
   self.tick = 0
   self.frames = 0
   self.player = new_player()

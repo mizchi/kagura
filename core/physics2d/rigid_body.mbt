@@ -104,6 +104,23 @@ pub fn RigidBody2D::new_kinematic(
 }
 
 ///|
+/// Let the solver move the body again. Setting `velocity` on a body that came
+/// to rest is not enough: a body falls asleep half a second after it stops, and
+/// a sleeping one keeps still.
+pub fn RigidBody2D::wake(self : RigidBody2D) -> RigidBody2D {
+  { ..self, is_sleeping: false, sleep_timer: 0.0, }
+}
+
+///|
+/// Give the body this velocity, and wake it.
+pub fn RigidBody2D::with_velocity(
+  self : RigidBody2D,
+  velocity : @vector.Vec2,
+) -> RigidBody2D {
+  { ..self.wake(), velocity, }
+}
+
+///|
 pub fn RigidBody2D::apply_force(
   self : RigidBody2D,
   f : @vector.Vec2,

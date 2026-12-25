@@ -230,16 +230,6 @@ extern "js" fn js_publish_audio_debug_state(
   #| }
 
 ///|
-fn game_mode_name(mode : @game.GameMode) -> String {
-  match mode {
-    @game.Title => "title"
-    @game.CharacterSelect => "character_select"
-    @game.Playing => "playing"
-    @game.GameOver => "gameover"
-  }
-}
-
-///|
 fn apply_initial_mode_overrides(
   state : GameState,
   snapshot_mode : String,
@@ -247,7 +237,7 @@ fn apply_initial_mode_overrides(
   initial_autoplay_enabled : Bool,
 ) -> Unit {
   if snapshot_mode == "playing" {
-    state.world.mode = @game.Playing
+    state.world.mode.restore(@game.Playing)
     let frames = snapshot_frames
     for i = 0; i < frames; i = i + 1 {
       state.update(@core.empty_input_snapshot())
@@ -324,13 +314,13 @@ fn apply_initial_mode_overrides(
   } else if snapshot_mode == "motions" {
     apply_enemy_motion_preview(state, snapshot_frames)
   } else if snapshot_mode == "gameover" {
-    state.world.mode = @game.GameOver
+    state.world.mode.restore(@game.GameOver)
   } else if snapshot_mode == "character_select" {
-    state.world.mode = @game.CharacterSelect
+    state.world.mode.restore(@game.CharacterSelect)
   } else if initial_autoplay_enabled {
-    state.world.mode = @game.Playing
+    state.world.mode.restore(@game.Playing)
   }
-  if initial_autoplay_enabled && state.world.mode == @game.Playing {
+  if initial_autoplay_enabled && state.world.mode.current() == @game.Playing {
     state.world.auto_play = true
   }
 }
@@ -437,7 +427,7 @@ fn build_initial_state() -> GameState {
     state.world.apply_scene_json(scene_source) catch {
       error => abort(error.to_string())
     }
-    state.world.mode = @game.Playing
+    state.world.mode.restore(@game.Playing)
     state.rebuild_dungeon_rendering()
     js_install_scene_runtime(fn() { state.world.scene_snapshot_json() })
     state.inspection.register_fields(
@@ -647,7 +637,7 @@ fn run_game_js(state : GameState, perf_capture_enabled : Bool) -> Unit {
       )
       js_publish_runtime_state(
         state.world.frame_count,
-        game_mode_name(state.world.mode),
+        state.world.mode.id(),
         state.world.enemies.length(),
         state.active_effects.length(),
         state.particle_manager.emitters.length(),

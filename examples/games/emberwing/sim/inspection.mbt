@@ -5,7 +5,7 @@ pub fn Game::tuning_subjects(self : Game) -> Array[@inspection.Subject] {
       id: "game",
       name: "Flight",
       fields: [
-        @inspection.Field::Text("mode", "Mode", self.mode, false),
+        @inspection.Field::Text("mode", "Mode", self.mode.id(), false),
         @inspection.number("time", self.time, label="Elapsed", unit="s"),
         @inspection.number("wave", self.wave.to_double(), label="Wave"),
         @inspection.number("score", self.score.to_double(), label="Score"),
@@ -48,7 +48,7 @@ pub fn Game::tuning_subjects(self : Game) -> Array[@inspection.Subject] {
 ///|
 pub fn Game::tuning_state(self : Game) -> Json {
   {
-    "mode": self.mode,
+    "mode": self.mode.id(),
     "time": self.time,
     "hp": self.hp,
     "heat": self.heat,

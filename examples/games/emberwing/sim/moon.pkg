@@ -1,5 +1,6 @@
 import {
   "mizchi/emberwing/flow",
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/json",
   "mizchi/kagura_engine/inspection",
   "moonbitlang/core/math",

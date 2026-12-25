@@ -1,10 +1,12 @@
 import {
+  "moonbitlang/core/debug",
   "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_game/inpututil",
   "moonbitlang/core/math",
   "mizchi/anim3d/animation3d",
   "mizchi/geom/camera3d",
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/procedural3d",
   "mizchi/kagura_engine/draw3d",
   "mizchi/kagura_engine" @engine,
   "mizchi/gfx",

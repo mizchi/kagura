@@ -149,10 +149,8 @@ fn GameState::draw(
   ctx : @engine.EngineContext,
 ) -> Array[@gfx.DrawTrianglesCommand] {
   if hunter_web_enabled() {
-    let (width, height) = hunter_render_size(
-      canvas_css_width(),
-      canvas_css_height(),
-    )
+    let (css_w, css_h) = canvas_css_size()
+    let (width, height) = hunter_render_size(css_w, css_h)
     if self.pipeline.scene_target.width != width ||
       self.pipeline.scene_target.height != height {
       self.pipeline = @render_pipeline3d.RenderPipeline3D::new(
@@ -166,7 +164,7 @@ fn GameState::draw(
   let result = if hunter_web_enabled() {
     self.draw_playing(ctx)
   } else {
-    match self.world.mode {
+    match self.world.mode.current() {
       @game.Title => self.render_title_cmds(ctx.dst, ctx.shader)
       @game.CharacterSelect =>
         self.render_character_select_cmds(ctx.dst, ctx.shader)

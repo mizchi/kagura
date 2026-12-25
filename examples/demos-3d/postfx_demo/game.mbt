@@ -47,7 +47,7 @@ fn DemoState::new() -> DemoState {
     0.1,
     100.0,
   )
-  // Bright lighting to show bloom
+  // Only the lit faces of the bright objects pass the bloom threshold.
   let lighting = @light3d.LightingEnvironment::new(
     @light3d.DirectionalLight::new(
       @math3d.Vec3::new(-0.3, -1.0, -0.5),
@@ -58,7 +58,7 @@ fn DemoState::new() -> DemoState {
   )
   {
     cube_mesh: @mesh3d.Mesh3D::cube(1.0),
-    sphere_mesh: @mesh3d.Mesh3D::sphere(0.7, 8, 6),
+    sphere_mesh: @mesh3d.Mesh3D::sphere(0.7, 24, 16),
     ground_mesh: @mesh3d.Mesh3D::plane(16.0, 16.0),
     shader3d,
     pipeline: @render_pipeline3d.RenderPipeline3D::new(
@@ -68,8 +68,8 @@ fn DemoState::new() -> DemoState {
       @render_pipeline3d.PostFXConfig::{
         fxaa_enabled: true,
         ssao_config: @render_pipeline3d.SSAOConfig::disabled_default(),
-        bloom_threshold: 0.4,
-        bloom_intensity: 2.0,
+        bloom_threshold: 0.8,
+        bloom_intensity: 0.6,
       },
     ),
     camera,

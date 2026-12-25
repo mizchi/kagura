@@ -12,7 +12,7 @@ pub fn counter_cooldown_for_level(level : Int32) -> Int32 {
 ///|
 /// Spend a point through the same rule used by both web and native menus.
 pub fn GameWorld::allocate_skill(self : GameWorld, id : SkillId) -> Bool {
-  if self.mode != Playing ||
+  if self.mode.current() != Playing ||
     self.ui_mode != Skills ||
     !self.skill_allowed(id) ||
     !self.skills.learn(id) {

@@ -1,0 +1,53 @@
+{
+  "format": "kagura.project",
+  "version": 1,
+  "name": "二十面の迷宮",
+  "editor": {
+    "id": "kagura.example2d",
+    "apiVersion": 1
+  },
+  "scene": "editor/studio.json",
+  "resources": {
+    "sceneFlow": "editor/scene-flow.json",
+    "asset.0": "assets/units1.png",
+    "asset.1": "assets/units2.png",
+    "asset.2": "assets/units3.png",
+    "asset.3": "assets/icons.png",
+    "asset.4": "assets/bg_title.jpg",
+    "asset.5": "assets/bg_map.jpg",
+    "asset.6": "assets/bg_mine.jpg",
+    "asset.7": "assets/bg_crypt.jpg",
+    "asset.8": "assets/bg_forge.jpg",
+    "asset.9": "assets/events.jpg"
+  },
+  "id": "mizchi.kagura.examples.twentyfold",
+  "game": "twentyfold",
+  "save": {
+    "namespace": "mizchi.kagura.examples.twentyfold",
+    "version": 1
+  },
+  "runtime": {
+    "kind": "script",
+    "apiVersion": 1,
+    "targets": [
+      "js",
+      "native"
+    ],
+    "entry": "editor/dist/runtime.js"
+  },
+  "build": {
+    "package": ".",
+    "artifact": "twentyfold.js"
+  },
+  "display": {
+    "width": 1280,
+    "height": 720
+  },
+  "sceneSchema": {
+    "id": "kagura.example",
+    "version": 1
+  },
+  "sceneFlow": {
+    "resource": "sceneFlow"
+  }
+}

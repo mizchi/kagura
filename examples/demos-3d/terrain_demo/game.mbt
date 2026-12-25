@@ -13,62 +13,58 @@ let screen_h : Int32 = 480
 // ============================================================
 
 ///|
+/// A cube to look at until the dungeon takes over.
 struct MenuScene {
-  mut frame : Int32
+  mesh : @mesh3d.Mesh3D
+  camera : @camera3d.Camera3D
+  lighting : @light3d.LightingEnvironment
+  shader3d : @gfx.ShaderHandle
 }
 
 ///|
-fn MenuScene::new() -> MenuScene {
-  { frame: 0, }
+fn MenuScene::new(shader3d : @gfx.ShaderHandle) -> MenuScene {
+  {
+    mesh: @mesh3d.Mesh3D::cube(1.0),
+    camera: @camera3d.Camera3D::new_perspective(
+      @math3d.Vec3::new(0.0, 2.0, 5.0),
+      @math3d.Vec3::zero(),
+      @math3d.Vec3::new(0.0, 1.0, 0.0),
+      @math.PI / 4.0,
+      screen_w.to_double() / screen_h.to_double(),
+      0.1,
+      100.0,
+    ),
+    lighting: @light3d.LightingEnvironment::new(
+      @light3d.DirectionalLight::new(
+        @math3d.Vec3::new(0.0, -1.0, 0.0),
+        @math3d.Vec3::new(0.3, 0.3, 0.8),
+        1.0,
+      ),
+      @light3d.AmbientLight::new(@math3d.Vec3::new(0.2, 0.2, 0.5), 0.5),
+    ),
+    shader3d,
+  }
 }
 
 ///|
-impl @scene_manager.Scene for MenuScene with fn update(self, _input) {
-  self.frame = self.frame + 1
+impl @scene_manager.Scene for MenuScene with fn update(_self, _input) {
+
 }
 
 ///|
 impl @scene_manager.Scene for MenuScene with fn draw(self, ctx) {
-  let _ = self
-  // Draw a simple colored background quad as menu placeholder
-  let vdata : Array[Double] = []
-  let indices : Array[Int32] = []
-  // Full-screen quad using 3D lit shader (flat plane)
-  let mesh = @mesh3d.Mesh3D::cube(1.0)
-  let lighting = @light3d.LightingEnvironment::new(
-    @light3d.DirectionalLight::new(
-      @math3d.Vec3::new(0.0, -1.0, 0.0),
-      @math3d.Vec3::new(0.3, 0.3, 0.8),
-      1.0,
-    ),
-    @light3d.AmbientLight::new(@math3d.Vec3::new(0.2, 0.2, 0.5), 0.5),
+  let camera = @devtools3d.view_camera(self.camera)
+  let cube = @scene3d.object3d(
+    mesh=self.mesh,
+    color=@math3d.Vec4::new(0.3, 0.3, 0.8, 1.0),
   )
-  let camera = @camera3d.Camera3D::new_perspective(
-    @math3d.Vec3::new(0.0, 2.0, 5.0),
-    @math3d.Vec3::zero(),
-    @math3d.Vec3::new(0.0, 1.0, 0.0),
-    @math.PI / 4.0,
-    screen_w.to_double() / screen_h.to_double(),
-    0.1,
-    100.0,
-  )
-  let shader3d = @gfx.new_shader_handle(
-    10,
-    @draw3d.shader3d_lit_untextured_wgsl(),
-  )
-  let scene = @scene3d.scene3d(
-    objects=[
-      @scene3d.object3d(mesh~, color=@math3d.Vec4::new(0.3, 0.3, 0.8, 1.0)),
-    ],
-    camera~,
-    lighting~,
-  )
-  let _ = vdata
-  let _ = indices
+  let drawn = @scene3d.DrawnScene::new(camera)
+  drawn.add_object("menu", cube)
+  drawn.publish()
   @renderer3d.render_scene3d_to_dst(
-    scene,
+    @scene3d.scene3d(objects=[cube], camera~, lighting=self.lighting),
     ctx.dst,
-    shader3d,
+    self.shader3d,
     ctx.screen_w,
     ctx.screen_h,
   )
@@ -80,7 +76,7 @@ impl @scene_manager.Scene for MenuScene with fn draw(self, ctx) {
 
 ///|
 struct DungeonScene {
-  graph : @scene3d.SceneGraph
+  scenery : Array[(String, @scene3d.Object3D)]
   mut camera : @camera3d.OrbitCamera
   lighting : @light3d.LightingEnvironment
   shader3d : @gfx.ShaderHandle
@@ -94,7 +90,7 @@ struct DungeonScene {
 }
 
 ///|
-fn DungeonScene::new() -> DungeonScene {
+fn DungeonScene::new(shader3d : @gfx.ShaderHandle) -> DungeonScene {
   let rng = @terrain.make_rng(42)
   let config = @bsp.BspConfig::{
     width: 40,
@@ -104,13 +100,15 @@ fn DungeonScene::new() -> DungeonScene {
   }
   let result = @bsp.generate(config, rng)
   let grid = result.grid
-  let dungeon_mesh = @terrain3d.grid_to_mesh3d(grid)
-  let graph = @scene3d.SceneGraph::new()
-  let dungeon_node = @scene3d.scene_node(
-    mesh=Some(dungeon_mesh),
-    color=@math3d.Vec4::new(0.6, 0.55, 0.45, 1.0),
-  )
-  let _ = graph.add_node(dungeon_node)
+  let scenery = [
+    (
+      "dungeon",
+      @scene3d.object3d(
+        mesh=@terrain3d.grid_to_mesh3d(grid),
+        color=@math3d.Vec4::new(0.6, 0.55, 0.45, 1.0),
+      ),
+    ),
+  ]
   // Pathfinding
   let mut start : @terrain.Point = { x: 0, y: 0, }
   let mut goal : @terrain.Point = { x: 0, y: 0, }
@@ -141,14 +139,16 @@ fn DungeonScene::new() -> DungeonScene {
     }
   }
   match @pathfind.find_path(grid, start, goal) {
-    Some(path) => {
-      let path_mesh = build_path_mesh(path)
-      let path_node = @scene3d.scene_node(
-        mesh=Some(path_mesh),
-        color=@math3d.Vec4::new(0.2, 0.8, 0.3, 1.0),
+    Some(path) =>
+      scenery.push(
+        (
+          "path",
+          @scene3d.object3d(
+            mesh=build_path_mesh(path),
+            color=@math3d.Vec4::new(0.2, 0.8, 0.3, 1.0),
+          ),
+        ),
       )
-      let _ = graph.add_node(path_node)
-    }
     None => ()
   }
   // Generate enemy instances on room floors
@@ -159,8 +159,6 @@ fn DungeonScene::new() -> DungeonScene {
     if enemy_count >= 100 {
       break
     }
-    let cx = room.rect.center().x.to_double() + 0.5
-    let cz = room.rect.center().y.to_double() + 0.5
     // Place a grid of enemies in each room
     let room_w = room.rect.w
     let room_h = room.rect.h
@@ -172,8 +170,6 @@ fn DungeonScene::new() -> DungeonScene {
         }
         let ex = room.rect.x.to_double() + dx.to_double() + 0.5
         let ez = room.rect.y.to_double() + dy.to_double() + 0.5
-        let _ = cx
-        let _ = cz
         let t = @transform3d.Transform3D::new().translate(
           @math3d.Vec3::new(ex, 0.3, ez),
         )
@@ -215,10 +211,6 @@ fn DungeonScene::new() -> DungeonScene {
     ),
     @light3d.AmbientLight::new(@math3d.Vec3::new(0.9, 0.85, 0.8), 0.3),
   )
-  let shader3d = @gfx.new_shader_handle(
-    10,
-    @draw3d.shader3d_lit_untextured_wgsl(),
-  )
   let shader3d_instanced = @gfx.new_shader_handle(
     11,
     @draw3d.shader3d_lit_instanced_wgsl(),
@@ -228,7 +220,7 @@ fn DungeonScene::new() -> DungeonScene {
     @draw3d.shader3d_lit_instanced_monochrome_wgsl(),
   )
   {
-    graph,
+    scenery,
     camera,
     lighting,
     shader3d,
@@ -278,13 +270,23 @@ impl @scene_manager.Scene for DungeonScene with fn update(self, input) {
 
 ///|
 impl @scene_manager.Scene for DungeonScene with fn draw(self, ctx) {
-  // Render dungeon scene graph
-  let camera = self.camera.to_camera3d()
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
+  let drawn = @scene3d.DrawnScene::new(camera)
+  for entry in self.scenery {
+    let (name, object) = entry
+    drawn.add_object(name, object)
+  }
+  for i, enemy in self.enemy_instances {
+    drawn.add("enemies", enemy.transform.to_mat4(), mesh=self.enemy_mesh, id=i)
+  }
+  drawn.publish()
   let view_projection = camera.view_projection_matrix()
-  let cmds = @renderer3d.render_scene3d_graph_to_dst(
-    self.graph,
-    camera,
-    lighting=self.lighting,
+  let cmds = @renderer3d.render_scene3d_to_dst(
+    @scene3d.scene3d(
+      objects=self.scenery.map(entry => entry.1),
+      camera~,
+      lighting=self.lighting,
+    ),
     ctx.dst,
     self.shader3d,
     ctx.screen_w,
@@ -310,61 +312,26 @@ impl @scene_manager.Scene for DungeonScene with fn draw(self, ctx) {
 }
 
 // ============================================================
-// Path mesh builder (unchanged)
+// Path mesh builder
 // ============================================================
 
 ///|
+/// One tile per step, facing up.
 fn build_path_mesh(path : Array[@terrain.Point]) -> @mesh3d.Mesh3D {
   let vdata : Array[Double] = []
   let indices : Array[Int32] = []
-  let mut vi = 0
   let y = 0.05
   let pad = 0.15
-  for p in path {
-    let fx = p.x.to_double() + pad
-    let fz = p.y.to_double() + pad
-    let s = 1.0 - pad * 2.0
-    let x1 = fx + s
-    let z1 = fz + s
-    vdata.push(fx)
-    vdata.push(y)
-    vdata.push(fz)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    vdata.push(0.0)
-    vdata.push(0.0)
-    vdata.push(0.0)
-    vdata.push(x1)
-    vdata.push(y)
-    vdata.push(fz)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    vdata.push(0.0)
-    vdata.push(x1)
-    vdata.push(y)
-    vdata.push(z1)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    vdata.push(1.0)
-    vdata.push(fx)
-    vdata.push(y)
-    vdata.push(z1)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    vdata.push(0.0)
-    vdata.push(0.0)
-    vdata.push(1.0)
-    indices.push(vi)
-    indices.push(vi + 1)
-    indices.push(vi + 2)
-    indices.push(vi)
-    indices.push(vi + 2)
-    indices.push(vi + 3)
-    vi = vi + 4
+  for i, p in path {
+    let x0 = p.x.to_double() + pad
+    let z0 = p.y.to_double() + pad
+    let x1 = p.x.to_double() + 1.0 - pad
+    let z1 = p.y.to_double() + 1.0 - pad
+    @mesh3d.push_vertex(vdata, x0, y, z1, 0.0, 1.0, 0.0, 0.0, 1.0)
+    @mesh3d.push_vertex(vdata, x1, y, z1, 0.0, 1.0, 0.0, 1.0, 1.0)
+    @mesh3d.push_vertex(vdata, x1, y, z0, 0.0, 1.0, 0.0, 1.0, 0.0)
+    @mesh3d.push_vertex(vdata, x0, y, z0, 0.0, 1.0, 0.0, 0.0, 0.0)
+    @mesh3d.push_quad(indices, i * 4)
   }
   @mesh3d.Mesh3D::new(vdata, indices)
 }
@@ -382,8 +349,12 @@ struct AppState {
 
 ///|
 fn AppState::new() -> AppState {
-  let menu = MenuScene::new()
-  let dungeon = DungeonScene::new()
+  let shader3d = @gfx.new_shader_handle(
+    10,
+    @draw3d.shader3d_lit_untextured_wgsl(),
+  )
+  let menu = MenuScene::new(shader3d)
+  let dungeon = DungeonScene::new(shader3d)
   let manager = @scene_manager.SceneManager::new(menu)
   { manager, dungeon, scene_switch_timer: 0.0, }
 }

@@ -55,7 +55,7 @@ AI に新しいキットの設計を依頼するときは、「対象プレイ�
 キットの `kit.json` は同梱ファイルを列挙する。パスはキット基準で、`.template` で終わるファイルはその拡張子を外し、本文の `__PROJECT_NAME__` を生成先のモジュール名に置き換える。その他のファイルはバイナリも含めてそのままコピーする。元の Web 雛形と同名のファイルはキットが指定した実装を使う。
 
 ```json
-{"version":1,"files":["main.mbt.template","web.mjs.template","factory/recipe.json","factory/pipelines/model.json","factory/model.mjs"]}
+{"version":1,"files":["main.mbt.template","web.ts.template","factory/recipe.json","factory/pipelines/model.json","factory/model.ts"]}
 ```
 
 たとえばレシピにモデルだけを持つゲームは次のように書く。

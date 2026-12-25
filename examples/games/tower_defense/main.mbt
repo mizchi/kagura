@@ -1,4 +1,6 @@
 ///|
 fn main {
-  @kit.run(TowerDefense::new(), title="峠の砦")
+  let game = TowerDefense::new()
+  game.jump(@kit.host_start())
+  @kit.run(game, title="峠の砦")
 }

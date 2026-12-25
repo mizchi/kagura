@@ -138,6 +138,7 @@ pub struct Camera {
   zoom : Double
   width : Double
   height : Double
+  // private fields
 }
 pub fn Camera::framing(Self, Double, Double, zoom? : Double) -> Self
 pub fn Camera::new(x? : Double, y? : Double, zoom? : Double, width? : Double, height? : Double) -> Self

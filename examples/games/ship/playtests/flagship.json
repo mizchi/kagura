@@ -1,0 +1,24 @@
+{
+  "schema": "kagura.playtest",
+  "version": 1,
+  "project": "..",
+  "seed": 1,
+  "initial_state": "harbor",
+  "script": [
+    "click sail",
+    "until ui line exists within 300",
+    "wait 30",
+    "click line",
+    "until ui line missing within 60",
+    "until ui line exists within 400",
+    "expect screen contains \"黒い大船だ\"",
+    "hold escape 60",
+    "click ready",
+    "click foe_shield",
+    "until state voyage.battle.clock > 30 within 60"
+  ],
+  "end": {
+    "tick": 328,
+    "digest": "sha256:38d48629fd3aa247b801ebff9ef837027f2c8434adde1d2efed6bded492b508a"
+  }
+}

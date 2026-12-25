@@ -30,6 +30,7 @@ fn Rogue::react(self : Rogue) -> Unit {
   if world.status == Won {
     self.burst(world.at, ui.gold, count=40, speed=4.0)
     @kit.play(Win)
+    self.cutscenes.play(self.reach_light())
   }
 }
 

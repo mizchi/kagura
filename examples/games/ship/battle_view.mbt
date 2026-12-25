@@ -6,9 +6,11 @@ fn ShipGame::draw_battle(
 ) -> Unit {
   self.fx.shaken(canvas, () => {
     draw_sea(canvas)
-    draw_foe_hull(canvas, battle.foe)
+    self.at_foe(canvas, () => draw_foe_hull(canvas, battle.foe))
     draw_our_hull(canvas, battle.ship)
-    draw_foe_rooms(canvas, battle)
+    self.at_foe(canvas, () => {
+      draw_foe_rooms(canvas, battle, asking=!self.cutscenes.is_playing())
+    })
     self.draw_our_rooms(canvas, battle)
     draw_foam(canvas)
     self.draw_shield(
@@ -17,12 +19,14 @@ fn ShipGame::draw_battle(
       battle.ship.room(Shield).working(),
       ours=true,
     )
-    self.draw_shield(
-      canvas,
-      battle.foe.barrier,
-      battle.foe.shield_limit(),
-      ours=false,
-    )
+    self.at_foe(canvas, () => {
+      self.draw_shield(
+        canvas,
+        battle.foe.barrier,
+        battle.foe.shield_limit(),
+        ours=false,
+      )
+    })
     draw_threats(canvas, battle)
     draw_shots(canvas, battle)
     self.draw_streaks(canvas)
@@ -31,7 +35,7 @@ fn ShipGame::draw_battle(
   if self.knows_crew() {
     self.draw_crew_bar(canvas, battle)
   }
-  draw_foe_guns(canvas, battle)
+  self.at_foe(canvas, () => draw_foe_guns(canvas, battle))
   self.draw_panels(canvas, battle)
 }
 

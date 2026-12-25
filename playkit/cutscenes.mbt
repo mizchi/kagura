@@ -3,8 +3,8 @@
 /// the game, and draws what is said. `mizchi/kagura_core/cutscene` tells how to
 /// write a scene.
 ///
-/// `V` is what a scene looks through, `@stage.View` in 3D. A 2D game writes
-/// `Cutscenes[Unit]` and has no shots.
+/// `V` is what a scene looks through: `@stage.View` in 3D, `Camera` in 2D, or
+/// `Unit` when no scene moves the picture.
 pub struct Cutscenes[V] {
   /// For its `report`, and for `skip` in a test.
   director : @cutscene.Director[V]

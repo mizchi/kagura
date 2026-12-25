@@ -9,11 +9,14 @@ pub struct Camera {
   /// Size of the picture in logical pixels, as in `run`.
   width : Double
   height : Double
+  /// The map is the screen itself, so nothing may be cut off at its edges.
+  priv whole : Bool
 }
 
 ///|
-/// Without `x`, `y` and `zoom` it shows what a canvas shows without a camera.
-/// Small letters and pixels are sharpest at a whole `zoom`.
+/// Without `x`, `y` and `zoom` it shows what a canvas shows without a camera: for
+/// games on one screen that only move it in a cutscene. Small letters and pixels
+/// are sharpest at a whole `zoom`.
 pub fn Camera::new(
   x? : Double,
   y? : Double,
@@ -27,6 +30,7 @@ pub fn Camera::new(
     zoom,
     width,
     height,
+    whole: x is None && y is None && zoom == 1.0,
   }
 }
 
@@ -39,7 +43,7 @@ pub fn Camera::framing(
   y : Double,
   zoom~ : Double = self.zoom,
 ) -> Camera {
-  { ..self, x, y, zoom, }
+  { ..self, x, y, zoom, whole: false, }
 }
 
 ///|
@@ -113,14 +117,18 @@ pub impl @cutscene.Blend for Camera with fn blend(self, other, t) {
     x: lerp(self.x, other.x, done),
     y: lerp(self.y, other.y, done),
     zoom: self.zoom / @math.pow(ratio, t),
+    whole: false,
   }
 }
 
 ///|
 /// Draw the map as `camera` sees it. Buttons and areas inside are where they
 /// appear, and what is out of sight cannot be pressed. Draw the background
-/// before and the HUD after, outside of `map`: only there `problems` reports text
-/// that leaves the screen.
+/// before and the HUD after, outside of `map`. A game on one screen can draw all
+/// of it inside.
+///
+/// `problems` does not report text inside that leaves the screen, unless the
+/// camera is `Camera::new()` and nothing moved it.
 pub fn Canvas::through(
   self : Canvas,
   camera : Camera,
@@ -128,7 +136,7 @@ pub fn Canvas::through(
 ) -> Unit {
   let (x, y) = camera.origin()
   let before = self.filming
-  self.filming = true
+  self.filming = before || !camera.whole
   self.placed(x, y, camera.zoom, map)
   self.filming = before
 }

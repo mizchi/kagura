@@ -134,6 +134,18 @@ pub fn World::new(income~ : Income = ConstructionCredit) -> World {
 }
 
 ///|
+/// A fort that has come through the waves before this one, with gold to build
+/// what it should have by then. For starting late.
+pub fn World::before(wave : Int32) -> World {
+  {
+    ..World::new(),
+    wave: wave - 1,
+    gold: 4000,
+    losses: Array::make(wave - 1, 0),
+  }
+}
+
+///|
 /// Enemies are walking or still to come.
 pub fn World::fighting(self : World) -> Bool {
   self.enemies.length() > 0 || self.spawns.length() > 0

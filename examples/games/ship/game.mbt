@@ -39,6 +39,10 @@ priv struct ShipGame {
   /// Labels shown lately, and the steps until they count as gone.
   mut labels : Int32
   mut label_ticks : Int32
+  cutscenes : @kit.Cutscenes[@kit.Camera]
+  /// How far away the enemy still is: 0 when it is in place, which it always is
+  /// but in the scene that shows it coming.
+  mut away : Double
 }
 
 ///|
@@ -58,6 +62,8 @@ fn ShipGame::new(seed : Int32) -> ShipGame {
     ripples: [0, 0],
     labels: 0,
     label_ticks: 0,
+    cutscenes: @kit.Cutscenes::new(),
+    away: 0.0,
   }
 }
 
@@ -103,6 +109,10 @@ impl @kit.Game for ShipGame with fn step(self, frame) {
     self.label_ticks -= 1
   } else {
     self.labels = 0
+  }
+  let frame = self.cutscenes.step(frame)
+  if self.cutscenes.is_playing() {
+    return
   }
   match self.screen.current() {
     Title => if frame.click == "start" { self.restart() }
@@ -162,7 +172,9 @@ fn ShipGame::sail(self : ShipGame, row : Int32) -> Unit {
   self.notice.clear()
   if self.voyage.stage == Fight {
     self.open_battle()
-    if lesson(self.voyage.column) is Some(_) {
+    if self.voyage.place().kind is Sea(Flagship) {
+      self.cutscenes.play(self.meet_flagship())
+    } else if lesson(self.voyage.column) is Some(_) {
       self.screen.show(Teach)
     }
   }

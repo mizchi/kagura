@@ -1,25 +1,7 @@
 ///|
 impl @kit.Game for Rogue with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
-  self.fx.shaken(canvas, () => {
-    self.draw_board(canvas)
-    self.draw_marks(canvas)
-    self.draw_people(canvas)
-    self.fx.draw(canvas)
-  })
-  let hovering = view.area(canvas, "board")
-  self.draw_edges(canvas)
-  self.draw_status(canvas)
-  self.draw_side(canvas)
-  self.draw_log(canvas)
-  let (hint, color) = self.hint()
-  @kit.hint_bar(canvas, view.x, 494.0, 704.0, 42.0, hint, color~)
-  if self.screen.current() == Play && self.world.status == Playing {
-    self.draw_cards(canvas, hovering)
-    if self.world.perks > 0 {
-      self.draw_perks(canvas)
-    }
-  }
+  let camera = self.cutscenes.view(@kit.Camera::new())
+  canvas.through(camera, () => self.draw_play(canvas))
   match self.screen.current() {
     Title => self.draw_title(canvas)
     Over => {
@@ -40,6 +22,32 @@ impl @kit.Game for Rogue with fn draw(self, canvas) {
   }
   if self.reading {
     self.draw_notes(canvas)
+  }
+  self.cutscenes.draw(canvas)
+}
+
+///|
+/// The board and everything around it: a scene looks at all of it.
+fn Rogue::draw_play(self : Rogue, canvas : @kit.Canvas) -> Unit {
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
+  self.fx.shaken(canvas, () => {
+    self.draw_board(canvas)
+    self.draw_marks(canvas)
+    self.draw_people(canvas)
+    self.fx.draw(canvas)
+  })
+  let hovering = view.area(canvas, "board")
+  self.draw_edges(canvas)
+  self.draw_status(canvas)
+  self.draw_side(canvas)
+  self.draw_log(canvas)
+  let (hint, color) = self.hint()
+  @kit.hint_bar(canvas, view.x, 494.0, 704.0, 42.0, hint, color~)
+  if self.screen.current() == Play && self.world.status == Playing {
+    self.draw_cards(canvas, hovering)
+    if self.world.perks > 0 {
+      self.draw_perks(canvas)
+    }
   }
 }
 

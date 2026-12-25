@@ -6,6 +6,27 @@ let road : Int32 = 0x8a7350
 
 ///|
 impl @kit.Game for TowerDefense with fn draw(self, canvas) {
+  let camera = self.cutscenes.view(@kit.Camera::new())
+  canvas.through(camera, () => self.draw_play(canvas))
+  match self.screen.current() {
+    Title => draw_title(canvas)
+    Over => {
+      let won = self.world.status == Won
+      @kit.result_card(
+        canvas,
+        won~,
+        title=if won { "砦を守り切った" } else { "砦が落ちた" },
+        lines=self.review(),
+      )
+    }
+    Play => ()
+  }
+  self.cutscenes.draw(canvas)
+}
+
+///|
+/// The board and everything around it: a scene looks at all of it.
+fn TowerDefense::draw_play(self : TowerDefense, canvas : @kit.Canvas) -> Unit {
   canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     draw_ground(canvas)
@@ -24,25 +45,12 @@ impl @kit.Game for TowerDefense with fn draw(self, canvas) {
     self.fx.draw(canvas)
   })
   let hovering = board.area(canvas, "board")
-  if hovering && self.screen.current() == Play {
+  if hovering && self.screen.current() == Play && !self.cutscenes.is_playing() {
     self.draw_cursor(canvas)
   }
   self.draw_status(canvas)
   self.draw_side(canvas)
   self.notice.bar(canvas, board.x, 486.0, 720.0, 46.0, hint=() => self.hint())
-  match self.screen.current() {
-    Title => draw_title(canvas)
-    Over => {
-      let won = self.world.status == Won
-      @kit.result_card(
-        canvas,
-        won~,
-        title=if won { "砦を守り切った" } else { "砦が落ちた" },
-        lines=self.review(),
-      )
-    }
-    Play => ()
-  }
 }
 
 ///|

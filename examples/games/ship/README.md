@@ -45,6 +45,12 @@ just dev ship
 
 火薬庫だけを狙い、動力も動かさない船長は、危ない時に逃げると146回、逃げないと74回、最後の戦いまで進みました。港に着いた数は7回と8回で、逃げるだけでは勝てません。船体が残り7で手ごわい早船に会った場面では、逃げた船は100回中99回残り、戦い続けた船は残りませんでした。
 
+最後の区画に入ると、大船が現れて港の入口をふさぐシーンが入り、そのあとに戦いの説明が出ます。クリックで台詞を送り、Esc か右上の表示の長押しで飛ばせます。そこだけ確かめるときは、次のように始めます。船は最初の装備のままなので、難しさの確認には使えません。
+
+```sh
+kagura play ship --initial-state harbor "click sail" "until ui line exists" "shot harbor.png"
+```
+
 ## 構成
 
 - `sim/` — 規則だけ。時間は1/60秒の刻み、乱数は種から。
@@ -52,7 +58,7 @@ just dev ship
   - `battle.mbt` 撃ち合い、`forecast.mbt` 撃つ前の予測、`crisis.mbt` 火・水・敵の乗りこみと乗員の仕事
   - `chart.mbt` 航路、`deals.mbt` 品と店、`voyage.mbt` 全体の進行
 - `game.mbt` — 画面の状態と、航路・選択・店の操作、`battle.mbt` — 戦いの操作、`effects.mbt` — 戦いの音と効果。
-- `text.mbt` — 名前と説明、`lessons.mbt` — 新しい要素の説明、`hints.mbt` — 「今やること」と結果の振り返り。
+- `text.mbt` — 名前と説明、`lessons.mbt` — 新しい要素の説明、`hints.mbt` — 「今やること」と結果の振り返り、`scene.mbt` — 大船が現れるシーン。
 - 描画は、`view.mbt` 全体と上の帯、`battle_view.mbt` 戦いの画面、`ships_view.mbt` 海と船体と盾、`rooms_view.mbt` 部屋と乗員、`shots_view.mbt` 弾、`panel_view.mbt` 動力・大砲・発射の操作盤、`chart_view.mbt` 海図、`places_view.mbt` 選択と店。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`playkit`](../../../playkit/README.md)。

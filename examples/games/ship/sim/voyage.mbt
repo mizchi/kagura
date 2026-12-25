@@ -59,6 +59,16 @@ pub fn Voyage::new(seed : Int32) -> Voyage {
 }
 
 ///|
+/// A voyage with only the harbor left, in the ship it began with. For starting
+/// late.
+pub fn Voyage::before_harbor(seed : Int32) -> Voyage {
+  let voyage = { ..Voyage::new(seed), column: shield_column, }
+  voyage.refit()
+  voyage.column = columns - 2
+  voyage
+}
+
+///|
 /// Rows of the next column that can be chosen. Never empty before the harbor:
 /// sailing on costs nothing.
 pub fn Voyage::ways(self : Voyage) -> Array[Int32] {

@@ -30,10 +30,16 @@ just dev roguelike
 - **長居はできません。** たいまつの油はターンごとに減り、下の階に初めて着いた時だけ増えます。消えるとHPがもどらず、寒さで減ります。敵はあとから湧かないので、待っても稼げません。
 - **寄り道を選べます。** 途中の階の「かぎ穴の扉」には、強い敵と良い物があります。入らなくても先へ進めます。
 
+灯に着くと、光が階全体に広がるシーンのあとに結果が出ます。クリックで台詞を送り、Esc か右上の表示の長押しで飛ばせます。そこだけ確かめるときは、次のように始めます。
+
+```sh
+kagura play roguelike --initial-state light "click stairs" "until ui line exists" "shot light.png"
+```
+
 ## 構成
 
 - `sim/` — 規則だけ。`build.mbt` が階を作り、`world.mbt`・`fight.mbt`・`monster.mbt`・`item.mbt` が1ターンを進めます。`forecast.mbt` は戦いの見込み、`advice.mbt` は「今やること」の判断、`explore.mbt` は自動の移動、`knowledge.mbt` は手帳です。乱数は種から決まります。
-- `game.mbt` — 画面の状態、`input.mbt` — 操作、`react.mbt` — 出来事を文・音・演出にする部分、`text.mbt` — 「今やること」の文言、`review.mbt` — 結果画面の文言。
+- `game.mbt` — 画面の状態、`input.mbt` — 操作、`react.mbt` — 出来事を文・音・演出にする部分、`text.mbt` — 「今やること」の文言、`review.mbt` — 結果画面の文言、`scene.mbt` — 灯に着いたシーン。
 - `board.mbt`・`panel.mbt`・`cards.mbt`・`notes.mbt`・`view.mbt` — 描画。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
 - 土台は [`playkit`](../../../playkit/README.md)。

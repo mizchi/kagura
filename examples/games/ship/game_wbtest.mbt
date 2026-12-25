@@ -6,6 +6,7 @@ fn in_battle(column : Int32) -> (ShipGame, @sim.Battle) raise {
   for _ in 0..<4000 {
     if game.voyage.column == column &&
       game.screen.current() is Play &&
+      !game.cutscenes.is_playing() &&
       game.voyage.battle is Some(battle) {
       return (game, battle)
     }

@@ -272,6 +272,33 @@ fn World::upkeep(self : World) -> Unit {
 }
 
 ///|
+/// An attempt that has come to the last floor and stands next to the light, with
+/// the way there known and nobody around. For starting late.
+pub fn World::beside_light(seed : Int32) -> World {
+  let world = World::new(seed)
+  while world.floors.length() < depth_count {
+    world.floors.push(build(world.rng, world.floors.length() + 1))
+  }
+  world.depth = depth_count
+  let floor = world.floor()
+  floor.monsters.clear()
+  guard! floor.cells.search(Light) is Some(light)
+  let reach = floor.distances(light, _ => true)
+  for at, away in reach {
+    if away == 1 {
+      world.at = at
+    }
+    if away >= 0 {
+      for step in steps {
+        floor.known[at + step] = true
+      }
+    }
+  }
+  world.look()
+  world
+}
+
+///|
 /// Step onto a neighbouring cell. Enemies in the way are not attacked here.
 pub fn World::walk(self : World, to : Int32) -> Bool {
   let floor = self.floor()

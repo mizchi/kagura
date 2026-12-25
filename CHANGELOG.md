@@ -119,6 +119,9 @@ All notable changes to this project will be documented in this file.
   scene and skips it at every step.
 - `kagura_playkit.Camera` and `Canvas::through`: draw a map larger than the screen, or a
   part of it enlarged. Buttons and areas on it are pressed where they appear.
+- Three games have a scene: the general in `tower_defense`, the flagship in `ship` and
+  the light in `roguelike`. `kagura play <game> --initial-state general|harbor|light`
+  begins shortly before it.
 - `kagura_core/inputstate.InputGate`: lets only some input through. What was pressed
   meanwhile stays away from the game until it is let go.
 - `Camera3D::blend` and `Camera3D::framing`.

@@ -22,6 +22,28 @@ fn letter(row : String, index : Int32) -> @kit.Key {
 
 ///|
 impl @kit.Game for ShipGame with fn draw(self, canvas) {
+  let camera = self.cutscenes.view(@kit.Camera::new())
+  canvas.through(camera, () => self.draw_voyage(canvas))
+  match self.screen.current() {
+    Title => draw_title(canvas)
+    Teach =>
+      if lesson(self.voyage.column) is Some(lesson) {
+        draw_lesson(canvas, lesson)
+      }
+    Over => {
+      let won = self.voyage.stage == Arrived
+      let title = if won { "港に着いた" } else { "船が沈んだ" }
+      @kit.result_card(canvas, won~, title~, lines=self.review())
+    }
+    Play => ()
+  }
+  self.cutscenes.draw(canvas)
+}
+
+///|
+/// The battle or the chart with everything around it: a scene looks at all of
+/// it.
+fn ShipGame::draw_voyage(self : ShipGame, canvas : @kit.Canvas) -> Unit {
   canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   match self.voyage.battle {
     Some(battle) => self.draw_battle(canvas, battle)
@@ -41,19 +63,6 @@ impl @kit.Game for ShipGame with fn draw(self, canvas) {
   }
   let color = if urgent { ui.orange } else { ui.sky }
   @kit.hint_bar(canvas, 8.0, 491.0, 944.0, 44.0, line, color~)
-  match self.screen.current() {
-    Title => draw_title(canvas)
-    Teach =>
-      if lesson(self.voyage.column) is Some(lesson) {
-        draw_lesson(canvas, lesson)
-      }
-    Over => {
-      let won = self.voyage.stage == Arrived
-      let title = if won { "港に着いた" } else { "船が沈んだ" }
-      @kit.result_card(canvas, won~, title~, lines=self.review())
-    }
-    Play => ()
-  }
 }
 
 ///|

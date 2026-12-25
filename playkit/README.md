@@ -115,7 +115,8 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 - ボタンとマスは、見えている場所で押せます。画面の外にあるものは押せず、`kagura play` の一覧にも出ません。
 - `camera.place(frame.x, frame.y)` で、ポインターの下にある地図の位置がわかります。`camera.screen(x, y)` はその逆で、大きさを変えたくない表示を重ねるときに使います。
 - 文字とドット絵は、整数の倍率でいちばんくっきり見えます。
-- `through` の中の文字は、画面の端で切れても点検で指摘されません。
+- 盤も操作欄も1画面に収まるゲームは、全体を `canvas.through(self.cutscenes.view(@kit.Camera::new()), …)` の中に描きます。ふだんの見た目は変わらず、シーンで寄ると、操作欄は画面の外へ流れます。
+- `through` の中の文字は、画面の端で切れても点検で指摘されません。何も指定しない `Camera::new()` のままなら、ふだんどおり指摘されます。
 - `run` の `width` / `height` を変えたら、`Camera::new` にも同じ値を渡します。
 
 ## カットシーン
@@ -142,6 +143,8 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 - シーンの間に押したキーは、離すまでゲームに届きません。矢印キーと WASD だけは、終わった直後から働きます。変えるときは `Cutscenes::new(walk=…)` で指定します。
 - 台詞の箱はテーマの窓と同じ縁になります。1行は全角で23文字までで、あふれると折り返し、箱が上に伸びます。
 - テストは `@testing.watch(シーンが始まったゲームを作る関数, game => game.cutscenes)` です。最後まで見て、文字が読めて画面に収まるかを調べ、すべての時点で飛ばして `snapshot` を比べます。
+- シーンのあとに説明や結果の札を出すときは、`Cutscene::new("名前", back=0)` にして、`..shot(blend=40, (camera, _) => camera)..wait(40)` で視点を戻してから、`fact` で札を開きます。戻る途中の画面に札が重なりません。
+- 実例は [峠の砦](../examples/games/tower_defense/scene.mbt)、[遠い港まで](../examples/games/ship/scene.mbt)、[地の底の灯](../examples/games/roguelike/scene.mbt) です。後半の場面は `--initial-state` で始められるようにしておくと、そこまで遊ばずにシーンを確かめられます。
 
 ## 保存
 

@@ -190,7 +190,11 @@ impl Game for Explorer with fn draw(self, canvas) {
 
 ///|
 test "what is on the map is pressed where it appears" {
-  let runner = Runner::new(Explorer::new(Camera::new()), 960, 540)
+  let runner = Runner::new(
+    Explorer::new(Camera::new(x=480.0, y=270.0)),
+    960,
+    540,
+  )
   let press = (line : String) => {
     runner.game.log.clear()
     let answer = runner.obey(line)
@@ -214,7 +218,11 @@ test "what is on the map is pressed where it appears" {
 
 ///|
 test "a scene takes the camera over the map and gives it back" {
-  let runner = Runner::new(Explorer::new(Camera::new()), 960, 540)
+  let runner = Runner::new(
+    Explorer::new(Camera::new(x=480.0, y=270.0)),
+    960,
+    540,
+  )
   let scene : @cutscene.Cutscene[Camera] = @cutscene.Cutscene::new("chest")
   runner.game.cutscenes.play(
     scene
@@ -253,4 +261,21 @@ test "a box on the map hides the words under it at any zoom" {
     canvas.text(1700.0, 300.0, "地名", color=0xffffff)
   })
   assert_eq(canvas.problems(), [])
+}
+
+///|
+test "a game on one screen is told of text that leaves it, but not in a shot" {
+  let problems = (camera : Camera) => {
+    let canvas = Canvas::new()
+    canvas.through(camera, () => canvas.text(940.0, 20.0, "残り時間"))
+    canvas.problems()
+  }
+  let camera = Camera::new()
+  assert_eq(problems(camera), ["text leaves the screen: 残り時間"])
+  assert_eq(problems(camera.within(0.0, 0.0, 960.0, 540.0)).length(), 1)
+  let shot = camera.framing(900.0, 30.0, zoom=2.0)
+  assert_eq(problems(shot), [])
+  assert_eq(problems(@cutscene.Blend::blend(camera, shot, 0.1)), [])
+  // A map that happens to be at its beginning is still a map.
+  assert_eq(problems(Camera::new(x=480.0, y=270.0)), [])
 }

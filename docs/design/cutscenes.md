@@ -2,6 +2,14 @@
 
 ゲームの途中で操作を限定し、カメラと登場人物を動かして見せるシーンを、コードで書く仕組み。中核は [`core/cutscene`](../../core/cutscene/)、実例は [`character_starter` の台本](../../examples/demos-3d/character_starter/lesson.mbt)（`kagura new --3d` の雛形にも入る）。
 
+playkit の2D のゲームでは、次の3本に入れた。どれも `scene.mbt` に台本だけを置いている。
+
+| ゲーム | いつ | 使っている手順 |
+|---|---|---|
+| [峠の砦](../../examples/games/tower_defense/scene.mbt) | 最後の波で大将が現れたとき | 敵と城へ順に寄る。戦いは止まり、1回のゲームで1度だけ流れる |
+| [遠い港まで](../../examples/games/ship/scene.mbt) | 最後の区画に入ったとき | `during` で敵船が入ってくる。終わると `fact` で説明の画面を開く |
+| [地の底の灯](../../examples/games/roguelike/scene.mbt) | 灯に着いたとき | 寄ってから引き、`during` で光を広げる。終わると `fact` で結果の画面を開く |
+
 ## 書き方
 
 シーンは手順の並びで、上から順に読む。時間がかかるのは `wait`、`line`、`until` だけで、ほかは始めたらすぐ次へ進む。

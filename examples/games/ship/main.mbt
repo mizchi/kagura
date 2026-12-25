@@ -1,4 +1,6 @@
 ///|
 fn main {
-  @kit.run(ShipGame::new(@kit.host_seed()), title="遠い港まで")
+  let game = ShipGame::new(@kit.host_seed())
+  game.jump(@kit.host_start())
+  @kit.run(game, title="遠い港まで")
 }

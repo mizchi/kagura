@@ -129,6 +129,12 @@ fn Pilot::fight(self : Pilot, battle : @sim.Battle) -> Unit raise {
 fn Pilot::act(self : Pilot) -> Unit raise {
   let game = self.game
   let voyage = game.voyage
+  if game.cutscenes.is_playing() {
+    if @testing.offers(game, "line") {
+      game.click("line")
+    }
+    return
+  }
   match game.screen.current() {
     Title => game.click("start")
     Teach => game.click("ready")

@@ -3,24 +3,6 @@
 // ============================================================
 
 ///|
-test "pseudo_random: deterministic output" {
-  let a = pseudo_random(42)
-  let b = pseudo_random(42)
-  inspect(a, content=b.to_string())
-  // Different seeds produce different results
-  let c = pseudo_random(100)
-  assert_true(a != c)
-}
-
-///|
-test "pseudo_random_double: range 0..1" {
-  let v = pseudo_random_double(42)
-  assert_true(v >= 0.0 && v <= 1.0)
-  let v2 = pseudo_random_double(999)
-  assert_true(v2 >= 0.0 && v2 <= 1.0)
-}
-
-///|
 test "distance_sq: basic" {
   let d = distance_sq(0.0, 0.0, 3.0, 4.0)
   assert_true((d - 25.0).abs() < 0.001)
@@ -73,7 +55,7 @@ test "player: initial position at world center" {
 ///|
 test "player: move right with D key" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   let old_x = state.player.x
   // Press D key (68)
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [68])
@@ -84,7 +66,7 @@ test "player: move right with D key" {
 ///|
 test "player: move left with A key" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   let old_x = state.player.x
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [65])
   state.update(input)
@@ -94,7 +76,7 @@ test "player: move left with A key" {
 ///|
 test "player: move up with W key" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   let old_y = state.player.y
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [87])
   state.update(input)
@@ -104,7 +86,7 @@ test "player: move up with W key" {
 ///|
 test "player: diagonal movement normalized" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   let start_x = state.player.x
   let start_y = state.player.y
   // Press W + D simultaneously
@@ -120,7 +102,7 @@ test "player: diagonal movement normalized" {
 ///|
 test "player: clamp to world boundary" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 2.0
   state.player.y = 2.0
   // Move left + up to try to go out of bounds
@@ -134,7 +116,7 @@ test "player: clamp to world boundary" {
 ///|
 test "camera: follows player" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   // Move player right
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [68])
   state.update(input)
@@ -150,7 +132,7 @@ test "camera: follows player" {
 ///|
 test "enemy spawn: creates enemy at camera edge" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.spawn_timer = 119
   let input = @core.empty_input_snapshot()
   state.update(input)
@@ -162,7 +144,7 @@ test "enemy spawn: creates enemy at camera edge" {
 ///|
 test "enemy: chases player" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   state.enemies.push({
@@ -185,7 +167,7 @@ test "enemy: chases player" {
 ///|
 test "enemy: max limit enforced" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   // Fill to max
   for i = 0; i < max_enemies; i = i + 1 {
     state.enemies.push({
@@ -212,7 +194,7 @@ test "enemy: max limit enforced" {
 ///|
 test "projectile weapon: fires at nearest enemy" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   // Place enemy to the right
@@ -238,7 +220,7 @@ test "projectile weapon: fires at nearest enemy" {
 ///|
 test "projectile: hits enemy and damages" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   // Place projectile right on top of enemy
   state.enemies.push({
     x: 500.0,
@@ -272,7 +254,7 @@ test "projectile: hits enemy and damages" {
 ///|
 test "projectile: kills enemy and spawns gem" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   // Place enemy far enough that gem won't be auto-collected (> gem_collect_dist)
   state.enemies.push({
     x: 550.0,
@@ -308,7 +290,7 @@ test "projectile: kills enemy and spawns gem" {
 ///|
 test "orbit weapon: position calculation" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.orbit_weapons.push({
     angle: 0.0,
     speed: 0.05,
@@ -327,7 +309,7 @@ test "orbit weapon: position calculation" {
 ///|
 test "orbit weapon: damages enemy on contact" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   state.orbit_weapons.push({
@@ -361,7 +343,7 @@ test "orbit weapon: damages enemy on contact" {
 ///|
 test "area weapon: damages enemies in range" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   state.area_weapon.timer = 179 // about to fire
@@ -402,7 +384,7 @@ test "area weapon: damages enemies in range" {
 ///|
 test "gem: collected when near player" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   state.gems.push({ x: 490.0, y: 360.0, alive: true, value: 1, })
@@ -417,7 +399,7 @@ test "gem: collected when near player" {
 ///|
 test "gem: not collected when far" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   state.gems.push({ x: 600.0, y: 360.0, alive: true, value: 1, })
@@ -431,7 +413,7 @@ test "gem: not collected when far" {
 ///|
 test "xp: level up triggers" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.xp = 7
   state.xp_to_next = 8
   state.player.x = 480.0
@@ -440,7 +422,7 @@ test "xp: level up triggers" {
   let input = @core.empty_input_snapshot()
   state.update(input)
   // Should transition to level up mode
-  inspect(state.game_mode, content="2")
+  assert_eq(state.screen.id(), "levelup")
   inspect(state.level, content="2")
   inspect(state.upgrade_choices.length(), content="3")
 }
@@ -496,47 +478,49 @@ test "upgrade: hp heal capped at max" {
 ///|
 test "title to play on space press" {
   let state = SurvivorState::new()
-  state.game_mode = 0
+  state.screen.show(Title)
   // First frame: no input
   let empty = @core.empty_input_snapshot()
   state.update(empty)
-  inspect(state.game_mode, content="0")
+  assert_eq(state.screen.id(), "title")
   // Second frame: press space
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [32])
   state.update(input)
-  inspect(state.game_mode, content="1")
+  assert_eq(state.screen.id(), "playing")
 }
 
 ///|
 test "gameover on zero hp" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.hp = 0
   let input = @core.empty_input_snapshot()
   state.update(input)
-  inspect(state.game_mode, content="3")
+  assert_eq(state.screen.id(), "gameover")
 }
 
 ///|
 test "gameover to title on space press" {
   let state = SurvivorState::new()
-  state.game_mode = 3
+  state.screen.show(Playing)
+  state.screen.show(GameOver)
   state.score = 100
   // First frame: no input
   let empty = @core.empty_input_snapshot()
   state.update(empty)
-  inspect(state.game_mode, content="3")
+  assert_eq(state.screen.id(), "gameover")
   // Second frame: press space
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [32])
   state.update(input)
-  inspect(state.game_mode, content="0")
+  assert_eq(state.screen.id(), "title")
   inspect(state.score, content="0")
 }
 
 ///|
 test "levelup: select and confirm" {
   let state = SurvivorState::new()
-  state.game_mode = 2
+  state.screen.show(Playing)
+  state.screen.show(LevelUp)
   state.upgrade_choices = [
     upgrade_proj_rate, upgrade_proj_dmg, upgrade_orbit_add,
   ]
@@ -548,7 +532,7 @@ test "levelup: select and confirm" {
   // Confirm with space
   let input = @core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [32])
   state.update(input)
-  inspect(state.game_mode, content="1")
+  assert_eq(state.screen.id(), "playing")
   assert_true(state.projectile_weapon.interval < old_interval)
 }
 
@@ -559,7 +543,7 @@ test "levelup: select and confirm" {
 ///|
 test "enemy-player collision: damages player" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.player.x = 480.0
   state.player.y = 360.0
   state.player.hp = 10
@@ -582,7 +566,7 @@ test "enemy-player collision: damages player" {
 ///|
 test "difficulty: increases over time" {
   let state = SurvivorState::new()
-  state.game_mode = 1
+  state.screen.show(Playing)
   state.survival_time = 599
   let input = @core.empty_input_snapshot()
   state.update(input)
@@ -592,7 +576,8 @@ test "difficulty: increases over time" {
 ///|
 test "reset: restores initial state" {
   let state = SurvivorState::new()
-  state.game_mode = 3
+  state.screen.show(Playing)
+  state.screen.show(GameOver)
   state.score = 100
   state.level = 5
   state.xp = 10
@@ -607,7 +592,7 @@ test "reset: restores initial state" {
     hit_timer: 0,
   })
   state.reset()
-  inspect(state.game_mode, content="0")
+  assert_eq(state.screen.id(), "title")
   inspect(state.score, content="0")
   inspect(state.level, content="1")
   inspect(state.enemies.length(), content="0")

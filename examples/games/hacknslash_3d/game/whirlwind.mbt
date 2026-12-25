@@ -89,7 +89,7 @@ fn GameWorld::tick_whirlwind(self : GameWorld) -> Unit {
   }
   if self.player.hp <= 0 ||
     self.player.dash_timer > 0 ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != UIMode::None {
     self.stop_whirlwind()
     return

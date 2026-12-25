@@ -1,7 +1,7 @@
 ///|
 test "hunter slots replace execution, swap assignments and reject invalid or unlearned actions" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   assert_eq(w.hunter_slots, [74, 50, 86, 70])
   assert_true(w.assign_hunter_slot(0, 50))
   assert_eq(w.hunter_slots, [50, 74, 86, 70])
@@ -16,7 +16,7 @@ test "hunter slots replace execution, swap assignments and reject invalid or unl
 ///|
 test "hunter charge and dash strike are one action with one cooldown" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   assert_true(w.request_charge(0.0))
   assert_true(w.arts.action is Some({ kind: DashArt, .. }))
   assert_true(w.player_charge is None)

@@ -21,7 +21,7 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 トップページ（`/`）が唯一の一覧で、旧 `/examples/` はそこへ転送する。生成元は `scripts/pages-game-gallery.mjs`。
 
 - 公開デモの説明・操作・画面サイズは `scripts/web-demo-data.mjs` の `DEMO_PAGES` に置く。追加すると `/<id>/` のビルドと一覧への掲載が同時に行われる。
-- `preview: "native"` の項目はブラウザで動かないため、`NATIVE_DEMOS` に置き、実行コマンド付きで載せる。
+- 掲載する example はブラウザで動くこと。native 専用の動作確認は `smoke/` と `experimental/` に置く。
 - `catalog.json` の項目が一覧のどこからも辿れない場合は `just pages-gallery-test` が失敗する。
 - ゲーム・デモ・Studio・IRON YARD の画面には一覧へ戻るリンクを出す。Studio は `studio/?example=<id>` で指定した example を開く。
 
@@ -89,6 +89,7 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | Example | 目的 |
 |---|---|
 | [Arena 3D](games/arena3d/arena3d.kgrprj) | 一人称・三人称、射撃・ジャンプ、箱や球の剛体物理を組み合わせる例 |
+| [AFTERSHIFT](games/belt_action/belt_action.kgrprj) | 予備動作を読み、奥行き移動と回避から反撃するベルトスクロールアクション |
 | [Card Game](games/card_game/card_game.kgrprj) | カード効果・ターン制戦闘・経済バランスを扱う例 |
 | [Character Starter](demos-3d/character_starter/character_starter.kgrprj) | 素体と共通モーションで 3D キャラクターの操作を作り始める雛形。`kagura new --3d` と同じ内容 |
 | [Collision 3D](demos-3d/collision3d_demo/collision3d_demo.kgrprj) | レイ・AABB・球の衝突照会と broadphase を確認する |
@@ -96,6 +97,7 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | [Ecs Demo](demos-2d/ecs_demo/ecs_demo.kgrprj) | ECS のエンティティ・コンポーネント・システムを確認する |
 | [Fetch Image](demos-2d/fetch_image/fetch_image.kgrprj) | 画像リソースの非同期読込と GPU アップロードを確認する |
 | [EMBERWING](games/emberwing/emberwing.kgrprj) | ドラゴンの多重ロック・火線・編隊戦闘を扱う空中シューティング |
+| [FATHOM](games/dungeon_rpg/dungeon_rpg.kgrprj) | 6人の隊列で方眼迷宮を探索し、資源を管理しながら印章を持ち帰るコマンド式ダンジョンRPG |
 | [Flappy Bird](games/flappy_bird/flappy_bird.kgrprj) | 最小の 2D ゲームと宣言的シーン・ライブ状態編集の基準例 |
 | [Hack & Slash 3D](games/hacknslash_3d/hacknslash_3d.kgrprj) | 3D ダンジョン・装備・スキル・保存を組み合わせる統合例 |
 | [Ik Demo](demos-3d/ik_demo/ik_demo.kgrprj) | 逆運動学による関節チェーンの追従を確認する |
@@ -113,6 +115,6 @@ MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を�
 | [Skeletal Animation](demos-3d/skeletal_anim/skeletal_anim.kgrprj) | 骨格・キーフレーム・アニメーションの再生を確認する |
 | [Sprite Anim](demos-2d/sprite_anim/sprite_anim.kgrprj) | 2D スプライトのフレームアニメーションを確認する |
 | [Survivor](games/survivor/survivor.kgrprj) | 自動攻撃・大量の敵・経験値とアップグレードの 2D ゲーム例 |
-| [Terrain Demo](demos-3d/terrain_demo/terrain_demo.kgrprj) | 高さデータによる地形メッシュ生成・描画を確認する |
+| [Terrain Demo](demos-3d/terrain_demo/terrain_demo.kgrprj) | 生成したダンジョンのメッシュ化・経路探索・インスタンス描画を確認する |
 | [UI Demo](demos-2d/ui_demo/ui_demo.kgrprj) | UI ツリー・レイアウト・フォーカス・ヒット判定を確認する |
 | [VESPER](games/vesper/) | 三人称カメラ、ロックオン、回避と盾受けを試す一対一のボス戦。起動は `just dev vesper` |

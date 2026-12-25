@@ -83,7 +83,7 @@ struct SurvivorState {
   orbit_weapons : Array[OrbitWeapon]
   projectile_weapon : ProjectileWeapon
   area_weapon : AreaWeapon
-  mut game_mode : Int32 // 0=title, 1=play, 2=levelup, 3=gameover
+  screen : @scene_flow.SceneState[Screen]
   mut frame_count : Int32
   mut score : Int32
   mut survival_time : Int32
@@ -94,7 +94,7 @@ struct SurvivorState {
   mut difficulty_level : Int32
   mut upgrade_choices : Array[Int32]
   mut selected_upgrade : Int32
-  mut random_seed : Int32
+  mut rng : @random.Rng
   mut input : @inpututil.InputHelper
   mut screen_w : Double
   mut screen_h : Double
@@ -199,7 +199,7 @@ fn SurvivorState::new() -> SurvivorState {
       damage: 2,
       active_frames: 0,
     },
-    game_mode: 0,
+    screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
     frame_count: 0,
     score: 0,
     survival_time: 0,
@@ -208,7 +208,7 @@ fn SurvivorState::new() -> SurvivorState {
     level: 1,
     spawn_timer: 0,
     difficulty_level: 0,
-    random_seed: 42,
+    rng: @random.Rng::new(42),
     upgrade_choices: [],
     selected_upgrade: 0,
     input: @inpututil.new_input_helper(),
@@ -232,17 +232,7 @@ fn SurvivorState::set_viewport(
 
 ///|
 fn SurvivorState::as_gameover(self : SurvivorState) -> Unit {
-  self.game_mode = 3
-}
-
-///|
-fn SurvivorState::snapshot_state(self : SurvivorState) -> String {
-  match self.game_mode {
-    0 => "title"
-    1 => "playing"
-    2 => "levelup"
-    _ => "gameover"
-  }
+  self.screen.restore(GameOver)
 }
 
 ///|
@@ -261,7 +251,7 @@ fn SurvivorState::reset(self : SurvivorState) -> Unit {
   self.projectile_weapon.damage = 1
   self.area_weapon.timer = 0
   self.area_weapon.active_frames = 0
-  self.set_mode(0)
+  self.screen.show(Title)
   self.frame_count = 0
   self.score = 0
   self.survival_time = 0
@@ -270,7 +260,7 @@ fn SurvivorState::reset(self : SurvivorState) -> Unit {
   self.level = 1
   self.spawn_timer = 0
   self.difficulty_level = 0
-  self.random_seed = 42
+  self.rng = @random.Rng::new(42)
   self.upgrade_choices = []
   self.selected_upgrade = 0
 }
@@ -278,28 +268,6 @@ fn SurvivorState::reset(self : SurvivorState) -> Unit {
 // ============================================================
 // Helpers
 // ============================================================
-
-///|
-fn pseudo_random(seed : Int32) -> Int32 {
-  let x = seed * 1103515245 + 12345
-  (x >> 16) & 0x7FFF
-}
-
-///|
-fn pseudo_random_double(seed : Int32) -> Double {
-  pseudo_random(seed).to_double() / 32767.0
-}
-
-///|
-fn SurvivorState::next_random(self : SurvivorState) -> Int32 {
-  self.random_seed = pseudo_random(self.random_seed)
-  self.random_seed
-}
-
-///|
-fn SurvivorState::next_random_double(self : SurvivorState) -> Double {
-  self.next_random().to_double() / 32767.0
-}
 
 ///|
 fn distance_sq(x1 : Double, y1 : Double, x2 : Double, y2 : Double) -> Double {
@@ -332,11 +300,11 @@ fn SurvivorState::update(
   }
   @inpututil.update_input_helper(self.input, input)
   self.frame_count = self.frame_count + 1
-  match self.game_mode {
-    0 => self.update_title()
-    1 => self.update_play()
-    2 => self.update_levelup()
-    _ => self.update_gameover()
+  match self.screen.current() {
+    Title => self.update_title()
+    Playing => self.update_play()
+    LevelUp => self.update_levelup()
+    GameOver => self.update_gameover()
   }
 }
 
@@ -347,7 +315,7 @@ fn SurvivorState::update_title(self : SurvivorState) -> Unit {
       self.input,
       @core.empty_input_snapshot(),
     ) {
-    self.set_mode(1)
+    self.screen.show(Playing)
   }
 }
 
@@ -405,7 +373,7 @@ fn SurvivorState::update_play(self : SurvivorState) -> Unit {
   self.update_gems()
   // Check death
   if p.hp <= 0 {
-    self.set_mode(3)
+    self.screen.show(GameOver)
   }
 }
 
@@ -424,19 +392,13 @@ fn SurvivorState::update_spawn(self : SurvivorState) -> Unit {
   let kind = if self.difficulty_level < 3 {
     0 // basic only
   } else if self.difficulty_level < 6 {
-    let r = self.next_random() % 2
-    if r == 0 {
-      0
-    } else {
-      1
-    } // basic + fast
+    self.rng.below(2) // basic + fast
   } else {
-    let r = self.next_random() % 3
-    r // basic + fast + tank
+    self.rng.below(3) // basic + fast + tank
   }
   // Spawn position: random edge of camera view
-  let side = self.next_random() % 4
-  let t = self.next_random_double()
+  let side = self.rng.below(4)
+  let t = self.rng.unit()
   let margin = 20.0
   let mut sx = 0.0
   let mut sy = 0.0
@@ -731,7 +693,7 @@ fn SurvivorState::update_gems(self : SurvivorState) -> Unit {
     self.xp = self.xp - self.xp_to_next
     self.level = self.level + 1
     self.xp_to_next = 5 + self.level * 3
-    self.set_mode(2)
+    self.screen.show(LevelUp)
     self.generate_upgrade_choices()
     self.selected_upgrade = 0
   }
@@ -750,21 +712,9 @@ fn SurvivorState::update_gems(self : SurvivorState) -> Unit {
 
 ///|
 fn SurvivorState::generate_upgrade_choices(self : SurvivorState) -> Unit {
-  let choices : Array[Int32] = []
-  while choices.length() < 3 {
-    let c = self.next_random() % upgrade_count
-    let mut dup = false
-    for existing in choices {
-      if existing == c {
-        dup = true
-        break
-      }
-    }
-    if !dup {
-      choices.push(c)
-    }
-  }
-  self.upgrade_choices = choices
+  let upgrades = Array::makei(upgrade_count, id => id)
+  self.rng.shuffle(upgrades)
+  self.upgrade_choices = upgrades[:3].to_owned()
 }
 
 ///|
@@ -779,7 +729,7 @@ fn SurvivorState::update_levelup(self : SurvivorState) -> Unit {
     if self.selected_upgrade < self.upgrade_choices.length() {
       self.apply_upgrade(self.upgrade_choices[self.selected_upgrade])
     }
-    self.set_mode(1)
+    self.screen.show(Playing)
   }
 }
 
@@ -875,11 +825,11 @@ fn upgrade_name(upgrade : Int32) -> String {
 
 ///|
 fn SurvivorState::view(self : SurvivorState) -> @scene.SceneNode {
-  match self.game_mode {
-    0 => self.view_title()
-    1 => self.view_play()
-    2 => @scene.fragment([self.view_play(), self.view_levelup_overlay()])
-    _ => self.view_gameover()
+  match self.screen.current() {
+    Title => self.view_title()
+    Playing => self.view_play()
+    LevelUp => @scene.fragment([self.view_play(), self.view_levelup_overlay()])
+    GameOver => self.view_gameover()
   }
 }
 

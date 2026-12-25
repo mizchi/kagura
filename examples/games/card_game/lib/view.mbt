@@ -6,7 +6,7 @@ pub fn Game::view(self : Game) -> @scene.SceneNode {
     @scene.rect(w=l.w, h=l.h, fill=0x10151C),
     @scene.rect(y=52.0, w=l.w, h=l.h - 52.0, fill=0x151E2A),
   ]
-  if self.scene != Playing {
+  if self.scene.current() != Playing {
     return @scene.fragment([self.view_app_scene(), self.view_screen_fade()])
   }
   match run.phase {

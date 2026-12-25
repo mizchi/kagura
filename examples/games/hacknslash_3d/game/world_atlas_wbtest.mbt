@@ -1,7 +1,7 @@
 ///|
 test "region portals connect both directions and prefetch starts before reaching a boundary" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   assert_eq(world.atlas.unwrap().current, 0)
   assert_eq(world.preload_regions().length(), 0)
   world.player.x = 80.0 * tile_size
@@ -28,7 +28,7 @@ test "region portals connect both directions and prefetch starts before reaching
 ///|
 test "waypoints unlock on arrival, reject remote and locked travel, and preserve combat state" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.ui_mode = Waypoints
   assert_false(world.request_waypoint(1))
   world.enemies[0].hp = 1
@@ -59,7 +59,7 @@ test "waypoints unlock on arrival, reject remote and locked travel, and preserve
 ///|
 test "open world clearing a map never regenerates or teleports the hunter" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   for enemy in world.enemies {
     enemy.alive = false
   }
@@ -74,7 +74,7 @@ test "open world clearing a map never regenerates or teleports the hunter" {
 ///|
 test "world archives retain slain enemies, ground equipment, unlocks and active coordinates" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.enemies[0].alive = false
   world.items.push({
     x: world.player.x,
@@ -113,7 +113,7 @@ test "world archives retain slain enemies, ground equipment, unlocks and active 
 ///|
 test "loot in a visited open-world area survives a long absence" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.items = [
     {
       x: 22.0 * tile_size,

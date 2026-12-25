@@ -1,6 +1,6 @@
 ///|
 pub fn AgentSession::new(seed~ : Int32 = 42) -> AgentSession {
-  { scene: Title, seed, run: None, revision: 0, }
+  { scene: app_scene(Title), seed, run: None, revision: 0, }
 }
 
 ///|
@@ -10,7 +10,7 @@ pub fn AgentSession::start(
   seed~ : Int32 = 42,
 ) -> AgentSession {
   {
-    scene: Playing,
+    scene: app_scene(Playing),
     seed,
     run: Some(RunState::adventure(character, stage, seed~)),
     revision: 0,
@@ -40,7 +40,7 @@ fn agent_play_choice(
 /// Enumerate complete execution units, including the target. No target guessing
 /// or client-side parsing is needed to apply an opaque choice ID.
 pub fn AgentSession::choices(self : AgentSession) -> Array[AgentChoice] {
-  match self.scene {
+  match self.scene.current() {
     Title =>
       return [{ id: "begin", label: "Begin an adventure", action: Begin, }]
     CharacterSelect =>
@@ -195,10 +195,10 @@ pub fn AgentSession::step(
   }
   guard found is Some(choice) else { return IllegalChoice }
   match choice.action {
-    Begin => self.set_scene(CharacterSelect)
+    Begin => self.scene.show(CharacterSelect)
     ChooseCharacter(character) => {
       self.run = Some(RunState::adventure(character, Ascent, seed=self.seed))
-      self.set_scene(Playing)
+      self.scene.show(Playing)
     }
     _ => {
       guard self.run is Some(run) else { return IllegalChoice }

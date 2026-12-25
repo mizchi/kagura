@@ -26,12 +26,6 @@ let push_radius : Double = 14.0
 let push_strength : Double = 1.5
 
 ///|
-fn pseudo_random(seed : Int32) -> Double {
-  let n = (seed * 1103515245 + 12345).land(0x7FFFFFFF)
-  n.to_double() / 2147483647.0
-}
-
-///|
 struct Game {
   world : @ecs.World
   input : @inpututil.InputHelper
@@ -54,9 +48,10 @@ fn Game::new() -> Game {
   world.add_tag(player_id, @ecs.Tag::Player)
   world.set_velocity(player_id, { x: 0.0, y: 0.0, z: 0.0, })
   // Spawn enemies
-  for i in 0..<enemy_count {
-    let ex = pseudo_random(i * 7 + 3) * (screen_w.to_double() - 20.0) + 10.0
-    let ey = pseudo_random(i * 13 + 5) * (screen_h.to_double() - 20.0) + 10.0
+  let rng = @random.Rng::new(1)
+  for _ in 0..<enemy_count {
+    let ex = rng.between(10.0, screen_w.to_double() - 10.0)
+    let ey = rng.between(10.0, screen_h.to_double() - 10.0)
     let eid = world.spawn_at(
       @transform3d.Transform3D::from_position(@math3d.Vec3::new(ex, ey, 0.0)),
     )
@@ -234,8 +229,8 @@ fn Game::view(self : Game) -> @scene.SceneNode {
       nodes
     }),
     // HUD
-    @scene.label(x=sw / 2.0, y=8.0, content="ECS DEMO", color=0xFFFF00),
-    @scene.label(x=4.0, y=sh - 8.0, content="WASD:MOVE", color=0x888888),
+    @scene.label(x=sw / 2.0, y=12.0, content="ECS DEMO", color=0xFFFF00),
+    @scene.label(x=sw / 2.0, y=sh - 12.0, content="WASD:MOVE", color=0x888888),
   ])
 }
 

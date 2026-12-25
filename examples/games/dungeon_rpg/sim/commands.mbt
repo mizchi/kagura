@@ -1,6 +1,6 @@
 ///|
 pub fn Game::command(self : Game, action : String, arg : Int32) -> Unit raise {
-  let instance = if self.mode == Fighting &&
+  let instance = if self.mode.current() == Fighting &&
     (
       self.battle.unwrap().phase == Planning ||
       self.battle.unwrap().phase == Review
@@ -31,7 +31,7 @@ pub fn Game::command(self : Game, action : String, arg : Int32) -> Unit raise {
   self.apply_command(action, arg)
   if instance != "" {
     self.round_inputs.push(request)
-    if self.mode == Exploring {
+    if self.mode.current() == Exploring {
       ignore(
         self.experience_record(
           "loop.interrupted",
@@ -57,7 +57,7 @@ pub fn Game::command(self : Game, action : String, arg : Int32) -> Unit raise {
 fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise {
   match action {
     "enter" => {
-      if self.mode != Town && self.mode != Cleared {
+      if self.mode.current() != Town && self.mode.current() != Cleared {
         fail("宿場から出発してください")
       }
       if self.party.all(h => h.hp <= 0) {
@@ -66,7 +66,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
       self.enter()
     }
     "rest" => {
-      if self.mode != Town && self.mode != Cleared {
+      if self.mode.current() != Town && self.mode.current() != Cleared {
         fail("宿場でのみ休めます")
       }
       self.gold = (self.gold - 8).max(0)
@@ -80,7 +80,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
       )
     }
     "buy" => {
-      if (self.mode != Town && self.mode != Cleared) ||
+      if (self.mode.current() != Town && self.mode.current() != Cleared) ||
         self.gold < 6 ||
         self.potions >= 99 {
         fail("回復薬は宿場で6Gで購入できます")
@@ -90,7 +90,9 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
       self.note("回復薬を1個買った。")
     }
     "swap" => {
-      if (self.mode != Town && self.mode != Cleared) || arg < 0 || arg >= 6 {
+      if (self.mode.current() != Town && self.mode.current() != Cleared) ||
+        arg < 0 ||
+        arg >= 6 {
         fail("宿場で仲間を2人選んでください")
       }
       if self.selected < 0 {
@@ -111,7 +113,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
     | "strafe-right"
     | "interact"
     | "recall" => {
-      if self.mode != Exploring {
+      if self.mode.current() != Exploring {
         fail("探索中のみ使えます")
       }
       match action {
@@ -132,7 +134,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
       }
     }
     "field-heal" | "field-potion" => {
-      if self.mode != Exploring ||
+      if self.mode.current() != Exploring ||
         arg < 0 ||
         arg >= 6 ||
         self.party[arg].hp <= 0 ||
@@ -166,23 +168,23 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
       self.note("\{self.party[arg].name()} を回復した。", event="heal")
     }
     "loot" => {
-      if self.mode != Looting || (arg != 0 && arg != 1) {
+      if self.mode.current() != Looting || (arg != 0 && arg != 1) {
         fail("宝箱の開け方を選んでください")
       }
       self.loot(arg == 0)
     }
     "back" =>
-      if self.mode == Warning {
+      if self.mode.current() == Warning {
         self.x = self.previous_x
         self.z = self.previous_z
-        self.set_mode(Exploring)
-      } else if self.mode == Looting {
-        self.set_mode(Exploring)
+        self.mode.show(Exploring)
+      } else if self.mode.current() == Looting {
+        self.mode.show(Exploring)
       } else {
         fail("戻れません")
       }
     "challenge" => {
-      if self.mode != Warning {
+      if self.mode.current() != Warning {
         fail("守護者の部屋でのみ使えます")
       }
       self.begin_battle(true)
@@ -198,7 +200,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
     | "all-attack"
     | "all-guard"
     | "flee" => {
-      if self.mode != Fighting {
+      if self.mode.current() != Fighting {
         fail("戦闘中のみ使えます")
       }
       let b = self.battle.unwrap()
@@ -213,7 +215,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
                 instance=self.experience_round_id(),
               ),
             )
-            self.set_mode(Exploring)
+            self.mode.show(Exploring)
             self.battle = None
           } else if b.phase == Report {
             ignore(
@@ -278,7 +280,7 @@ fn Game::apply_command(self : Game, action : String, arg : Int32) -> Unit raise 
             45
           }
           if self.roll(100) < chance {
-            self.set_mode(Exploring)
+            self.mode.show(Exploring)
             self.battle = None
             self.danger = 0
             self.note("敵を振り切った。", event="step")

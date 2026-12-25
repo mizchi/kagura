@@ -1,6 +1,6 @@
 import {cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {DEMO_GROUPS, DEMO_PAGES, NATIVE_DEMOS} from './web-demo-data.mjs';
+import {DEMO_GROUPS, DEMO_PAGES} from './web-demo-data.mjs';
 
 const ASSETS = new URL('../assets/pages/', import.meta.url);
 const REPOSITORY = 'https://github.com/mizchi/kagura';
@@ -91,7 +91,7 @@ export function renderLandingHtml({catalog, demos = DEMO_PAGES}) {
   <main id="examples">
     <section class="intro" aria-labelledby="gallery-title">
       <h1 id="gallery-title">Kagura Playground</h1>
-      <p class="intro-copy">Kagura is a 2D and 3D game engine written in MoonBit. The games and demos below run in the browser, except those listed as desktop only.</p>
+      <p class="intro-copy">Kagura is a 2D and 3D game engine written in MoonBit. The games and demos below run in the browser.</p>
       <nav class="collection-nav" aria-label="Sections">
         ${categories.map(([id, title, count]) => `<a href="#${id}">${title}${count === undefined ? '' : ` <span>${count}</span>`}</a>`).join('\n        ')}
       </nav>
@@ -108,11 +108,6 @@ export function renderLandingHtml({catalog, demos = DEMO_PAGES}) {
         <h3 id="group-${slug(group)}">${escape(group)}</h3>
         <div class="demo-grid">${list.map(demo => renderDemo(demo, editable.has(demo.name))).join('\n')}</div>
       </section>`).join('\n      ')}
-      <section class="demo-group" aria-labelledby="group-desktop">
-        <h3 id="group-desktop">Desktop only</h3>
-        <p class="group-note">These examples use the native renderer and do not run in the browser. Clone the repository and run the command shown.</p>
-        <div class="demo-grid">${NATIVE_DEMOS.map(renderNativeDemo).join('\n')}</div>
-      </section>
     </section>
     <section class="collection" id="studio" aria-labelledby="heading-studio">
       <div class="section-heading"><h2 id="heading-studio">Studio</h2><p>Edit scenes, models and animations in the browser.</p></div>
@@ -167,15 +162,6 @@ function renderDemo(demo, editable) {
     <p class="description">${escape(demo.summary)}</p>
     <p class="input">${escape(demo.controls[0])}</p>
     <div class="card-links"><a class="source-link open-link" href="${escape(href)}" aria-label="Open ${escape(demo.title)}">Open demo</a>${editable ? studioLink(demo.name, demo.title) : ''}${sourceLink(demo.githubHref, demo.title)}</div>
-  </article>`;
-}
-
-function renderNativeDemo(demo) {
-  return `<article class="demo-card" id="${escape(demo.name)}">
-    <h4>${escape(demo.title)}</h4>
-    <p class="description">${escape(demo.summary)}</p>
-    <code>just run-native ${escape(demo.name)}</code>
-    <div class="card-links">${sourceLink(demo.githubHref, demo.title)}</div>
   </article>`;
 }
 

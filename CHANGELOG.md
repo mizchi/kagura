@@ -88,6 +88,16 @@ All notable changes to this project will be documented in this file.
   except `particle_demo`, which draws only particles.
 - Kagura Studio builds the render node tree from the published snapshot when a
   game declares no hierarchy.
+- `Mesh3D::flipped_triangles` lists the triangles whose front points away from their
+  normals. Renderers do not draw them.
+- `Skeleton::from_rest_pose` makes a skeleton from its bones alone. The inverse bind
+  matrices follow from the bones' local transforms.
+- `cursor_in_viewport` and `canvas_css_size` of `web_runtime_hooks`: the pointer in
+  the game's own units, whatever size the page shows the canvas at.
+- `kagura_game/scene_flow.SceneState` holds a game's scene as its own enum and changes
+  it only along the declared edges. Staying in a scene needs no edge, and `restore`
+  puts the game in a scene directly, for saves and previews.
+- `ik_demo`, `pbr_demo` and `terrain_demo` also run in the browser.
 - Kagura Studio: click a 3D object in the game view to select it. The selected node
   is outlined, and `runtime_pick` offers the same query to agents.
 - Kagura Studio: Pause and Step for games without debug code, a free camera,
@@ -130,6 +140,9 @@ All notable changes to this project will be documented in this file.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
+- `terrain3d.grid_to_mesh3d`: floors and the top, bottom, left and right of walls face
+  outward. They faced inward, so they were not drawn. Code that reversed the indices
+  to work around this has to stop doing so.
 - `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
   their unlit inside. Code that reversed the indices to work around this has to
   stop doing so.

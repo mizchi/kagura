@@ -70,3 +70,29 @@ test "custom tile_size affects positions" {
   assert_true(mesh.vertex_data[0] == 0.0) // px of first vert
   assert_true(mesh.vertex_data[8] == 2.0) // px of second vert
 }
+
+///|
+/// Floors and four of the six wall faces used to be listed the other way round,
+/// so they were missing from the picture.
+test "every tile is seen from the side its normals point to" {
+  for tile in [@terrain.Tile::Floor, Wall, Door, Water] {
+    let grid = @terrain.Grid2D::make(2, 2, tile)
+    let mesh = grid_to_mesh3d(grid, tile_size=1.5, wall_height=2.0)
+    @debug.assert_eq(mesh.flipped_triangles(), [])
+  }
+}
+
+///|
+test "a wall keeps its size and place" {
+  let grid = @terrain.Grid2D::make(2, 1, @terrain.Tile::Empty)
+  grid.set(1, 0, @terrain.Tile::Wall)
+  let bounds = grid_to_mesh3d(grid, tile_size=2.0, wall_height=3.0).bounds()
+  @debug.debug_inspect(
+    (bounds.min_x, bounds.min_y, bounds.min_z),
+    content="(2, 0, 0)",
+  )
+  @debug.debug_inspect(
+    (bounds.max_x, bounds.max_y, bounds.max_z),
+    content="(4, 3, 2)",
+  )
+}

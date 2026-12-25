@@ -319,6 +319,51 @@ pub fn Mesh3D::sphere(
 }
 
 ///|
+/// Indices of the triangles whose front points away from their vertex normals.
+/// Renderers do not draw back faces, so such a triangle is missing from the
+/// picture. Triangles without area, such as those at the poles of a sphere, and
+/// meshes without normals are left out.
+pub fn Mesh3D::flipped_triangles(self : Mesh3D) -> Array[Int32] {
+  let flipped : Array[Int32] = []
+  if !self.format.has(Position3) || !self.format.has(Normal3) {
+    return flipped
+  }
+  let stride = self.format.stride()
+  let position = self.format.offset_of(Position3)
+  let normal = self.format.offset_of(Normal3)
+  let data = self.vertex_data
+  for t in 0..<self.triangle_count() {
+    let a = self.indices[t * 3] * stride
+    let b = self.indices[t * 3 + 1] * stride
+    let c = self.indices[t * 3 + 2] * stride
+    let ux = data[b + position] - data[a + position]
+    let uy = data[b + position + 1] - data[a + position + 1]
+    let uz = data[b + position + 2] - data[a + position + 2]
+    let vx = data[c + position] - data[a + position]
+    let vy = data[c + position + 1] - data[a + position + 1]
+    let vz = data[c + position + 2] - data[a + position + 2]
+    let nx = uy * vz - uz * vy
+    let ny = uz * vx - ux * vz
+    let nz = ux * vy - uy * vx
+    if nx * nx + ny * ny + nz * nz < 1.0e-12 {
+      continue
+    }
+    let faces_away = [a, b, c]
+      .iter()
+      .any(corner => {
+        nx * data[corner + normal] +
+        ny * data[corner + normal + 1] +
+        nz * data[corner + normal + 2] <=
+        0.0
+      })
+    if faces_away {
+      flipped.push(t)
+    }
+  }
+  flipped
+}
+
+///|
 /// Push two triangles (a quad) from 4 consecutive vertices starting at `base`.
 /// Winding: base, base+1, base+2, base+2, base+3, base.
 pub fn push_quad(indices : Array[Int32], base : Int32) -> Unit {

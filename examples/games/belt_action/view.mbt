@@ -512,7 +512,7 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
     @scene.rect(w=960, h=540, fill=ink),
     @scene.group(
       key="world",
-      x=if g.shake > 0 && g.mode == "playing" {
+      x=if g.shake > 0 && g.mode.current() == Playing {
         (if g.frames % 2 == 0 { -1.0 } else { 1.0 }) * g.shake.to_double() * 0.4
       } else {
         0.0
@@ -559,10 +559,10 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
   text(n, 630, 40, "0\{g.stage + 1} / 03", scale=2)
   text(n, 811, 20, "SCORE", color=0x8da9aa, scale=1.25)
   text(n, 811, 40, "\{g.score}", color=amber, scale=2)
-  if g.chain > 1 && g.mode == "playing" {
+  if g.chain > 1 && g.mode.current() == Playing {
     text(n, 44, 120, "\{g.chain} HITS", color=amber, scale=3)
   }
-  if g.announce > 0 && g.mode == "playing" {
+  if g.announce > 0 && g.mode.current() == Playing {
     text(
       n,
       344,
@@ -593,20 +593,20 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
     scale=1.25,
   )
   text(n, 766, 518, "ESC  PAUSE", color=0x718e91, scale=1.25)
-  if g.mode != "playing" {
+  if g.mode.current() != Playing {
     box(n, 52, 104, 584, 176, ink, alpha=0.97)
     box(n, 52, 104, 4, 176, amber)
-    let title = match g.mode {
-      "title" => "CLOCK OUT."
-      "paused" => "ON A BREAK."
-      "cleared" => "SHIFT COMPLETE."
+    let title = match g.mode.current() {
+      Title => "CLOCK OUT."
+      Paused => "ON A BREAK."
+      Cleared => "SHIFT COMPLETE."
       _ => "ONE MORE SHIFT?"
     }
     text(n, 78, 128, title, color=amber, scale=4)
-    let line = match g.mode {
-      "title" => "Three sectors. One foreman. Find your way home."
-      "paused" => "Take your time. Your shift can wait."
-      "cleared" => "\{g.score} POINTS   /   BEST CHAIN \{g.best_combo}"
+    let line = match g.mode.current() {
+      Title => "Three sectors. One foreman. Find your way home."
+      Paused => "Take your time. Your shift can wait."
+      Cleared => "\{g.score} POINTS   /   BEST CHAIN \{g.best_combo}"
       _ => "\{g.score} POINTS   /   SECTOR 0\{g.stage + 1}"
     }
     text(n, 78, 181, line, color=cream, scale=1.5)
@@ -614,9 +614,9 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
       n,
       78,
       211,
-      if g.mode == "title" {
+      if g.mode.current() == Title {
         "Hold J for a three-hit combo. K breaks shields."
-      } else if g.mode == "paused" {
+      } else if g.mode.current() == Paused {
         "Enter resumes. R starts a fresh shift."
       } else {
         "Enter to play again. R restarts immediately."
@@ -628,9 +628,9 @@ fn view(g : @sim.Game) -> @scene.SceneNode {
       n,
       78,
       246,
-      if g.mode == "paused" {
+      if g.mode.current() == Paused {
         "PRESS ENTER / ESC TO RESUME"
-      } else if g.mode == "title" {
+      } else if g.mode.current() == Title {
         "PRESS ENTER OR J TO START  >>"
       } else {
         "PRESS ENTER TO RETRY  >>"

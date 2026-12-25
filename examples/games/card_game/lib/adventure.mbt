@@ -153,7 +153,7 @@ fn complete_room(run : RunState) -> Unit {
   if run.floor == 15 {
     run.player_hp = run.player_max_hp
     run.route = Some(
-      make_route(2, run.rng_seed, visited=run.route.unwrap().visited),
+      make_route(2, next_seed(run), visited=run.route.unwrap().visited),
     )
   }
   run.phase = RouteMap
@@ -197,7 +197,7 @@ fn enter_room(run : RunState, id : Int32) -> Unit {
     RoomRest => run.phase = RestSite
     RoomEvent => {
       let pool = [HealingSpring, LostPurse, BloodAltar, ForgottenLibrary]
-      run.event = Some(pool[run_random(run) % pool.length()])
+      run.event = Some(run.rng.pick(pool))
       run.phase = EventRoom
     }
     RoomShop => {
@@ -233,7 +233,7 @@ fn open_treasure(run : RunState) -> Unit {
   run.treasure_rewards.clear()
   let available = relic_reward_pool().filter(id => !run.relics.contains(id))
   while !available.is_empty() && run.treasure_rewards.length() < 3 {
-    let index = run_random(run) % available.length()
+    let index = run.rng.below(available.length())
     run.treasure_rewards.push(available[index])
     available.remove(index) |> ignore
   }

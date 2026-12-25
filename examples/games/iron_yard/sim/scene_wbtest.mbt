@@ -33,7 +33,7 @@ test "authored wave order and variable enemy counts retain stable combat indices
   g.units[0].hp = 0.0
   finish_mission(g, 0.1)
   assert_eq(g.wave, 1)
-  assert_eq(g.phase, "playing")
+  assert_eq(g.phase.id(), "playing")
   assert_eq(g.units.length(), 3)
   assert_eq(g.units[1].name, "alpha")
   assert_eq(g.units[2].name, "beta")
@@ -42,6 +42,6 @@ test "authored wave order and variable enemy counts retain stable combat indices
     unit.hp = 0.0
   }
   finish_mission(g, 0.1)
-  assert_eq(g.phase, "won")
+  assert_eq(g.phase.id(), "won")
   assert_eq(g.wave, 1)
 }

@@ -1,5 +1,6 @@
 import {
   "mizchi/dungeon_rpg/flow",
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "moonbitlang/core/math",

@@ -24,20 +24,6 @@ extern "js" fn publish_probe(
   #| }
 
 ///|
-extern "js" fn canvas_css(axis : String) -> Double =
-  #| axis => globalThis.document?.querySelector("canvas")?.getBoundingClientRect()[axis] ?? 0
-
-///|
-fn canvas_css_size(width : Int32, height : Int32) -> (Double, Double) {
-  let (w, h) = (canvas_css("width"), canvas_css("height"))
-  if w > 0.0 && h > 0.0 {
-    (w, h)
-  } else {
-    (width.to_double(), height.to_double())
-  }
-}
-
-///|
 /// The page's `?seed=`, or a different number every visit. Headless runs get 1
 /// unless the request names a seed, so a capture is reproducible.
 pub extern "js" fn host_seed() -> Int32 =

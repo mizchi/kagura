@@ -5,7 +5,7 @@ pub fn create(source : String) -> @game.GameWorld {
   world.apply_scene_json(source) catch {
     error => abort(error.to_string())
   }
-  world.mode = @game.Playing
+  world.mode.restore(@game.Playing)
   world
 }
 

@@ -13,7 +13,7 @@ fn start_unique_battle(run : RunState) -> BattleState {
   } else {
     remaining
   }
-  let enemy = pool[run_random(run) % pool.length()]
+  let enemy = run.rng.pick(pool)
   run.unique_enemies_seen.push(enemy)
   let encounter = match enemy {
     CinderDuelist => UniqueDuelist

@@ -33,7 +33,7 @@ fn Game::begin_battle(self : Game, boss : Bool) -> Unit {
     round: 1,
     reward: 0,
   })
-  self.set_mode(Fighting)
+  self.mode.show(Fighting)
   self.note(
     if boss {
       "守護者が立ちはだかった！ 逃走はできない。"
@@ -87,7 +87,7 @@ fn Game::plan(self : Game, action : Action, target : Int32) -> Unit raise {
 
 ///|
 fn Game::rescue(self : Game) -> Unit {
-  self.set_mode(Town)
+  self.mode.show(Town)
   self.battle = None
   self.relic = false
   self.carried_gold = 0

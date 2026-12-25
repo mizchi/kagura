@@ -35,8 +35,10 @@ screen.show(Play) // 宣言に無い遷移は abort。続けたいときは `cha
 assert_eq(screen.id(), "play")
 ```
 
-既存の enum・Signal・保存データで状態を持つゲームでは `Definition::require_transition(from, to)` で
-遷移を検証できる。状態を `Flow` と二重管理せず、検証に成功した後でゲーム側の状態を更新する。
+今と同じシーンを選んでも遷移とはみなさないので、辺の宣言は要らない。
+セーブの読み込みやプレビューのように遷移をたどらずに置くときは `restore` を使う。
+
+Signal や保存データで状態を持つゲームでは `Definition::require_transition(from, to)` で遷移を検証できる。状態を `Flow` と二重管理せず、検証に成功した後でゲーム側の状態を更新する。
 従来の `Flow::new(ids, entry)` は互換用で、登録済みシーン間の移動を制限しない。
 新しいゲームでは `from_definition` を使う。条件判定はゲーム側で行い、成立時にイベントを送る。
 終端は明示し、終端からの出辺は定義しない。リトライ可能な結果画面は終端に含めない。

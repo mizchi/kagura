@@ -5,14 +5,14 @@ test "mage starts with chain lightning and the ground explosion in its primary s
   assert_eq(w.hunter_preset.profile().keys, [53, 84, 51, 52])
   assert_true(w.player_weapon == Focus)
   assert_true(w.skills.get_level(ChainLightning) >= 1)
-  w.mode = Playing
+  w.mode.restore(Playing)
   assert_true(w.request_hunter_spell(LightningArt))
 }
 
 ///|
 test "preset changes equip their weapon without resetting learned skills or points" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.skills.skill_points = 7
   assert_true(w.apply_hunter_preset(StormPreset))
   assert_eq(w.skills.skill_points, 7)

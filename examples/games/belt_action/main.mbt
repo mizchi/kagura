@@ -126,9 +126,9 @@ fn App::command(self : App, command : String) -> Unit {
   }
   match command {
     "start" =>
-      if self.game.mode == "paused" {
-        self.game.set_mode("playing")
-      } else if self.game.mode != "playing" {
+      if self.game.mode.current() == Paused {
+        self.game.mode.show(Playing)
+      } else if self.game.mode.current() != Playing {
         self.game.start()
         self.control.restart()
       }
@@ -136,15 +136,16 @@ fn App::command(self : App, command : String) -> Unit {
       self.game.start()
       self.control.restart()
     }
-    "pause" => if self.game.mode == "playing" { self.game.set_mode("paused") }
+    "pause" =>
+      if self.game.mode.current() == Playing {
+        self.game.mode.show(Paused)
+      }
     "toggle-pause" =>
-      self.game.set_mode(
-        match self.game.mode {
-          "playing" => "paused"
-          "paused" => "playing"
-          other => other
-        },
-      )
+      match self.game.mode.current() {
+        Playing => self.game.mode.show(Paused)
+        Paused => self.game.mode.show(Playing)
+        _ => ()
+      }
     _ => ()
   }
   self.web = @sim.idle_input()

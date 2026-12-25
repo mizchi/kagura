@@ -37,7 +37,7 @@ test "roadside ruins and camps have reachable treasure and collision-safe guards
 ///|
 test "chests open once, leave equipment on the ground and survive travel and saves" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   let chest = w.chests[0]
   assert_false(w.open_nearby_chest())
   w.player.x = chest.x
@@ -99,7 +99,7 @@ test "legacy world saves gain camp wolves once and move actors out of new masonr
 ///|
 test "closed treasure blocks movement and cannot be opened through masonry" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   let chest = w.chests[0]
   assert_true(check_wall_collision(w.dungeon.grid, chest.x, chest.y, 12.0))
   w.player.x = chest.x

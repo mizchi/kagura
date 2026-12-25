@@ -6,7 +6,9 @@ struct SaveDeletion {
 
 ///|
 fn GameState::request_save_deletion(self : GameState, slot : Int32) -> Unit {
-  if self.world.mode != @game.Title || slot < 0 || slot >= save_slot_count {
+  if self.world.mode.current() != @game.Title ||
+    slot < 0 ||
+    slot >= save_slot_count {
     return
   }
   let data = js_storage_get(save_slot_key(slot))
@@ -21,7 +23,7 @@ fn GameState::request_save_deletion(self : GameState, slot : Int32) -> Unit {
 
 ///|
 fn GameState::confirm_save_deletion(self : GameState) -> Unit {
-  if self.world.mode != @game.Title {
+  if self.world.mode.current() != @game.Title {
     return
   }
   guard self.pending_save_deletion is Some(pending) else { return }

@@ -8,8 +8,6 @@ import {
 }
 
 // Values
-pub fn ccd_sweep_body3d(Int32, Array[RigidBody], VelocityState3D, Double) -> Double?
-
 pub fn generate_contact(RigidBody, RigidBody) -> Contact?
 
 pub fn precompute_ball_joint3d(BallJoint3D, Array[RigidBody], BodyIndex3D, Double) -> BallJointConstraint3D?

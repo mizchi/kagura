@@ -220,6 +220,12 @@ All notable changes to this project will be documented in this file.
 - `physics3d`: fast bodies slide on static boxes. From a speed of 30 for a ball with a
   radius of 0.5, they stopped in place on a floor, and at the seams of a floor made of
   tiles. A static box now takes away only the motion into it.
+- `physics2d` and `physics3d`: bodies with `is_bullet` hit things. They stopped just in
+  front of whatever was in their way, at full speed, and never touched or pushed it
+  (static boxes in `physics3d` worked), and they flew through `OBBShape2D` and moving
+  `BoxShape` bodies. They now bounce as far as their restitution says. `ccd_sweep_body`
+  and `ccd_sweep_body3d`, which `step` used for this, are gone. Only circles and spheres
+  are swept, as before.
 - The CPU rasterizer (`kagura_engine/raster`) covers the same pixels as the GPU when
   an edge runs exactly through pixel centers: those on the top and left edges. It
   covered those on the bottom and right edges, so such shapes were drawn one pixel

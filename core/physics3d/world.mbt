@@ -238,8 +238,23 @@ fn PhysicsWorld::phase_contact_constraints(
     if body_a.inv_mass >= 1.0e-12 || body_b.inv_mass >= 1.0e-12 {
       match generate_contact(body_a, body_b) {
         Some(contact) => {
+          let rigid = is_bullet_hit(body_a, body_b, contact.normal, sub_dt)
           let constraint = precompute_constraint3d(
-            body_a, body_b, idx_a, idx_b, contact, contact_gamma, contact_bias_coefficient,
+            body_a,
+            body_b,
+            idx_a,
+            idx_b,
+            contact,
+            if rigid {
+              0.0
+            } else {
+              contact_gamma
+            },
+            if rigid {
+              0.0
+            } else {
+              contact_bias_coefficient
+            },
           )
           // Warm starting: look up cached impulses from previous frame
           let cached = self.contact_cache.find(body_a.id, body_b.id)
@@ -447,6 +462,11 @@ fn PhysicsWorld::phase_integrate_positions(
   vel : VelocityState3D,
   sub_dt : Double,
 ) -> Unit {
+  let start = if self.bodies.iter().any(body => body.is_bullet) {
+    self.bodies.map(body => body.position)
+  } else {
+    []
+  }
   let body_count = self.bodies.length()
   for i = 0; i < body_count; i = i + 1 {
     let body = self.bodies[i]
@@ -478,60 +498,17 @@ fn PhysicsWorld::phase_integrate_positions(
       } else {
         body.rotation
       }
-      if move_past_static_boxes(i, self.bodies, vel, sub_dt) is Some(position) {
-        self.bodies[i] = { ..body, position, rotation: new_rotation, }
-      } else if body.is_bullet {
-        match ccd_sweep_body3d(i, self.bodies, vel, sub_dt) {
-          Some(toi) => {
-            let safe_toi = if toi > 0.01 { toi * 0.95 } else { 0.0 }
-            let safe_rotation = if omega_len_sq > 1.0e-24 {
-              let omega_len = omega_len_sq.sqrt()
-              let inv_omega_len = 1.0 / omega_len
-              let axis = @math3d.Vec3::new(
-                wx * inv_omega_len,
-                wy * inv_omega_len,
-                wz * inv_omega_len,
-              )
-              let angle = omega_len * sub_dt * safe_toi
-              body.rotation
-              .then(@math3d.Quaternion::from_axis_angle(axis, angle))
-              .normalize()
-            } else {
-              body.rotation
-            }
-            let step_dt = sub_dt * safe_toi
-            self.bodies[i] = {
-              ..body,
-              position: @math3d.Vec3::new(
-                position.x + vx * step_dt,
-                position.y + vy * step_dt,
-                position.z + vz * step_dt,
-              ),
-              rotation: safe_rotation,
-            }
-          }
-          None =>
-            self.bodies[i] = {
-              ..body,
-              position: @math3d.Vec3::new(
-                position.x + vx * sub_dt,
-                position.y + vy * sub_dt,
-                position.z + vz * sub_dt,
-              ),
-              rotation: new_rotation,
-            }
-        }
+      let position = if move_fast_body(i, self.bodies, start, vel, sub_dt)
+        is Some(position) {
+        position
       } else {
-        self.bodies[i] = {
-          ..body,
-          position: @math3d.Vec3::new(
-            position.x + vx * sub_dt,
-            position.y + vy * sub_dt,
-            position.z + vz * sub_dt,
-          ),
-          rotation: new_rotation,
-        }
+        @math3d.Vec3::new(
+          position.x + vx * sub_dt,
+          position.y + vy * sub_dt,
+          position.z + vz * sub_dt,
+        )
       }
+      self.bodies[i] = { ..body, position, rotation: new_rotation, }
     }
   }
 }

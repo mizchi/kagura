@@ -201,13 +201,18 @@ fn PhysicsWorld2D::phase_contact_constraints(
     let (idx_a, idx_b, contact) = raw_contacts[c]
     let body_a = self.bodies[idx_a]
     let body_b = self.bodies[idx_b]
+    let hertz = if is_bullet_hit(body_a, body_b, contact.normal, sub_dt) {
+      0.0
+    } else {
+      config.contact_hertz
+    }
     let constraint = precompute_constraint2d(
       body_a,
       body_b,
       idx_a,
       idx_b,
       contact,
-      config.contact_hertz,
+      hertz,
       config.contact_damping_ratio,
       sub_dt,
     )
@@ -368,6 +373,11 @@ fn PhysicsWorld2D::phase_integrate_positions(
   vel : VelocityState2D,
   sub_dt : Double,
 ) -> Unit {
+  let start = if self.bodies.iter().any(body => body.is_bullet) {
+    self.bodies.map(body => body.position)
+  } else {
+    []
+  }
   let body_count = self.bodies.length()
   for i = 0; i < body_count; i = i + 1 {
     let body = self.bodies[i]
@@ -375,44 +385,18 @@ fn PhysicsWorld2D::phase_integrate_positions(
       // Velocity comes from the buffer; the body's own copy is a substep stale
       // by now. The `RigidBody2D` rebuild stays -- position and angle do change
       // here -- but the two `Vec2` that scaled and added velocity do not.
-      let vx = vel.vx[i]
-      let vy = vel.vy[i]
-      let w = vel.w[i]
-      let position = body.position
-      if body.is_bullet {
-        match ccd_sweep_body(i, self.bodies, vel, sub_dt) {
-          Some(toi) => {
-            // Advance only to TOI (with small margin)
-            let safe_toi = if toi > 0.01 { toi * 0.95 } else { 0.0 }
-            let step_dt = sub_dt * safe_toi
-            self.bodies[i] = {
-              ..body,
-              position: @vector.Vec2::new(
-                position.x + vx * step_dt,
-                position.y + vy * step_dt,
-              ),
-              angle: body.angle + w * sub_dt * safe_toi,
-            }
-          }
-          None =>
-            self.bodies[i] = {
-              ..body,
-              position: @vector.Vec2::new(
-                position.x + vx * sub_dt,
-                position.y + vy * sub_dt,
-              ),
-              angle: body.angle + w * sub_dt,
-            }
-        }
+      let position = if body.is_bullet {
+        move_bullet(i, self.bodies, start, vel, sub_dt)
       } else {
-        self.bodies[i] = {
-          ..body,
-          position: @vector.Vec2::new(
-            position.x + vx * sub_dt,
-            position.y + vy * sub_dt,
-          ),
-          angle: body.angle + w * sub_dt,
-        }
+        @vector.Vec2::new(
+          body.position.x + vel.vx[i] * sub_dt,
+          body.position.y + vel.vy[i] * sub_dt,
+        )
+      }
+      self.bodies[i] = {
+        ..body,
+        position,
+        angle: body.angle + vel.w[i] * sub_dt,
       }
     }
   }

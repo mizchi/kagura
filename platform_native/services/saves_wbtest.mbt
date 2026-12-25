@@ -131,8 +131,12 @@ test "a copy that holds the saves makes the others wait" {
     assert_true(store_save("wins", "1"))
     let other = lock_saves(path_in(place, "saves.lock"), false)
     assert_true(other >= 0)
+    let start = now_ms()
     assert_false(update_save("wins", _ => "2"))
+    let waited = now_ms() - start
     assert_false(store_save("wins", "3"))
+    // A second, with room for a busy machine.
+    assert_true(waited >= 1000.0 && waited < 4000.0)
     assert_eq(load_save("wins"), "1")
     unlock_saves(other)
     assert_true(update_save("wins", text => "\{text}2"))

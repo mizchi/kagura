@@ -12,9 +12,13 @@
 /* What kgr_save_lock returns in place of a lock. */
 #define LOCK_BUSY (-1)
 #define LOCK_ABSENT (-2)
-/* A copy of a game holds the lock for a moment. One second is a stuck copy. */
-#define LOCK_TRIES 200
+/* A copy of a game holds the lock for a moment. After this long it is stuck. The
+   time is measured, since a system may stretch a short rest several times. */
+#define LOCK_PATIENCE_MS 1000
 #define LOCK_REST_MS 5
+
+/* In clock_native.c. */
+double kagura_runtime_now_ms(void);
 
 enum { LOCK_TAKEN, LOCK_HELD_ELSEWHERE, LOCK_UNSUPPORTED };
 
@@ -182,13 +186,15 @@ MOONBIT_FFI_EXPORT int64_t kgr_save_lock(const unsigned char *path, int writing)
   if (writing) make_parents((const char *)path);
   int64_t lock = open_lock((const char *)path, writing);
   if (lock == LOCK_ABSENT) return lock;
-  for (int tries = 0; tries < LOCK_TRIES; tries++) {
+  double start = kagura_runtime_now_ms();
+  for (;;) {
     int state = try_lock(lock);
     if (state == LOCK_TAKEN) return lock;
     if (state == LOCK_UNSUPPORTED) {
       close_lock(lock);
       return LOCK_ABSENT;
     }
+    if (kagura_runtime_now_ms() - start >= LOCK_PATIENCE_MS) break;
     rest();
   }
   close_lock(lock);

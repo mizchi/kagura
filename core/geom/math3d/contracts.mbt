@@ -19,7 +19,7 @@
 // ============================================================
 
 ///|
-#derive(Debug)
+#derive(Eq, Debug)
 pub struct Vec3 {
   x : Double
   y : Double
@@ -650,7 +650,7 @@ pub fn Mat4::approx_eq(self : Mat4, other : Mat4, epsilon : Double) -> Bool {
 /// Unit quaternion for rotations. Fields are `(x, y, z, w)` with the scalar
 /// `w` **last**, matching glTF and `Quaternion::new(x, y, z, w)`; papers and
 /// some libraries write `(w, x, y, z)` instead, so convert when copying values.
-#derive(Debug)
+#derive(Eq, Debug)
 pub struct Quaternion {
   x : Double
   y : Double

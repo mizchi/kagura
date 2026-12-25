@@ -185,6 +185,68 @@ test "subpixel UI quads have no cracks or double blends along shared edges" {
 }
 
 ///|
+/// The rule of GPUs for a sample exactly on an edge: the top and left edges own
+/// it, the bottom and right edges do not.
+test "edges through pixel centers cover the top and left pixels" {
+  // Both windings, and both diagonals, of the rect from 2.5 to 5.5.
+  let diagonals = [
+    [0, 1, 2, 2, 3, 0],
+    [0, 2, 1, 2, 0, 3],
+    [0, 1, 3, 1, 2, 3],
+    [0, 3, 1, 1, 3, 2],
+  ]
+  for indices in diagonals {
+    let target = RasterTarget::new(8, 8)
+    target.clear(@gfx.new_color(0.0, 0.0, 0.0, 1.0))
+    let command = quad_command(
+      2.5,
+      2.5,
+      3.0,
+      3.0,
+      8.0,
+      8.0,
+      [255, 255, 255, 128],
+      @gfx.BlendMode::Alpha,
+    )
+    let _ = target.draw_command({ ..command, indices, })
+    for y in 0..<8 {
+      for x in 0..<8 {
+        let level = if x >= 2 && x <= 4 && y >= 2 && y <= 4 { 128 } else { 0 }
+        assert_eq(pixel_at(target, x, y), (level, level, level, 255))
+      }
+    }
+  }
+}
+
+///|
+test "quads that meet on pixel centers blend each pixel once" {
+  let target = RasterTarget::new(8, 8)
+  target.clear(@gfx.new_color(0.0, 0.0, 0.0, 1.0))
+  for y in [0.5, 3.5] {
+    for x in [0.5, 3.5] {
+      let _ = target.draw_command(
+        quad_command(
+          x,
+          y,
+          3.0,
+          3.0,
+          8.0,
+          8.0,
+          [255, 255, 255, 128],
+          @gfx.BlendMode::Alpha,
+        ),
+      )
+    }
+  }
+  for y in 0..<8 {
+    for x in 0..<8 {
+      let level = if x < 6 && y < 6 { 128 } else { 0 }
+      assert_eq(pixel_at(target, x, y), (level, level, level, 255))
+    }
+  }
+}
+
+///|
 test "Copy overwrites the destination, Alpha composites over it" {
   let copy_target = RasterTarget::new(4, 4)
   copy_target.clear(@gfx.new_color(1.0, 1.0, 1.0, 1.0))
@@ -303,6 +365,22 @@ test "several dst_regions each consume their own slice of the index buffer" {
   let _ = target.draw_command(cmd)
   assert_eq(pixel_at(target, 2, 2), (255, 255, 255, 255))
   assert_eq(pixel_at(target, 12, 2), (0, 0, 0, 255))
+}
+
+///|
+test "a smooth texture blends between its pixels" {
+  let sharp = {
+    id: 7,
+    width: 2,
+    height: 1,
+    pixels: [0, 0, 0, 255, 255, 255, 255, 255],
+    smooth: false,
+  }
+  assert_eq(sample_texture(Some(sharp), 0.5, 0.5).0, 1.0)
+  let smooth = { ..sharp, smooth: true, }
+  assert_eq(sample_texture(Some(smooth), 0.5, 0.5).0, 0.5)
+  assert_eq(sample_texture(Some(smooth), 0.0, 0.5).0, 0.0)
+  assert_eq(sample_texture(Some(smooth), 1.0, 0.5), (1.0, 1.0, 1.0, 1.0))
 }
 
 ///|

@@ -7,6 +7,17 @@ pub fn Skeleton::new(
 }
 
 ///|
+/// A skeleton at rest: the mesh was made around the bones where their local
+/// transforms put them, so the inverse bind matrices follow from the bones.
+pub fn Skeleton::from_rest_pose(bones : Array[Bone]) -> Skeleton {
+  let rest = Skeleton::new(bones, [])
+  let world = rest.compute_world_transforms(
+    bones.map(bone => bone.local_transform),
+  )
+  Skeleton::new(bones, world.map(matrix => matrix.inverse()))
+}
+
+///|
 pub fn Skeleton::bone_count(self : Skeleton) -> Int32 {
   self.bones.length()
 }

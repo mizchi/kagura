@@ -89,7 +89,7 @@
 
 ```sh
 guard_project="$(mktemp -d)/guard"
-node cmd/kagura/main.mjs new "$guard_project" --web --factory guard
+node cmd/kagura/main.ts new "$guard_project" --web --factory guard
 (cd "$guard_project" && node factory/run.mjs)
 node docs/research/guard-design-quality/audit.mjs "$guard_project"
 node docs/research/guard-design-quality/cue-test.mjs "$guard_project"

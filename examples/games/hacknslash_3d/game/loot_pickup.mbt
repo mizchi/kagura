@@ -46,7 +46,7 @@ pub fn GameWorld::nearest_pickup_id(self : GameWorld) -> Int32? {
 ///|
 /// Zero selects the nearest reachable item; positive IDs select exactly that drop.
 pub fn GameWorld::pickup_item(self : GameWorld, id : Int32) -> Bool {
-  if self.mode != Playing ||
+  if self.mode.current() != Playing ||
     self.ui_mode != UIMode::None ||
     self.player.hp <= 0 ||
     id < 0 {

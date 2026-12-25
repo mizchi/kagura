@@ -17,6 +17,16 @@ pub fn set_render_target_msaa(image_id : Int32, enabled : Bool) -> Unit {
 }
 
 ///|
+/// Blend neighboring pixels of a source image when it is drawn larger or
+/// smaller than it is, instead of repeating the nearest one. For painted
+/// pictures; pixel art and glyphs stay sharp without it. Set it before the
+/// image is registered.
+pub fn set_source_image_smoothing(image_id : Int32, enabled : Bool) -> Unit {
+  @services.set_image_smoothing(image_id, enabled)
+  publish_source_image_smoothing(image_id, enabled)
+}
+
+///|
 /// Change culling and depth for the commands of a shader. What is left out
 /// keeps the default: 3D draws front faces that are nearer than what is there.
 pub fn set_shader_raster_state(

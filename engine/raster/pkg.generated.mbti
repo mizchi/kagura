@@ -31,7 +31,7 @@ pub fn RasterTarget::new_image(Self, Int32, Int32) -> @gfx.ImageHandle raise
 pub fn RasterTarget::new_shader(Self, String) -> @gfx.ShaderHandle raise
 pub fn RasterTarget::read_pixels(Self, Int32, Int32, Int32, Int32) -> Array[Int32]? raise
 pub fn RasterTarget::read_rect(Self, Int32, Int32, Int32, Int32) -> Array[Int32]
-pub fn RasterTarget::register_texture(Self, Int32, Int32, Int32, Array[Int32]) -> Unit
+pub fn RasterTarget::register_texture(Self, Int32, Int32, Int32, Array[Int32], smooth? : Bool) -> Unit
 pub fn RasterTarget::resize(Self, Int32, Int32) -> Unit raise
 pub fn RasterTarget::resize_target(Self, Int32, Int32) -> Unit
 pub impl @gfx.GraphicsDriver for RasterTarget
@@ -41,6 +41,7 @@ pub(all) struct RasterTexture {
   width : Int32
   height : Int32
   pixels : Array[Int32]
+  smooth : Bool
 }
 
 // Type aliases

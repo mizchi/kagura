@@ -54,7 +54,7 @@ test("opening a project starts the game in the runtime view", async ({
   // Projects the browser cannot run open in the editor.
   await page
     .getByLabel("Examples", { exact: true })
-    .selectOption("terrain_demo");
+    .selectOption("model_assets");
   await expect(page.getByRole("status")).toContainText("Opened project");
   await expect(page.locator(".game-frame")).toHaveCount(0);
   expect(errors).toEqual([]);

@@ -188,7 +188,7 @@ pub fn GameWorld::transfer_inventory(
   source : InventorySource,
   target : InventoryTarget,
 ) -> Bool {
-  if self.mode != Playing || self.ui_mode != Inventory {
+  if self.mode.current() != Playing || self.ui_mode != Inventory {
     return false
   }
   self.exchange_inventory(source, target)

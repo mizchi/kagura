@@ -21,6 +21,8 @@ options(
     "game_api_wbtest.mbt": [ "js", "native" ],
     "run_js.mbt": [ "js" ],
     "headless_js.mbt": [ "js" ],
+    "headless_session.mbt": [ "js" ],
+    "headless_session_wbtest.mbt": [ "js" ],
     "headless_native.mbt": [ "native" ],
     "headless_input.mbt": [ "js", "native" ],
     "capture_request.mbt": [ "native" ],

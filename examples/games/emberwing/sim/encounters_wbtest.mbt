@@ -90,7 +90,7 @@ test "boss owns six lock points and victory requires its defeat" {
   assert_eq(lock_targets(g).length(), 6)
   g.time = 96
   step(g, idle_input(), 1.0 / 60)
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
   for target in lock_targets(g) {
     g.locks.push(target.id)
   }
@@ -103,7 +103,7 @@ test "boss owns six lock points and victory requires its defeat" {
   for _i = 0; _i < 180; _i = _i + 1 {
     step(g, idle_input(), 1.0 / 60)
   }
-  assert_eq(g.mode, "won")
+  assert_eq(g.mode.id(), "won")
   assert_eq(g.beams.length(), 0)
   assert_eq(g.rocks.length(), 0)
 }
@@ -168,6 +168,6 @@ test "the killing volley cancels hazards before they can kill the player" {
   step(g, idle_input(), 1.0 / 60)
   assert_true(g.boss_defeated)
   assert_eq(g.hp, 1)
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
   assert_eq(g.shots.length(), 0)
 }

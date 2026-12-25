@@ -38,7 +38,7 @@ test "holding physical 2 spins while moving, releasing stops and pause requires 
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.enemies.clear()
   let x = s.world.player.x
   for _ in 0..<10 {

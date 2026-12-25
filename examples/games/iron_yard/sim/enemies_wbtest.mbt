@@ -14,7 +14,7 @@ test "navigation routes around expanded footprints and enemy shells damage playe
     previous = point
   }
   let g = { ..new_game(), stage: { ..default_stage(), solids: [], }, }
-  g.phase = "playing"
+  g.phase.show(Playing)
   for _ in 0..<1200 {
     advance_enemies(g, 1.0 / 60.0)
   }
@@ -36,10 +36,10 @@ test "pause freezes gameplay and mission waves culminate in victory" {
     finish_mission(g, 0.1)
     assert_eq(g.wave, if wave < 2 { wave + 1 } else { 2 })
   }
-  assert_eq(g.phase, "won")
+  assert_eq(g.phase.id(), "won")
   let lost = new_game()
   start_playing(lost)
   lost.hp = 0.0
   finish_mission(lost, 0.1)
-  assert_eq(lost.phase, "lost")
+  assert_eq(lost.phase.id(), "lost")
 }

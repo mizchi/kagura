@@ -15,6 +15,8 @@ options(
     "control_release_wbtest.mbt": [ "release" ],
     "register_js.mbt": [ "js" ],
     "fields_js.mbt": [ "js" ],
+    "state_js.mbt": [ "js" ],
+    "state_other.mbt": [ "native", "wasm", "wasm-gc" ],
     "control_debug.mbt": [ "debug" ],
     "control_release.mbt": [ "release" ],
   },

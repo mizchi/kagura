@@ -5,7 +5,7 @@ fn subjects(g : @sim.Game) -> Array[@inspection.Subject] {
       id: "expedition",
       name: "Expedition",
       fields: [
-        @inspection.Field::Text("mode", "Mode", g.mode_name(), false),
+        @inspection.Field::Text("mode", "Mode", g.mode.id(), false),
         @inspection.number("floor", g.floor.to_double() + 1, label="Floor"),
         @inspection.number("steps", g.steps.to_double(), label="Steps"),
         @inspection.number("light", g.light.to_double(), label="Light"),
@@ -55,7 +55,7 @@ fn App::register_inspection(self : App) -> Unit {
       ":" +
       self.game.floor.to_string() +
       ":" +
-      self.game.mode_name()
+      self.game.mode.id()
     },
     subjects=() => subjects(self.game),
     state=() => @json.parse(self.game.snapshot()) catch { _ => Json::null() },

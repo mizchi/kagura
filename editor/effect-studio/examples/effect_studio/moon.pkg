@@ -12,6 +12,7 @@ import {
   "mizchi/geom/math3d",
   "mizchi/mesh3d",
   "mizchi/kagura_engine/particle3d",
+  "mizchi/renderer2d",
   "mizchi/web_runtime_hooks" @web_hooks,
   "moonbitlang/core/debug",
 }

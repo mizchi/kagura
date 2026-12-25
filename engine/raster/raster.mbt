@@ -29,6 +29,8 @@ pub(all) struct RasterTexture {
   height : Int32
   /// RGBA8, `width * height * 4` entries, each 0-255.
   pixels : Array[Int32]
+  /// Blend the four nearest pixels instead of taking the nearest one.
+  smooth : Bool
 }
 
 ///|
@@ -108,8 +110,9 @@ pub fn RasterTarget::register_texture(
   width : Int32,
   height : Int32,
   pixels : Array[Int32],
+  smooth~ : Bool = false,
 ) -> Unit {
-  let texture = { id, width, height, pixels, }
+  let texture = { id, width, height, pixels, smooth, }
   for i in 0..<self.textures.length() {
     if self.textures[i].id == id {
       self.textures[i] = texture
@@ -565,6 +568,31 @@ fn uniform_channel(uniform_dwords : Array[Int32], index : Int32) -> Double {
 }
 
 ///|
+/// The four nearest pixels, weighed by distance, with edge clamping. Colors are
+/// mixed as they are stored, like a GPU sampler does.
+fn sample_smooth(
+  tex : RasterTexture,
+  u : Double,
+  v : Double,
+) -> (Double, Double, Double, Double) {
+  let x = u * tex.width.to_double() - 0.5
+  let y = v * tex.height.to_double() - 0.5
+  let (x0, y0) = (floor_to_int(x), floor_to_int(y))
+  let (fx, fy) = (x - x0.to_double(), y - y0.to_double())
+  let left = clamp_int(x0, 0, tex.width - 1)
+  let right = clamp_int(x0 + 1, 0, tex.width - 1)
+  let top = clamp_int(y0, 0, tex.height - 1) * tex.width
+  let bottom = clamp_int(y0 + 1, 0, tex.height - 1) * tex.width
+  let channel = (offset : Int32) => {
+    let read = (index : Int32) => tex.pixels[index * 4 + offset].to_double()
+    let upper = read(top + left) * (1.0 - fx) + read(top + right) * fx
+    let lower = read(bottom + left) * (1.0 - fx) + read(bottom + right) * fx
+    (upper * (1.0 - fy) + lower * fy) / 255.0
+  }
+  (channel(0), channel(1), channel(2), channel(3))
+}
+
+///|
 /// Nearest-neighbour sample with edge clamping. The builtin shader's default
 /// address mode is `Unsafe` (no wrap, no clamp) because a GPU is free to
 /// return anything outside [0,1]; clamping keeps this backend in bounds
@@ -579,6 +607,9 @@ fn sample_texture(
     Some(tex) => {
       if tex.width <= 0 || tex.height <= 0 {
         return (1.0, 1.0, 1.0, 1.0)
+      }
+      if tex.smooth && tex.pixels.length() >= tex.width * tex.height * 4 {
+        return sample_smooth(tex, u, v)
       }
       let tx = clamp_int(
         floor_to_int(u * tex.width.to_double()),
@@ -654,12 +685,12 @@ fn edge_function(
 }
 
 ///|
-/// Top-left rule for a positive-area triangle in a y-down viewport: a
-/// horizontal edge running leftwards is a top edge, and an edge running
-/// downwards is a left edge. Samples exactly on those edges belong to this
+/// Top-left rule for a positive-area triangle in a y-down viewport, as GPUs
+/// apply it: a horizontal edge running rightwards is a top edge, and an edge
+/// running upwards is a left edge. Samples exactly on those edges belong to this
 /// triangle; samples on the others belong to the neighbour.
 fn is_top_left(ax : Double, ay : Double, bx : Double, by : Double) -> Bool {
-  (ay == by && bx < ax) || by > ay
+  (ay == by && bx > ax) || by < ay
 }
 
 ///|

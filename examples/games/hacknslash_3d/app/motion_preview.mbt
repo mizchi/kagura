@@ -2,7 +2,7 @@
 /// Deterministic authoring fixture: ?snapshot=motions&frames=0..48. Uses the
 /// actual game rig, materials and rendering path. P resumes normal combat.
 fn apply_enemy_motion_preview(state : GameState, frame : Int32) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   let px = state.world.player.x
@@ -63,7 +63,7 @@ fn apply_hunter_motion_preview(
   frame : Int32,
   combo~ : @game.CleaverComboStep = @game.Opening,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   let _ = state.world.equip_player_weapon(kind)
@@ -90,7 +90,7 @@ fn apply_hunter_motion_preview(
 ///|
 /// Side-by-side in-engine authoring view: ?snapshot=charge&frames=0..42.
 fn apply_charge_motion_preview(state : GameState, frame : Int32) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   let _ = state.world.equip_player_weapon(@game.Spear)
@@ -136,7 +136,7 @@ fn apply_charge_motion_preview(state : GameState, frame : Int32) -> Unit {
 ///|
 /// Static authoring fixture uses the exact equipment path, with inventory enabled.
 fn apply_character_wardrobe_preview(state : GameState, outfit : String) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   state.world.equipment.clear()
@@ -181,7 +181,7 @@ fn apply_wolf_motion_preview(
   motion : String,
   frame : Int32,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   let x = state.world.player.x
@@ -220,7 +220,7 @@ fn apply_zombie_motion_preview(
   motion : String,
   frame : Int32,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   let x = state.world.player.x
@@ -254,7 +254,7 @@ fn apply_zombie_motion_preview(
 ///|
 /// Frame the two armored variants at the same scale as the attacking mobs.
 fn apply_boss_preview(state : GameState) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   state.world.projectiles.clear()
   let x = state.world.player.x

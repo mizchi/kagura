@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kagura": {
+      "command": "kagura",
+      "args": ["mcp"]
+    }
+  }
+}

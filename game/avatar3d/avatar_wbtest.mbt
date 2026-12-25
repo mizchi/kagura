@@ -14,6 +14,7 @@ fn bone(name : String, parent : Int32, y : Double) -> @skeleton3d.Bone {
 fn box_avatar(
   clips : Map[Motion, @animation3d.AnimationClip],
   paces~ : Map[Motion, Double] = Map([]),
+  extra~ : Array[@animation3d.AnimationClip] = [],
 ) -> Avatar raise AvatarError {
   // Two upright triangles, one per half.
   let bytes : Array[Byte] = []
@@ -59,6 +60,7 @@ fn box_avatar(
     clips,
     height=4.0,
     paces~,
+    repertoire=Repertoire::new(skeleton, extra, None),
   )
 }
 
@@ -203,4 +205,62 @@ test "a recorded walk plays at normal speed at its own pace" {
   run_for(recorded, 60, velocity, true)
   assert_true((recorded.player.unwrap().current_time() - 1.0).abs() < 1.0e-6)
   assert_true(stock.player.unwrap().current_time() < 0.7)
+}
+
+///|
+test "a played clip ends, stays or repeats as asked" {
+  let wave = clip("wave", 1, [0.0, 0.5], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+  let avatar = box_avatar(Map([]), extra=[wave])
+  let still = @math3d.Vec3::zero()
+  assert_false(avatar.play("missing"))
+  assert_eq(avatar.playing(), None)
+  assert_true(avatar.play("wave"))
+  run_for(avatar, 20, still, true)
+  assert_eq(avatar.playing(), Some("wave"))
+  run_for(avatar, 20, still, true)
+  assert_eq(avatar.playing(), None)
+  let reach = () => {
+    avatar.asset.skinned_mesh(avatar.revision, []).bounds().max_x
+  }
+  ignore(avatar.play("wave", playback=Hold))
+  run_for(avatar, 90, still, true)
+  assert_eq(avatar.playing(), Some("wave"))
+  assert_true((reach() - 2.0).abs() < 1.0e-6)
+  ignore(avatar.play("wave", playback=Loop))
+  run_for(avatar, 75, still, true)
+  assert_eq(avatar.playing(), Some("wave"))
+  assert_true(reach() < 1.9)
+  avatar.stop()
+  run_for(avatar, 20, still, true)
+  assert_eq(avatar.playing(), None)
+  assert_true((reach() - 1.0).abs() < 1.0e-6)
+}
+
+///|
+test "a played clip does not hide what the character does next" {
+  let wave = clip("wave", 1, [0.0, 0.5], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+  let avatar = box_avatar(Map([]), extra=[wave])
+  ignore(avatar.play("wave"))
+  run_for(avatar, 40, @math3d.Vec3::new(0.0, 0.0, 9.0), true)
+  assert_eq(avatar.playing(), None)
+  assert_eq(avatar.motion(), Run)
+}
+
+///|
+test "a variant has its own pose, size and colour" {
+  let wave = clip("wave", 1, [0.0, 0.5], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+  let first = box_avatar(Map([]), extra=[wave])
+  let red = @math3d.Vec4::new(1.0, 0.0, 0.0, 1.0)
+  let second = first.variant(height=2.0, color=red)
+  assert_eq(second.height(), 2.0)
+  assert_eq(second.scale, first.scale / 2.0)
+  assert_eq((second.material.color.x, second.material.color.y), (1.0, 0.0))
+  ignore(second.play("wave", playback=Hold))
+  run_for(second, 60, @math3d.Vec3::zero(), true)
+  run_for(first, 60, @math3d.Vec3::zero(), true)
+  let reach = (avatar : Avatar) => {
+    avatar.asset.skinned_mesh(avatar.revision, []).bounds().max_x
+  }
+  assert_true((reach(first) - 1.0).abs() < 1.0e-6)
+  assert_true((reach(second) - 2.0).abs() < 1.0e-6)
 }

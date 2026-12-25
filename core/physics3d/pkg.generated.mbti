@@ -167,6 +167,7 @@ pub(all) struct PhysicsWorld {
   body_index : BodyIndex3D
   joints_distance : Array[DistanceJoint3D]
   joints_ball : Array[BallJoint3D]
+  mut last_gravity : @math3d.Vec3
 }
 pub fn PhysicsWorld::add_ball_joint(Self, BallJoint3D) -> Unit
 pub fn PhysicsWorld::add_body(Self, RigidBody) -> Unit
@@ -211,10 +212,12 @@ pub fn RigidBody::output(Self, &Logger) -> Unit
 pub fn RigidBody::raycast(Self, @collision3d.Ray) -> @collision3d.HitResult
 pub fn RigidBody::to_repr(Self) -> @debug.Repr
 pub fn RigidBody::to_string(Self) -> String
+pub fn RigidBody::wake(Self) -> Self
 pub fn RigidBody::with_bullet(Self) -> Self
 pub fn RigidBody::with_damping(Self, Double) -> Self
 pub fn RigidBody::with_friction(Self, Double) -> Self
 pub fn RigidBody::with_restitution(Self, Double) -> Self
+pub fn RigidBody::with_velocity(Self, @math3d.Vec3) -> Self
 pub fn RigidBody::world_aabb(Self) -> @collision3d.AABB
 pub impl Show for RigidBody
 

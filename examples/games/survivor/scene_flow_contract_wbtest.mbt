@@ -3,11 +3,11 @@ test "undeclared scene transitions preserve the actual game state" {
   let g = SurvivorState::new()
   assert_true(
     try {
-      g.transition_mode(2)
+      g.screen.change(LevelUp)
       false
     } catch {
       _ => true
     },
   )
-  assert_eq(g.game_mode, 0)
+  assert_eq(g.screen.id(), "title")
 }

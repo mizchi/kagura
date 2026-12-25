@@ -62,7 +62,7 @@ pub(all) struct Game {
   ai : Bool
   mut pilot : Pilot
   units : Array[Enemy]
-  mut phase : String
+  phase : @scene_flow.SceneState[Phase]
   mut elapsed : Double
   mut wave : Int32
   mut hp : Double
@@ -132,7 +132,7 @@ pub fn new_game(
     ai,
     pilot: { ..new_pilot(stage), yaw, },
     units: [new_enemy(0), new_enemy(1), new_enemy(2)],
-    phase: "ready",
+    phase: @scene_flow.SceneState::new(@flow.definition(), Ready, Phase::id),
     elapsed: 0.0,
     wave: 0,
     hp: 1000.0,
@@ -186,16 +186,16 @@ pub fn cancel_combat(g : Game) -> Unit {
 
 ///|
 pub fn pause(g : Game) -> Unit {
-  if g.phase == "playing" {
-    g.set_phase("paused")
+  if g.phase.current() == Playing {
+    g.phase.show(Paused)
   }
   cancel_combat(g)
 }
 
 ///|
 pub fn start_playing(g : Game) -> Unit {
-  if g.phase == "ready" || g.phase == "paused" {
-    g.set_phase("playing")
+  if g.phase.current() == Ready || g.phase.current() == Paused {
+    g.phase.show(Playing)
   }
 }
 

@@ -1,0 +1,14 @@
+import {
+  "mizchi/kagura_core/random",
+  "mizchi/kagura_playkit" @kit,
+  "mizchi/kagura_playkit/icons",
+}
+
+import {
+  "mizchi/kagura_playkit/testing",
+  "moonbitlang/core/math",
+} for "wbtest"
+
+supported_targets = "js"
+
+pkgtype(kind: "executable")

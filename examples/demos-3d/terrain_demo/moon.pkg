@@ -1,7 +1,9 @@
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/math",
   "mizchi/geom/camera3d",
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_engine/draw3d",
   "mizchi/kagura_engine" @engine,
   "mizchi/gfx",
@@ -17,11 +19,10 @@ import {
   "mizchi/terrain/types" @terrain,
   "mizchi/terrain/bsp",
   "mizchi/web_runtime_hooks" @web_hooks,
-  "mizchi/native_runtime_hooks" @native_hooks,
 }
 
 warnings = "-1-2-29"
 
-supported_targets = "native"
+supported_targets = "js+native"
 
 pkgtype(kind: "executable")

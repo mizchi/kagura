@@ -12,7 +12,15 @@ pub fn aabb_overlap_center(Double, Double, Double, Double, Double, Double, Doubl
 
 pub fn fill_path(Array[Vec2]) -> (Array[Double], Array[Int32])
 
+pub fn polygon_area(Array[Vec2]) -> Double
+
+pub fn polygon_contains(Array[Vec2], Vec2) -> Bool
+
+pub fn segment_intersection(Vec2, Vec2, Vec2, Vec2) -> Vec2?
+
 pub fn stroke_path(Array[Vec2], Double) -> (Array[Double], Array[Int32])
+
+pub fn triangulate(Array[Vec2]) -> Array[Int32]
 
 // Errors
 
@@ -42,7 +50,7 @@ pub(all) enum PathCommand {
   Close
 }
 
-#derive(@debug.Debug)
+#derive(Eq, @debug.Debug)
 pub struct Vec2 {
   x : Double
   y : Double

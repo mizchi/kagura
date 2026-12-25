@@ -99,7 +99,7 @@ fn GameState::reset_save_and_restart(self : GameState) -> Unit {
   self.set_paused(false)
   let auto_play = self.world.auto_play
   self.delete_save()
-  self.world.mode = @game.Playing
+  self.world.mode.restore(@game.Playing)
   self.world.frame_count = 0
   self.world.floor = 1
   self.world.score = 0

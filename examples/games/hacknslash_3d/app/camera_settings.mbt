@@ -172,16 +172,25 @@ fn GameState::hunter_camera_view(self : GameState) -> HunterCameraView {
 }
 
 ///|
+/// Size the page shows the game at. A native window shows it as is.
+fn canvas_css_size() -> (Double, Double) {
+  @web_hooks.canvas_css_size().unwrap_or(
+    (screen_w.to_double(), screen_h.to_double()),
+  )
+}
+
+///|
 fn GameState::apply_camera_tuning(self : GameState) -> Unit {
   let settings = self.camera_settings
   let tuning = settings.active()
   self.camera = self.camera
     .orbit(0.0, tuning.tilt * @math.PI / 180.0 - self.camera.pitch)
     .with_distance(tuning.distance)
+  let (css_w, css_h) = canvas_css_size()
   self.camera = hunter_responsive_camera(
     self.camera,
-    canvas_css_width(),
-    canvas_css_height(),
+    css_w,
+    css_h,
     tps=settings.mode == 1,
   )
   self.combat_feedback.look_x = 0.0

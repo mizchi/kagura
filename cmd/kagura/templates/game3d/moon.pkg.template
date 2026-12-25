@@ -1,0 +1,16 @@
+import {
+  "mizchi/geom/math3d",
+  "mizchi/kagura_core/physics3d",
+  "mizchi/kagura_core/random",
+  "mizchi/kagura_playkit" @kit,
+  "mizchi/kagura_playkit/icons",
+  "mizchi/kagura_playkit/stage",
+}
+
+import {
+  "mizchi/kagura_playkit/testing",
+} for "wbtest"
+
+supported_targets = "js"
+
+pkgtype(kind: "executable")

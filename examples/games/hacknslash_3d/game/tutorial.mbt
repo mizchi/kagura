@@ -260,7 +260,7 @@ fn GameWorld::near_beacon(self : GameWorld) -> Bool {
 /// Called after simulation, so a key press rejected by cooldowns never
 /// completes a lesson. The app persists transitions and refreshes the camera.
 pub fn GameWorld::advance_road(self : GameWorld) -> Bool {
-  if !self.journey.on_road() || self.mode != Playing {
+  if !self.journey.on_road() || self.mode.current() != Playing {
     return false
   }
   let achieved = match self.journey {

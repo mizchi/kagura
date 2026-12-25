@@ -234,6 +234,9 @@ pub(all) struct PhysicsWorld {
   body_index : BodyIndex3D
   joints_distance : Array[DistanceJoint3D]
   joints_ball : Array[BallJoint3D]
+  /// The gravity of the last step. A body at rest under another gravity is not
+  /// at rest, so a change wakes everything.
+  mut last_gravity : @math3d.Vec3
 }
 
 ///|

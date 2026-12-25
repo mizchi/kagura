@@ -1,7 +1,7 @@
 ///|
 fn melee_test_world() -> GameWorld {
   let world = GameWorld::new(seed=42)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   world.enemies.clear()
   for y in 2..<14 {

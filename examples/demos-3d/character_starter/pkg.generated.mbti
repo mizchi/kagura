@@ -1,0 +1,19 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/character_starter"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Actor
+
+type Block
+
+type Game
+
+type View
+
+// Type aliases
+
+// Traits

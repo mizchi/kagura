@@ -19,7 +19,7 @@ pub fn snapshot(g : Game) -> String {
   })
   let json : Json = {
     "version": 1,
-    "phase": g.phase,
+    "phase": g.phase.id(),
     "ai": g.ai,
     "elapsed": g.elapsed,
     "wave": g.wave + 1,

@@ -210,6 +210,52 @@ fn check_blend_modes() -> Unit raise {
 }
 
 ///|
+/// Edges through pixel centers, where the top-left rule decides who draws the
+/// pixel: rects that meet on their edges, and a diamond of four triangles whose
+/// slanted edges run through centers. Placed in pixels of the frame, whatever
+/// its size.
+fn edges_on_pixel_centers() -> Array[@gfx.DrawTrianglesCommand] {
+  let (width, height) = frame_size.val
+  let x = px => px / width.to_double() * 2.0 - 1.0
+  let y = py => 1.0 - py / height.to_double() * 2.0
+  let shape = (points : Array[(Double, Double)], indices) => {
+    let vertices = []
+    for point in points {
+      vertices.append([x(point.0), y(point.1), 0.0, 0.0])
+    }
+    command(vertices, indices, [255, 255, 255, 128])
+  }
+  let commands = []
+  for top in [20.5, 30.5] {
+    for left in [20.5, 30.5] {
+      commands.push(
+        shape(
+          [
+            (left, top),
+            (left + 10.0, top),
+            (left + 10.0, top + 10.0),
+            (left, top + 10.0),
+          ],
+          [0, 1, 2, 0, 2, 3],
+        ),
+      )
+    }
+  }
+  commands.push(
+    shape(
+      [(80.5, 40.5), (80.5, 20.5), (100.5, 40.5), (80.5, 60.5), (60.5, 40.5)],
+      [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1],
+    ),
+  )
+  commands
+}
+
+///|
+fn check_edges_on_pixel_centers() -> Unit raise {
+  check_scene(edges_on_pixel_centers())
+}
+
+///|
 /// Tinted and translucent texels keep their colors, an image nobody registered
 /// is white, and an untextured command does not pick up image 0.
 fn check_texture_colors() -> Unit raise {
@@ -412,6 +458,7 @@ fn run_checks(title : String) -> Int32 {
   let checks : Array[(String, () -> Unit raise)] = [
     ("many_triangles", check_many_triangles),
     ("blend_modes", check_blend_modes),
+    ("edges_on_pixel_centers", check_edges_on_pixel_centers),
     ("texture_colors", check_texture_colors),
     ("patches_accumulate", check_patches_accumulate),
     ("images_replaced", check_images_replaced),

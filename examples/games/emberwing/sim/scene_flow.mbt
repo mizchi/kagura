@@ -1,16 +1,22 @@
 ///|
-/// All normal mode changes use the same declaration exported to Studio.
-pub fn Game::transition_mode(self : Game, target : String) -> Unit raise {
-  if self.mode == target {
-    return
-  }
-  @flow.check(self.mode, target)
-  self.mode = target
+/// What the game shows and whether the flight is running.
+#derive(Eq)
+pub(all) enum Mode {
+  Title
+  Playing
+  Paused
+  Lost
+  Won
 }
 
 ///|
-pub fn Game::set_mode(self : Game, target : String) -> Unit {
-  self.transition_mode(target) catch {
-    error => abort(error.to_string())
+/// The name in the declaration that the game shares with Studio.
+pub fn Mode::id(self : Mode) -> String {
+  match self {
+    Title => "title"
+    Playing => "playing"
+    Paused => "paused"
+    Lost => "lost"
+    Won => "won"
   }
 }

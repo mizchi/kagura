@@ -43,7 +43,7 @@ fn Game::tuning_scope(self : Game) -> String {
 
 ///|
 fn Game::can_tune(self : Game) -> Bool {
-  self.scene == Playing && self.presentation is None
+  self.scene.current() == Playing && self.presentation is None
 }
 
 ///|

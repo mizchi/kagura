@@ -14,6 +14,16 @@ pub fn start(
   on_error~ : (RunFailure) -> Unit = default_run_error,
 ) -> RunSession {
   let session = RunSession::new(on_error~)
+  if try_start_headless_session(
+      session,
+      update~,
+      draw~,
+      on_frame?,
+      width~,
+      height~,
+    ) {
+    return session
+  }
   if try_run_headless(update~, draw~, on_frame?, width~, height~) {
     session.stop()
     return session

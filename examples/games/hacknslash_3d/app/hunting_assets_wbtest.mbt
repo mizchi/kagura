@@ -65,7 +65,7 @@ test "hunter HUD reads usable skills and their real cooldowns from simulation" {
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let initial = state.hunter_hud_view()
   assert_eq(initial.skills.length(), 4)
   for skill in initial.skills {

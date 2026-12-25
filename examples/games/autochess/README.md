@@ -54,7 +54,7 @@ just dev autochess
 - `game.mbt` 画面の状態、`prepare.mbt` 並べる操作、`hint.mbt` 「今やること」と結果の説明、`text.mbt` 文言。
 - `view.mbt` 盤と並べた兵、`fighters.mbt` 盤の上の戦い、`panels.mbt` `money_view.mbt` 準備中の表示、`battle_view.mbt` 戦い中の操作と働きの表、`report.mbt` 結果と新しい規則の説明、`look.mbt` 兵の絵と記号。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 ## 検証
 

@@ -2,7 +2,7 @@
 test "the expedition starts immediately and walls cost neither light nor danger" {
   let g = new_game()
   g.command("enter", -1)
-  assert_eq(g.mode, Exploring)
+  assert_eq(g.mode.current(), Exploring)
   assert_eq(g.party.length(), 6)
   let light = g.light
   let danger = g.danger
@@ -131,7 +131,7 @@ test "defeat returns to town without losing the party" {
     h.hp = 0
   }
   g.resolve_round()
-  assert_eq(g.mode, Town)
+  assert_eq(g.mode.current(), Town)
   assert_true(g.party.all(h => h.hp == 1))
   g.command("rest", -1)
   assert_true(g.party.all(h => h.hp > 1))
@@ -149,12 +149,12 @@ test "treasure and shrines are single-use and the relic must be brought home" {
   g.command("interact", -1)
   assert_eq(g.carried_gold, gold)
   g.relic = true
-  assert_eq(g.mode, Exploring)
+  assert_eq(g.mode.current(), Exploring)
   g.x = 1
   g.z = 1
   g.floor = 0
   g.command("interact", -1)
-  assert_eq(g.mode, Cleared)
+  assert_eq(g.mode.current(), Cleared)
   assert_eq(g.clears, 1)
   assert_true(g.gold > 40)
 }
@@ -184,7 +184,7 @@ test "town saves restore formation and reject invalid data atomically" {
 ///|
 fn test_battle(g : Game) -> Unit raise {
   for _ in 0..<40 {
-    if g.mode != Fighting {
+    if g.mode.current() != Fighting {
       return
     }
     let b = g.battle.unwrap()
@@ -263,10 +263,10 @@ fn test_walk(g : Game, tx : Int32, tz : Int32) -> Unit raise {
       g.command("interact", -1)
     }
     g.command("forward", -1)
-    if g.mode == Fighting {
+    if g.mode.current() == Fighting {
       test_battle(g)
     }
-    if g.mode == Town {
+    if g.mode.current() == Town {
       fail("party was defeated on the route")
     }
   }
@@ -285,13 +285,13 @@ test "an ordinary six-hero party can find the seal and carry it home" {
   test_walk(g, 1, 6)
   g.command("interact", -1)
   test_walk(g, 6, 7)
-  assert_eq(g.mode, Warning)
+  assert_eq(g.mode.current(), Warning)
   g.command("challenge", -1)
   test_battle(g)
   assert_true(g.relic)
-  assert_eq(g.mode, Exploring)
+  assert_eq(g.mode.current(), Exploring)
   g.command("recall", -1)
-  assert_eq(g.mode, Cleared)
+  assert_eq(g.mode.current(), Cleared)
   assert_true(g.party.any(h => h.hp > 0))
   assert_true(g.gold > 40)
 }
@@ -410,6 +410,6 @@ test "the party can retrace both floors with the seal without using the recall b
   assert_eq(g.floor, 0)
   test_walk(g, 1, 1)
   g.command("interact", -1)
-  assert_eq(g.mode, Cleared)
+  assert_eq(g.mode.current(), Cleared)
   assert_eq(g.bell, 1)
 }

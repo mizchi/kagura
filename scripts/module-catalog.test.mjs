@@ -12,7 +12,7 @@ import { catalogPath, entries, markdown } from './module-catalog.mjs';
 test('each first-party package appears once under its nearest module name', () => {
   const files = globSync([
     'moon.pkg',
-    '{benchmarks,cmd,core,editor,engine,experiments,game,platform,platform_*}/**/moon.pkg',
+    '{benchmarks,cmd,core,editor,engine,experiments,game,platform,platform_*,playkit}/**/moon.pkg',
   ], {
     cwd: REPO_ROOT,
     exclude: ['**/{_build,node_modules,dist,output,target,fixtures,examples,public}/**', 'editor/asset-pipeline/sample/**'],

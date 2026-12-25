@@ -1,7 +1,7 @@
 ///|
 test "inspection pauses updates and tunes player and weapons without resetting progress" {
   let s = SurvivorState::new()
-  s.game_mode = 1
+  s.screen.show(Playing)
   s.update(@core.empty_input_snapshot())
   s.set_inspection_paused(true)
   let frame = s.frame_count

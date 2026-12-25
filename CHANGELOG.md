@@ -228,6 +228,10 @@ All notable changes to this project will be documented in this file.
 - `physics2d` and `physics3d`: `contact_hertz: 0` makes contacts rigid. They stop bodies
   but do not push overlap out. Bodies used to fall through each other or turn into NaN.
 - Two or more texture patches between frames all reach the GPU.
+- `mizchi/audio` is `0.1.4`. Sounds keep their pitch however long they play: at another
+  rate than the mixer they went flat, and a minute in, sharp. After 6 minutes a sound
+  at the rate of the mixer got stuck. Short loops keep their length, and effects apply
+  to both channels of stereo sounds. `Voice.position` of its mixer is now a `Double`.
 - Native frames no longer wait for the GPU to copy pixels back unless something
   reads them, and a new color no longer compiles a new pipeline.
 - `physics2d` and `physics3d`: `step(0)` leaves the bodies and contacts as they are.

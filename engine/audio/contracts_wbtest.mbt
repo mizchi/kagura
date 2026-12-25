@@ -875,6 +875,24 @@ test "MixerAudioContext pause_bgm and resume_bgm" {
 }
 
 ///|
+test "a second of a long sound lasts a second" {
+  // The rates differ, so the mixer moves by a fraction of a frame each time. A
+  // minute into the sound it used to move by a whole one: too fast and too high.
+  let clip = new_audio_clip(
+    mono_format(44100),
+    Bytes::make(44100 * 62 * 2, 0),
+    false,
+  )
+  let ctx = MixerAudioContext::new(48000)
+  let id = ctx.create_player(clip)
+  ctx.seek(id, 60.0)
+  ctx.play(id)
+  ctx.render(48000, FixedArray::make(48000 * 2, 0.0))
+  let position = ctx.current_position(id)
+  assert_true((position - 61.0).abs() < 0.0001, msg="at \{position}")
+}
+
+///|
 test "MixerAudioContext reports and takes positions in seconds" {
   // The clip has another rate than the mixer, and seconds do not depend on either.
   let format = pcm16_format(22050, 2)

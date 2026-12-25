@@ -1,8 +1,10 @@
 import {
+  "mizchi/kagura_core/random",
   "mizchi/survivor/flow",
   "mizchi/kagura_engine/inspection",
   "moonbitlang/core/json",
   "mizchi/kagura_game/inpututil",
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/bench",
   "moonbitlang/core/cmp",
   "moonbitlang/core/math",

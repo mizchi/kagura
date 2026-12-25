@@ -168,7 +168,7 @@ test "ml: run balance - win rate sanity check" {
     " avg_deck=" +
     summary.avg_deck_size.to_string(),
     content=(
-      #|Run win_rate=66% avg_floors=27 avg_deck=21
+      #|Run win_rate=73% avg_floors=28 avg_deck=22
     ),
   )
   // Basic sanity: should complete at least some runs

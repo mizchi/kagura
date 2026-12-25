@@ -22,7 +22,7 @@ pub fn resolve_velocity3d(RigidBody, RigidBody, Contact) -> (RigidBody, RigidBod
 
 pub fn solve_ball_joint3d(Array[BallJointConstraint3D], Int32, Array[RigidBody], VelocityState3D, Bool) -> Unit
 
-pub fn solve_distance_joint3d(Array[DistanceJointConstraint3D], Int32, Array[RigidBody], DistanceJoint3D, VelocityState3D, Bool) -> Unit
+pub fn solve_distance_joint3d(Array[DistanceJointConstraint3D], Int32, Array[RigidBody], VelocityState3D, Bool) -> Unit
 
 pub fn sweep_sphere_aabb(@math3d.Vec3, @math3d.Vec3, Double, @math3d.Vec3, @math3d.Vec3) -> Double?
 
@@ -150,6 +150,7 @@ pub(all) struct DistanceJointConstraint3D {
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
   axis : @math3d.Vec3
+  rest_length : Double
   effective_mass : Double
   unbiased_effective_mass : Double
   gamma : Double
@@ -167,6 +168,7 @@ pub(all) struct PhysicsWorld {
   body_index : BodyIndex3D
   joints_distance : Array[DistanceJoint3D]
   joints_ball : Array[BallJoint3D]
+  mut last_gravity : @math3d.Vec3
 }
 pub fn PhysicsWorld::add_ball_joint(Self, BallJoint3D) -> Unit
 pub fn PhysicsWorld::add_body(Self, RigidBody) -> Unit
@@ -211,10 +213,12 @@ pub fn RigidBody::output(Self, &Logger) -> Unit
 pub fn RigidBody::raycast(Self, @collision3d.Ray) -> @collision3d.HitResult
 pub fn RigidBody::to_repr(Self) -> @debug.Repr
 pub fn RigidBody::to_string(Self) -> String
+pub fn RigidBody::wake(Self) -> Self
 pub fn RigidBody::with_bullet(Self) -> Self
 pub fn RigidBody::with_damping(Self, Double) -> Self
 pub fn RigidBody::with_friction(Self, Double) -> Self
 pub fn RigidBody::with_restitution(Self, Double) -> Self
+pub fn RigidBody::with_velocity(Self, @math3d.Vec3) -> Self
 pub fn RigidBody::world_aabb(Self) -> @collision3d.AABB
 pub impl Show for RigidBody
 

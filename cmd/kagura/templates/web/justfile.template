@@ -13,7 +13,11 @@ build *args:
     pnpm build "$@"
 
 check:
-    moon check --target js --deny-warn
+    moon check . --target js --deny-warn
 
 test:
-    moon test --target js
+    moon test . --target js
+
+[positional-arguments]
+play *args:
+    kagura play "$@"

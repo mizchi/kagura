@@ -29,7 +29,7 @@ fn rarity_name(rarity : @game.ItemRarity) -> String {
 ///|
 fn GameState::hunter_loot_view(self : GameState) -> Array[HunterLootView] {
   let labels : Array[HunterLootView] = []
-  if self.world.mode != @game.Playing {
+  if self.world.mode.current() != @game.Playing {
     return labels
   }
   let nearest = self.world.nearest_pickup_id()

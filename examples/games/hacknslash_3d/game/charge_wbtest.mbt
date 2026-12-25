@@ -1,7 +1,7 @@
 ///|
 test "player charge winds up, moves only while active and hits each target once" {
   let world = GameWorld::new(seed=42)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   world.dungeon.grid = @terrain.Grid2D::make(20, 10, @terrain.Floor)
   world.player.x = 64.0
@@ -35,7 +35,7 @@ test "player charge winds up, moves only while active and hits each target once"
 ///|
 test "player charge stops at walls and dodge cancels it without delayed damage" {
   let world = GameWorld::new(seed=42)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.dungeon.grid = @terrain.Grid2D::make(20, 10, @terrain.Floor)
   world.dungeon.grid.set(6, 5, @terrain.Wall)
   world.player.x = 64.0

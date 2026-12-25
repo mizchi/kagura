@@ -21,7 +21,7 @@ let sphere_spacing : Double = 2.5
 
 ///|
 struct DemoState {
-  graph : @scene3d.SceneGraph
+  scene : @scene3d.SceneRoot
   mut camera : @camera3d.OrbitCamera
   lighting : @light3d.LightingEnvironment
   pbr_shader : @gfx.ShaderHandle
@@ -33,32 +33,50 @@ struct DemoState {
 }
 
 ///|
-fn DemoState::new() -> DemoState {
-  let graph = @scene3d.SceneGraph::new()
+/// Metallic varies by column, roughness varies by row. Metallic 0 with
+/// roughness 0.5 is left out: the renderer reads it as "no PBR material".
+fn material_grid() -> @scene3d.View {
   let sphere_mesh = @mesh3d.Mesh3D::sphere(1.0, 32, 16)
-  // Build 5x5 grid: metallic varies by column, roughness varies by row
   let offset = (grid_size.to_double() - 1.0) * sphere_spacing / 2.0
+  let samples : Array[@scene3d.View] = []
   for row in 0..<grid_size {
-    let roughness = (row.to_double() + 0.5) / grid_size.to_double()
+    let roughness = 0.1 + 0.9 * row.to_double() / (grid_size.to_double() - 1.0)
     for col in 0..<grid_size {
       let metallic = col.to_double() / (grid_size.to_double() - 1.0)
-      let x = col.to_double() * sphere_spacing - offset
-      let y = row.to_double() * sphere_spacing - offset
-      let r = 0.9
-      let g = 0.3 + metallic * 0.4
-      let b = 0.2 + roughness * 0.3
-      let material = @scene3d.Material::new(
-        color=@math3d.Vec4::new(r, g, b, 1.0),
-        metallic~,
-        roughness~,
+      samples.push(
+        @scene3d.mesh(
+          key="row\{row}_col\{col}",
+          name="metallic \{metallic}, roughness \{roughness}",
+          mesh=sphere_mesh,
+          position=@math3d.Vec3::new(
+            col.to_double() * sphere_spacing - offset,
+            row.to_double() * sphere_spacing - offset,
+            0.0,
+          ),
+          material=Some(
+            @scene3d.Material::new(
+              color=@math3d.Vec4::new(
+                0.9,
+                0.3 + metallic * 0.4,
+                0.2 + roughness * 0.3,
+                1.0,
+              ),
+              metallic~,
+              roughness~,
+            ),
+          ),
+        ),
       )
-      let node = @scene3d.scene_node(
-        mesh=Some(sphere_mesh),
-        position=@math3d.Vec3::new(x, y, 0.0),
-        material=Some(material),
-      )
-      let _ = graph.add_node(node)
     }
+  }
+  @scene3d.group(key="materials", children=samples)
+}
+
+///|
+fn DemoState::new() -> DemoState {
+  let scene = @scene3d.SceneRoot::new()
+  scene.render(material_grid()) catch {
+    error => abort(error.to_string())
   }
   let camera = @camera3d.OrbitCamera::new(
     @math3d.Vec3::new(0.0, 0.0, 0.0),
@@ -95,7 +113,7 @@ fn DemoState::new() -> DemoState {
     @draw3d.shader3d_lit_wgsl(),
   )
   {
-    graph,
+    scene,
     camera,
     lighting,
     pbr_shader,
@@ -135,9 +153,12 @@ fn DemoState::draw(
   self : DemoState,
   ctx : @engine.EngineContext,
 ) -> Array[@gfx.DrawTrianglesCommand] {
+  let scene = self.scene
+  let camera = @devtools3d.view_camera(self.camera.to_camera3d())
+  @scene3d.publish_scene3d_snapshot_lazy(() => scene.snapshot(camera~))
   @renderer3d.render_scene3d_graph_to_dst(
-    self.graph,
-    self.camera.to_camera3d(),
+    scene.graph(),
+    camera,
     lighting=self.lighting,
     ctx.dst,
     self.lit_shader,

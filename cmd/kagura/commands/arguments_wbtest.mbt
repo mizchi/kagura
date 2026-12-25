@@ -53,11 +53,25 @@ test "help never requires a project" {
 
 ///|
 test "web scaffolding is explicit and rejects conflicting options" {
-  assert_eq(parse_args(["new", "--web"]), Ok(NewWeb(".")))
-  assert_eq(parse_args(["new", "my-game", "--web"]), Ok(NewWeb("my-game")))
+  assert_eq(
+    parse_args(["new", "--web"]),
+    Ok(NewWeb(".", template="2d", link=None)),
+  )
+  assert_eq(
+    parse_args(["new", "my-game", "--web"]),
+    Ok(NewWeb("my-game", template="2d", link=None)),
+  )
+  assert_eq(
+    parse_args(["new", "my-game", "--3d"]),
+    Ok(NewStarter("my-game", link=None)),
+  )
+  assert_eq(
+    parse_args(["new", "--web", "--3d", "--link", "../kagura"]),
+    Ok(NewStarter(".", link=Some("../kagura"))),
+  )
   assert_eq(
     parse_args(["new", "--web", "../my game"]),
-    Ok(NewWeb("../my game")),
+    Ok(NewWeb("../my game", template="2d", link=None)),
   )
   for
     args in [
@@ -67,6 +81,14 @@ test "web scaffolding is explicit and rejects conflicting options" {
       ["new", "--web", "--port", "8080"],
       ["dev", "--web"],
       ["new", "--factory", "guard"],
+      ["new", "--web", "--template", "4d"],
+      ["new", "--web", "--template", "3d", "--template", "3d"],
+      ["new", "--web", "--link"],
+      ["new", "--web", "--factory", "guard", "--template", "3d"],
+      ["new", "--3d", "--3d"],
+      ["new", "--3d", "--factory", "guard"],
+      ["new", "--3d", "--template", "3d"],
+      ["dev", "--3d"],
       ["new", "--web", "--factory"],
       ["new", "--web", "--factory", "guard", "--factory", "other"],
     ] {

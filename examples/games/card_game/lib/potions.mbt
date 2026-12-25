@@ -197,10 +197,8 @@ fn potion_pool() -> Array[PotionId] {
 
 ///|
 /// Generate a random potion reward
-pub fn random_potion(seed : Int32) -> PotionId {
-  let pool = potion_pool()
-  let idx = seed.abs() % pool.length()
-  pool[idx]
+pub fn random_potion(rng : @random.Rng) -> PotionId {
+  rng.pick(potion_pool())
 }
 
 ///|

@@ -1,0 +1,122 @@
+///|
+/// The rules: what is true in the game and how a step changes it. No drawing,
+/// no keys and no sound, so that a test can play it.
+///
+/// Lengths are meters. +X is right, +Y is up, -Z is away from the camera.
+struct World {
+  physics : @physics3d.PhysicsWorld
+  mut fallen : Int32
+  /// Steps of 1/60 second.
+  mut left : Int32
+  mut lost : Bool
+}
+
+///|
+/// What a step did, for the screen to show and to sound.
+#derive(Eq, Debug)
+enum Event {
+  /// A crate left the table, at this place.
+  Fell(Double, Double, Double)
+  PlayerFell
+}
+
+///|
+let crate_count = 6
+
+///|
+let time_limit : Int32 = 45 * 60
+
+///|
+let half_table = 6.0
+
+///|
+/// A body's id is its index in `physics.bodies`.
+let player_id = 1
+
+///|
+fn vec(x : Double, y : Double, z : Double) -> @math3d.Vec3 {
+  @math3d.Vec3::new(x, y, z)
+}
+
+///|
+fn box_shape(size : Double, height : Double) -> @physics3d.ColliderShape {
+  BoxShape(
+    half_extents=vec(size / 2, height / 2, size / 2),
+    offset=vec(0, 0, 0),
+  )
+}
+
+///|
+fn World::new(seed : Int32) -> World {
+  let rng = @random.Rng::new(seed)
+  let physics = @physics3d.PhysicsWorld::new(vec(0, -20, 0), 2)
+  let table = @physics3d.RigidBody::new_static(
+    0,
+    vec(0, -0.5, 0),
+    box_shape(half_table * 2, 1),
+  )
+  let player = @physics3d.RigidBody::new_dynamic(
+    player_id,
+    vec(0, 0.5, 4),
+    4,
+    SphereShape(offset=vec(0, 0, 0), radius=0.5),
+  )
+  physics.add_body(table)
+  physics.add_body(player.with_restitution(0).with_friction(0.4))
+  for i in 0..<crate_count {
+    let x = (i % 3).to_double() * 3 - 3 + rng.between(-0.6, 0.6)
+    let z = (i / 3).to_double() * -2.5 + rng.between(-0.4, 0.4)
+    let crate = @physics3d.RigidBody::new_dynamic(
+      player_id + 1 + i,
+      vec(x, 0.5, z),
+      1,
+      box_shape(1, 1),
+    )
+    physics.add_body(crate.with_restitution(0).with_friction(0.3))
+  }
+  { physics, fallen: 0, left: time_limit, lost: false, }
+}
+
+///|
+fn World::player(self : World) -> @physics3d.RigidBody {
+  self.physics.bodies[player_id]
+}
+
+///|
+/// Some(true) once won, Some(false) once lost.
+fn World::result(self : World) -> Bool? {
+  if self.lost || self.left <= 0 {
+    Some(false)
+  } else if self.fallen >= crate_count {
+    Some(true)
+  } else {
+    None
+  }
+}
+
+///|
+/// `direction` is on the floor: x to the right, then z toward the camera.
+fn World::step(self : World, direction : (Double, Double)) -> Array[Event] {
+  let events = []
+  let bodies = self.physics.bodies
+  self.left -= 1
+  // Steer by velocity and leave falling and collisions to the physics.
+  let player = bodies[player_id]
+  let toward = vec(direction.0 * 6, player.velocity.y, direction.1 * 6)
+  bodies[player_id] = player.with_velocity(player.velocity.lerp(toward, 0.2))
+  let above = bodies.map(body => body.position.y > -1)
+  self.physics.step(1.0 / 60)
+  for i in player_id..<bodies.length() {
+    let at = bodies[i].position
+    if above[i] && at.y <= -1 {
+      if i == player_id {
+        self.lost = true
+        events.push(PlayerFell)
+      } else {
+        self.fallen += 1
+        events.push(Fell(at.x, at.y, at.z))
+      }
+    }
+  }
+  events
+}

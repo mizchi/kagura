@@ -2,6 +2,19 @@
 
 [English](getting_started.md)
 
+## 新しいゲームを作り始める
+
+```bash
+moon install ./cmd/kagura
+kagura new my-game --web          # 立体のゲームは --template 3d
+cd my-game && pnpm install
+kagura play "shot output/play.png"   # ブラウザなしで撮る
+kagura dev                        # http://127.0.0.1:8080
+```
+
+できるのは遊べる小さなゲームです。`AGENTS.md` を読み、`rules.mbt` と `main.mbt` を書き換えます。
+このページの続きは、このリポジトリの中で作業する手順です。
+
 ## 前提条件
 
 - [MoonBit](https://www.moonbitlang.com/)

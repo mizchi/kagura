@@ -20,4 +20,5 @@ members = [
   "./platform_web",
   "./platform_web/runtime_hooks",
   "./platform_native",
+  "./playkit",
 ]

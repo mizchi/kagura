@@ -131,7 +131,7 @@ pub fn Game::hurt_player(
   direction : Double,
 ) -> Unit {
   let p = self.player
-  if p.invulnerable > 0 || self.mode != "playing" {
+  if p.invulnerable > 0 || self.mode.current() != Playing {
     return
   }
   p.hp = (p.hp - damage).max(0)
@@ -149,7 +149,7 @@ pub fn Game::hurt_player(
   self.shake = 12
   self.effect(p.x, p.z - 56.0, "hurt")
   if p.hp == 0 {
-    self.set_mode("lost")
+    self.mode.show(Lost)
   }
 }
 

@@ -56,12 +56,15 @@ test "frame scheduling passes callbacks to the installed host" {
 test "render settings have defaults and can be replaced" {
   assert_eq(render_target_format(9001), Rgba8Unorm)
   assert_false(is_render_target_msaa(9001))
+  assert_false(is_image_smooth(9001))
   assert_eq(shader_raster_state(9001), None)
   set_render_target_format(9001, Rgba16Float)
   set_render_target_msaa(9001, true)
+  set_image_smoothing(9001, true)
   set_shader_raster_state(9001, cull=CullNone, depth_write=false)
   assert_eq(render_target_format(9001), Rgba16Float)
   assert_true(is_render_target_msaa(9001))
+  assert_true(is_image_smooth(9001))
   set_shader_raster_state(9001, depth_compare=Always)
   assert_eq(
     shader_raster_state(9001),

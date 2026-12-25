@@ -105,7 +105,7 @@ test "woodland starts with a small nearby encounter and room to react on every f
 ///|
 test "opening mixed pack leaves time to learn touch controls before contact" {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   let health = world.player.hp
   for _ in 0..<90 {

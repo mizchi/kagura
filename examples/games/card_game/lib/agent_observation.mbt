@@ -104,7 +104,7 @@ fn AgentChoice::to_json(self : AgentChoice) -> Json {
 
 ///|
 fn AgentSession::phase_name(self : AgentSession) -> String {
-  match self.scene {
+  match self.scene.current() {
     Title => "title"
     CharacterSelect => "character_select"
     Settings => "settings"

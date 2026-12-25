@@ -62,6 +62,10 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `pathfind` | パスファインディング |
 | `terrain3d` | 地形レンダリング |
 | `hud` | HUD ユーティリティ |
+| `kagura_playkit` | ゲームの土台。`step` と `draw`、入力、文字、音、効果、画面 |
+| `stage` | 光と影のつく立体の表示 |
+| `icons` | 名前つきの1色の絵 |
+| `testing` | playkit のゲームの画面のテスト |
 
 ## Tier D: Internal (直接使用非推奨)
 

@@ -169,3 +169,27 @@ test "runtime shutdown releases pointer listeners and invalidates shared handles
   assert_true(input.poll(width=200.0, height=100.0) is None)
   teardown_pointer_test()
 }
+
+///|
+extern "js" fn show_canvas_at(width : Double, height : Double) -> Unit =
+  #| (width,height) => {
+  #|   globalThis.__kaguraCursorTest=globalThis.__kaguraWebRuntime;
+  #|   globalThis.__kaguraWebRuntime={canvas:{getBoundingClientRect:()=>({width,height})}};
+  #| }
+
+///|
+extern "js" fn remove_canvas() -> Unit =
+  #| () => {globalThis.__kaguraWebRuntime=globalThis.__kaguraCursorTest;delete globalThis.__kaguraCursorTest;}
+
+///|
+test "the cursor follows the size the page shows the canvas at" {
+  let input = @core.new_input_snapshot(80.0, 30.0, 0.0, 0.0, [])
+  show_canvas_at(320.0, 120.0)
+  let small = cursor_in_viewport(input, width=640.0, height=480.0)
+  remove_canvas()
+  assert_true(small is (160.0, 120.0))
+  show_canvas_at(0.0, 0.0)
+  let hidden = cursor_in_viewport(input, width=640.0, height=480.0)
+  remove_canvas()
+  assert_true(hidden is (80.0, 30.0))
+}

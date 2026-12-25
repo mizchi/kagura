@@ -6,6 +6,7 @@ import {
   "mizchi/geom/math3d",
   "mizchi/kagura_engine/inspection",
   "mizchi/kagura_game/projectile3d",
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/json",
 }
 
@@ -82,7 +83,7 @@ pub(all) struct Fireball {
 
 pub(all) struct Game {
   seed : Int32
-  mut mode : String
+  mode : @scene_flow.SceneState[Mode]
   mut time : Double
   mut wave : Int32
   mut next_wave : Double
@@ -122,8 +123,6 @@ pub(all) struct Game {
   beams : Array[Beam]
 }
 pub fn Game::apply_tuning(Self, String, String, Double) -> Unit raise
-pub fn Game::set_mode(Self, String) -> Unit
-pub fn Game::transition_mode(Self, String) -> Unit raise
 pub fn Game::tuning_state(Self) -> @json.Json
 pub fn Game::tuning_subjects(Self) -> Array[@inspection.Subject]
 
@@ -145,6 +144,16 @@ pub(all) struct LockTarget {
   boss : Bool
   elite : Bool
 }
+
+#derive(Eq)
+pub(all) enum Mode {
+  Title
+  Playing
+  Paused
+  Lost
+  Won
+}
+pub fn Mode::id(Self) -> String
 
 pub(all) struct Rock {
   mut position : @math3d.Vec3

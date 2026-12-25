@@ -23,7 +23,7 @@ pub fn BalanceParams::to_json(self : BalanceParams) -> Json {
 ///|
 /// Apply an immutable configuration before departure, after full validation.
 pub fn Game::configure_balance(self : Game, source : String) -> Unit raise {
-  if self.mode != Town {
+  if self.mode.current() != Town {
     fail("balance_locked")
   }
   let data = @json.parse(source)

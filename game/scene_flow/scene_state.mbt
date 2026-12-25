@@ -33,8 +33,12 @@ pub fn[S] SceneState::id(self : SceneState[S]) -> String {
 
 ///|
 /// Change the scene, or raise and stay when the definition has no such edge.
+/// Staying in a scene needs no edge.
 pub fn[S] SceneState::change(self : SceneState[S], scene : S) -> Unit raise {
-  self.definition.require_transition(self.id(), (self.name)(scene))
+  let (from, to) = (self.id(), (self.name)(scene))
+  if from != to {
+    self.definition.require_transition(from, to)
+  }
   self.scene = scene
 }
 
@@ -44,4 +48,11 @@ pub fn[S] SceneState::show(self : SceneState[S], scene : S) -> Unit {
   self.change(scene) catch {
     error => abort(error.to_string())
   }
+}
+
+///|
+/// Put the game in a scene without following an edge, as loading a save, a
+/// preview or a test fixture does. Play itself goes through `show`.
+pub fn[S] SceneState::restore(self : SceneState[S], scene : S) -> Unit {
+  self.scene = scene
 }

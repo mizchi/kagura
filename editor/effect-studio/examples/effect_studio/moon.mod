@@ -13,4 +13,5 @@ import {
   "mizchi/gfx@0.1.1",
   "mizchi/mesh3d@0.8.0",
   "mizchi/geom@0.8.0",
+  "mizchi/renderer2d@0.8.0",
 }

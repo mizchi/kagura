@@ -55,7 +55,7 @@ just dev tactics
 - `game.mbt` — 画面の状態と進行、`orders.mbt` — 命令の出し方、`reel.mbt` — 起きたことを順番に見せる再生。
 - 描画は、`view.mbt` が盤と上の行、`units.mbt` が部隊、`panel.mbt` が右の欄、`cards.mbt` が開始・説明・結果の画面。`text.mbt` — 文言と「今やること」。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 `sim/play_wbtest.mbt` が、慎重な進め方で勝てること、何もしないと負けること、地図3では1種類だけだと勝ちが半分を超えないこと、後手の歩兵で先手の有利が消えることを確かめます。`game_wbtest.mbt` は、開始から勝敗、再挑戦までをマウスの操作だけで通します。
 

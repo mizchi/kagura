@@ -81,7 +81,7 @@ let shapes = frame.shapes(x, y, w, h, fill=0x2b2d2f, border=0x74787c)
 
 `contrast(a, b)` は WCAG のコントラスト比、`legible(color, on~)` は地の色の上で読める濃さまで寄せた色を返します。
 
-描画の接続は、HUD なら `HudContext::draw_box`(`mizchi/kagura_engine/hud`)、点で操作する2Dゲームの例は [playkit のテーマ](../../examples/shared/playkit/README.md#テーマ) にあります。
+描画の接続は、HUD なら `HudContext::draw_box`(`mizchi/kagura_engine/hud`)、点で操作する2Dゲームの例は [playkit のテーマ](../../playkit/README.md#テーマ) にあります。
 
 ## モーダル
 

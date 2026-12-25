@@ -6,7 +6,7 @@ test "mage primary slots expose lightning and targeted blast without duplicate l
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.Mage)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   let skills = s.hunter_preset_skills()
   assert_eq(skills[0].key, 53)
   assert_eq(skills[0].level, 1)
@@ -26,7 +26,7 @@ test "save round trip retains a custom preset and legacy saves use their oath pr
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.Mage)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.skills.skill_points = 9
   assert_true(s.world.apply_hunter_preset(@game.BladePreset))
   let restored = GameState::new_with_params(
@@ -51,7 +51,7 @@ test "custom slots persist and reject malformed saves while old execution and ch
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   assert_true(s.world.assign_hunter_slot(0, 50))
   assert_true(s.world.assign_hunter_slot(1, 84))
   let data = s.serialize_save()
@@ -79,7 +79,7 @@ test "native mouse buttons resolve to the same slots as digits and never cast in
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.Mage)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   let input = @core.new_input_snapshot_full(
     100.0,
     100.0,
@@ -106,7 +106,7 @@ test "native digit slot still cancels ground targeting while mouse only confirms
     hunting_grounds=true,
   )
   s.world.apply_archetype(@game.Mage)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [50]))
   assert_true(s.ground_targeting)
   s.update(@core.empty_input_snapshot())

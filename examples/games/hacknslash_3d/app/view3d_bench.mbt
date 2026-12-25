@@ -320,7 +320,7 @@ fn run_draw_playing_bench(
   name : String,
   state : GameState,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   b.bench(name~, fn() {
     let commands = state.draw_playing(ctx)
@@ -372,7 +372,7 @@ test "bench hacknslash_3d draw_playing stress_enemies_256" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d enemy_compute_skinning" (b : @bench.T) {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   b.bench(name="hacknslash_3d/enemy_compute_skinning", fn() {
     let matrices = state.enemy_models.compute_skinning()
     b.keep(matrices.length())
@@ -382,7 +382,7 @@ test "bench hacknslash_3d enemy_compute_skinning" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d entities_pass default" (b : @bench.T) {
   let state = bench_state_with_visible_entities()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let camera = state.camera.to_camera3d()
@@ -404,7 +404,7 @@ test "bench hacknslash_3d entities_pass default" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d entities_rebuild_scratch default" (b : @bench.T) {
   let state = bench_state_with_visible_entities()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let vis_region = bench_visible_region(state)
   b.bench(name="hacknslash_3d/entities_rebuild_scratch/default", fn() {
     state.rebuild_entity_instance_scratch(vis_region)
@@ -419,7 +419,7 @@ test "bench hacknslash_3d entities_rebuild_scratch default" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d entities_items_draw default" (b : @bench.T) {
   let state = bench_state_with_visible_entities()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let view_projection = state.camera.to_camera3d().view_projection_matrix()
@@ -441,7 +441,7 @@ test "bench hacknslash_3d entities_items_draw default" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d entities_arrows_draw default" (b : @bench.T) {
   let state = bench_state_with_visible_entities()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let view_projection = state.camera.to_camera3d().view_projection_matrix()
@@ -465,7 +465,7 @@ test "bench hacknslash_3d entities_enemy_projectiles_draw default" (
   b : @bench.T,
 ) {
   let state = bench_state_with_visible_entities()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let view_projection = state.camera.to_camera3d().view_projection_matrix()
@@ -487,7 +487,7 @@ test "bench hacknslash_3d entities_enemy_projectiles_draw default" (
 ///|
 test "bench hacknslash_3d character_pass default" (b : @bench.T) {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let camera = state.camera.to_camera3d()
@@ -511,7 +511,7 @@ fn run_enemy_character_pass_bench(
   name : String,
   state : GameState,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let camera = state.camera.to_camera3d()
@@ -564,7 +564,7 @@ fn run_rebuild_enemy_render_buckets_bench(
   name : String,
   state : GameState,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let vis_region = bench_visible_region(state)
   b.bench(name~, fn() {
     state.rebuild_enemy_render_buckets(vis_region)
@@ -809,7 +809,7 @@ fn run_enemy_character_groups_draw_bench(
   name : String,
   state : GameState,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let vis_region = bench_visible_region(state)
   let view_projection = state.camera.to_camera3d().view_projection_matrix()
@@ -855,7 +855,7 @@ test "bench hacknslash_3d enemy_character_groups_draw stress_enemies_256" (
 ///|
 test "bench hacknslash_3d player_character_pass default" (b : @bench.T) {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let camera = state.camera.to_camera3d()
   b.bench(name="hacknslash_3d/player_character_pass/default", fn() {
@@ -877,7 +877,7 @@ fn run_dungeon_pass_bench(
   name : String,
   state : GameState,
 ) -> Unit {
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let view_projection = state.camera.to_camera3d().view_projection_matrix()
   let visible_dungeon_cache = state.get_visible_dungeon_mesh_cache_for_player()
   let shadow_state = compute_shadow_frame_state(
@@ -913,7 +913,7 @@ test "bench hacknslash_3d dungeon_pass default" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d particles_pass active" (b : @bench.T) {
   let state = bench_state_with_particles()
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   let camera = state.camera.to_camera3d()
   b.bench(name="hacknslash_3d/particles_pass/active", fn() {
@@ -933,7 +933,7 @@ test "bench hacknslash_3d particles_pass active" (b : @bench.T) {
 ///|
 test "bench hacknslash_3d hud_pass default" (b : @bench.T) {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = bench_engine_context()
   b.bench(name="hacknslash_3d/hud_pass/default", fn() {
     let commands = state.render_hud_cmds(ctx.dst, ctx.shader)

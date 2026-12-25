@@ -48,7 +48,7 @@ just dev factory
 - `text.mbt` — 名前と文言、`hints.mbt` — 「今やること」と結果の振り返り
 - 描画は、盤面が `view.mbt` 地面と設備、`belts.mbt` ベルト、`power.mbt` 電力、`pointer.mbt` 置く前の表示、`shapes.mbt` 品物と設備の絵。盤面のまわりが `panel.mbt` 注文と助言、`palette.mbt` 設備の札、`inspector.mbt` 選んだ設備、`cards.mbt` 注文の説明と結果です。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 ## 検証
 

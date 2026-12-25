@@ -13,7 +13,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: `node ../../../cmd/kagura/main.mjs dev emberwing --port ${port}`,
+    command: `node ../../../cmd/kagura/main.ts dev emberwing --port ${port}`,
     url: `http://localhost:${port}`, reuseExistingServer: !process.env.CI,
   },
 });

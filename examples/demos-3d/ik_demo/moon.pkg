@@ -1,9 +1,12 @@
 import {
+  "moonbitlang/core/debug",
   "mizchi/kagura_game/inpututil",
   "moonbitlang/core/math",
   "mizchi/anim3d/animation3d",
   "mizchi/geom/camera3d",
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/procedural3d",
+  "mizchi/kagura_engine/devtools3d",
   "mizchi/kagura_engine/draw3d",
   "mizchi/kagura_engine" @engine,
   "mizchi/gfx",
@@ -17,11 +20,10 @@ import {
   "mizchi/anim3d/skeleton3d",
   "mizchi/anim3d/transform3d",
   "mizchi/web_runtime_hooks" @web_hooks,
-  "mizchi/native_runtime_hooks" @native_hooks,
 }
 
 warnings = "-1-2-29"
 
-supported_targets = "native"
+supported_targets = "js+native"
 
 pkgtype(kind: "executable")

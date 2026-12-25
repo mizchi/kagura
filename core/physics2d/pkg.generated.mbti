@@ -38,7 +38,7 @@ pub fn resolve_contact2d(RigidBody2D, RigidBody2D, Contact2D) -> (RigidBody2D, R
 
 pub fn resolve_velocity2d(RigidBody2D, RigidBody2D, Contact2D) -> (RigidBody2D, RigidBody2D)
 
-pub fn solve_distance_joint(Array[DistanceJointConstraint2D], Int32, Array[RigidBody2D], DistanceJoint2D, VelocityState2D, Bool) -> Unit
+pub fn solve_distance_joint(Array[DistanceJointConstraint2D], Int32, Array[RigidBody2D], VelocityState2D, Bool) -> Unit
 
 pub fn solve_revolute_joint(Array[RevoluteJointConstraint2D], Int32, Array[RigidBody2D], VelocityState2D, Bool) -> Unit
 
@@ -158,6 +158,7 @@ pub(all) struct DistanceJointConstraint2D {
   r_a : @vector.Vec2
   r_b : @vector.Vec2
   axis : @vector.Vec2
+  rest_length : Double
   effective_mass : Double
   gamma : Double
   bias_coefficient : Double
@@ -174,6 +175,7 @@ pub(all) struct PhysicsWorld2D {
   body_index : BodyIndex2D
   joints_distance : Array[DistanceJoint2D]
   joints_revolute : Array[RevoluteJoint2D]
+  mut last_gravity : @vector.Vec2
 }
 pub fn PhysicsWorld2D::add_body(Self, RigidBody2D) -> Unit
 pub fn PhysicsWorld2D::add_distance_joint(Self, DistanceJoint2D) -> Unit
@@ -238,10 +240,12 @@ pub fn RigidBody2D::new_static(Int32, @vector.Vec2, ColliderShape2D) -> Self
 pub fn RigidBody2D::output(Self, &Logger) -> Unit
 pub fn RigidBody2D::to_repr(Self) -> @debug.Repr
 pub fn RigidBody2D::to_string(Self) -> String
+pub fn RigidBody2D::wake(Self) -> Self
 pub fn RigidBody2D::with_bullet(Self) -> Self
 pub fn RigidBody2D::with_damping(Self, Double) -> Self
 pub fn RigidBody2D::with_friction(Self, Double) -> Self
 pub fn RigidBody2D::with_restitution(Self, Double) -> Self
+pub fn RigidBody2D::with_velocity(Self, @vector.Vec2) -> Self
 pub fn RigidBody2D::world_aabb(Self) -> AABB2D
 pub impl Show for RigidBody2D
 

@@ -261,19 +261,11 @@ fn DemoState::update(self : DemoState, input : @core.InputSnapshot) -> Unit {
   @inpututil.update_input_helper(self.input, input)
   @inputstate.update_gamepad_input_state(self.gamepad_input, input)
 
-  // Cursor coords arrive in canvas CSS pixels; scale into logical layout space.
-  let css_w = canvas_css_w()
-  let css_h = canvas_css_h()
-  let cx = if css_w > 0.0 {
-    input.cursor_x * self.width.to_double() / css_w
-  } else {
-    input.cursor_x
-  }
-  let cy = if css_h > 0.0 {
-    input.cursor_y * self.height.to_double() / css_h
-  } else {
-    input.cursor_y
-  }
+  let (cx, cy) = @web_hooks.cursor_in_viewport(
+    input,
+    width=self.width.to_double(),
+    height=self.height.to_double(),
+  )
 
   // Hit test for hover
   self.hovered_id = @ui.hit_test(self.layouts, cx, cy)

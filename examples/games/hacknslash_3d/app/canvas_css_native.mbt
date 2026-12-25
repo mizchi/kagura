@@ -1,9 +1,4 @@
 ///|
-fn canvas_css_width() -> Double {
-  screen_w.to_double()
-}
-
-///|
 fn hunter_web_camera_command() -> Array[Double] {
   []
 }
@@ -31,11 +26,6 @@ fn hunter_web_camera_look() -> Array[Double] {
 ///|
 fn hunter_save_camera_preferences(_value : String) -> Unit {
   ()
-}
-
-///|
-fn canvas_css_height() -> Double {
-  screen_h.to_double()
 }
 
 ///|

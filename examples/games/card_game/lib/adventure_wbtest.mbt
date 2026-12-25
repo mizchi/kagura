@@ -437,3 +437,10 @@ test "relic copy retains health thresholds in the bitmap font" {
   )
   assert_true(render_copy("HP >= 25%").contains("HP AT LEAST 25%"))
 }
+
+///|
+test "the battle preview opens with the hand its browser tests play" {
+  let battle = Game::preview("battle", 960, 640).run.get().battle.unwrap()
+  assert_eq(battle.enemies.length(), 2)
+  assert_eq(battle.hand, [Strike, Defend, Defend, Bash, Strike])
+}

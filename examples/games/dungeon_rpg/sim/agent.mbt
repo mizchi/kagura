@@ -79,7 +79,7 @@ pub fn AgentSession::choices(self : AgentSession) -> Array[AgentChoice] {
   }
   let g = self.game
   let choices : Array[AgentChoice] = []
-  match g.mode {
+  match g.mode.current() {
     Town | Cleared => {
       if g.party.any(h => h.hp < h.max_hp() || h.mp < h.max_mp()) {
         choices.push(
@@ -368,11 +368,11 @@ pub fn AgentSession::step(
       if g.blocked(x, z) {
         g.command("interact", -1)
       }
-      if g.mode != Exploring {
+      if g.mode.current() != Exploring {
         break
       }
       g.command("forward", -1)
-      if g.mode != Exploring {
+      if g.mode.current() != Exploring {
         break
       }
     }
@@ -382,12 +382,12 @@ pub fn AgentSession::step(
   if c.command == "enter" {
     self.started = true
   }
-  if g.mode == Fighting && g.battle.unwrap().phase == Review {
+  if g.mode.current() == Fighting && g.battle.unwrap().phase == Review {
     g.command("resolve", -1)
   }
-  if g.mode == Cleared {
+  if g.mode.current() == Cleared {
     self.outcome = "victory"
-  } else if self.started && g.mode == Town {
+  } else if self.started && g.mode.current() == Town {
     self.outcome = if g.event == "defeat" { "defeat" } else { "returned" }
   }
   self.history.push({
@@ -395,7 +395,7 @@ pub fn AgentSession::step(
     "floor": g.floor + 1,
     "x": g.x,
     "z": g.z,
-    "phase": g.mode_name(),
+    "phase": g.mode.id(),
   })
   if self.history.length() > 8 {
     ignore(self.history.remove(0))

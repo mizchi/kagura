@@ -1,7 +1,7 @@
 ///|
 test "Escape freezes simulation clock, actor motion, cooldowns and camera until resume" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   assert_true(state.world.request_charge(0.0))
   state.character.anim_state = Charging
   let frame = state.world.frame_count
@@ -43,7 +43,7 @@ test "Escape freezes simulation clock, actor motion, cooldowns and camera until 
 ///|
 test "pause submenus return to pause and level-up choices survive Escape" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.ui_mode = @game.LevelUp
   state.world.ui_cursor = 1
   state.update(@core.new_input_snapshot(0.0, 0.0, 0.0, 0.0, [27]))
@@ -65,7 +65,7 @@ test "pause submenus return to pause and level-up choices survive Escape" {
 ///|
 test "pause freezes playing audio without changing mute preference" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let clip = @audio.new_audio_clip(
     @audio.default_audio_format(),
     Bytes::make(4410 * 4, 16),

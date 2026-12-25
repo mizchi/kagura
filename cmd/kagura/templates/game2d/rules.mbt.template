@@ -1,0 +1,111 @@
+///|
+/// The rules: what is true in the game and how a step changes it. No drawing,
+/// no keys and no sound, so that a test can play it.
+struct World {
+  rng : @random.Rng
+  mut x : Double
+  mut y : Double
+  coins : Array[(Double, Double)]
+  ghosts : Array[Ghost]
+  mut taken : Int32
+  /// Steps of 1/60 second.
+  mut left : Int32
+  mut caught : Bool
+}
+
+///|
+struct Ghost {
+  mut x : Double
+  mut y : Double
+}
+
+///|
+/// What a step did, for the screen to show and to sound.
+#derive(Eq, Debug)
+enum Event {
+  Took(Double, Double)
+  Caught
+}
+
+///|
+let goal = 8
+
+///|
+let time_limit : Int32 = 40 * 60
+
+///|
+fn World::new(seed : Int32) -> World {
+  let world = {
+    rng: @random.Rng::new(seed),
+    x: 480,
+    y: 300,
+    coins: [],
+    ghosts: [{ x: 120, y: 120, }, { x: 840, y: 440, }],
+    taken: 0,
+    left: time_limit,
+    caught: false,
+  }
+  for _ in 0..<3 {
+    world.drop_coin()
+  }
+  world
+}
+
+///|
+fn World::drop_coin(self : World) -> Unit {
+  self.coins.push((self.rng.between(40, 920), self.rng.between(80, 480)))
+}
+
+///|
+/// Some(true) once won, Some(false) once lost.
+fn World::result(self : World) -> Bool? {
+  if self.taken >= goal {
+    Some(true)
+  } else if self.caught || self.left <= 0 {
+    Some(false)
+  } else {
+    None
+  }
+}
+
+///|
+fn near(
+  ax : Double,
+  ay : Double,
+  bx : Double,
+  by : Double,
+  reach : Double,
+) -> Bool {
+  let (dx, dy) = (ax - bx, ay - by)
+  dx * dx + dy * dy < reach * reach
+}
+
+///|
+fn World::step(self : World, direction : (Double, Double)) -> Array[Event] {
+  let events = []
+  self.left -= 1
+  self.x = (self.x + direction.0 * 4).clamp(min=20, max=940)
+  self.y = (self.y + direction.1 * 4).clamp(min=70, max=490)
+  for i in 0..<self.coins.length() {
+    let (x, y) = self.coins[i]
+    if near(self.x, self.y, x, y, 26) {
+      self.coins.remove(i) |> ignore
+      self.taken += 1
+      self.drop_coin()
+      events.push(Took(x, y))
+      break
+    }
+  }
+  for ghost in self.ghosts {
+    let (dx, dy) = (self.x - ghost.x, self.y - ghost.y)
+    let distance = (dx * dx + dy * dy).sqrt().max(1)
+    let speed = 1.2 + self.taken.to_double() * 0.12
+    ghost.x += dx / distance * speed
+    ghost.y += dy / distance * speed
+    if near(self.x, self.y, ghost.x, ghost.y, 24) {
+      self.caught = true
+      events.push(Caught)
+    }
+  }
+  events
+}

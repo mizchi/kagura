@@ -5,7 +5,7 @@ test "inventory view describes occupied cells, all body slots, and committed sta
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   assert_true(state.hunter_hud_view().inventory_grid is None)
   state.world.ui_mode = @game.Inventory
   let view = state.hunter_hud_view().inventory_grid.unwrap()
@@ -37,7 +37,7 @@ test "discard command exposes a ground label at the terrain height and removes i
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.ui_mode = @game.Inventory
   let item = s.world.inventory.items[0].unwrap()
   assert_true(s.apply_inventory_command([0, -2, 0, 0, 0]))
@@ -71,7 +71,7 @@ test "loot interaction publishes exact ids and reach and respects pause and targ
     @game.BalanceParams::default(),
     hunting_grounds=true,
   )
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.ui_mode = @game.Inventory
   assert_true(s.apply_inventory_command([0, -2, 0, 0, 0]))
   s.world.ui_mode = @game.UIMode::None

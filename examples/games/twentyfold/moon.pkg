@@ -1,0 +1,16 @@
+import {
+  "mizchi/kagura_game/scene_flow",
+  "mizchi/twentyfold/flow",
+  "mizchi/twentyfold/sim",
+  "mizchi/kagura_playkit" @kit,
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+}
+
+import {
+  "mizchi/kagura_playkit/testing",
+} for "wbtest"
+
+supported_targets = "js+native"
+
+pkgtype(kind: "executable")

@@ -1,0 +1,149 @@
+# playkit
+
+ゲームを作り始めるための土台です。`mizchi/kagura_playkit` として配布し、`kagura new --web` の雛形と `examples/games` の10本が使います。
+1手ぶんの `step` と1画面ぶんの `draw` を書けば、入力・日本語の文字・音・効果・開始と結果の画面・立体の表示・画面のテストがそろいます。
+エンジンの各パッケージの上に置き、ほかのライブラリからは依存しません。
+
+ゲームは `Game` を実装し、`run` に渡します。
+
+```mbt nocheck
+priv struct Counter { mut count : Int }
+
+impl @kit.Game for Counter with fn step(self, frame) {
+  if frame.click == "add" { self.count += 1 }
+}
+
+impl @kit.Game for Counter with fn draw(self, canvas) {
+  canvas.text(20.0, 20.0, "\{self.count} 回")
+  canvas.button("add", 20.0, 60.0, 160.0, 44.0, "足す", hotkey=Space)
+}
+
+fn main { @kit.run({ count: 0 }, title="数える") }
+```
+
+| ファイル | 内容 |
+| --- | --- |
+| `run.mbt` | 60 Hz の固定刻み。入力の取りこぼし防止、クリック・ホットキー・Tab と Enter の処理 |
+| `canvas.mbt` | 1画面ぶんの描画と、押せる場所の一覧。論理 960×540。`run` の `width` / `height` で変えられる |
+| `shapes.mbt` | 矩形・線・矢印・円・多角形(凹みも可)・星・タイル・文字 |
+| `pixels.mbt` | 文字の並びで描く、自作の多色のドット絵 |
+| `widgets.mbt` | ボタンと押せる範囲。描いた矩形がそのまま当たり判定になる |
+| `board.mbt` | マスの盤の表示位置。マスと画面座標の変換、盤全体の当たり判定 |
+| `theme.mbt` / `themes.mbt` | 画面の配色と、パネル・窓・ボタンの縁。用意したテーマの一覧 |
+| `colors.mbt` | 盤面の絵と、その上に重ねる文字に使う明るい色 |
+| `screens.mbt` | 開始画面、結果画面、見出しつきの窓、「今やること」の1行、説明の吹き出し |
+| `notice.mbt` | 「今やること」の代わりにしばらく出す1行。断った理由や知らせ |
+| `sheets.mbt` | ゲームの `assets/` に置いた画像。`Sheet` を `run` の `sheets` に渡し、`Canvas::image` で一部を描く |
+| `glyphs.mbt` | 日本語の 16 px ビットマップ文字と折り返し |
+| `input.mbt` | `Frame`。クリックした部品と、押せないのに押された部品の id、ドラッグの終点、キーとその繰り返し |
+| `numbers.mbt` | 「12.5」「1:05」の表記、部品の id に入れた番号の読み取り、値の間を取る・少しずつ近づける計算 |
+| `fx.mbt` / `sound.mbt` | 浮き文字・破片・画面の揺れ、短い合成音(M で消音) |
+| `trails.mbt` | 弾の軌跡のように、起きたあと少しの間だけ残る表示 |
+| `reel.mbt` | 1手で起きたことを順番に見せる列。規則は先に全部進め、画面があとから追う |
+| `check.mbt` | 1画面の点検。読めない文字、画面からはみ出した文字、重なった文字、ボタンより長い見出し |
+| `script.mbt` | `kagura play` と同じ操作の列を、ゲームの中で実行する。解釈は [`kagura_core/playtest`](../core/playtest/) |
+| `rehearsal.mbt` | テストの中で同じ操作の列を使って遊び、同じ操作を繰り返す `kagura play` の命令を作る |
+| `icons/` | 名前つきの絵。`@icons.ghost` のように使う |
+| `stage/` | 立体の表示。箱・玉・柱・床を置くと、光と影がつく。画面の点と床の上の点を互いに変換できる |
+| `testing/` | ゲームの画面のテスト。描いて読めない文字を探す、押せるものだけを押す、時間を進める |
+
+ゲームの規則に使うものは、ライブラリ側にあります。
+
+| パッケージ | 内容 |
+| --- | --- |
+| [`kagura_core/random`](../core/random/) | 同じ種から同じ列を返す乱数 |
+| [`kagura_core/grid2d`](../core/grid2d/) | マスの盤、隣のマス、直線、行ける範囲と最短の道 |
+| [`kagura_game/scene_flow`](../game/scene_flow/README.md) | 画面の流れの宣言と `SceneState` |
+
+## 約束
+
+- `draw` は状態を変えません。クリックの判定にも呼ばれます。
+- ボタンとマスは描きながら宣言します。`step` には、押された部品の id が `frame.click` で届きます。
+- `canvas.modal()` より前のボタンは押せなくなります。窓を重ねるときに使います。
+- 文字の大きさは整数倍にします。1倍で全角 16 px、半角 8 px です。
+- パネルや窓の中の文字は、テーマの色(`ui.ink`、`ui.gold` など)で書きます。盤面の絵と、盤面に重ねる文字は、`colors.mbt` の明るい色(`@kit.gold` など)を使います。明るいテーマでは同じ名前でも濃さが違います。
+- 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、いまの画面を `@scene_flow.SceneState` で持ちます。宣言に無い切り替えをすると止まります。変えたら `node scripts/scene-flow-examples.mjs <ゲーム>` で `editor/scene-flow.json` を作り直します。
+
+## テーマ
+
+配色と縁は `Theme` にまとめてあり、`Game::theme` で返します。返さなければ `standard` になります。ゲームごとに `theme.mbt` を置き、1つ選びます。
+
+```mbt nocheck
+let ui : @kit.Theme = @kit.wood
+
+impl @kit.Game for Farm with fn theme(_self) { ui }
+```
+
+| テーマ | 見た目 | 使っているゲーム |
+| --- | --- | --- |
+| `standard` | 紺の地に細い線 | なし |
+| `stone` | 立体の石の縁、四隅の鋲 | tower_defense |
+| `starlight` | 大きな角丸、紫の細い二重線 | incremental |
+| `wood` | 明るい紙の地に太い木の枠 | farm |
+| `leather` | 茶色の革と縫い目の破線 | pack_duel |
+| `hazard` | 角を落とした灰色の板、警告の縞 | factory |
+| `royal` | えんじ色、内側に丸くえぐれた角と金の二重線 | autochess |
+| `field` | 明るい紙に太く黒い直角の線 | tactics |
+| `brass` | 深い青緑、厚い真ちゅうの枠と鋲 | ship |
+| `terminal` | 黒地に緑、四隅だけの線 | roguelike |
+
+一部だけ変えるときは `{ ..@kit.wood, depth: 0.0 }` のように書きます。縁は `panel_box`(パネル)、`window_box`(窓)、`button_box`(ボタン)の3つで、角の形・線・飾り・影を [`kagura_ui/skin`](../engine/ui/README.md#縁と角の形) の `Box` で決めます。窓の見出しは `head`、「今やること」の印は `hint`、ボタンの厚みは `depth` で変わります。
+
+ゲーム側で決めた色を文字や絵に使うときは、`ui.legible(color)` を通すと、パネルの上で読める濃さになります。自分で塗った地の上に書く文字の色は `ui.on(fill)` で決めます。
+
+新しいゲームには、ほかのゲームが使っていないテーマを選ぶか、`themes.mbt` に足します。同じテーマを2つのゲームが使うと `scripts/playkit-themes.test.ts` が落ちます。[二十面の迷宮](../examples/games/twentyfold/)のように、パネルもボタンも自前の絵で描くゲームはテーマを使いません。各テーマの文字が地の色の上で読めることは `playkit_wbtest.mbt` が確かめます。
+
+## 確かめる
+
+`kagura play <ゲーム> "click start" "wait 60"` で、実際の画面をブラウザなしで操作できます。
+ボタンとマスは id で指せます。`snapshot` の内容は `state` として読めます。
+ゲームの `playtests/` に保存した操作は `just play-tests` がまとめて実行します。
+
+画面のテストは `testing/` を使います。`moon.pkg` の `for "wbtest"` で import します。
+
+```mbt nocheck
+test "足すボタンで増える" {
+  let game : Counter = { count: 0 }
+  @testing.press(game, "add") // 見えていて押せるときだけ通る
+  assert_true(@testing.look(game).texts().contains("1 回"))
+}
+```
+
+```sh
+# ブラウザを使わずに操作して撮る。画面と状態の変化、鳴らした音、見つけた問題も出る
+kagura play tower_defense "click start" "click 512,168" "wait 60" "shot output/play/td.png"
+
+# 押せるものの id と、画面の文字の一覧
+kagura play tower_defense "click start" --observe ui
+
+# 同じ操作を Chromium の WebGPU で行う(先に just dev tower_defense)
+kagura play --url http://127.0.0.1:8080/ "click start" "shot output/play/browser.png"
+```
+
+操作の書き方は [CLI の説明](../cmd/kagura/README.md#ゲームを操作して確かめる)にあり、`kagura play . help` でも出ます。`click` はゲームと同じ当たり判定を通ります。
+`--initial-state boss` を付けると、ゲームは `@kit.host_start()` でその名前を受け取り、途中の場面から始められます。
+
+難しさは、簡単なボットに何十回も遊ばせて調べます。`Rehearsal` で遊ばせると、勝った回の操作をそのまま画面で見られます。
+
+```mbt nocheck
+let game = Game::new(3)
+let play = @kit.Rehearsal::new(game)
+play.play("click start")
+while game.screen is Playing { play.play("hold \{advice(game)} 5") }
+println(play.command(seed=3)) // kagura play --seed 3 "click start" "hold right 5" ...
+```
+
+規則で `sin` や `atan2` を使うと、末尾の桁が Node とブラウザで違うため、長い操作の結果が `--browser` でずれることがあります。
+
+動いているページは `globalThis.playkit` を公開します。`state()`、`spots()`、`tick()` で読みます。
+`play(["click start"])` は時計を止めて操作の列を進め、`{shots, report}` を返します。`shot` の行があると、そこで待ちます。撮ったあと `resume()` を呼ぶと、続きを進めます。
+
+`examples/shared/playkit-scenes.mjs` に、各ゲームの中盤まで進める操作の列があります。画像テスト(`just frame-vrt <ゲーム>`)と公開ページのサムネイルが、同じ列を使います。サムネイルの撮影は本物のマウスイベントで操作し、クリックの間にもゲームの時計が進むので、一時停止中や手番の間に操作し、最後に `wait` で見せ場へ進む形にします。
+
+`stage/` の画面は、ブラウザでは WebGPU、`kagura play` では CPU が描きます。形・色・影の位置は同じで、縁のなめらかさが少し違います。
+
+## 素材
+
+- 文字は [DotGothic16](https://github.com/fontworks-fonts/DotGothic16)(SIL Open Font License 1.1、`assets/DotGothic16-OFL.txt`)の字形を `scripts/generate-glyphs.py` で焼き込んでいます。ASCII、JIS X 0208 の記号・かな、第1水準漢字を含みます。ギリシャ文字と第2水準漢字はありません。`missing_glyphs` で確かめられます。
+- ゲーム自身の絵は、PNG か JPEG を `<ゲーム>/assets/` に置き、`Sheet::new("assets/units.png", 幅, 高さ)` で宣言します。読み終わるまで `Canvas::image` は何も描きません。全部の `settled()` を待ってから始めれば、読めない画像があっても止まりません。既定では拡大縮小をなめらかにします。ドット絵を整数倍で描くなら `smooth=false` を付けます。Studio で動かすには、`.kgrprj` の `resources` にも並べます。例は [二十面の迷宮](../examples/games/twentyfold/)。
+- `Canvas::tile` の絵は `assets/kenney_1bit`(CC0)です。番号の一覧は `python3 playkit/scripts/tile-sheet.py <出力先>` で作れます。

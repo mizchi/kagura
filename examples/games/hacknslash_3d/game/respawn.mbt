@@ -1,7 +1,7 @@
 ///|
 /// Restore the hunter at the checkpoint while keeping all durable world progress.
 pub fn GameWorld::respawn_at_waypoint(self : GameWorld) -> Bool {
-  if self.mode != GameOver {
+  if self.mode.current() != GameOver {
     return false
   }
   if self.atlas is Some(atlas) {
@@ -44,7 +44,7 @@ pub fn GameWorld::respawn_at_waypoint(self : GameWorld) -> Bool {
   self.events = []
   self.screen_flash = 0.0
   self.ui_mode = UIMode::None
-  self.set_mode(Playing)
+  self.mode.show(Playing)
   self.open_levelup_ui_if_needed()
   true
 }

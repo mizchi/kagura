@@ -82,25 +82,6 @@ pub fn render_headless_frame(
   textures_at? : () -> Array[HeadlessTexture],
   clear_color? : @gfx.Color,
 ) -> HeadlessFrame {
-  let target = @raster.RasterTarget::new(width, height)
-  match textures {
-    Some(list) =>
-      for texture in list {
-        target.register_texture(
-          texture.id,
-          texture.width,
-          texture.height,
-          texture.pixels,
-        )
-      }
-    None => ()
-  }
-  let ctx : EngineContext = {
-    dst: @gfx.new_image_handle(1, width, height),
-    shader: @gfx.new_shader_handle(1, @gfx.default_builtin_shader_source()),
-    screen_w: width,
-    screen_h: height,
-  }
   let snapshot = headless_input_snapshot(
     match input {
       Some(value) => value
@@ -119,16 +100,49 @@ pub fn render_headless_frame(
       None => ()
     }
   }
-  let cmds = draw(ctx)
+  let cmds = draw(headless_context(width, height))
+  let images = textures.unwrap_or([]).copy()
   if textures_at is Some(read) {
-    for texture in read() {
-      target.register_texture(
-        texture.id,
-        texture.width,
-        texture.height,
-        texture.pixels,
-      )
-    }
+    images.append(read())
+  }
+  rasterize_headless_frame(
+    cmds,
+    width~,
+    height~,
+    frames~,
+    textures=images,
+    clear_color?,
+  )
+}
+
+///|
+fn headless_context(width : Int32, height : Int32) -> EngineContext {
+  {
+    dst: @gfx.new_image_handle(1, width, height),
+    shader: @gfx.new_shader_handle(1, @gfx.default_builtin_shader_source()),
+    screen_w: width,
+    screen_h: height,
+  }
+}
+
+///|
+fn rasterize_headless_frame(
+  cmds : Array[@gfx.DrawTrianglesCommand],
+  width~ : Int32,
+  height~ : Int32,
+  frames~ : Int32,
+  textures~ : Array[HeadlessTexture],
+  clear_color? : @gfx.Color,
+) -> HeadlessFrame {
+  let target = @raster.RasterTarget::new(width, height)
+  for texture in textures {
+    target.register_texture(
+      texture.id,
+      texture.width,
+      texture.height,
+      texture.pixels,
+      smooth=@services.is_image_smooth(texture.id),
+    )
   }
   let color = match clear_color {
     Some(c) => c

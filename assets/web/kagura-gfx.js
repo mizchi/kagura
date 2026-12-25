@@ -1144,7 +1144,8 @@ export function finalizeTextureUpload(gpu) {
   gpu._pendingTexture = null;
   if (width <= 0 || height <= 0) return;
   if (gpu.textures == null) gpu.textures = new Map();
-  const options = {format: "rgba8unorm", magFilter: "nearest", minFilter: "nearest", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge", ...gpu._textureOptions?.get(imageId)};
+  const filter = renderSetting("filters", imageId) ?? "nearest";
+  const options = {format: "rgba8unorm", magFilter: filter, minFilter: filter, addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge", ...gpu._textureOptions?.get(imageId)};
   const {format, ...samplerOptions} = options;
   const optionsKey = JSON.stringify(options);
   const existing = gpu.textures.get(imageId);

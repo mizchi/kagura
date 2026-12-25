@@ -8,8 +8,6 @@ test "physical Q rotates camera right and E rotates left in both views" {
       0.0,
       0.0,
       false,
-      1.0,
-      1.0,
       tps~,
     )
     let e = hunter_camera_input(
@@ -18,8 +16,6 @@ test "physical Q rotates camera right and E rotates left in both views" {
       0.0,
       0.0,
       false,
-      1.0,
-      1.0,
       tps~,
     )
     assert_true(q.yaw > camera.yaw)
@@ -30,8 +26,6 @@ test "physical Q rotates camera right and E rotates left in both views" {
       0.0,
       0.0,
       false,
-      1.0,
-      1.0,
       tps~,
     )
     assert_eq(both.yaw, camera.yaw)

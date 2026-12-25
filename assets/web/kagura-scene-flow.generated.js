@@ -1,5 +1,5 @@
 // Generated from game/scene_flow_web/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: 35c7c7dd013c945940bceec464ac461088d9d1a64430358b5d7b569b3cda45a2
+// Source SHA-256: b6d35d9231727ba0333371b279c523b1ba7dbbd908c375e5031584941c23a138
 var $reinterpret_view = new DataView(new ArrayBuffer(8));
 function $i64_reinterpret_f64(a) {
   $reinterpret_view.setBigUint64(0, BigInt.asUintN(64, a), false);
@@ -8653,13 +8653,13 @@ function _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP36mizchi12kagura__ga
     return _M0FPC14json13decode__errorGRPB5ArrayGdEE(path, "Array::from_json: expected array");
   }
 }
-function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10from__json(_x_151, _x_152) {
-  let _de_transitions_156 = undefined;
-  let _de_terminal_155 = undefined;
-  let _de_scenes_154 = undefined;
-  let _de_entry_153 = undefined;
-  if (_x_151.$tag === 6) {
-    const _Object = _x_151;
+function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10from__json(_x_155, _x_156) {
+  let _de_transitions_160 = undefined;
+  let _de_terminal_159 = undefined;
+  let _de_scenes_158 = undefined;
+  let _de_entry_157 = undefined;
+  if (_x_155.$tag === 6) {
+    const _Object = _x_155;
     const __map = _Object._0;
     const _bind = _M0MPB3Map3getGsRPC14json4JsonE(__map, "entry");
     if (_bind === undefined) {
@@ -8667,7 +8667,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       const _Some = _bind;
       const __v = _Some;
       const _p = "entry";
-      const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_152, _p));
+      const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_156, _p));
       let _tmp;
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
@@ -8675,7 +8675,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       } else {
         return _bind$2;
       }
-      _de_entry_153 = _tmp;
+      _de_entry_157 = _tmp;
     }
     const _bind$2 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "scenes");
     if (_bind$2 === undefined) {
@@ -8683,7 +8683,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       const _Some = _bind$2;
       const __v = _Some;
       const _p = "scenes";
-      const _bind$3 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGsE(__v, new _M0DTPC14json13DecodeContext3Key(_x_152, _p));
+      const _bind$3 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGsE(__v, new _M0DTPC14json13DecodeContext3Key(_x_156, _p));
       let _tmp;
       if (_bind$3.$tag === 1) {
         const _ok = _bind$3;
@@ -8691,7 +8691,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       } else {
         return _bind$3;
       }
-      _de_scenes_154 = _tmp;
+      _de_scenes_158 = _tmp;
     }
     const _bind$3 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "terminal");
     if (_bind$3 === undefined) {
@@ -8699,7 +8699,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       const _Some = _bind$3;
       const __v = _Some;
       const _p = "terminal";
-      const _bind$4 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGsE(__v, new _M0DTPC14json13DecodeContext3Key(_x_152, _p));
+      const _bind$4 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGsE(__v, new _M0DTPC14json13DecodeContext3Key(_x_156, _p));
       let _tmp;
       if (_bind$4.$tag === 1) {
         const _ok = _bind$4;
@@ -8707,7 +8707,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       } else {
         return _bind$4;
       }
-      _de_terminal_155 = _tmp;
+      _de_terminal_159 = _tmp;
     }
     const _bind$4 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "transitions");
     if (_bind$4 === undefined) {
@@ -8715,7 +8715,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       const _Some = _bind$4;
       const __v = _Some;
       const _p = "transitions";
-      const _bind$5 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP36mizchi12kagura__game11scene__flow10TransitionE(__v, new _M0DTPC14json13DecodeContext3Key(_x_152, _p));
+      const _bind$5 = _M0IPC15array5ArrayPC14json8FromJson10from__jsonGRP36mizchi12kagura__game11scene__flow10TransitionE(__v, new _M0DTPC14json13DecodeContext3Key(_x_156, _p));
       let _tmp;
       if (_bind$5.$tag === 1) {
         const _ok = _bind$5;
@@ -8723,61 +8723,61 @@ function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json8FromJson10
       } else {
         return _bind$5;
       }
-      _de_transitions_156 = _tmp;
+      _de_transitions_160 = _tmp;
     }
   } else {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_152, "Expected object to deserialize Definition"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_156, "Expected object to deserialize Definition"));
   }
-  const _bind = _de_transitions_156;
-  let _de_transitions_156$2;
+  const _bind = _de_transitions_160;
+  let _de_transitions_160$2;
   if (_bind === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_152, "Missing field transitions"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_156, "Missing field transitions"));
   } else {
     const _Some = _bind;
-    _de_transitions_156$2 = _Some;
+    _de_transitions_160$2 = _Some;
   }
-  const _bind$2 = _de_terminal_155;
-  let _de_terminal_155$2;
+  const _bind$2 = _de_terminal_159;
+  let _de_terminal_159$2;
   if (_bind$2 === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_152, "Missing field terminal"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_156, "Missing field terminal"));
   } else {
     const _Some = _bind$2;
-    _de_terminal_155$2 = _Some;
+    _de_terminal_159$2 = _Some;
   }
-  const _bind$3 = _de_scenes_154;
-  let _de_scenes_154$2;
+  const _bind$3 = _de_scenes_158;
+  let _de_scenes_158$2;
   if (_bind$3 === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_152, "Missing field scenes"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_156, "Missing field scenes"));
   } else {
     const _Some = _bind$3;
-    _de_scenes_154$2 = _Some;
+    _de_scenes_158$2 = _Some;
   }
-  const _bind$4 = _de_entry_153;
-  let _de_entry_153$2;
+  const _bind$4 = _de_entry_157;
+  let _de_entry_157$2;
   if (_bind$4 === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_152, "Missing field entry"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_156, "Missing field entry"));
   } else {
     const _Some = _bind$4;
-    _de_entry_153$2 = _Some;
+    _de_entry_157$2 = _Some;
   }
-  return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE2Ok(new _M0TP36mizchi12kagura__game11scene__flow10Definition(_de_entry_153$2, _de_scenes_154$2, _de_terminal_155$2, _de_transitions_156$2));
+  return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10DefinitionRPC14json15JsonDecodeErrorE2Ok(new _M0TP36mizchi12kagura__game11scene__flow10Definition(_de_entry_157$2, _de_scenes_158$2, _de_terminal_159$2, _de_transitions_160$2));
 }
-function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json6ToJson8to__json(_x_148) {
+function _M0IP36mizchi12kagura__game11scene__flow10DefinitionPC14json6ToJson8to__json(_x_152) {
   const _bind = [];
   const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-  const _p = _x_148.entry;
+  const _p = _x_152.entry;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "entry", new _M0DTPC14json4Json6String(_p));
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "scenes", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_148.scenes));
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "terminal", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_148.terminal));
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "transitions", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP36mizchi12kagura__game11scene__flow10TransitionE(_x_148.transitions));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "scenes", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_152.scenes));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "terminal", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_152.terminal));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "transitions", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP36mizchi12kagura__game11scene__flow10TransitionE(_x_152.transitions));
   return new _M0DTPC14json4Json6Object($36$map);
 }
-function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10from__json(_x_128, _x_129) {
-  let _de_to_132 = undefined;
-  let _de_from_131 = undefined;
-  let _de_event_130 = undefined;
-  if (_x_128.$tag === 6) {
-    const _Object = _x_128;
+function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10from__json(_x_132, _x_133) {
+  let _de_to_136 = undefined;
+  let _de_from_135 = undefined;
+  let _de_event_134 = undefined;
+  if (_x_132.$tag === 6) {
+    const _Object = _x_132;
     const __map = _Object._0;
     const _bind = _M0MPB3Map3getGsRPC14json4JsonE(__map, "from");
     if (_bind === undefined) {
@@ -8785,7 +8785,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10
       const _Some = _bind;
       const __v = _Some;
       const _p = "from";
-      const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_129, _p));
+      const _bind$2 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_133, _p));
       let _tmp;
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
@@ -8793,7 +8793,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10
       } else {
         return _bind$2;
       }
-      _de_from_131 = _tmp;
+      _de_from_135 = _tmp;
     }
     const _bind$2 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "event");
     if (_bind$2 === undefined) {
@@ -8801,7 +8801,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10
       const _Some = _bind$2;
       const __v = _Some;
       const _p = "event";
-      const _bind$3 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_129, _p));
+      const _bind$3 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_133, _p));
       let _tmp;
       if (_bind$3.$tag === 1) {
         const _ok = _bind$3;
@@ -8809,7 +8809,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10
       } else {
         return _bind$3;
       }
-      _de_event_130 = _tmp;
+      _de_event_134 = _tmp;
     }
     const _bind$3 = _M0MPB3Map3getGsRPC14json4JsonE(__map, "to");
     if (_bind$3 === undefined) {
@@ -8817,7 +8817,7 @@ function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10
       const _Some = _bind$3;
       const __v = _Some;
       const _p = "to";
-      const _bind$4 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_129, _p));
+      const _bind$4 = _M0IPC16string6StringPC14json8FromJson10from__json(__v, new _M0DTPC14json13DecodeContext3Key(_x_133, _p));
       let _tmp;
       if (_bind$4.$tag === 1) {
         const _ok = _bind$4;
@@ -8825,66 +8825,66 @@ function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json8FromJson10
       } else {
         return _bind$4;
       }
-      _de_to_132 = _tmp;
+      _de_to_136 = _tmp;
     }
   } else {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_129, "Expected object to deserialize Transition"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_133, "Expected object to deserialize Transition"));
   }
-  const _bind = _de_to_132;
-  let _de_to_132$2;
+  const _bind = _de_to_136;
+  let _de_to_136$2;
   if (_bind === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_129, "Missing field to"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_133, "Missing field to"));
   } else {
     const _Some = _bind;
-    _de_to_132$2 = _Some;
+    _de_to_136$2 = _Some;
   }
-  const _bind$2 = _de_from_131;
-  let _de_from_131$2;
+  const _bind$2 = _de_from_135;
+  let _de_from_135$2;
   if (_bind$2 === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_129, "Missing field from"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_133, "Missing field from"));
   } else {
     const _Some = _bind$2;
-    _de_from_131$2 = _Some;
+    _de_from_135$2 = _Some;
   }
-  const _bind$3 = _de_event_130;
-  let _de_event_130$2;
+  const _bind$3 = _de_event_134;
+  let _de_event_134$2;
   if (_bind$3 === undefined) {
-    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_129, "Missing field event"));
+    return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE3Err(_M0MPC14json13DecodeContext5error(_x_133, "Missing field event"));
   } else {
     const _Some = _bind$3;
-    _de_event_130$2 = _Some;
+    _de_event_134$2 = _Some;
   }
-  return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE2Ok(new _M0TP36mizchi12kagura__game11scene__flow10Transition(_de_from_131$2, _de_event_130$2, _de_to_132$2));
+  return new _M0DTPC16result6ResultGRP36mizchi12kagura__game11scene__flow10TransitionRPC14json15JsonDecodeErrorE2Ok(new _M0TP36mizchi12kagura__game11scene__flow10Transition(_de_from_135$2, _de_event_134$2, _de_to_136$2));
 }
-function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json6ToJson8to__json(_x_125) {
+function _M0IP36mizchi12kagura__game11scene__flow10TransitionPC14json6ToJson8to__json(_x_129) {
   const _bind = [];
   const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-  const _p = _x_125.from;
+  const _p = _x_129.from;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "from", new _M0DTPC14json4Json6String(_p));
-  const _p$2 = _x_125.event;
+  const _p$2 = _x_129.event;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "event", new _M0DTPC14json4Json6String(_p$2));
-  const _p$3 = _x_125.to;
+  const _p$3 = _x_129.to;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "to", new _M0DTPC14json4Json6String(_p$3));
   return new _M0DTPC14json4Json6Object($36$map);
 }
-function _M0IP36mizchi12kagura__game11scene__flow5IssuePC14json6ToJson8to__json(_x_122) {
+function _M0IP36mizchi12kagura__game11scene__flow5IssuePC14json6ToJson8to__json(_x_126) {
   const _bind = [];
   const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-  const _p = _x_122.code;
+  const _p = _x_126.code;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "code", new _M0DTPC14json4Json6String(_p));
-  const _p$2 = _x_122.severity;
+  const _p$2 = _x_126.severity;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "severity", new _M0DTPC14json4Json6String(_p$2));
-  const _p$3 = _x_122.scene;
+  const _p$3 = _x_126.scene;
   _M0MPB3Map3setGsRPC14json4JsonE($36$map, "scene", new _M0DTPC14json4Json6String(_p$3));
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "transition", _M0IPC13int3IntPC14json6ToJson8to__json(_x_122.transition));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "transition", _M0IPC13int3IntPC14json6ToJson8to__json(_x_126.transition));
   return new _M0DTPC14json4Json6Object($36$map);
 }
-function _M0IP36mizchi12kagura__game11scene__flow6ReportPC14json6ToJson8to__json(_x_119) {
+function _M0IP36mizchi12kagura__game11scene__flow6ReportPC14json6ToJson8to__json(_x_123) {
   const _bind = [];
   const $36$map = _M0MPB3Map3MapGsRPC14json4JsonE(new _M0TPB9ArrayViewGUsRPC14json4JsonEE(_bind, 0, 0), undefined);
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "valid", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_119.valid));
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reachable", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_119.reachable));
-  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "issues", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP36mizchi12kagura__game11scene__flow5IssueE(_x_119.issues));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "valid", _M0IPC14bool4BoolPC14json6ToJson8to__json(_x_123.valid));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "reachable", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGsE(_x_123.reachable));
+  _M0MPB3Map3setGsRPC14json4JsonE($36$map, "issues", _M0IPC15array5ArrayPC14json6ToJson8to__jsonGRP36mizchi12kagura__game11scene__flow5IssueE(_x_123.issues));
   return new _M0DTPC14json4Json6Object($36$map);
 }
 function _M0MP36mizchi12kagura__game11scene__flow10Definition7analyzeN5issueS2546(issues, code, scene, transition, severity) {

@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2024",
+    "module": "NodeNext",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": [
+    "*.ts",
+    "play/*.ts",
+    "e2e/*.ts",
+    "../../scripts/link-project.ts",
+    "../../scripts/kagura-scaffold.test.ts",
+    "../../scripts/playkit-themes.test.ts",
+    "../../benchmarks/idea-to-game/measure.ts"
+  ]
+}

@@ -67,7 +67,7 @@ test("every published module stages independently with metadata, source and loca
     "mizchi__kagura/cmd/kagura/main_native.mbt",
     "mizchi__kagura/cmd/kagura/embedded_host_native.mbt",
     "mizchi__kagura/cmd/kagura/launcher_native.c",
-    "mizchi__kagura/cmd/kagura/browser.mjs",
+    "mizchi__kagura/cmd/kagura/browser.ts",
     "mizchi__kagura/cmd/diagnostics/moon.pkg",
     "mizchi__kagura/cmd/diagnostics/performance.generated.js",
   ])

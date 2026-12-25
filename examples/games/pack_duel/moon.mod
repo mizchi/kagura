@@ -9,5 +9,5 @@ warnings = "-6-29-53-68"
 import {
   "mizchi/kagura_core@0.8.0",
   "mizchi/kagura_game@0.8.0",
-  "mizchi/kagura_playkit@0.1.0",
+  "mizchi/kagura_playkit@0.8.0",
 }

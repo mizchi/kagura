@@ -13,8 +13,8 @@ pub fn register_inspection() -> Unit {
     },
     pause=value => {
       if value {
-        a.inspection_resume = a.game.phase == "playing" ||
-          a.game.phase == "paused"
+        a.inspection_resume = a.game.phase.current() == Playing ||
+          a.game.phase.current() == Paused
         @sim.pause(a.game)
         pause_audio()
       } else if a.inspection_resume {

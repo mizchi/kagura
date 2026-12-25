@@ -368,6 +368,22 @@ test "several dst_regions each consume their own slice of the index buffer" {
 }
 
 ///|
+test "a smooth texture blends between its pixels" {
+  let sharp = {
+    id: 7,
+    width: 2,
+    height: 1,
+    pixels: [0, 0, 0, 255, 255, 255, 255, 255],
+    smooth: false,
+  }
+  assert_eq(sample_texture(Some(sharp), 0.5, 0.5).0, 1.0)
+  let smooth = { ..sharp, smooth: true, }
+  assert_eq(sample_texture(Some(smooth), 0.5, 0.5).0, 0.5)
+  assert_eq(sample_texture(Some(smooth), 0.0, 0.5).0, 0.0)
+  assert_eq(sample_texture(Some(smooth), 1.0, 0.5), (1.0, 1.0, 1.0, 1.0))
+}
+
+///|
 test "a registered texture is sampled and modulated by the uniform color" {
   let target = RasterTarget::new(8, 8)
   target.clear(@gfx.new_color(0.0, 0.0, 0.0, 1.0))

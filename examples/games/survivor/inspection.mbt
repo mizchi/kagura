@@ -16,7 +16,7 @@ fn SurvivorState::tuning_subjects(
       id: "game",
       name: "Game",
       fields: [
-        @inspection.Field::Text("mode", "Mode", self.snapshot_state(), false),
+        @inspection.Field::Text("mode", "Mode", self.screen.id(), false),
         @inspection.number(
           "frameCount",
           self.frame_count.to_double(),
@@ -88,7 +88,7 @@ fn SurvivorState::tuning_subjects(
 ///|
 fn SurvivorState::tuning_state(self : SurvivorState) -> Json {
   {
-    "mode": self.snapshot_state(),
+    "mode": self.screen.id(),
     "frameCount": self.frame_count,
     "hp": self.player.hp,
     "player": [self.player.x, self.player.y],

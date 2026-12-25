@@ -524,7 +524,11 @@ fn Renderer::texture(self : Renderer, id : Int32) -> Texture raise {
       let texture = create_texture(
         self.device,
         self.texture_layout,
-        self.nearest,
+        if @services.is_image_smooth(id) {
+          self.linear
+        } else {
+          self.nearest
+        },
         image,
       )
       self.textures[id] = texture
@@ -558,7 +562,8 @@ fn Renderer::sampled(
     Some(target) => (target.view, self.linear)
     None => {
       let texture = self.texture(id)
-      let sampler = if physical_equal(texture, self.white) {
+      let sampler = if physical_equal(texture, self.white) ||
+        @services.is_image_smooth(id) {
         self.linear
       } else {
         self.nearest

@@ -23,7 +23,7 @@ test "wolf gaits loop in place and articulate all four legs" {
 ///|
 test "wolf poses instance together without per-enemy CPU skinning" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   state.world.enemies.clear()
   for _ in 0..<40 {
     let wolf = @game.make_enemy(

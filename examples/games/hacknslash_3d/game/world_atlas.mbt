@@ -294,7 +294,7 @@ pub fn GameWorld::boundary_destination(
   guard self.atlas is Some(atlas) else { return None }
   if self.arts.guarding ||
     self.arts.action is Some(_) ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != UIMode::None ||
     self.authored_scene is Some(_) {
     return None
@@ -341,7 +341,7 @@ pub fn GameWorld::near_waypoint(self : GameWorld) -> Bool {
 pub fn GameWorld::activate_nearby_waypoint(self : GameWorld) -> Bool {
   guard self.atlas is Some(atlas) else { return false }
   if self.hunter_action_locked() ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     !self.near_waypoint() ||
     (atlas.unlocked[atlas.current] && atlas.last_waypoint == atlas.current) {
     return false
@@ -356,7 +356,7 @@ pub fn GameWorld::activate_nearby_waypoint(self : GameWorld) -> Bool {
 pub fn GameWorld::request_waypoint(self : GameWorld, id : Int32) -> Bool {
   guard self.atlas is Some(atlas) else { return false }
   if self.hunter_action_locked() ||
-    self.mode != Playing ||
+    self.mode.current() != Playing ||
     self.ui_mode != Waypoints ||
     !self.near_expedition_anchor() ||
     id < 0 ||

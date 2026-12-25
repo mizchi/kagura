@@ -17,7 +17,7 @@ fn Game::card_drop_targets(
   source : @ui.UINodeId,
 ) -> Array[CardDropTarget] {
   let run = self.run.get()
-  if self.scene != Playing ||
+  if self.scene.current() != Playing ||
     self.popup is Some(_) ||
     run.phase != Battle ||
     self.presentation is Some(_) {

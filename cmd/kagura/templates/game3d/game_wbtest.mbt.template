@@ -1,0 +1,46 @@
+///|
+test "everything rests on the table until it is pushed" {
+  let world = World::new(1)
+  for _ in 0..<120 {
+    assert_true(world.step((0, 0)).is_empty())
+  }
+  assert_true((world.player().position.y - 0.5).abs() < 0.05)
+  assert_eq(world.result(), None)
+}
+
+///|
+test "rolling off the table loses" {
+  let world = World::new(1)
+  for _ in 0..<240 {
+    world.step((0, 1)) |> ignore
+  }
+  assert_true(world.lost)
+  assert_eq(world.result(), Some(false))
+}
+
+///|
+test "a crate over the edge counts once" {
+  let world = World::new(1)
+  let bodies = world.physics.bodies
+  bodies[2] = { ..bodies[2], position: vec(9, 0.5, 0), }
+  for _ in 0..<120 {
+    world.step((0, 0)) |> ignore
+  }
+  assert_eq(world.fallen, 1)
+}
+
+///|
+/// `press` fails when the player could not press it, `look` when a text has a
+/// character the font lacks.
+test "title, play, result, again" {
+  let game = Game::new(1)
+  @testing.press(game, "start")
+  assert_true(game.screen is Playing)
+  @kit.Game::step(game, @kit.Frame::holding([Left]))
+  assert_true(game.world.player().velocity.x < 0)
+  game.world.left = 1
+  @testing.wait(game, 1)
+  assert_true(game.screen is Over)
+  @testing.press(game, "retry")
+  assert_true(game.screen is Playing)
+}

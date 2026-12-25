@@ -14,6 +14,7 @@ pub fn PhysicsWorld::new(
     body_index: BodyIndex3D::new(),
     joints_distance: [],
     joints_ball: [],
+    last_gravity: gravity,
   }
 }
 
@@ -273,6 +274,8 @@ fn PhysicsWorld::phase_contact_constraints(
                 let iz = n.z * jn + t.z * jt
                 let ba = self.bodies[idx_a]
                 let ima = body_a.inv_mass
+                let ra = constraint.r_a
+                let iia = body_a.inv_inertia
                 self.bodies[idx_a] = {
                   ..ba,
                   velocity: @math3d.Vec3::new(
@@ -280,15 +283,27 @@ fn PhysicsWorld::phase_contact_constraints(
                     ba.velocity.y + iy * ima,
                     ba.velocity.z + iz * ima,
                   ),
+                  angular_velocity: @math3d.Vec3::new(
+                    ba.angular_velocity.x + (ra.y * iz - ra.z * iy) * iia,
+                    ba.angular_velocity.y + (ra.z * ix - ra.x * iz) * iia,
+                    ba.angular_velocity.z + (ra.x * iy - ra.y * ix) * iia,
+                  ),
                 }
                 let bb = self.bodies[idx_b]
                 let imb = body_b.inv_mass
+                let rb = constraint.r_b
+                let iib = body_b.inv_inertia
                 self.bodies[idx_b] = {
                   ..bb,
                   velocity: @math3d.Vec3::new(
                     bb.velocity.x - ix * imb,
                     bb.velocity.y - iy * imb,
                     bb.velocity.z - iz * imb,
+                  ),
+                  angular_velocity: @math3d.Vec3::new(
+                    bb.angular_velocity.x - (rb.y * iz - rb.z * iy) * iib,
+                    bb.angular_velocity.y - (rb.z * ix - rb.x * iz) * iib,
+                    bb.angular_velocity.z - (rb.x * iy - rb.y * ix) * iib,
                   ),
                 }
               }
@@ -416,14 +431,7 @@ fn PhysicsWorld::phase_solve_velocities(
       solve_constraint3d(constraints, ci, self.bodies, vel, use_bias)
     }
     for di = 0; di < dist_constraints.length(); di = di + 1 {
-      solve_distance_joint3d(
-        dist_constraints,
-        di,
-        self.bodies,
-        self.joints_distance[di],
-        vel,
-        use_bias,
-      )
+      solve_distance_joint3d(dist_constraints, di, self.bodies, vel, use_bias)
     }
     for bi = 0; bi < ball_constraints.length(); bi = bi + 1 {
       solve_ball_joint3d(ball_constraints, bi, self.bodies, vel, use_bias)
@@ -465,7 +473,7 @@ fn PhysicsWorld::phase_integrate_positions(
         )
         let angle = omega_len * sub_dt
         body.rotation
-        .multiply(@math3d.Quaternion::from_axis_angle(axis, angle))
+        .then(@math3d.Quaternion::from_axis_angle(axis, angle))
         .normalize()
       } else {
         body.rotation
@@ -503,7 +511,7 @@ fn PhysicsWorld::phase_integrate_positions(
               )
               let angle = omega_len * sub_dt * safe_toi
               body.rotation
-              .multiply(@math3d.Quaternion::from_axis_angle(axis, angle))
+              .then(@math3d.Quaternion::from_axis_angle(axis, angle))
               .normalize()
             } else {
               body.rotation
@@ -577,6 +585,22 @@ fn PhysicsWorld::phase_clear_forces(self : PhysicsWorld) -> Unit {
         force: @math3d.Vec3::zero(),
         torque: @math3d.Vec3::zero(),
       }
+    }
+  }
+}
+
+///|
+/// `{ ..world, gravity }` is how a game turns gravity, and says nothing to the
+/// bodies that fell asleep under the old one.
+fn PhysicsWorld::wake_on_new_gravity(self : PhysicsWorld) -> Unit {
+  let (gravity, last) = (self.gravity, self.last_gravity)
+  if gravity.x == last.x && gravity.y == last.y && gravity.z == last.z {
+    return
+  }
+  self.last_gravity = gravity
+  for i, body in self.bodies {
+    if body.is_dynamic() {
+      self.bodies[i] = body.wake()
     }
   }
 }
@@ -659,10 +683,20 @@ fn PhysicsWorld::phase_update_sleep(
 }
 
 ///|
+/// Advances the world by `dt` seconds and drops the forces applied since the
+/// last step. With a `dt` of 0, as in a paused game, it does only the latter:
+/// the bodies and the contact cache stay as they are.
 pub fn PhysicsWorld::step(self : PhysicsWorld, dt : Double) -> Unit {
+  if dt == 0.0 {
+    // The soft constraints divide by `dt`. Solving them here would leave NaN in
+    // the contact cache, and the next step would warm start the bodies with it.
+    self.phase_clear_forces()
+    return
+  }
   let config = self.solver_config
   let substeps = config.substeps
   let sub_dt = dt / substeps.to_double()
+  self.wake_on_new_gravity()
   let pairs = self.phase_broadphase_pairs()
   let constraints = self.phase_contact_constraints(pairs, sub_dt)
   let (dist_constraints, ball_constraints) = self.phase_joint_constraints(

@@ -1,7 +1,7 @@
 ///|
 fn arts_world() -> GameWorld {
   let world = GameWorld::new(seed=42, hunting_grounds=true)
-  world.mode = Playing
+  world.mode.restore(Playing)
   world.manual_combat = true
   world.enemies.clear()
   world.player.x = 20.5 * tile_size

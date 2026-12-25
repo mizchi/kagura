@@ -31,6 +31,34 @@ avatar.view(key="player", position=feet_position)
 - Skeletons with `LeftWing` and `RightWing` get built-in motions, `winged_motions`.
   Clips named in the character list replace them.
 
+## Shared motions
+
+A model does not need clips of its own. `MotionLibrary` holds the motions of one GLB
+and fits them to the proportions of each model, matching bones by name.
+`examples/demos-3d/character_starter/assets/characters/motions.glb` has 19 of them
+(CC0). `idle`, `walk`, `run`, `jump` and `action` fill in for motions the character
+list leaves out; every clip can be started by name.
+
+```moonbit nocheck
+let library = @avatar3d.MotionLibrary::from_glb(motions_bytes)
+let avatar = @avatar3d.Avatar::from_glb(glb_bytes, spec, library~, image_id=700)
+
+avatar.play("dance", playback=Loop) // whole body, until stop() or another play()
+avatar.play("death", playback=Hold) // keeps the last pose
+avatar.act(aim_direction, motion="sword") // upper body only
+
+// Another character from the same model:
+let rival = avatar.variant(height=2.0, color=red)
+```
+
+- A clip is fitted when it is first used, and only once per model.
+- `play` returns `false` when no clip has that name. `playing()` tells what is showing.
+- The hips move in proportion to the legs. The position is still the game's: a roll
+  does not carry the character forward by itself.
+- Bones the library does not have, such as those of a cape, keep their rest pose.
+
+## The model
+
 The model must face +Z and use the bone names of the rigging service; the pipeline
 takes care of both. `position` is where the feet stand, and `height` in the character
 list sets the size.

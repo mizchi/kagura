@@ -18,7 +18,7 @@ fn pile_opener_id(kind : PileKind) -> Int32 {
 
 ///|
 fn Game::open_pile(self : Game, kind : PileKind) -> Unit {
-  if self.scene != Playing ||
+  if self.scene.current() != Playing ||
     self.presentation is Some(_) ||
     self.popup is Some(_) {
     return

@@ -36,7 +36,7 @@ test "expedition essential sites and portals are reachable across seeds with bou
 ///|
 test "opened expedition caches unlock local return travel and survive saves" {
   let w = GameWorld::new(seed=42, hunting_grounds=true)
-  w.mode = Playing
+  w.mode.restore(Playing)
   w.ui_mode = Waypoints
   assert_false(w.travel_to_expedition_site(0))
   w.chests[0].opened = true
@@ -48,7 +48,7 @@ test "opened expedition caches unlock local return travel and survive saves" {
   assert_true(copy.chests[0].opened)
   assert_eq(copy.atlas.unwrap().generator_version, 3)
   assert_true(copy.dungeon.terrain_surface is Some(_))
-  copy.mode = Playing
+  copy.mode.restore(Playing)
   copy.ui_mode = Waypoints
   assert_false(copy.travel_to_expedition_site(1))
 }

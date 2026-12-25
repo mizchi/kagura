@@ -51,6 +51,7 @@ pub(all) struct RigidBody {
   velocity : @math3d.Vec3
   force : @math3d.Vec3
   rotation : @math3d.Quaternion
+  /// Radians per second around the axes of the world, not those of the body.
   angular_velocity : @math3d.Vec3
   torque : @math3d.Vec3
   mass : Double
@@ -170,6 +171,7 @@ pub(all) struct DistanceJoint3D {
   local_anchor_a : @math3d.Vec3
   local_anchor_b : @math3d.Vec3
   rest_length : Double
+  /// Stiffness of the joint. At 0 it is rigid, and `damping_ratio` is not used.
   hertz : Double
   damping_ratio : Double
 }
@@ -181,6 +183,7 @@ pub(all) struct DistanceJointConstraint3D {
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
   axis : @math3d.Vec3
+  rest_length : Double
   effective_mass : Double
   unbiased_effective_mass : Double
   gamma : Double
@@ -194,6 +197,7 @@ pub(all) struct BallJoint3D {
   body_b_id : Int32
   local_anchor_a : @math3d.Vec3
   local_anchor_b : @math3d.Vec3
+  /// Stiffness of the joint. At 0 it is rigid, and `damping_ratio` is not used.
   hertz : Double
   damping_ratio : Double
 }
@@ -232,6 +236,9 @@ pub(all) struct PhysicsWorld {
   body_index : BodyIndex3D
   joints_distance : Array[DistanceJoint3D]
   joints_ball : Array[BallJoint3D]
+  /// The gravity of the last step. A body at rest under another gravity is not
+  /// at rest, so a change wakes everything.
+  mut last_gravity : @math3d.Vec3
 }
 
 ///|

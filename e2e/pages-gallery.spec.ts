@@ -1,8 +1,8 @@
 import {test, expect} from '@playwright/test';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {catalog} from '../scripts/example-catalog.mjs';
-import {DEMO_PAGES} from '../scripts/web-demo-data.mjs';
+import {catalog} from '../scripts/example-catalog.ts';
+import {DEMO_PAGES} from '../scripts/web-demo-data.ts';
 
 for (const width of [1440, 768, 390]) {
   test(`top page has complete thumbnails and working routes at ${width}px`, async ({page, request}, info) => {
@@ -17,7 +17,7 @@ for (const width of [1440, 768, 390]) {
       const card = page.locator(`#${item.id}`);
       await card.scrollIntoViewIfNeeded();
       const img = card.locator('img');
-      await expect(img).toHaveAttribute('alt', item.gallery.thumbnailAlt);
+      await expect(img).toHaveAttribute('alt', item.gallery!.thumbnailAlt);
       await expect.poll(() => img.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
     }
     // Follow every relative link as emitted, under /kagura/ rather than the domain root.
@@ -80,7 +80,7 @@ for (const held of ['catalog.json', 'flappy_bird/files.json']) {
     const request = page.waitForRequest(url);
     await page.goto('./studio/?example=flappy_bird');
     await request;
-    writeFileSync(join(folder, 'main.json'), await page.evaluate(() => JSON.stringify((globalThis as any).kagura.snapshot().document)));
+    writeFileSync(join(folder, 'main.json'), await page.evaluate(() => JSON.stringify(globalThis.kagura!.snapshot().document)));
     await page.locator('.project-controls input[type=file]').setInputFiles(folder);
     const status = page.getByRole('status');
     await expect(status).toContainText('Opened project · Local Project', {timeout: 10_000});

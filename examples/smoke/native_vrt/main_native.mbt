@@ -38,7 +38,7 @@ fn load_baseline(name : String) -> @image.ImageData? {
 /// Save the current readback to the baselines/ directory.
 ///
 /// PNG rather than BMP so the baselines are directly consumable by the image
-/// tooling (`vlmkit diff png`, `check palette`, `scripts/ui-integrity-gate.mjs`
+/// tooling (`vlmkit diff png`, `check palette`, `scripts/ui-integrity-gate.ts`
 /// alongside a snapshot) instead of needing a conversion step first.
 fn save_baseline(name : String) -> Bool {
   match read_full_framebuffer() {

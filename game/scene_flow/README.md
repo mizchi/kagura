@@ -117,7 +117,7 @@ just scene-flow-examples-test                 # 全ゲームのJS/native・共�
 just scene-flow-check                         # サンプル定義を検証
 just scene-flow-check path/to/flow.json       # 警告・エラーで終了コード1
 just scene-flow-mermaid path/to/flow.json > flow.mmd
-node scripts/scene-flow.mjs --json path/to/flow.json
+node scripts/scene-flow.ts --json path/to/flow.json
 just scene-flow-test                         # JS/native、型、CLI のテスト
 just scene-flow-e2e                          # Studio の操作テスト
 just scene-flow-ui                           # Studio dev server 起動後の表示検証

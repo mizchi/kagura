@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 import {installPad,pressPad} from './test-pad';
 
 const keys=['hacknslash3d_save','hacknslash3d_save_slot_2','hacknslash3d_save_slot_3'];

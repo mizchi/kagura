@@ -38,7 +38,7 @@ pub fn resolve_contact2d(RigidBody2D, RigidBody2D, Contact2D) -> (RigidBody2D, R
 
 pub fn resolve_velocity2d(RigidBody2D, RigidBody2D, Contact2D) -> (RigidBody2D, RigidBody2D)
 
-pub fn solve_distance_joint(Array[DistanceJointConstraint2D], Int32, Array[RigidBody2D], DistanceJoint2D, VelocityState2D, Bool) -> Unit
+pub fn solve_distance_joint(Array[DistanceJointConstraint2D], Int32, Array[RigidBody2D], VelocityState2D, Bool) -> Unit
 
 pub fn solve_revolute_joint(Array[RevoluteJointConstraint2D], Int32, Array[RigidBody2D], VelocityState2D, Bool) -> Unit
 
@@ -158,6 +158,7 @@ pub(all) struct DistanceJointConstraint2D {
   r_a : @vector.Vec2
   r_b : @vector.Vec2
   axis : @vector.Vec2
+  rest_length : Double
   effective_mass : Double
   gamma : Double
   bias_coefficient : Double

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 
 for(const touch of [false,true]){
   test.describe(touch?'touch magic homing':'desktop magic homing',()=>{

@@ -17,12 +17,12 @@
 | issue | 状況 | 実体 |
 |---|---|---|
 | #11 | **完了** | `@mizchi/vlmkit` を devDependency に追加、playwright を 1.62 に bump、`.mcp.json` |
-| #10 | **完了** | `engine/ui/snapshot.mbt`（`UISnapshot` + `to_json`）、`snapshot_publish_js.mbt`（`__kaguraUISnapshot`）、`scripts/ui-snapshot-to-vlmkit-elements.mjs`、`examples/demos-2d/ui_demo` で実配線 |
-| #12 | **完了** | `scripts/ui-integrity-gate.mjs` + `ui-integrity-utils.mjs`（幾何 9 種 + PNG 由来の `low-contrast-text`、`--allow` 監査付き）、`just ui-check --image` |
+| #10 | **完了** | `engine/ui/snapshot.mbt`（`UISnapshot` + `to_json`）、`snapshot_publish_js.mbt`（`__kaguraUISnapshot`）、`scripts/ui-snapshot-to-vlmkit-elements.ts`、`examples/demos-2d/ui_demo` で実配線 |
+| #12 | **完了** | `scripts/ui-integrity-gate.ts` + `ui-integrity-utils.ts`（幾何 9 種 + PNG 由来の `low-contrast-text`、`--allow` 監査付き）、`just ui-check --image` |
 | #18 | **完了** | マトリクス example ごとの `editor/theme.json` + `just ui-matrix-gates --theme`、`editor/assets.json` + `just ui-assets`。CI が standard セルのパレットと空の素材リストを回す |
 | #9 | **完了** | 2D は CPU raster（`just render` / `just ui-capture`）。実 GPU の 2D は `@engine.run` の `backend=gpu`（`just capture <example> output/capture "--backend gpu"`）。3D の native 描画は未対応 |
 | #16 | **完了（2D UI）** | `just vlm-ui-review` / `--matrix` / `just vlm-ui-daemon-start`。決定的ゲート → VLM、`--compare` で修正の帰属確認 |
-| #8 | **2D は完了** | `scripts/frame-vrt.mjs` + `just frame-vrt`。CPU レンダリングは決定的なので閾値ゼロで gate でき、CI の js job が回している。baseline 13 枚（`e2e/frame-vrt-snapshots/`）。3D と実 GPU 経路は Playwright VRT のまま非 gating |
+| #8 | **2D は完了** | `scripts/frame-vrt.ts` + `just frame-vrt`。CPU レンダリングは決定的なので閾値ゼロで gate でき、CI の js job が回している。baseline 13 枚（`e2e/frame-vrt-snapshots/`）。3D と実 GPU 経路は Playwright VRT のまま非 gating |
 | #13 #15 #17 | **完了** | 状態マトリクス・操作性・flipbook |
 | #14 | **一部** | `just ui-i18n-stress` / `just ui-matrix-gates --i18n`（スナップショット文字列の膨張 + 3x5 HUD の missing glyph）。scene ゲームは label 矩形が文字幅ぴったりなので advisory。実フォントアトラスの失敗 publish は未 |
 
@@ -257,7 +257,7 @@ $ vlmkit diff png frame-base.png frame-cur.png --elements-json ui-elements.json
 
 - JS: `extern "js"` で `globalThis.__kaguraUISnapshot` に置く（`__kaguraModelingContext` と同型）
 - native: `kagura_native_capture_config.txt` の `context_path` にそのまま書く
-- 変換 script: `scripts/ui-snapshot-to-vlmkit-elements.mjs` で 3.3 のスキーマへ写す
+- 変換 script: `scripts/ui-snapshot-to-vlmkit-elements.ts` で 3.3 のスキーマへ写す
   （`path`/`tag`=`role`/`id`/`classes`/`top`/`left`/`width`/`height`）
 
 これ 1 つで `diff png --elements-json` が使えるようになり、以下の P1 系ゲートの入力にもなる。
@@ -344,7 +344,7 @@ vlmkit の `check integrity` が DOM でやっていることを、**engine 内�
 
 ### P2-2. UI 版 VLM review ループ
 
-> **実装済み**: `scripts/vlm-ui-review.mjs`。modeling ループの再利用ではなく、
+> **実装済み**: `scripts/vlm-ui-review.ts`。modeling ループの再利用ではなく、
 > `editor/` に依存しないよう `scripts/` 側に独立実装した（レイヤの向きの都合）。
 > provider 設定と env var（`OPENROUTER_API_KEY`）と構造化スキーマの形は揃えてある。
 
@@ -434,7 +434,7 @@ kagura に限らず canvas / native / Flutter などの非 DOM UI で共通に�
 |---|---|---|---|
 | 1 | #11 | playwright を `>=1.61` に bump、`@mizchi/vlmkit` を devDependency 追加、`.mcp.json` に vlmkit MCP を登録 | エージェントから gate を直接叩ける |
 | 2 | #9 | **P0-2** native PNG capture の一般化 + `just ui-capture` | 実データのフレームが手に入る |
-| 3 | #10 | **P0-1** `__kaguraUISnapshot` + `scripts/ui-snapshot-to-vlmkit-elements.mjs` | `diff png --elements-json` が UI ノードで語れる |
+| 3 | #10 | **P0-1** `__kaguraUISnapshot` + `scripts/ui-snapshot-to-vlmkit-elements.ts` | `diff png --elements-json` が UI ノードで語れる |
 | 4 | #8 | **P0-3** `vlmkit baseline` ベースの gating VRT に置換（`--update-snapshots` 撤去、真っ黒 baseline の削除） | 視覚リグレッションが初めて CI で止まる |
 | 5 | #12 | **P1-1** `just ui-check`（text overflow / clip / offscreen / overlap / hit box） | UI の壊れ方の大半を決定的に検出 |
 | 6 | #13 #14 | **P1-2** 状態マトリクス + **P1-3** i18n ストレス | 状態・解像度・言語の網羅 |

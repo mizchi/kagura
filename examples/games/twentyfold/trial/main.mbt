@@ -3,7 +3,7 @@
 /// and relic is worth in even battles. Run it after changing any number:
 /// `moon run trial --target native --release`, with `-- runs` or `-- duels` for
 /// one half of it. `-- saves 7` prints saved runs instead, one of each kind of
-/// stop on each floor, for `play.mjs --store`.
+/// stop on each floor, for `kagura play --store`.
 fn main {
   let args = @env.args()
   if args.contains("saves") {

@@ -24,7 +24,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "node ../../../scripts/dev-server.mjs vesper",
+    command: "node ../../../scripts/dev-server.ts vesper",
     env: { PORT: String(port) },
     url: baseURL,
     reuseExistingServer: !process.env.CI,

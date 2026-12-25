@@ -60,7 +60,7 @@ just dev arena3d
 | ジャンプ | 0.08 秒を超えて宙にいる | `human_000171` | 同上（羽ばたき） |
 | 攻撃 | 射撃したとき。上半身だけに重ねる | `human_000108` | 同上（かみつき） |
 
-人型の動きを変えるには `scripts/character-pipeline-utils.mjs` の `CHARACTER_KINDS` を書き換える。番号は `hyper3d/rigging/animations` で一覧できる。動画の動きを使うには [動画からキャラクターの動きを作る](./motion-capture.md) を参照。リグのサービスにドラゴン用の動きがないため、ドラゴンは骨の名前を手がかりに Kagura 側で動かしている。
+人型の動きを変えるには `scripts/character-pipeline-utils.ts` の `CHARACTER_KINDS` を書き換える。番号は `hyper3d/rigging/animations` で一覧できる。動画の動きを使うには [動画からキャラクターの動きを作る](./motion-capture.md) を参照。リグのサービスにドラゴン用の動きがないため、ドラゴンは骨の名前を手がかりに Kagura 側で動かしている。
 
 ## うまくいかないとき
 
@@ -84,6 +84,6 @@ just character knight "--image knight.png --game ../my-game/public"
 
 ブラウザで `?character=knight` を付けて開くと、素体の代わりに騎士が動く。常に使う場合は、`public/assets/characters/index.json` の先頭に移す。待機・歩行・走り・ジャンプ・攻撃は登録時に付いた動きになり、しゃがみ・転がる・倒れるなどは共通モーションのまま動く。登録したモデルの `motions` を `{}` にすると、すべて共通モーションになる。`act` に動きの名前を渡さない攻撃も同じ規則で決まる。
 
-共通モーションは人型用で、ドラゴンには使えない。共通モーションと素体は Quaternius の [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)（CC0）から `scripts/build-mannequin.mjs` で作った。
+共通モーションは人型用で、ドラゴンには使えない。共通モーションと素体は Quaternius の [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)（CC0）から `scripts/build-mannequin.ts` で作った。
 
 サービスごとの違いとリグの比較は [サービス別の整形パターン](../research/fal-3d-shaping-patterns.md) にまとめている。

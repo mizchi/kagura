@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {createBrowserSession} from '../agent/browser.mjs';
 import {policyDecision} from '../agent/policies.mjs';
-import {auditReceipts} from '../../../../scripts/balance/experience.mjs';
+import {auditReceipts} from '../../../../scripts/balance/experience.ts';
 
 for(const [name,viewport] of [['desktop',{width:1280,height:800}],['phone',{width:390,height:844}]]){
   test(`${name}: a tuned round presents the resolved amount at the correct target`,async({page})=>{

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const inventory=async page=>(await hud(page)).inventory_grid;
 const item=async(page,source)=>(await inventory(page)).items.find(i=>i.source===source);

@@ -1,6 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
-import {AgentError, int32} from '../../../../scripts/agents/errors.mjs';
-import {validateDecision} from '../../../../scripts/agents/contracts.mjs';
+import {AgentError, int32} from '../../../../scripts/agents/errors.ts';
+import {validateDecision} from '../../../../scripts/agents/contracts.ts';
 import {createHeadlessSession} from './headless.mjs';
 
 const terminalStatuses = ['victory', 'defeat', 'returned'];

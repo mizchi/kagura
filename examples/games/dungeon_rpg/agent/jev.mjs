@@ -1,5 +1,5 @@
-import {JevClient as SharedClient,makeJevRequest as request} from '../../../../scripts/agents/jev.mjs';
-export {loadApiKey} from '../../../../scripts/agents/jev.mjs';
+import {JevClient as SharedClient,makeJevRequest as request} from '../../../../scripts/agents/jev.ts';
+export {loadApiKey} from '../../../../scripts/agents/jev.ts';
 export const instructions = `Play FATHOM, a six-hero dungeon expedition. Win by taking the B2 guardian's seal HOME. Staying alive or returning without the seal is NOT victory.
 Choose only a supplied action ID. The supplied map contains only discovered cells; omitted cells are unknown, not walls. Coordinates are x east, z south. Move to unvisited cells to discover passages. Prefer useful chests, stairs deeper, and unused shrines. A navigate action follows only known cells, opening known doors, and STOPS at an encounter; resume the previous destination after combat if useful. Inspect stairs/chests/shrines when standing on them. Avoid repeatedly visiting used features or retreating through stairs without a reason.
 In town rest if injured or depleted, buy a few potions if useful, then enter. Torch starts at 70; darkness accelerates encounters. Treasure supplies gold, one potion and fuel. The shrine heals living heroes by 6 HP and 2 MP once. Death is reversible in town but a defeated expedition is a failure.

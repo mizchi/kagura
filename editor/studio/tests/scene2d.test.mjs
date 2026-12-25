@@ -89,7 +89,7 @@ test('pan/zoom and resize convert screen deltas to scene pixels', () => {
 });
 
 test('MoonBit compiled layout and editor decoding have the same source of truth', async () => {
-  const { resolveBuildArtifact } = await import('../../../scripts/moon-build-artifact-utils.mjs');
+  const { resolveBuildArtifact } = await import('../../../scripts/moon-build-artifact-utils.ts');
   const { pathToFileURL } = await import('node:url');
   const module = await import(
     pathToFileURL(

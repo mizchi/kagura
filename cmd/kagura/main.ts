@@ -3,7 +3,7 @@
 import {resolve} from 'node:path';
 import {type ParseReply, parseCli, helpText, scaffoldFiles, factoryFiles, starterFiles, projectName} from './cli.generated.js';
 import {executeRequest, type HostOptions} from './host.ts';
-import {readModuleManifest} from '../../scripts/moon-mod-manifest.mjs';
+import {readModuleManifest} from '../../scripts/moon-mod-manifest.ts';
 
 try {
   const request: ParseReply = JSON.parse(parseCli(process.argv.slice(2)));

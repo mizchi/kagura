@@ -404,7 +404,7 @@ SSAO有効時は `--url 'http://localhost:8080/?ssao=1'` を指定する。
 比較時はブラウザ、画面サイズ、移動の有無、描画設定を揃える。
 CPUサンプリングは別に実行し、フレーム処理時間の計測にサンプリングの負荷を混ぜない。
 ゲーム側のスクリプトはシードと操作だけを指定する。計測・統計・コールグラフ出力は
-共通の `scripts/profile-web.mjs` を使う。他のゲームでは `just profile-web --url URL` を利用できる。
+共通の `scripts/profile-web.ts` を使う。他のゲームでは `just profile-web --url URL` を利用できる。
 詳細は [Kaguraの性能計測](../../../docs/performance.md) を参照。
 
 武器は画面下の選択欄、または物理キー X で変更できる。鉈・槍・拳具・触媒・弓が、それぞれ斬撃・刺突・パンチ・魔法弾・射撃の通常攻撃を持つ。装備中のセットはセーブに保存される。Studio の `motions/hunter.kgrmotion` で各セットの装着姿勢と命中／発射タイミングを確認できる。

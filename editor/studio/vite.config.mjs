@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { studioSidecarPlugin } from './sidecar.mjs';
-import { moonbitWebRuntimePlugin } from '../../scripts/build-web-runtime.mjs';
+import { moonbitWebRuntimePlugin } from '../../scripts/build-web-runtime.ts';
 export default defineConfig({
   base: './',
   server: { host: '127.0.0.1' },

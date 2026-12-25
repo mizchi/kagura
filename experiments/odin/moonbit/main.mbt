@@ -14,9 +14,9 @@ fn main {
 ///|
 fn fingerprint() -> Unit {
   for scene in fingerprint_scenes {
-    let world = build(scene.kind, scene.count)
+    let mut world = build(scene.kind, scene.count)
     for frame in 0..<scene.frames {
-      drive(world, scene.kind, frame)
+      world = drive(world, scene.kind, frame)
       world.step(dt)
       if (frame + 1) % 30 == 0 {
         let contacts = world.contact_cache.length()

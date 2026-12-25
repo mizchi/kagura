@@ -1,8 +1,8 @@
 // Scenes that `../moonbit` builds the same way, for comparing the two implementations.
 //
 // The first five are the fixtures of `core/physics2d/bench_fixtures.mbt`. The rest reach
-// the paths those do not: boxes, oriented boxes, bullets, kinematic bodies, forces and
-// the relaxation pass.
+// the paths those do not: boxes, oriented boxes, bullets, kinematic bodies, forces, the
+// relaxation pass and a gravity that turns.
 package scenes
 
 import "../physics2d"
@@ -30,6 +30,7 @@ Kind :: enum {
 	Bullets,
 	Relax,
 	Overlap,
+	Lean,
 }
 
 Scene :: struct {
@@ -50,6 +51,7 @@ FINGERPRINT_SCENES :: [?]Scene {
 	{"bullets_24", .Bullets, 24, 90},
 	{"relax_60", .Relax, 60, 240},
 	{"overlap_48", .Overlap, 48, 60},
+	{"lean_64", .Lean, 64, 150},
 }
 
 BENCH_SCENES :: [?]Scene {
@@ -75,6 +77,11 @@ drive :: proc(w: ^physics2d.World, kind: Kind, frame: i32) {
 				physics2d.apply_impulse(body, {1.5, 4.0})
 			}
 		}
+	case .Lean:
+		// Everything is asleep by now, and has to wake and roll.
+		if frame == 60 {
+			w.gravity = {3.0, -9.8}
+		}
 	}
 }
 
@@ -89,7 +96,7 @@ build :: proc(w: ^physics2d.World, kind: Kind, count: i32) {
 		build_pile(w, count)
 	case .Scatter:
 		build_scatter(w, count)
-	case .Resting:
+	case .Resting, .Lean:
 		build_resting(w, count)
 	case .Rope:
 		build_chain(w, count)

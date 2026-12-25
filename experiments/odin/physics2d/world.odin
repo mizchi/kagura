@@ -20,6 +20,7 @@ World_Internal :: struct {
 	body_index:           Pair_Table, // {id, 0} -> row; `index_of_row` has the body index
 	index_of_row:         [dynamic]i32,
 	indexed:              int, // how many of `bodies` are in `body_index`
+	last_gravity:         Vec2, // of the last step
 	touching:             [dynamic]Touching_Pair,
 	contacts:             [dynamic]Contact_Constraint,
 	distance_constraints: [dynamic]Distance_Constraint,
@@ -45,6 +46,7 @@ init_world :: proc(
 		gravity = gravity,
 		config  = config,
 	}
+	w.last_gravity = gravity
 	w.bodies = make([dynamic]Rigid_Body, allocator)
 	w.distance_joints = make([dynamic]Distance_Joint, allocator)
 	w.revolute_joints = make([dynamic]Revolute_Joint, allocator)
@@ -121,6 +123,7 @@ find_body_index :: proc(w: ^World, id: i32) -> (index: i32, found: bool) {
 // Advance the world by `dt` seconds.
 step :: proc(w: ^World, dt: f64) {
 	sub_dt := dt / f64(w.config.substeps)
+	wake_on_new_gravity(w)
 	find_touching_pairs(w)
 	prepare_contacts(w, sub_dt)
 	prepare_joints(w, sub_dt)
@@ -138,6 +141,20 @@ step :: proc(w: ^World, dt: f64) {
 @(private)
 is_awake_dynamic :: #force_inline proc "contextless" (body: ^Rigid_Body) -> bool {
 	return body.type == .Dynamic && !body.is_sleeping
+}
+
+// A body at rest under another gravity is not at rest.
+@(private)
+wake_on_new_gravity :: proc(w: ^World) {
+	if w.gravity == w.last_gravity {
+		return
+	}
+	w.last_gravity = w.gravity
+	for &body in w.bodies {
+		if body.type == .Dynamic {
+			wake(&body)
+		}
+	}
 }
 
 @(private)
@@ -176,7 +193,9 @@ prepare_contacts :: proc(w: ^World, sub_dt: f64) {
 			if abs(c.normal_impulse) > 1.0e-15 || abs(c.tangent_impulse) > 1.0e-15 {
 				push := c.normal * c.normal_impulse + vector.perpendicular(c.normal) * c.tangent_impulse
 				a.velocity += push * a.inv_mass
+				a.angular_velocity += vector.cross(c.r_a, push) * a.inv_inertia
 				b.velocity -= push * b.inv_mass
+				b.angular_velocity -= vector.cross(c.r_b, push) * b.inv_inertia
 			}
 		}
 		append(&w.contacts, c)

@@ -36,6 +36,7 @@ enum Kind {
   Bullets
   Relax
   Overlap
+  Lean
 }
 
 ///|
@@ -58,6 +59,7 @@ let fingerprint_scenes : Array[Scene] = [
   { name: "bullets_24", kind: Bullets, count: 24, frames: 90, },
   { name: "relax_60", kind: Relax, count: 60, frames: 240, },
   { name: "overlap_48", kind: Overlap, count: 48, frames: 60, },
+  { name: "lean_64", kind: Lean, count: 64, frames: 150, },
 ]
 
 ///|
@@ -77,7 +79,12 @@ fn v(x : Double, y : Double) -> @vector.Vec2 {
 }
 
 ///|
-fn drive(world : @physics2d.PhysicsWorld2D, kind : Kind, frame : Int32) -> Unit {
+/// The world to step, which is another value once its gravity turns.
+fn drive(
+  world : @physics2d.PhysicsWorld2D,
+  kind : Kind,
+  frame : Int32,
+) -> @physics2d.PhysicsWorld2D {
   match kind {
     Boxes | Relax =>
       world.apply_force(0, v(if frame % 40 < 20 { 6.0 } else { -6.0 }, 0.0))
@@ -85,8 +92,10 @@ fn drive(world : @physics2d.PhysicsWorld2D, kind : Kind, frame : Int32) -> Unit 
       if frame % 50 == 0 {
         world.apply_impulse(frame / 50, v(1.5, 4.0))
       }
+    Lean => if frame == 60 { return { ..world, gravity: v(3.0, -9.8), } }
     _ => ()
   }
+  world
 }
 
 ///|
@@ -100,7 +109,7 @@ fn build(kind : Kind, count : Int32) -> @physics2d.PhysicsWorld2D {
   match kind {
     Pile => build_pile(world, count)
     Scatter => build_scatter(world, count)
-    Resting => build_resting(world, count)
+    Resting | Lean => build_resting(world, count)
     Rope => {
       build_chain(world, count)
       for i in 0..<(count - 1) {

@@ -129,6 +129,37 @@ a_resting_ball_sleeps_until_something_lands_on_it :: proc(t: ^testing.T) {
 	testing.expect(t, woke)
 }
 
+// Rolling without slipping, a solid disc gains 2/3 of the pull along the floor.
+@(test)
+a_sleeping_ball_rolls_when_gravity_turns :: proc(t: ^testing.T) {
+	w: physics2d.World
+	physics2d.init_world(&w, {0.0, -20.0}, 2.0)
+	defer physics2d.destroy_world(&w)
+	add_floor(&w)
+	ball := add_dynamic(&w, 1, {0.0, 0.5}, BALL)
+	ball.linear_damping, ball.angular_damping = 0.0, 0.0
+	run(&w, 90)
+	testing.expect(t, ball.is_sleeping)
+	w.gravity.x = 4.0
+	run(&w, 60)
+	expected := 4.0 * 2.0 / 3.0
+	testing.expectf(t, abs(ball.velocity.x - expected) < expected * 0.05, "speed %v", ball.velocity.x)
+}
+
+@(test)
+a_sleeping_ball_moves_when_given_a_velocity :: proc(t: ^testing.T) {
+	w: physics2d.World
+	physics2d.init_world(&w, GRAVITY, 4.0)
+	defer physics2d.destroy_world(&w)
+	add_floor(&w)
+	ball := add_dynamic(&w, 1, {0.0, 0.5}, BALL)
+	run(&w, 90)
+	testing.expect(t, ball.is_sleeping)
+	physics2d.set_velocity(ball, {2.0, 0.0})
+	run(&w, 1)
+	testing.expect(t, !ball.is_sleeping && ball.position.x > 0.02)
+}
+
 @(test)
 only_a_bullet_stops_at_a_thin_wall :: proc(t: ^testing.T) {
 	fire :: proc(bullet: bool) -> f64 {

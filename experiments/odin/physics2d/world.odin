@@ -116,10 +116,15 @@ step :: proc(w: ^World, dt: f64) {
 	find_touching_pairs(w)
 	prepare_contacts(w, sub_dt)
 	prepare_joints(w, sub_dt)
-	for _ in 0 ..< w.config.substeps {
+	for s in 0 ..< w.config.substeps {
 		integrate_velocities(w, sub_dt)
 		solve_velocities(w, w.config.velocity_iterations, use_bias = true)
 		integrate_positions(w, sub_dt)
+		if s + 1 < w.config.substeps || w.config.relax_iterations > 0 {
+			for &c in w.revolute_constraints {
+				turn_revolute(&c, w.bodies[:])
+			}
+		}
 		solve_velocities(w, w.config.relax_iterations, use_bias = false)
 	}
 	save_impulses(w)

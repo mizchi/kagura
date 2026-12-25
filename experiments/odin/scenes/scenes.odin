@@ -41,6 +41,7 @@ FINGERPRINT_SCENES :: [?]Scene {
 	{"tumble3d_60", Kind_3D.Tumble, 60, 300},
 	{"bullets3d_60", Kind_3D.Bullets, 60, 90},
 	{"walls3d_48", Kind_3D.Walls, 48, 120},
+	{"slide3d_36", Kind_3D.Slide, 36, 120},
 	{"relax3d_60", Kind_3D.Relax, 60, 240},
 	{"overlap3d_144", Kind_3D.Overlap, 144, 60},
 	{"lean3d_64", Kind_3D.Lean, 64, 150},

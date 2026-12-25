@@ -20,6 +20,7 @@ Kind_3D :: enum {
 	Tumble,
 	Bullets,
 	Walls,
+	Slide,
 	Relax,
 	Overlap,
 	Lean,
@@ -108,6 +109,8 @@ build_3d :: proc(w: ^physics3d.World, kind: Kind_3D, count: i32) {
 		build_bullets_3d(w, count)
 	case .Walls:
 		build_walls_3d(w, count)
+	case .Slide:
+		build_slide_3d(w, count)
 	case .Overlap:
 		build_overlap_3d(w, count)
 	case .Relax:
@@ -403,6 +406,43 @@ build_walls_3d :: proc(w: ^physics3d.World, count: i32) {
 		body.velocity = next_vec3(&jitter) * 150.0
 		body.angular_velocity = next_vec3(&jitter) * 5.0
 		body.restitution = 0.5 + 0.1 * f64(i % 5)
+		body.is_bullet = i % 4 == 0
+		physics3d.add_body(w, body)
+	}
+}
+
+// Bodies of every shape, some of them bullets, racing over the tiles of a walled floor. In
+// a gap hardly wider than they are, a few others meet more walls in a substep than are
+// looked at.
+@(private)
+build_slide_3d :: proc(w: ^physics3d.World, count: i32) {
+	for i in i32(0) ..< 8 {
+		tile := physics3d.make_static(STATIC_ID + i, {f64(i) * 4.0 - 14.0, -0.5, 0.0}, shape_of_kind(1 + i % 2, {2.0, 0.5, 6.0}))
+		tile.friction = 0.0
+		physics3d.add_body(w, tile)
+	}
+	for i in i32(0) ..< 2 {
+		side := f64(i) * 2.0 - 1.0
+		add_static_box_3d(w, STATIC_ID + 10 + i, {16.02 * side, 5.0, 0.0}, {0.02, 5.0, 6.0})
+		add_static_box_3d(w, STATIC_ID + 12 + i, {0.0, 5.0, 6.02 * side}, {16.0, 5.0, 0.02})
+		wall := physics3d.make_static(STATIC_ID + 14 + i, {30.0 + 0.45 * side, 0.0, 0.0}, physics3d.Aligned_Box{half_extents = {0.1, 5.0, 5.0}})
+		wall.restitution = 1.0
+		physics3d.add_body(w, wall)
+	}
+	for kind in i32(0) ..< 3 {
+		body := physics3d.make_dynamic(1000 + kind, {30.0, 0.0, f64(kind) * 2.0}, 1.0, shape_of_kind(kind, {0.3, 0.3, 0.3}))
+		body.velocity = {400.0, 0.0, 3.0}
+		body.restitution = 1.0
+		physics3d.add_body(w, body)
+	}
+
+	jitter := Jitter{0x5EED_3D08}
+	for i in 0 ..< count {
+		position := Vec3{f64(i % 6) * 4.0 - 10.0, 0.295 + f64(i / 12), f64(i / 6 % 2) * 4.0 - 2.0}
+		body := physics3d.make_dynamic(i, position, 1.0, shape_of_kind(i % 3, {0.3, 0.3, 0.3}))
+		body.velocity = next_vec3(&jitter) * {120.0, 0.0, 20.0}
+		body.friction = 0.1 * f64(i % 4)
+		body.restitution = 0.25 * f64(i % 5)
 		body.is_bullet = i % 4 == 0
 		physics3d.add_body(w, body)
 	}

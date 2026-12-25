@@ -107,10 +107,15 @@ step :: proc(w: ^World, dt: f64) {
 	wake_on_new_gravity(w)
 	prepare_contacts(w, sub_dt)
 	prepare_joints(w, sub_dt)
-	for _ in 0 ..< w.config.substeps {
+	for s in 0 ..< w.config.substeps {
 		integrate_velocities(w, sub_dt)
 		solve_velocities(w, w.config.velocity_iterations, use_bias = true)
 		integrate_positions(w, sub_dt)
+		if s + 1 < w.config.substeps || w.config.relax_iterations > 0 {
+			for &c in w.ball_constraints {
+				turn_ball(&c, w.bodies[:])
+			}
+		}
 		solve_velocities(w, w.config.relax_iterations, use_bias = false)
 	}
 	save_impulses(w)
@@ -255,14 +260,8 @@ integrate_positions :: proc(w: ^World, sub_dt: f64) {
 		if !is_awake_dynamic(&body) {
 			continue
 		}
-		move := body.velocity * sub_dt
-		if hit, ok := sweep_static_boxes(&body, w.bodies[:], move); ok {
-			// Go up to the box, and bounce off it.
-			closing := math3d.dot(body.velocity, hit.normal)
-			if closing < 0.0 {
-				body.velocity += hit.normal * (-(1.0 + hit.restitution) * closing)
-			}
-			body.position += move * hit.toi
+		if position, hit := move_past_static_boxes(&body, w.bodies[:], sub_dt); hit {
+			body.position = position
 			body.rotation = turned(body.rotation, body.angular_velocity, sub_dt, 1.0)
 			continue
 		}

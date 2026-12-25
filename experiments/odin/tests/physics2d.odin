@@ -201,17 +201,23 @@ swing_on_a_rod :: proc(t: ^testing.T, hertz: f64) {
 
 @(test)
 a_revolute_joint_keeps_its_anchors_together :: proc(t: ^testing.T) {
-	swing_on_a_pin(t, 30.0)
-	swing_on_a_pin(t, 0.0) // rigid
+	for radius in ([?]f64{0.2, 0.05}) {
+		for relax in i32(0) ..= 1 {
+			swing_on_a_pin(t, 30.0, radius, relax)
+			swing_on_a_pin(t, 0.0, radius, relax) // rigid
+		}
+	}
 }
 
 @(private = "file")
-swing_on_a_pin :: proc(t: ^testing.T, hertz: f64) {
+swing_on_a_pin :: proc(t: ^testing.T, hertz, radius: f64, relax: i32) {
+	config := physics2d.DEFAULT_SOLVER_CONFIG
+	config.relax_iterations = relax
 	w: physics2d.World
-	physics2d.init_world(&w, GRAVITY, 10.0)
+	physics2d.init_world(&w, GRAVITY, 10.0, config)
 	defer physics2d.destroy_world(&w)
 	physics2d.add_body(&w, physics2d.make_static(0, {0.0, 5.0}, physics2d.Circle{radius = 0.1}))
-	add_dynamic(&w, 1, {0.75, 5.0}, physics2d.Circle{radius = 0.2})
+	add_dynamic(&w, 1, {0.75, 5.0}, physics2d.Circle{radius = radius})
 	physics2d.add_joint(&w, physics2d.Revolute_Joint{body_a_id = 0, body_b_id = 1, local_anchor_b = {-0.75, 0.0}, hertz = hertz, damping_ratio = 1.0})
 	for _ in 0 ..< 180 {
 		physics2d.step(&w, DT)

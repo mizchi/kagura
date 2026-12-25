@@ -52,6 +52,9 @@ sweep_sphere_aabb :: proc(center, move: Vec3, radius: f64, box: collision3d.Aabb
 
 // The earliest touch of a bullet with any other body in the next `dt`. Only sphere
 // bullets against spheres and axis-aligned boxes are swept.
+//
+// Static boxes are left to `move_past_static_boxes`. One that the bullet slides on would
+// hold it in place here.
 @(private)
 sweep_bullet :: proc(bullet_index: int, bodies: []Rigid_Body, dt: f64) -> (toi: f64, hit: bool) {
 	bullet := &bodies[bullet_index]
@@ -63,7 +66,7 @@ sweep_bullet :: proc(bullet_index: int, bodies: []Rigid_Body, dt: f64) -> (toi: 
 	}
 	center := bullet.position + sphere.offset
 	for &other, i in bodies {
-		if i == bullet_index {
+		if _, is_sphere := other.collider.(Sphere); i == bullet_index || other.type == .Static && !is_sphere {
 			continue
 		}
 		other_move := other.velocity * dt
@@ -88,6 +91,48 @@ sweep_bullet :: proc(bullet_index: int, bodies: []Rigid_Body, dt: f64) -> (toi: 
 	return
 }
 
+// What is left of a body's motion after this many static boxes in one substep is dropped.
+MAX_STATIC_HITS :: 4
+
+// Carries a fast body through one substep and tells where it ends up, if there is a static
+// box in its way. Slow motion is left to the contact solver.
+//
+// A box takes away only the motion into it, and the body goes on along its surface, or
+// away from it with restitution. Ending the substep at the box instead would hold a body
+// that slides on a floor in place for good: gravity makes it hit the floor every time.
+@(private)
+move_past_static_boxes :: proc(body: ^Rigid_Body, bodies: []Rigid_Body, dt: f64) -> (position: Vec3, hit: bool) {
+	move := body.velocity * dt
+	limit := slow_motion_limit(body)
+	if math3d.length_squared(move) < limit * limit {
+		return
+	}
+	position = body.position
+	left := dt
+	for _ in 0 ..< MAX_STATIC_HITS {
+		wall, found := sweep_static_boxes(body, position, bodies, move)
+		if !found {
+			return position + move, hit
+		}
+		hit = true
+		position += move * wall.toi
+		if closing := math3d.dot(body.velocity, wall.normal); closing < 0.0 {
+			body.velocity += wall.normal * (-(1.0 + wall.restitution) * closing)
+		}
+		left *= 1.0 - wall.toi
+		move = body.velocity * left
+	}
+	return
+}
+
+// A quarter of the smallest half extent. A body that moves less than this in a substep
+// cannot get past the contact solver.
+@(private)
+slow_motion_limit :: proc(body: ^Rigid_Body) -> f64 {
+	half := place_box(body).half_extents
+	return min(half.x, half.y, half.z) * 0.25
+}
+
 @(private)
 Static_Hit :: struct {
 	toi:         f64,
@@ -95,18 +140,26 @@ Static_Hit :: struct {
 	restitution: f64,
 }
 
-// The first static box that a body runs into on its way along `move`, which keeps thin
-// floors and walls closed to fast bodies. The body does not turn on the way. A sphere is
-// tested as a point against the static box grown by the radius (with square corners).
+// The first static box that a body at `position` runs into on its way along `move`, which
+// keeps thin floors and walls closed to fast bodies. The body does not turn on the way. A
+// sphere is tested as a point against the static box grown by the radius (with square
+// corners).
 //
 // What overlaps from the start is left to the contact solver.
 @(private)
-sweep_static_boxes :: proc(body: ^Rigid_Body, bodies: []Rigid_Body, move: Vec3) -> (hit: Static_Hit, ok: bool) {
-	moving := place_box(body)
-	threshold := min(moving.half_extents.x, moving.half_extents.y, moving.half_extents.z) * 0.25
-	if math3d.length_squared(move) < threshold * threshold {
-		return
-	}
+sweep_static_boxes :: proc(
+	body: ^Rigid_Body,
+	position: Vec3,
+	bodies: []Rigid_Body,
+	move: Vec3,
+) -> (
+	hit: Static_Hit,
+	ok: bool,
+) {
+	moving := place_box_at(body, position)
+	// A body that rests on a box is about `SLOP` deep in it. Along the surface it must not
+	// run into the side of the next box, which is as high.
+	skim_depth := min(slow_motion_limit(body), 4.0 * SLOP)
 	_, is_sphere := body.collider.(Sphere)
 	moving_axes := box_axes(moving.rotation)
 	hit.toi = 1.0
@@ -130,16 +183,17 @@ sweep_static_boxes :: proc(body: ^Rigid_Body, bodies: []Rigid_Body, move: Vec3) 
 			reach :=
 				box_reach(target_axes, target.half_extents, axis) +
 				(moving.half_extents.x if is_sphere else box_reach(moving_axes, moving.half_extents, axis))
-			position := math3d.dot(delta, axis)
+			offset := math3d.dot(delta, axis)
 			speed := math3d.dot(move, axis)
+			if abs(speed) <= SLOP && abs(offset + speed) >= reach - skim_depth {
+				// Apart, or no deeper than what the contact solver takes care of.
+				apart = true
+				break
+			}
 			if abs(speed) < 1.0e-12 {
-				if abs(position) > reach {
-					apart = true
-					break
-				}
 				continue
 			}
-			t1, t2 := (-reach - position) / speed, (reach - position) / speed
+			t1, t2 := (-reach - offset) / speed, (reach - offset) / speed
 			if near := min(t1, t2); near > enter {
 				enter = near
 				normal = -axis if speed > 0.0 else axis

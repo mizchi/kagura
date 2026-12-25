@@ -40,6 +40,7 @@ let fingerprint_scenes : Array[Scene] = [
   { name: "tumble3d_60", kind: Solid(Tumble), count: 60, frames: 300, },
   { name: "bullets3d_60", kind: Solid(Bullets), count: 60, frames: 90, },
   { name: "walls3d_48", kind: Solid(Walls), count: 48, frames: 120, },
+  { name: "slide3d_36", kind: Solid(Slide), count: 36, frames: 120, },
   { name: "relax3d_60", kind: Solid(Relax), count: 60, frames: 240, },
   { name: "overlap3d_144", kind: Solid(Overlap), count: 144, frames: 60, },
   { name: "lean3d_64", kind: Solid(Lean), count: 64, frames: 150, },

@@ -11,6 +11,7 @@ enum Kind3D {
   Tumble
   Bullets
   Walls
+  Slide
   Relax
   Overlap
   Lean
@@ -109,6 +110,7 @@ fn build_3d(kind : Kind3D, count : Int32) -> @physics3d.PhysicsWorld {
     Tumble => build_tumble_3d(world, count)
     Bullets => build_bullets_3d(world, count)
     Walls => build_walls_3d(world, count)
+    Slide => build_slide_3d(world, count)
     Overlap => build_overlap_3d(world, count)
     Relax => {
       build_tumble_3d(world, count)
@@ -562,6 +564,75 @@ fn build_walls_3d(world : @physics3d.PhysicsWorld, count : Int32) -> Unit {
       velocity,
       angular_velocity,
       restitution: 0.5 + 0.1 * (i % 5).to_double(),
+      is_bullet: i % 4 == 0,
+    })
+  }
+}
+
+///|
+fn build_slide_3d(world : @physics3d.PhysicsWorld, count : Int32) -> Unit {
+  for i in 0..<8 {
+    world.add_body({
+      ..@physics3d.RigidBody::new_static(
+        static_id + i,
+        vec3(i.to_double() * 4.0 - 14.0, -0.5, 0.0),
+        shape_of_kind(1 + i % 2, vec3(2.0, 0.5, 6.0)),
+      ),
+      friction: 0.0,
+    })
+  }
+  for i in 0..<2 {
+    let side = i.to_double() * 2.0 - 1.0
+    add_static_box_3d(
+      world,
+      static_id + 10 + i,
+      vec3(16.02 * side, 5.0, 0.0),
+      vec3(0.02, 5.0, 6.0),
+    )
+    add_static_box_3d(
+      world,
+      static_id + 12 + i,
+      vec3(0.0, 5.0, 6.02 * side),
+      vec3(16.0, 5.0, 0.02),
+    )
+    world.add_body({
+      ..@physics3d.RigidBody::new_static(
+        static_id + 14 + i,
+        vec3(30.0 + 0.45 * side, 0.0, 0.0),
+        AABBShape(half_extents=vec3(0.1, 5.0, 5.0), offset=zero3),
+      ),
+      restitution: 1.0,
+    })
+  }
+  for kind in 0..<3 {
+    world.add_body({
+      ..@physics3d.RigidBody::new_dynamic(
+        1000 + kind,
+        vec3(30.0, 0.0, kind.to_double() * 2.0),
+        1.0,
+        shape_of_kind(kind, vec3(0.3, 0.3, 0.3)),
+      ),
+      velocity: vec3(400.0, 0.0, 3.0),
+      restitution: 1.0,
+    })
+  }
+  let jitter : Jitter = { state: 0x5EED_3D08, }
+  for i in 0..<count {
+    let position = vec3(
+      (i % 6).to_double() * 4.0 - 10.0,
+      0.295 + (i / 12).to_double(),
+      (i / 6 % 2).to_double() * 4.0 - 2.0,
+    )
+    world.add_body({
+      ..@physics3d.RigidBody::new_dynamic(
+        i,
+        position,
+        1.0,
+        shape_of_kind(i % 3, vec3(0.3, 0.3, 0.3)),
+      ),
+      velocity: jitter.next_vec3().mul(vec3(120.0, 0.0, 20.0)),
+      friction: 0.1 * (i % 4).to_double(),
+      restitution: 0.25 * (i % 5).to_double(),
       is_bullet: i % 4 == 0,
     })
   }

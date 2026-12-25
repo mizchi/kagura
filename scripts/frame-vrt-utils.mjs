@@ -8,6 +8,8 @@
 
 import { join } from "node:path";
 
+import { formatChangedPixels } from "./vlm-ui-review-utils.mjs";
+
 /** Default share of the frame one color may occupy before it reads as blank. */
 export const DEFAULT_MAX_TOP_SHARE = 0.995;
 
@@ -130,7 +132,7 @@ export function regressionVerdict(diff, { threshold = 0 } = {}) {
   if (diff.changedRatio <= threshold) {
     return { ok: true, detail: null };
   }
-  const parts = [`${(diff.changedRatio * 100).toFixed(2)}% of pixels changed`];
+  const parts = [formatChangedPixels(diff)];
   if (diff.selectors.length > 0) parts.push(`at ${diff.selectors[0]}`);
   else if (diff.regions.length > 0) parts.push(`at ${diff.regions[0]}`);
   return { ok: false, detail: parts.join(" ") };

@@ -13,6 +13,7 @@ import {
   regressionVerdict,
   selectEntries,
 } from "./frame-vrt-utils.mjs";
+import { parseVlmkitDiff } from "./vlm-ui-review-utils.mjs";
 
 const PALETTE_OUTPUT = [
   "# Palette: output/frame-vrt/ui_demo.png",
@@ -108,22 +109,45 @@ test("a uniform frame passes only with an explicit reason, which is echoed back"
 });
 
 test("an unchanged frame passes, and any change fails at the default threshold", () => {
-  const clean = { changedRatio: 0, selectors: [], regions: [] };
+  const clean = { changedRatio: 0, changedPixels: 0, totalPixels: 307200, selectors: [], regions: [] };
   assert.deepEqual(regressionVerdict(clean), { ok: true, detail: null });
   const changed = {
-    changedRatio: 0.0207,
+    changedRatio: 6362 / 307200,
+    changedPixels: 6362,
+    totalPixels: 307200,
     selectors: ["(16,48) 192x48 -> .button (medium, coverage 0.7188)"],
     regions: ["(16,48) 192x48 [content] #4a4a6a -> #6a6a9a"],
   };
   const verdict = regressionVerdict(changed);
   assert.equal(verdict.ok, false);
-  assert.match(verdict.detail, /2\.07% of pixels changed/);
+  assert.match(verdict.detail, /6362 of 307200 pixels changed \(2\.07%\)/);
   assert.match(verdict.detail, /\.button/);
+});
+
+test("a change too small for the printed percentage still fails", () => {
+  const few = parseVlmkitDiff("  diff:     0.00% (29 / 921600 px)\n  regions:  0\n");
+  const verdict = regressionVerdict(few);
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.detail, /at least 29 of 921600 pixels changed/);
+  // One pixel on its own reads as anti-aliasing to vlmkit, at any threshold.
+  const lone = parseVlmkitDiff(
+    [
+      "  diff:     0.00% (0 / 307200 px)",
+      "  regions:  0",
+      "  summary:  no changes",
+      "  below:    1 px differ under the threshold (0.00%): too faint to count as a change",
+    ].join("\n"),
+  );
+  assert.equal(regressionVerdict(lone).ok, false);
+  assert.equal(regressionVerdict(parseVlmkitDiff("  diff:     0.00% (0 / 307200 px)\n")).ok, true);
+  assert.equal(regressionVerdict(parseVlmkitDiff("  diff:     0.00%\n")).ok, false);
 });
 
 test("a failure names the region when no UI node owns it", () => {
   const verdict = regressionVerdict({
     changedRatio: 0.5,
+    changedPixels: 153600,
+    totalPixels: 307200,
     selectors: [],
     regions: ["(0,0) 64x64 [content] #000000 -> #ffffff"],
   });

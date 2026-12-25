@@ -1,6 +1,7 @@
 members = [
   "../../../platform_web",
   ".",
+  "../../../playkit",
   "../../../core/anim3d",
   "../../../engine/atlas",
   "../../../engine/audio",

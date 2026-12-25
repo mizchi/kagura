@@ -160,6 +160,19 @@ pub fn Canvas::spot_at(self : Canvas, x : Double, y : Double) -> Spot? {
 }
 
 ///|
+/// Put the canvas on the screen, for a game that draws with the engine itself:
+/// add these commands after its own. `run` does it for the others. `title` is
+/// what tools call this screen.
+pub fn Canvas::present(
+  self : Canvas,
+  ctx : @engine.EngineContext,
+  title~ : String,
+) -> Array[@gfx.DrawTrianglesCommand] {
+  publish_ui(() => self.ui_snapshot(title))
+  self.commands(ctx)
+}
+
+///|
 /// Turn the frame into engine draw commands.
 fn Canvas::commands(
   self : Canvas,

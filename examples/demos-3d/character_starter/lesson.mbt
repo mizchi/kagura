@@ -37,7 +37,7 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
     coach.look_at(player)
   })
   ..shot(blend=40, (camera, _) => over_shoulder(camera, player, coach))
-  ..line("HERE COMES YOUR RIVAL", by="COACH")
+  ..line("ほら、相手が来た。", by="コーチ")
   // After a fight it may still be on the ground.
   ..until("the rival is up", () => rival.health > 0, limit=300)
   ..shot(over=ticks + 60, (camera, t) => {
@@ -54,7 +54,7 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
   })
   ..wait(ticks + 20)
   ..cue(() => if rival.avatar is Some(avatar) { avatar.act(ahead) })
-  ..line("THREE HITS BRING IT DOWN", by="COACH")
+  ..line("三回当てれば倒せる。やってみよう。", by="コーチ")
   ..fact(() => rival.stand_up())
 }
 

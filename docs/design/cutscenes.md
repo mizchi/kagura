@@ -92,6 +92,8 @@ self.cutscenes.draw(canvas)                 // draw の最後: 帯、台詞、�
 
 くわしくは [playkit の説明](../../playkit/README.md#カットシーン)。
 
+`@kit.run` を使わず、自分で `Director` を進めるゲームも、同じ帯と台詞の枠を使える。`canvas.cutscene(director)` で描き、`canvas.present(ctx, title="play")` が返す描画命令を、自分の命令の後ろに足す。実例は [`character_starter` の `Game::words`](../../examples/demos-3d/character_starter/view.mbt)。
+
 ## 飛ばしても、最後まで見たときと同じ状態になる
 
 飛ばすと、残りの `fact` と `during` の終点だけを、本来の時刻の順に実行する。カメラはすぐゲームに戻る。待たずに進む `until` と送り待ちの台詞は、待ち時間 0 として数える。だから、次の2つは書き手が避ける。試した場面で起きていれば、`uneven_skips` で見つかる。
@@ -167,7 +169,3 @@ playkit のゲームでは `@testing.watch(…, game => game.cutscenes)` の1行
 - **JSON の台本と、画面で編集するタイムライン。** シーンの正本はコードで、Studio は観察に使う方針に合わせる。
 - **コルーチン。** 逐次的に書けるが、残りの手順を外から数えられず、飛ばしたときに何を実行するかを決められない。
 - **Blender で作ったカメラの読み込み。** 必要になったら、`shot` の関数の中で glTF のアニメーションを読めばよい。仕組みは変わらない。
-
-## 残り
-
-`character_starter` の日本語の台詞。playkit を使わず、文字の画像も持たないので、台詞を英大文字のドットで描いている。

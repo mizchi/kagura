@@ -68,7 +68,7 @@ let scene : @cutscene.Cutscene[@camera3d.Camera3D] = @cutscene.Cutscene::new("ga
 self.director.play(
   scene
   ..shot(blend=30, (camera, _) => camera.framing(eye, target))
-  ..line("WHO GOES THERE", by="GUARD")
+  ..line("止まれ。誰だ。", by="門番")
   ..during(60, t => self.gate_open = t)
   ..cue(() => guard.play("interact", Once)) // only to see: left out when skipped
   ..fact(() => self.gate_known = true),     // stays true: happens also when skipped
@@ -76,8 +76,9 @@ self.director.play(
 ```
 
 `lesson_wbtest.mbt` skips the lesson at every tick and compares how the game is left.
-Do the same for each new scene. The words are drawn as dots, which have only capital
-letters, digits and `: < > ? + - / % $`.
+Do the same for each new scene. `@kit.Canvas` of `mizchi/kagura_playkit` draws the
+words, in Japanese or Latin; one test there asks whether the font has them all and
+whether they fit.
 
 ## Your own character
 

@@ -101,3 +101,23 @@ test "a scene can let the player look, or walk along" {
   assert_true(game.player.position.z < start.z - 0.5)
   assert_eq(game.player.position.y, 0.0)
 }
+
+///|
+test "what is said can be drawn and fits the screen" {
+  let game = talking(-3.0, 1.2)
+  let said : Array[String] = []
+  let mut tick = 0
+  while game.director.is_playing() {
+    if game.director.line() is Some(line) && !said.contains(line.text) {
+      said.push(line.text)
+      assert_eq(@kit.missing_glyphs(line.by + line.text), "")
+    }
+    assert_eq(game.words().problems(), [])
+    game.listen(tick)
+    tick += 1
+  }
+  assert_eq(said.length(), 2)
+  game.player.position = @math3d.Vec3::new(-3.0, 0.0, 1.2)
+  assert_true(game.words().texts().contains("F: 話す"))
+  assert_eq(game.words().problems(), [])
+}

@@ -160,6 +160,7 @@ pub fn Canvas::bar(Self, Double, Double, Double, Double, Double, Int32, back? : 
 pub fn Canvas::box(Self, @skin.Box, Double, Double, Double, Double, fill~ : Int32, border~ : Int32, alpha? : Double) -> Unit
 pub fn Canvas::button(Self, String, Double, Double, Double, Double, String, enabled? : Bool, selected? : Bool, hotkey? : Key, color? : Int32, size? : Double) -> Unit
 pub fn Canvas::circle(Self, Double, Double, Double, Int32, alpha? : Double) -> Unit
+pub fn[V] Canvas::cutscene(Self, @cutscene.Director[V], skip? : String) -> Unit
 pub fn Canvas::frame(Self, Double, Double, Double, Double, Int32, line? : Double, alpha? : Double) -> Unit
 pub fn Canvas::image(Self, Sheet, (Double, Double, Double, Double), Double, Double, Double, Double, tint? : Int32, alpha? : Double, flip? : Bool, turn? : Double, pivot? : (Double, Double)) -> Unit
 pub fn Canvas::line(Self, Double, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit
@@ -172,6 +173,7 @@ pub fn Canvas::pixels(Self, Array[String], Double, Double, size? : Double, color
 pub fn Canvas::pointer(Self) -> (Double, Double)
 pub fn Canvas::points_at(Self, String) -> Bool
 pub fn Canvas::polygon(Self, Array[(Double, Double)], Int32, alpha? : Double) -> Unit
+pub fn Canvas::present(Self, @kagura_engine.EngineContext, title~ : String) -> Array[@gfx.DrawTrianglesCommand]
 pub fn Canvas::problems(Self) -> Array[String]
 pub fn Canvas::rect(Self, Double, Double, Double, Double, Int32, alpha? : Double) -> Unit
 pub fn Canvas::ring(Self, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit

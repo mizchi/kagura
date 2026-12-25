@@ -320,11 +320,7 @@ pub fn[G : Game] run(
         runner.step()
       }
     },
-    draw=ctx => {
-      let canvas = runner.current()
-      publish_ui(() => canvas.ui_snapshot(title))
-      canvas.commands(ctx)
-    },
+    draw=ctx => runner.current().present(ctx, title~),
     width~,
     height~,
     title~,

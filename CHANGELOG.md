@@ -118,6 +118,9 @@ All notable changes to this project will be documented in this file.
   look through a `@stage.View`, in 2D through a `@kit.Camera`. `@testing.watch` plays a
   scene and skips it at every step. A skip also stops the sounds that the scene started;
   without playkit, `Director::new(skipped=…)` tells when to.
+- `kagura_playkit`: `Canvas::cutscene` and `Canvas::present` give a game that draws with
+  the engine itself the same speech box and Japanese letters. The coach of the `--3d`
+  starter speaks Japanese with them.
 - `kagura_playkit.Camera` and `Canvas::through`: draw a map larger than the screen, or a
   part of it enlarged. Buttons and areas on it are pressed where they appear.
 - Three games have a scene: the general in `tower_defense`, the flagship in `ship` and

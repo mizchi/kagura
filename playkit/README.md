@@ -146,6 +146,8 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 - シーンのあとに説明や結果の札を出すときは、`Cutscene::new("名前", back=0)` にして、`..shot(blend=40, (camera, _) => camera)..wait(40)` で視点を戻してから、`fact` で札を開きます。戻る途中の画面に札が重なりません。
 - 実例は [峠の砦](../examples/games/tower_defense/scene.mbt)、[遠い港まで](../examples/games/ship/scene.mbt)、[地の底の灯](../examples/games/roguelike/scene.mbt) です。後半の場面は `--initial-state` で始められるようにしておくと、そこまで遊ばずにシーンを確かめられます。
 
+- `@kit.run` を使わず、エンジンで自分の画面を描くゲームでも、`canvas.cutscene(director)` で同じ表示を描けます。`canvas.present(ctx, title="play")` が返す描画命令を、自分の命令の後ろに足してください。日本語の文字だけを使いたいときも同じです。実例は [character_starter](../examples/demos-3d/character_starter/view.mbt) です。
+
 ## 保存
 
 `@kit.save(key, text)` で文字列を残し、`@kit.load(key)` で読みます。保存がなければ `""` が返ります。

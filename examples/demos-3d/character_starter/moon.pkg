@@ -17,6 +17,7 @@ import {
   "mizchi/kagura_engine/scene3d",
   "mizchi/kagura_game/avatar3d",
   "mizchi/kagura_platform/fetch",
+  "mizchi/kagura_playkit" @kit,
   "mizchi/mesh3d",
   "mizchi/renderer2d",
   "mizchi/web_runtime_hooks" @web_hooks,

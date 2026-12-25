@@ -214,6 +214,9 @@ All notable changes to this project will be documented in this file.
 - Two or more texture patches between frames all reach the GPU.
 - Native frames no longer wait for the GPU to copy pixels back unless something
   reads them, and a new color no longer compiles a new pipeline.
+- `physics2d` and `physics3d`: `step(0)` leaves the bodies and contacts as they are.
+  It used to turn every body in contact into NaN on the following step. Forces applied
+  before it are still dropped.
 
 ## [0.8.0] - 2026-12-23
 

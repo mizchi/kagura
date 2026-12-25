@@ -12,6 +12,8 @@ warnings = "-6-29-53-68"
 
 import {
   "mizchi/js_core@0.13.0",
+  "mizchi/geom@0.8.0",
+  "mizchi/kagura_core@0.8.0",
 }
 
 preferred_target = "js"

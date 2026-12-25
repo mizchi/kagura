@@ -269,6 +269,7 @@ import {
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
 | [`mizchi/kagura_experiments/webgpu`](../../experiments/webgpu/) | 旧 WebGPU 実装との比較用。現行のブラウザ描画は [JS ホスト](../../platform_web/host/kagura-gfx.js) にある。 | [解説](../../experiments/README.md) |
+| [`mizchi/kagura_experiments/odin/moonbit`](../../experiments/odin/moonbit/) | Odin へ移植した `physics2d` と、MoonBit 版の計算結果と速度を比べる。 | [解説](../../experiments/odin/README.md) |
 | [`mizchi/kagura_benchmarks/landscape`](../../benchmarks/landscape/) | 地形、カメラ、姿勢の焼き込み、描画コマンド作成の CPU コストを個別に測る。 | [解説](../../benchmarks/landscape/README.md) |
 | [`mizchi/kagura_benchmarks/spatial3d/convex_check`](../../benchmarks/spatial3d/convex_check/) | 凸形状の距離計算を spatial3d の既知の正解と突き合わせる。 | [テスト](../../benchmarks/spatial3d/convex_check/check_wbtest.mbt) |
 

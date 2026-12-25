@@ -650,6 +650,16 @@ hypercube-test:
 hypercube-score files="benchmarks/hypercube/results/v1/*.answers.txt":
     node benchmarks/hypercube/score.mjs {{files}}
 
+# Odin port of part of core (experiments/odin). Needs `odin`, or its path in $ODIN.
+odin-test:
+    mkdir -p output/odin
+    "${ODIN:-odin}" test experiments/odin/tests -vet -strict-style -out:output/odin/tests
+
+# Bit-for-bit comparison with the MoonBit version; `just odin-compare --bench` also times both.
+[positional-arguments]
+odin-compare *args:
+    node experiments/odin/compare.mjs "$@"
+
 bench-gate extra="":
     node scripts/bench-gate.mjs {{target}} {{extra}}
 

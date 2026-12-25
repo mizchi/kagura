@@ -1,0 +1,29 @@
+{
+  "schema": "kagura.playtest",
+  "version": 1,
+  "project": "..",
+  "seed": 1,
+  "script": [
+    "expect scene coach exists",
+    "expect state coach.motion == talk",
+    "key space",
+    "until state player.motion == jump within 30",
+    "until state player.grounded == true within 90",
+    "hold up 60",
+    "expect state player.z < 0",
+    "key f",
+    "expect state player.acting == true",
+    "expect state rival.motion == hit",
+    "wait 70",
+    "key f",
+    "wait 70",
+    "key f",
+    "expect state rival.motion == death",
+    "until state rival.health == 3 within 300",
+    "expect state rival.motion == idle"
+  ],
+  "end": {
+    "tick": 491,
+    "digest": "sha256:a0e5366cd5de3df68f6f0eae4d635aead76a7dd3c2db68d9bbf04a9bb3fcb305"
+  }
+}

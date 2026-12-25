@@ -21,6 +21,17 @@ kagura build                # dist/
 | C | crouch, also while moving |
 | drag, Q, E | look around |
 
+## Check it without a browser
+
+```sh
+kagura play . "hold up 60" "key f" --observe state
+kagura play --file playtests/knock-down.json
+```
+
+The characters load and move as in the browser, but the picture leaves 3D out. Read
+them instead: `state player.motion`, `state rival.health`, `scene player position`.
+`Game::report` in `game.mbt` decides what `state` holds.
+
 ## Where to change what
 
 - `game.mbt`: speeds, blocks, what each character does. `game_wbtest.mbt` tests it.

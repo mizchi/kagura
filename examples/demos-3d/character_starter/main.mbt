@@ -13,6 +13,7 @@ fn main {
   @web_hooks.install("#app")
   let game = Game::new()
   game.load()
+  @inspection.publish_state(() => game.report())
   @engine.run_game(
     game,
     width=960,

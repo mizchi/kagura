@@ -54,10 +54,6 @@ pub fn Sheet::settled(self : Sheet) -> Bool {
 ///|
 fn Sheet::load(self : Sheet) -> Unit {
   @hooks.set_source_image_smoothing(self.id, self.smooth)
-  if is_headless() {
-    self.decode(read_now(self.path))
-    return
-  }
   @fetch.fetch_bytes("./" + self.path, bytes => {
     match bytes {
       Some(bytes) => {
@@ -66,7 +62,7 @@ fn Sheet::load(self : Sheet) -> Unit {
         } else {
           "image/png"
         }
-        // Browsers decode in the background. Elsewhere this says no at once.
+        // Browsers decode in the background. The native target says no at once.
         @hooks.load_source_image(self.id, bytes, mime, max_size=4096, done => {
           if done {
             self.arrival = Arrived

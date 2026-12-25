@@ -90,6 +90,30 @@ extern "js" fn js_test_restore_fetch() -> Unit =
   #| () => { globalThis.fetch = globalThis.__kagura_test_real_fetch; }
 
 ///|
+/// Stands in for `kagura play`, which knows one file.
+extern "js" fn js_test_set_tool(active : Bool) -> Unit =
+  #| (active) => {
+  #|   if (active) globalThis.__kaguraHeadless = {
+  #|     read_file: path => path === "./a.bin" ? new Uint8Array([7]) : null,
+  #|   };
+  #|   else delete globalThis.__kaguraHeadless;
+  #| }
+
+///|
+test "without a page, a file is there at once or not at all" {
+  let results : Array[Bytes?] = []
+  js_test_set_tool(true)
+  fetch_bytes("./a.bin", result => results.push(result))
+  fetch_bytes("./b.bin", result => results.push(result))
+  // Not a file, so this one is fetched.
+  fetch_bytes("data:application/octet-stream;base64,AQ==", result => {
+    results.push(result)
+  })
+  js_test_set_tool(false)
+  assert_eq(results, [Some(b"\x07"), None])
+}
+
+///|
 test "HTTP error pages are failures, not file contents" {
   let body = b"\x01\x02\x03\x04"
   for expected in [(200, Some(body)), (404, None), (500, None)] {

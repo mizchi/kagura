@@ -71,6 +71,10 @@ Ctrl+C はサーバーと監視プロセスを停止します。POSIX では孫�
 モーションは骨の名前で対応付けるので、あとから別の人型モデルに替えても使えます。
 手順は [画像から操作できるキャラクターを作る](../../docs/tools/character-pipeline.md#試作したゲームのキャラクターを差し替える) を参照してください。
 
+`kagura play` でもキャラクターを読み込みます。位置は `scene player position`、動きと体力は
+`state player.motion` や `state rival.health` で確かめます。画像に 3D は入りません。
+相手を倒すまでの操作を `playtests/knock-down.json` に入れてあります。
+
 生成したプロジェクトは 0.8.0 より新しい Kagura パッケージを必要とします。
 次のリリースまでは、`--link <Kagura のチェックアウト>` を付けて生成するか、
 チェックアウト内の同じゲームを `just dev character_starter` で動かしてください。

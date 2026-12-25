@@ -10,6 +10,8 @@ import {
 }
 
 // Values
+pub fn parse_cast(String) -> Array[Role] raise AvatarError
+
 pub fn parse_character_list(String) -> Array[AvatarSpec] raise AvatarError
 
 pub fn winged_motions(@skeleton3d.Skeleton) -> Map[Motion, @animation3d.AnimationClip]
@@ -23,11 +25,16 @@ pub(all) suberror AvatarError {
 // Types and methods
 type Avatar
 pub fn Avatar::act(Self, @math3d.Vec3, motion? : String) -> Unit
+pub fn Avatar::block(height~ : Double, width? : Double, depth? : Double, color? : @math3d.Vec4) -> Self raise AvatarError
 pub fn Avatar::face(Self, @math3d.Vec3) -> Unit
+pub fn Avatar::facing(Self) -> @math3d.Vec3
 pub fn Avatar::from_glb(Bytes, AvatarSpec, image_id? : Int32, library? : MotionLibrary, color? : @math3d.Vec4) -> Self raise AvatarError
+pub fn Avatar::head(Self) -> Double
 pub fn Avatar::heading(Self) -> Double
 pub fn Avatar::height(Self) -> Double
 pub fn Avatar::is_acting(Self) -> Bool
+pub fn Avatar::is_stand_in(Self) -> Bool
+pub fn Avatar::missing(Self) -> Array[String]
 pub fn Avatar::motion(Self) -> Motion
 pub fn Avatar::play(Self, String, playback? : Playback) -> Bool
 pub fn Avatar::playing(Self) -> String?
@@ -42,6 +49,7 @@ pub(all) struct AvatarSpec {
   height : Double
   motions : Map[Motion, String]
   paces : Map[Motion, Double]
+  stand_in : Bool
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -63,6 +71,17 @@ pub(all) enum Playback {
   Hold
   Loop
 }
+
+pub(all) struct Role {
+  name : String
+  character : AvatarSpec?
+  height : Double
+  width : Double
+  depth : Double
+  color : @math3d.Vec4
+}
+pub fn Role::block(Self) -> Avatar raise AvatarError
+pub fn Role::dress(Self, Avatar) -> Avatar
 
 // Type aliases
 

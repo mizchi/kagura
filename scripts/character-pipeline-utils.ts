@@ -30,6 +30,8 @@ export interface CharacterOptions {
   textureSize: number;
   height: number;
   yaw: number | null;
+  /** Part of the game's `cast` that the character takes over, or "". */
+  role: string;
   game: string;
   fresh: boolean;
 }
@@ -46,6 +48,8 @@ export interface CharacterEntry {
 export interface CharacterIndex<Entry = CharacterEntry> {
   version: number;
   characters: Entry[];
+  /** Who plays each part. Without a `character` a block stands there. */
+  cast?: Record<string, {character?: string; [field: string]: unknown}>;
 }
 
 /**
@@ -83,6 +87,7 @@ export const USAGE = `usage: just character <name> "<options>"
   --texture-size <px>  texture limit (default: 1024)
   --height <units>     height in the game (default: by kind)
   --yaw <degrees>      turn to the front by hand when the detected one is wrong
+  --role <name>        part of the game's cast that this character takes over
   --game <dir>         game to register the character in (default: ${DEFAULT_GAME})
   --fresh              ignore finished steps and pay for new jobs`;
 
@@ -107,6 +112,7 @@ export function parseCharacterArgs(argv: string[]) {
     textureSize: 1024,
     height: null,
     yaw: null,
+    role: "",
     game: DEFAULT_GAME,
     fresh: false,
   };
@@ -129,6 +135,7 @@ export function parseCharacterArgs(argv: string[]) {
       case "--kind": options.kind = value as CharacterKind; break;
       case "--model": options.model = value; break;
       case "--game": options.game = value; break;
+      case "--role": options.role = value; break;
       case "--faces": options.faces = number(flag, value, count); break;
       case "--texture-size": options.textureSize = number(flag, value, count); break;
       case "--height": options.height = number(flag, value); break;
@@ -201,5 +208,18 @@ export function upsertCharacter<Entry extends { id: string }>(
   const at = characters.findIndex(({ id }) => id === entry.id);
   if (at < 0) characters.push(entry);
   else characters[at] = entry;
-  return { version: 1, characters };
+  return { ...index, version: 1, characters };
+}
+
+/** Let a character play a part. The part keeps the size the scenes were made for. */
+export function castCharacter<Entry extends { id: string }>(
+  index: CharacterIndex<Entry> | null,
+  role: string,
+  id: string,
+): CharacterIndex<Entry> {
+  const cast = index?.cast ?? {};
+  if (!index || !Object.hasOwn(cast, role)) {
+    throw new Error(`the game's cast has no part ${role} (there is: ${Object.keys(cast).join(", ") || "none"})`);
+  }
+  return { ...index, cast: { ...cast, [role]: { ...cast[role], character: id } } };
 }

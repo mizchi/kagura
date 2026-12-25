@@ -1,5 +1,5 @@
 // Generated from game/scene_flow_web/*.mbt by just web-runtime-build. DO NOT EDIT.
-// Source SHA-256: b6d35d9231727ba0333371b279c523b1ba7dbbd908c375e5031584941c23a138
+// Source SHA-256: ebf47dd913e55764b1c5f9c57b605299f5dbb827e11750ef1f57301d15a533b3
 var $reinterpret_view = new DataView(new ArrayBuffer(8));
 function $i64_reinterpret_f64(a) {
   $reinterpret_view.setBigUint64(0, BigInt.asUintN(64, a), false);

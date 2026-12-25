@@ -75,6 +75,7 @@ fn Toy::read(self : Toy, source : String) -> String {
       {
         "score": Json::number(self.score.to_double()),
         "bag": ["key", "map"],
+        "curses": [],
         "lives": self.lives,
       }
     "ui" => {
@@ -186,12 +187,19 @@ test "failures say what is there instead" {
   inspect(message("expect state score > 3"), content="state score is 0")
   inspect(
     message("expect state scor == 0"),
-    content="state scor is missing. There is: score, bag, lives",
+    content="state scor is missing. There is: score, bag, curses, lives",
   )
   assert_true(
     message("expect scene a exists").contains("publishes no 3D scene"),
   )
   assert_eq(message("expect state hp missing"), "")
+  assert_eq(message("expect state curses == []"), "")
+  inspect(
+    message("expect state bag == []"),
+    content=(
+      #|state bag is ["key","map"]
+    ),
+  )
   assert_eq(toy.tick, 0)
 }
 

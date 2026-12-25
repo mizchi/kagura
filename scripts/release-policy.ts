@@ -35,7 +35,7 @@ export const RELEASE_DEP_POLICY: DependencyPolicy = Object.freeze({
     'mizchi/kagura_ui'],
   'mizchi/machinations': [],
   'mizchi/kagura_game': ['mizchi/kagura_core', 'mizchi/kagura_platform', 'mizchi/kagura_engine',
-    'mizchi/kagura_ui', 'mizchi/kagura_audio', 'mizchi/geom', 'mizchi/anim3d'],
+    'mizchi/kagura_ui', 'mizchi/kagura_audio', 'mizchi/geom', 'mizchi/mesh3d', 'mizchi/anim3d'],
   // The entry point for writing a game. Nothing below may depend on it.
   'mizchi/kagura_playkit': ['mizchi/kagura_core', 'mizchi/kagura_engine', 'mizchi/kagura_ui', 'mizchi/renderer2d',
     'mizchi/atlas', 'mizchi/geom', 'mizchi/mesh3d', 'mizchi/anim3d', 'mizchi/kagura_platform', 'mizchi/web_runtime_hooks'],

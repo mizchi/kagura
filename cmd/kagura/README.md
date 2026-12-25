@@ -128,7 +128,7 @@ kagura play "click start" "hold right+up 40" "shot shots/play.png"   # 今いる
 | `shot <file.png>` | その時点の画面を撮る。途中で止まったときは `output/stopped.png` にも撮る |
 
 条件は `ui <id> [項目]`、`state <パス>`、`scene <パス> [項目]`、`field <対象> <名前>`、`screen`（画面の文字全部）、`tick` に
-`exists` / `missing` か、`==` `!=` `<` `<=` `>` `>=` `contains` と値を続けます。
+`exists` / `missing` か、`==` `!=` `<` `<=` `>` `>=` `contains` と値を続けます。一覧が空であることは `== []` と書きます。
 行を間違えるか `kagura play . help` とすると、全部の書き方を表示します。
 
 失敗した行があると終了コード 1 を返し、実際の値を示します。

@@ -89,23 +89,21 @@ fn Game::words(self : Game) -> @kit.Canvas {
       align=Center,
     )
   }
-  canvas.cutscene(
-    self.director,
-    skip="次へ [Space]  長押しで飛ばす",
-  )
+  canvas.cutscene(self.director, skip="次へ [Space]  長押しで飛ばす")
   canvas
 }
 
 ///|
 /// Behind and above the player.
 fn Game::camera(self : Game, aspect : Double) -> @camera3d.Camera3D {
-  let target = self.player.position.add(@math3d.Vec3::new(0.0, 1.1, 0.0))
+  let size = self.player.size()
+  let target = self.player.position.add(@math3d.Vec3::new(0.0, 1.1 * size, 0.0))
   let eye = target.add(
     @math3d.Vec3::new(
       @math.sin(self.camera_yaw) * 4.2,
       1.3,
       @math.cos(self.camera_yaw) * 4.2,
-    ),
+    ).scale(size),
   )
   @camera3d.Camera3D::new_perspective(
     eye,
@@ -148,15 +146,9 @@ fn Game::scene(self : Game) -> @scene3d.View {
       ),
     )
   }
-  for
-    pair in [
-      ("player", self.player),
-      ("rival", self.rival),
-      ("coach", self.coach),
-    ] {
-    let (key, actor) = pair
+  for actor in self.actors() {
     if actor.avatar is Some(avatar) {
-      parts.push(avatar.view(key~, position=actor.position))
+      parts.push(avatar.view(key=actor.name, position=actor.position))
     }
   }
   @scene3d.fragment(parts)

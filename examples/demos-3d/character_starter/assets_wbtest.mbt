@@ -3,10 +3,13 @@ extern "js" fn js_read_asset(path : String) -> Bytes =
   #| path => new Uint8Array(process.getBuiltinModule("node:fs").readFileSync(path))
 
 ///|
+fn character_list() -> String raise {
+  @utf8.decode(js_read_asset("assets/characters/index.json"))
+}
+
+///|
 fn mannequin(library : @avatar3d.MotionLibrary) -> @avatar3d.Avatar raise {
-  let specs = @avatar3d.parse_character_list(
-    @utf8.decode(js_read_asset("assets/characters/index.json")),
-  )
+  let specs = @avatar3d.parse_character_list(character_list())
   @avatar3d.Avatar::from_glb(js_read_asset(specs[0].model), specs[0], library~)
 }
 
@@ -55,10 +58,17 @@ test "the game plays its characters with the shared motions" {
     js_read_asset("assets/characters/motions.glb"),
   )
   let game = Game::new()
-  game.cast(mannequin(library), rgb(1.0, 1.0, 1.0))
+  let model = mannequin(library)
+  for role in @avatar3d.parse_cast(character_list()) {
+    game.enter(role, role.dress(model))
+  }
   guard (game.player.avatar, game.rival.avatar) is (Some(player), Some(rival)) else {
     fail("no avatar")
   }
+  // The mannequin holds everyone's place, and can do all that is asked of it.
+  assert_true(
+    game.report() is { "stand_ins": ["player", "rival", "coach"], .. },
+  )
   game.run_for(30, ['W', key_shift])
   assert_eq(player.motion(), Walk)
   game.run_for(30, ['W'])
@@ -79,4 +89,9 @@ test "the game plays its characters with the shared motions" {
   assert_eq(rival.playing(), Some("death"))
   game.run_for(1, ['D', 'R'])
   assert_eq(player.playing(), Some("roll"))
+  assert_eq(game.coach.playing(), Some("talk"))
+  for actor in game.actors() {
+    guard actor.avatar is Some(avatar) else { fail("nobody plays it") }
+    assert_eq(avatar.missing(), [])
+  }
 }

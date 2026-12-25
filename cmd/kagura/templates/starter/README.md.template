@@ -32,15 +32,17 @@ kagura play --file playtests/lesson.json
 
 The characters load and move as in the browser, but the picture leaves 3D out. Read
 them instead: `state player.motion`, `state rival.health`, `scene player position`.
-`Game::report` in `game.mbt` decides what `state` holds.
+`Game::report` in `game.mbt` decides what `state` holds. `stand_ins` in it are the parts
+without a finished model.
 
 ## Where to change what
 
 - `game.mbt`: speeds, blocks, what each character does. `game_wbtest.mbt` tests it.
 - `lesson.mbt`: what the yellow one tells: a scene that takes the camera and the keys.
 - `view.mbt`: camera, light, colours, and the bars and words of a scene.
-- `load.mbt`: which model is loaded and who uses it. One model plays everyone, in
-  other colours and sizes; `Avatar::variant` makes a further one.
+- `public/assets/characters/index.json`: who plays which part, and how tall. For now a
+  mannequin plays everyone.
+- `load.mbt`: reads that list and the models. Until a model is there, a block stands in.
 
 ## Motions
 
@@ -80,15 +82,31 @@ Do the same for each new scene. `@kit.Canvas` of `mizchi/kagura_playkit` draws t
 words, in Japanese or Latin; one test there asks whether the font has them all and
 whether they fit.
 
-## Your own character
+## Stand-ins first, models later
 
-Models are listed in `public/assets/characters/index.json`; the game takes the first
-one, or the one named in the address: `?character=knight`. A checkout of
-[Kagura](https://github.com/mizchi/kagura) can make one from a picture and add it to
-the list. Generating uses a paid service.
+`cast` in `public/assets/characters/index.json` has an entry for each part. One without
+a `character` is a block of that size, enough to build a scene around:
+
+```json
+"dragon": {"height": 3.0, "width": 4.0, "color": "#80c060"}
+```
+
+A further part also needs an `Actor` with that name in `Game::new` and `Game::actors`.
+Scenes aim the camera at `actor.head()` and keep its distance by `actor.size()`, so they
+stay as they are when a model takes over; `lesson_wbtest.mbt` tries this with parts from
+1 to 4 metres. To see what is left to do:
 
 ```sh
-just character knight "--image knight.png --game /path/to/__PROJECT_NAME__/public"
+kagura play . "wait 60" --observe state             # stand_ins, and motions that are missing
+kagura play . "expect state stand_ins == []"        # fails while a part has a stand-in
+```
+
+A checkout of [Kagura](https://github.com/mizchi/kagura) can make a model from a picture
+and give it a part. Generating uses a paid service. Without `--role`, the model is only
+added to the list, and `?character=knight` in the address lets it play the player.
+
+```sh
+just character knight "--image knight.png --role rival --game /path/to/__PROJECT_NAME__/public"
 ```
 
 Without its own clip for a motion, a model uses the shared one, so `"motions": {}` is

@@ -42,11 +42,8 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
   ..until("the rival is up", () => rival.health > 0, limit=300)
   ..shot(over=ticks + 60, (camera, t) => {
     let from = ahead.scale(0.8).add(aside.scale(0.6)).scale(3.6 - 1.3 * t)
-    camera.framing(
-      rival.position.add(from).add(height(1.5)),
-      rival.position.add(height(1.4)),
-      fov_y_rad=0.7,
-    )
+    let at = rival.head()
+    camera.framing(at.add(from.scale(rival.size())), at, fov_y_rad=0.7)
   })
   ..during(ticks, t => {
     rival.position = start.lerp(mark, t)
@@ -59,11 +56,6 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
 }
 
 ///|
-fn height(y : Double) -> @math3d.Vec3 {
-  @math3d.Vec3::new(0.0, y, 0.0)
-}
-
-///|
 /// Look at `other` from behind `actor`, who stays at the edge of the picture.
 fn over_shoulder(
   camera : @camera3d.Camera3D,
@@ -72,9 +64,10 @@ fn over_shoulder(
 ) -> @camera3d.Camera3D {
   let back = actor.position.sub(other.position).normalize()
   let aside = @math3d.Vec3::unit_y().cross(back)
+  let from = back.scale(1.3).add(aside).add(@math3d.Vec3::unit_y().scale(0.2))
   camera.framing(
-    actor.position.add(back.scale(1.3)).add(aside.scale(0.7)).add(height(1.7)),
-    other.position.add(aside.scale(0.2)).add(height(1.4)),
+    actor.head().add(from.scale(actor.size())),
+    other.head().add(aside.scale(0.2)),
     fov_y_rad=0.7,
   )
 }

@@ -5,7 +5,25 @@
       "id": "mannequin",
       "model": "./assets/characters/mannequin.glb",
       "height": 1.8,
-      "motions": {}
+      "motions": {},
+      "stand_in": true
     }
-  ]
+  ],
+  "cast": {
+    "player": {
+      "character": "mannequin",
+      "height": 1.8,
+      "color": "#73bfff"
+    },
+    "rival": {
+      "character": "mannequin",
+      "height": 2,
+      "color": "#ff7366"
+    },
+    "coach": {
+      "character": "mannequin",
+      "height": 1.65,
+      "color": "#f2d973"
+    }
+  }
 }

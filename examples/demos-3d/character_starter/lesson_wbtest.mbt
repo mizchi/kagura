@@ -121,3 +121,51 @@ test "what is said can be drawn and fits the screen" {
   assert_true(game.words().texts().contains("F: 話す"))
   assert_eq(game.words().problems(), [])
 }
+
+///|
+/// Fails unless the whole head of `actor` shows between the bars, with nobody in
+/// front of it.
+fn Game::expect_face(self : Game, actor : Actor) -> Unit raise {
+  let camera = self.director.view(self.camera(1.6))
+  let top = actor.position.add(@math3d.Vec3::unit_y().scale(actor.size() * 1.8))
+  for place in [actor.head(), top] {
+    let at = camera
+      .view_projection_matrix()
+      .mul_vec4(@math3d.Vec4::new(place.x, place.y, place.z, 1.0))
+    let (x, y) = (at.x / at.w, at.y / at.w)
+    if at.w <= 0.0 || x.abs() > 0.7 || y < -0.5 || y > 0.8 {
+      fail("\{actor.name} shows at \{x}, \{y}")
+    }
+  }
+  self.view.root.render(self.scene())
+  let seen = self.view.root
+    .snapshot(camera~)
+    .raycast(camera.position, actor.head().sub(camera.position))
+  if !seen[0].0.has_suffix(actor.name) {
+    fail("\{seen[0].0} hides \{actor.name}")
+  }
+}
+
+///|
+test "the lesson shows the face it is about, whoever plays the parts" {
+  // Children, the usual size, and giants, as blocks. A giant player would hide
+  // the coach, who stands right in front.
+  for player in [1.0, 1.8] {
+    for other in [1.0, 2.0, 4.0] {
+      let game = Game::new()
+      for actor in game.actors() {
+        let height = if actor.name == "player" { player } else { other }
+        actor.wear(@avatar3d.Avatar::block(height~))
+      }
+      game.player.position = @math3d.Vec3::new(-3.0, 0.0, 1.2)
+      game.run_for(1, ['F'])
+      // Both lines wait for the player to turn the page.
+      game.run_for(90, [])
+      game.expect_face(game.coach)
+      game.run_for(1, [key_space])
+      game.run_for(400, [])
+      assert_true(game.director.line() is Some(_))
+      game.expect_face(game.rival)
+    }
+  }
+}

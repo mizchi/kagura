@@ -1,8 +1,9 @@
 ///|
+/// Textures of the models are numbered from here.
 let model_image : Int32 = 700
 
 ///|
-/// `?character=knight` picks another entry of the character list.
+/// `?character=knight` lets another character of the list play the player.
 extern "js" fn js_requested_character() -> String =
   #| () => new URLSearchParams(globalThis.location?.search ?? "").get("character") ?? ""
 
@@ -20,67 +21,74 @@ fn fetch_file(url : String, done : (Bytes) -> Unit raise) -> Unit {
 }
 
 ///|
-/// The shared motions, the character list and then the model.
+/// The cast, the shared motions and then the models. Everyone is a block until
+/// their model is there, and stays one when it cannot be read.
 fn Game::load(self : Game) -> Unit {
-  fetch_file("./assets/characters/motions.glb", fn(motions) raise {
-    let library = @avatar3d.MotionLibrary::from_glb(motions)
-    fetch_file("./assets/characters/index.json", fn(list) raise {
-      let specs = @avatar3d.parse_character_list(@utf8.decode(list))
-      let wanted = js_requested_character()
-      let spec = match specs.iter().find_first(spec => spec.id == wanted) {
-        Some(spec) => spec
-        None => specs[0]
+  fetch_file("./assets/characters/index.json", fn(list) raise {
+    let list = @utf8.decode(list)
+    let characters = @avatar3d.parse_character_list(list)
+    let wanted = js_requested_character()
+    let cast = @avatar3d.parse_cast(list).map(role => {
+      match characters.iter().find_first(spec => spec.id == wanted) {
+        Some(spec) if role.name == "player" =>
+          { ..role, character: Some(spec), }
+        _ => role
       }
-      fetch_file(spec.model, fn(model) raise {
-        let avatar = @avatar3d.Avatar::from_glb(
-          model,
-          spec,
-          library~,
-          image_id=model_image,
-        )
-        let (source, buffers) = @gltf.parse_glb(model)
-        // The mannequin is white, so a colour paints it; others have their own.
-        let paint = if spec.id == "mannequin" {
-          rgb(0.45, 0.75, 1.0)
-        } else {
-          rgb(1.0, 1.0, 1.0)
+    })
+    for role in cast {
+      self.enter(role, role.block())
+    }
+    for actor in self.actors() {
+      if actor.avatar is None {
+        println("\{actor.name} is missing from the cast")
+      }
+    }
+    fetch_file("./assets/characters/motions.glb", fn(motions) raise {
+      let library = @avatar3d.MotionLibrary::from_glb(motions)
+      for i, spec in characters {
+        let roles = cast.filter(role => {
+          role.character.map(character => character.id) == Some(spec.id)
+        })
+        if !roles.is_empty() {
+          load_model(spec, library, model_image + i, model => {
+            for role in roles {
+              self.enter(role, role.dress(model))
+            }
+          })
         }
-        match @gltf.base_color_image(source, buffers) {
-          Some((image, mime)) =>
-            @web_hooks.load_source_image(model_image, image, mime, _ => {
-              self.cast(avatar, paint)
-            })
-          None => self.cast(avatar, paint)
-        }
-      })
+      }
     })
   })
 }
 
 ///|
-/// One model plays everyone, in other colours and sizes.
-fn Game::cast(
-  self : Game,
-  avatar : @avatar3d.Avatar,
-  paint : @math3d.Vec4,
+/// One model can play several parts, in other sizes and colours.
+fn load_model(
+  spec : @avatar3d.AvatarSpec,
+  library : @avatar3d.MotionLibrary,
+  image_id : Int32,
+  done : (@avatar3d.Avatar) -> Unit,
 ) -> Unit {
-  let height = avatar.height()
-  self.player.avatar = Some(avatar.variant(color=paint))
-  self.rival.avatar = Some(
-    avatar.variant(height=height * 1.12, color=rgb(1.0, 0.45, 0.4)),
-  )
-  self.coach.avatar = Some(
-    avatar.variant(height=height * 0.92, color=rgb(0.95, 0.85, 0.45)),
-  )
-  let towards = @math3d.Vec3::unit_z()
-  if self.player.avatar is Some(player) {
-    player.face(towards.negate())
-  }
-  if self.rival.avatar is Some(rival) {
-    rival.face(towards)
-  }
-  if self.coach.avatar is Some(coach) {
-    coach.face(self.player.position.sub(self.coach.position))
-    ignore(coach.play("talk", playback=Loop))
+  fetch_file(spec.model, fn(data) raise {
+    let model = @avatar3d.Avatar::from_glb(data, spec, library~, image_id~)
+    let (source, buffers) = @gltf.parse_glb(data)
+    match @gltf.base_color_image(source, buffers) {
+      Some((image, mime)) =>
+        @web_hooks.load_source_image(image_id, image, mime, _ => done(model))
+      None => done(model)
+    }
+  })
+}
+
+///|
+fn Game::enter(
+  self : Game,
+  role : @avatar3d.Role,
+  avatar : @avatar3d.Avatar,
+) -> Unit {
+  for actor in self.actors() {
+    if actor.name == role.name {
+      actor.wear(avatar)
+    }
   }
 }

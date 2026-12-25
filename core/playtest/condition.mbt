@@ -25,6 +25,7 @@ fn literal(word : Word) -> Json {
     "true" => Json::boolean(true)
     "false" => Json::boolean(false)
     "null" => Json::null()
+    "[]" => Json::array([])
     text =>
       match number_word(text) {
         Some(value) => Json::number(value)

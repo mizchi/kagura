@@ -14,8 +14,12 @@ struct Game {
 }
 
 ///|
-/// A character and its body. The avatar is missing until the model has loaded.
+/// A character and its body. `name` is its part in the cast of
+/// `assets/characters/index.json`, which says who plays it. The avatar is missing
+/// until that list has loaded.
 struct Actor {
+  name : String
+  ahead : @math3d.Vec3 // where it looks at first
   mut position : @math3d.Vec3
   mut velocity : @math3d.Vec3
   mut grounded : Bool
@@ -70,8 +74,15 @@ let body_width : Double = 0.7
 let step_height : Double = 0.25
 
 ///|
-fn Actor::new(x : Double, z : Double) -> Actor {
+fn Actor::new(
+  name : String,
+  x : Double,
+  z : Double,
+  ahead : @math3d.Vec3,
+) -> Actor {
   {
+    name,
+    ahead,
     position: @math3d.Vec3::new(x, 0.0, z),
     velocity: @math3d.Vec3::zero(),
     grounded: true,
@@ -83,10 +94,11 @@ fn Actor::new(x : Double, z : Double) -> Actor {
 
 ///|
 fn Game::new() -> Game {
+  let towards = @math3d.Vec3::unit_z()
   {
-    player: Actor::new(0.0, 3.0),
-    rival: Actor::new(0.0, -1.5),
-    coach: Actor::new(-3.0, 0.0),
+    player: Actor::new("player", 0.0, 3.0, towards.negate()),
+    rival: Actor::new("rival", 0.0, -1.5, towards),
+    coach: Actor::new("coach", -3.0, 0.0, @math3d.Vec3::new(1.0, 0.0, 1.0)),
     camera_yaw: 0.0,
     cursor: None,
     held: [],
@@ -97,7 +109,13 @@ fn Game::new() -> Game {
 }
 
 ///|
-/// What `kagura play` and Studio read under `state`.
+fn Game::actors(self : Game) -> Array[Actor] {
+  [self.player, self.rival, self.coach]
+}
+
+///|
+/// What `kagura play` and Studio read under `state`. `stand_ins` are the parts
+/// that still wait for their finished model.
 fn Game::report(self : Game) -> Json {
   {
     "player": self.player.report(),
@@ -105,11 +123,16 @@ fn Game::report(self : Game) -> Json {
     "coach": self.coach.report(),
     "camera_yaw": self.camera_yaw,
     "cutscene": self.director.report(),
+    "stand_ins": self
+    .actors()
+    .filter(actor => actor.avatar.map_or(true, avatar => avatar.is_stand_in()))
+    .map(actor => actor.name),
   }
 }
 
 ///|
-/// `motion` is null until the model has loaded.
+/// `motion` is null until the cast has loaded. `missing` are the motions it was
+/// asked for and does not have.
 fn Actor::report(self : Actor) -> Json {
   let motion = self.avatar.map(avatar => {
     avatar.playing().unwrap_or(avatar.motion().name())
@@ -122,6 +145,7 @@ fn Actor::report(self : Actor) -> Json {
     "health": self.health,
     "motion": motion.map_or(Json::null(), name => Json(name)),
     "acting": self.avatar.map_or(false, avatar => avatar.is_acting()),
+    "missing": self.avatar.map_or([], avatar => avatar.missing()),
   }
 }
 
@@ -221,7 +245,9 @@ fn Game::act(self : Game, input : @core.InputSnapshot) -> Unit {
     }
   }
   self.rival.recover()
-  for actor in [self.player, self.rival, self.coach] {
+  // Asked in every tick, so that a model that takes over talks as well.
+  self.coach.play("talk", Loop)
+  for actor in self.actors() {
     actor.step()
   }
   for other in [self.rival, self.coach] {
@@ -258,17 +284,7 @@ fn Game::punch(self : Game) -> Unit {
   }
   let to_rival = self.rival.position.sub(self.player.position)
   let near = to_rival.length() < 1.5 && self.rival.health > 0
-  avatar.act(
-    if near {
-      to_rival
-    } else {
-      @math3d.Vec3::new(
-        @math.sin(avatar.heading()),
-        0.0,
-        @math.cos(avatar.heading()),
-      )
-    },
-  )
+  avatar.act(if near { to_rival } else { avatar.facing() })
   if near {
     self.rival.take_hit(to_rival.negate())
   }
@@ -318,6 +334,27 @@ fn Actor::jump(self : Actor) -> Unit {
     self.velocity.z,
   )
   self.grounded = false
+}
+
+///|
+/// `avatar` plays the part from now on, where the one before it stood.
+fn Actor::wear(self : Actor, avatar : @avatar3d.Avatar) -> Unit {
+  avatar.face(self.avatar.map_or(self.ahead, before => before.facing()))
+  self.avatar = Some(avatar)
+}
+
+///|
+/// Its size next to a grown person. The camera keeps its distance by this, so
+/// that a scene still works when someone taller takes over the part.
+fn Actor::size(self : Actor) -> Double {
+  self.avatar.map_or(1.0, avatar => avatar.height() / 1.8)
+}
+
+///|
+/// Where its head is while it stands.
+fn Actor::head(self : Actor) -> @math3d.Vec3 {
+  let height = self.avatar.map_or(1.5, avatar => avatar.head())
+  self.position.add(@math3d.Vec3::unit_y().scale(height))
 }
 
 ///|

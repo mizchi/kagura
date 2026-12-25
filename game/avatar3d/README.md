@@ -57,6 +57,36 @@ let rival = avatar.variant(height=2.0, color=red)
   does not carry the character forward by itself.
 - Bones the library does not have, such as those of a cape, keep their rest pose.
 
+## Parts and stand-ins
+
+A game can start before its models exist. `cast` in the character list says who plays
+each part; the game asks for the part by name and never for a model.
+
+```moonbit nocheck
+for role in @avatar3d.parse_cast(index_json) {
+  let body = role.block()      // a block of the part's size, until the model is there
+  let body = role.dress(model) // the model of `role.character`, in the part's size
+}
+```
+
+```json
+"cast": {
+  "rival": {"character": "mannequin", "height": 2.0, "color": "#ff7366"},
+  "dragon": {"height": 3.0, "width": 4.0}
+}
+```
+
+- A part without a `character` is a block with a mark for its face. It walks, turns and
+  is drawn like a model. `"stand_in": true` marks a model that is only there for now.
+- `is_stand_in` tells both from a finished model. `color` paints only stand-ins.
+- `missing` lists the motions the game asked for in vain: what the finished model has to
+  bring, or a name with a typing error.
+- Aim cameras at `head()` and keep their distance in proportion to `height()`. Then a
+  scene still works when someone taller takes over.
+
+The whole way of working is in
+[docs/design/stand-ins.md](../../docs/design/stand-ins.md) (Japanese).
+
 ## The model
 
 The model must face +Z and use the bone names of the rigging service; the pipeline

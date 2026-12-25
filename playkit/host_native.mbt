@@ -60,13 +60,14 @@ pub fn host_start() -> String {
 }
 
 ///|
-pub fn load(_key : String) -> String {
-  ""
+/// Text saved under this key in the player's data directory, or "".
+pub fn load(key : String) -> String {
+  @services.load_save(key)
 }
 
 ///|
-pub fn save(_key : String, _value : String) -> Unit {
-  ()
+pub fn save(key : String, value : String) -> Unit {
+  @services.store_save(key, value) |> ignore
 }
 
 ///|

@@ -4,6 +4,7 @@ import {
   "mizchi/kagura_audio" @audio,
   "mizchi/kagura_core" @core,
   "mizchi/kagura_engine" @engine,
+  "mizchi/kagura_engine/capture",
   "mizchi/gfx",
   "mizchi/native_runtime_hooks/gfx_wgpu_native" @wgpu_native,
   "mizchi/kagura_platform" @platform,

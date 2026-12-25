@@ -62,6 +62,29 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 - 色は `colors.mbt` の名前を使います。
 - 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、いまの画面を `@scene_flow.SceneState` で持ちます。宣言に無い切り替えをすると止まります。変えたら `node scripts/scene-flow-examples.mjs <ゲーム>` で `editor/scene-flow.json` を作り直します。
 
+## 保存
+
+`@kit.save(key, text)` で文字列を残し、`@kit.load(key)` で読みます。保存がなければ `""` が返ります。
+同じ配信元のページや同じコンピューターのゲームは保存先を共有するので、キーは `kagura.twentyfold.run` のようにゲームの名前から始めます。
+
+| 動かし方 | 保存先 |
+| --- | --- |
+| ブラウザ | `localStorage` |
+| デスクトップ (Linux) | `$XDG_DATA_HOME/kagura/saves`。なければ `~/.local/share/kagura/saves` |
+| デスクトップ (macOS) | `~/Library/Application Support/kagura/saves` |
+| デスクトップ (Windows) | `%APPDATA%\kagura\saves` |
+| `kagura play` | 実行ごとに空の保存先 |
+| native のテストと撮影 | 読まず、書かない |
+
+デスクトップでは1つのキーが1つのファイルになります。書き込みの途中でゲームが落ちても、前の内容か新しい内容のどちらかが残ります。1つの保存は16MBまでです。
+手元の保存を使わずに試すときは、環境変数 `KAGURA_SAVE_DIR` で別のディレクトリを指定します。
+
+```sh
+KAGURA_SAVE_DIR=/tmp/saves just run-native twentyfold
+```
+
+書けなかったときは標準エラー出力に知らせ、ゲームは続きます。
+
 ## 確かめる
 
 `kagura play <ゲーム> "click start" "wait 60"` で、実際の画面をブラウザなしで操作できます。

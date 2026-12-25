@@ -45,6 +45,9 @@ All notable changes to this project will be documented in this file.
 - `kagura new --web --template 2d|3d`: a finished small game with rules, screens, tests
   and an `AGENTS.md` for coding agents. `--link <checkout>` builds it against the source
   of a checkout.
+- `kagura_playkit`: `save` and `load` work on the desktop. Each key is a file in the
+  player's data directory, or in `KAGURA_SAVE_DIR`. Other games can use the same files
+  through `load_save` and `store_save` of `kagura_platform/services`.
 - `Mesh3D::cylinder`: cylinders and cones.
 - `kagura_playkit`: `Reel` shows the moves of a turn one after another, `Rehearsal`
   plays a game in a test with `kagura play` lines and gives the command that repeats

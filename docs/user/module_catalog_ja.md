@@ -236,7 +236,7 @@ import {
 | [`mizchi/web_runtime_hooks`](../../platform_web/runtime_hooks/) | ブラウザの Canvas、ポインター入力、描画、音声をゲームに接続する。 | [解説](../../platform_web/runtime_hooks/README.md) · [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/native_runtime_hooks`](../../platform_native/) | ネイティブのウィンドウ、描画、音声、フォントを起動時に接続する。 | [解説](../../platform_native/README.md) · [runtime_smoke_native](../../examples/smoke/runtime_smoke_native/) |
 | [`mizchi/kagura_platform`](../../platform/) | 独自ホストを作る。ウィンドウや画面の共通契約は `PlatformDriver` が持つ。 | [解説](../../platform/README.md) · [runtime_smoke](../../examples/smoke/runtime_smoke/) |
-| [`mizchi/kagura_platform/services`](../../platform/services/) | 時計、フレーム予約、ファイルの読み書きなどのホスト機能を注入する。 | [テスト](../../platform/services/services_wbtest.mbt) |
+| [`mizchi/kagura_platform/services`](../../platform/services/) | 時計、フレーム予約、ファイルの読み書き、ゲームの保存などのホスト機能を注入する。 | [テスト](../../platform/services/services_wbtest.mbt) |
 | [`mizchi/kagura_platform/regions`](../../platform/regions/) | 独自のGPU描画を作る。描画コマンドの `dst_regions` を切り抜き範囲に変える。 | [テスト](../../platform/regions/regions_wbtest.mbt) |
 | [`mizchi/kagura_platform/fetch`](../../platform/fetch/) | 通信やファイルからのバイト列の取得、進捗、キャンセルを共通の型で扱う。 | [API](../../platform/fetch/pkg.generated.mbti) |
 | [`mizchi/kagura_engine`](../../engine/) | 内部実装。描画コマンドの実行、ヘッドレス描画、プロファイル表示を調べる。 | [解説](../../engine/README.md) · [draw2d_ui_demo](../../examples/demos-2d/draw2d_ui_demo/) |
@@ -258,7 +258,7 @@ import {
 | [`mizchi/kagura_platform_web/interop`](../../platform_web/interop/) | JS 配列やオブジェクトのフィールドを読み書きする小さな変換処理を共有する。 | [API](../../platform_web/interop/pkg.generated.mbti) |
 | [`mizchi/kagura_platform_web/services`](../../platform_web/services/) | ブラウザの時計やフレーム予約を共通のサービスに登録する。 | [API](../../platform_web/services/pkg.generated.mbti) |
 | [`mizchi/kagura_platform_web/fetch`](../../platform_web/fetch/) | ブラウザの通信でアセットのバイト列を取得する。 | [テスト](../../platform_web/fetch/bytes_wbtest.mbt) |
-| [`mizchi/native_runtime_hooks/services`](../../platform_native/services/) | GPU 初期化前からネイティブの時計とファイル入出力を使う。 | [実装](../../platform_native/services/clock.mbt) |
+| [`mizchi/native_runtime_hooks/services`](../../platform_native/services/) | GPU 初期化前からネイティブの時計とファイル入出力を使う。ゲームの保存ファイルもここにある。 | [実装](../../platform_native/services/clock.mbt) |
 | [`mizchi/native_runtime_hooks/capture`](../../platform_native/capture/) | キャプチャ済みのフレームをネイティブ環境のファイルに保存する。 | [実装](../../platform_native/capture/io.mbt) |
 | [`mizchi/native_runtime_hooks/gfx_wgpu_native`](../../platform_native/gfx_wgpu_native/) | 内部実装。wgpu-native の描画、GPU 資源、読み戻しを調べる。 | [headless_screenshot](../../examples/smoke/headless_screenshot/) |
 

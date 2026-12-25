@@ -25,7 +25,7 @@ pub fn Game::apply_tuning(
 ) -> Unit raise {
   match (subject, field) {
     ("player", "hp") => {
-      if self.mode != "playing" && self.mode != "paused" {
+      if self.mode.current() != Playing && self.mode.current() != Paused {
         fail("Start a shift before editing the player")
       }
       self.player.hp = integer(value, 1, self.player.max_hp)
@@ -66,7 +66,7 @@ pub fn Game::snapshot(self : Game) -> String {
   })
   let value : Json = {
     "game": "belt_action",
-    "mode": self.mode,
+    "mode": self.mode.id(),
     "generation": self.generation,
     "frameCount": self.frames,
     "tick": self.tick,

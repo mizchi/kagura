@@ -36,7 +36,7 @@ just dev roguelike
 - `game.mbt` — 画面の状態、`input.mbt` — 操作、`react.mbt` — 出来事を文・音・演出にする部分、`text.mbt` — 「今やること」の文言、`review.mbt` — 結果画面の文言。
 - `board.mbt`・`panel.mbt`・`cards.mbt`・`notes.mbt`・`view.mbt` — 描画。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 ## 検証
 

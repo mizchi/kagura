@@ -265,7 +265,7 @@ fn update_enemy(e : Enemy, h : Double, g : Game) -> Unit {
 
 ///|
 pub fn advance_enemies(g : Game, delta : Double) -> Unit {
-  if !g.ai || g.phase != "playing" || g.hp <= 0.0 {
+  if !g.ai || g.phase.current() != Playing || g.hp <= 0.0 {
     return
   }
   let dt = clamp(delta, 0.0, 0.1)
@@ -290,7 +290,7 @@ pub fn advance_enemies(g : Game, delta : Double) -> Unit {
 
 ///|
 pub fn advance_motion(g : Game, i : Input, dt : Double) -> Unit {
-  if g.phase != "playing" {
+  if g.phase.current() != Playing {
     return
   }
   let boxes : Array[Solid] = []
@@ -305,19 +305,19 @@ pub fn advance_motion(g : Game, i : Input, dt : Double) -> Unit {
 
 ///|
 pub fn finish_mission(g : Game, dt : Double) -> Unit {
-  if g.phase != "playing" || !g.ai {
+  if g.phase.current() != Playing || !g.ai {
     return
   }
   g.elapsed += clamp(dt, 0.0, 0.1)
   if g.hp <= 0.0 {
-    g.set_phase("lost")
+    g.phase.show(Lost)
     cancel_combat(g)
     return
   }
   let cleared = g.units.all(fn(e) { e.hp <= 0.0 })
   if cleared {
     if g.wave + 1 == wave_count(g) {
-      g.set_phase("won")
+      g.phase.show(Won)
       cancel_combat(g)
       return
     }
@@ -327,7 +327,7 @@ pub fn finish_mission(g : Game, dt : Double) -> Unit {
   }
   if g.elapsed >= mission_time(g) {
     g.elapsed = mission_time(g)
-    g.set_phase("lost")
+    g.phase.show(Lost)
     cancel_combat(g)
   }
 }

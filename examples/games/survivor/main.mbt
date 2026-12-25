@@ -18,7 +18,7 @@ fn main {
     height=240,
     title="Survivor",
     canvas="#app",
-    snapshot_state=fn() { state.snapshot_state() },
+    snapshot_state=fn() { state.screen.id() },
     apply_viewport=fn(width, height) { state.set_viewport(width, height) },
   )
 }

@@ -151,7 +151,7 @@ fn wall_view(g : @sim.Game, nodes : Array[@scene.SceneNode]) -> Unit {
     }
   }
   let current = @sim.tile(g.floor, g.x, g.z)
-  if g.mode != @sim.Fighting {
+  if g.mode.current() != @sim.Fighting {
     if current == @sim.Down || current == @sim.Up || current == @sim.Exit {
       for i in 0..<6 {
         nodes.push(
@@ -351,7 +351,7 @@ fn town_view(nodes : Array[@scene.SceneNode]) -> Unit {
 ///|
 fn view(g : @sim.Game, aspect : Double, height : Double) -> @scene.SceneNode {
   let nodes : Array[@scene.SceneNode] = []
-  if g.mode == @sim.Town || g.mode == @sim.Cleared {
+  if g.mode.current() == @sim.Town || g.mode.current() == @sim.Cleared {
     town_view(nodes)
   } else {
     let walls : Array[@scene.SceneNode] = []
@@ -380,7 +380,7 @@ fn view(g : @sim.Game, aspect : Double, height : Double) -> @scene.SceneNode {
           aspect,
         )
       }
-    } else if g.mode == @sim.Warning {
+    } else if g.mode.current() == @sim.Warning {
       sprite(nodes, 4, 480, 280, if aspect < 1 { 11 } else { 8 }, true, aspect)
     }
     text(

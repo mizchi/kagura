@@ -84,7 +84,7 @@ pub fn step(
     pitch~,
   )
   @sim.advance_motion(g, i, dt)
-  if g.phase == "playing" {
+  if g.phase.current() == Playing {
     let eye = @sim.camera_position(g.pilot)
     let aim = @sim.view_focus(eye, @sim.camera_aim(g.pilot), @sim.colliders(g))
     let muzzle = g.pilot.position.add(@sim.vec(0.0, 3.0, 1.0))

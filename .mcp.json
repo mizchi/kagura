@@ -3,6 +3,10 @@
     "vlmkit": {
       "command": "pnpm",
       "args": ["exec", "vlmkit", "mcp"]
+    },
+    "kagura": {
+      "command": "node",
+      "args": ["cmd/kagura/main.ts", "mcp"]
     }
   }
 }

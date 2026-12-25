@@ -7,7 +7,7 @@ test "road saves resume the lesson and retain its signature, slots and rewards" 
   )
   let w = s.world
   w.begin_starting_build(@game.Mage)
-  w.mode = @game.Playing
+  w.mode.restore(@game.Playing)
   let first = s.serialize_save()
   assert_eq(save_region_name(split_string(first, '|')), "灯守の参道")
   assert_true(s.restore_save(first))

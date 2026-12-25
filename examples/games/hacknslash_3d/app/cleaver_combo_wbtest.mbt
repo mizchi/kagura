@@ -65,7 +65,7 @@ test "keyboard melee assist does not turn a forward step toward an enemy behind 
 ///|
 test "movement steers the next keyboard cut while each active strike commits its direction" {
   let s = GameState::new(seed=42)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   s.world.enemies.clear()
   s.world.enemies.push(
     @game.make_enemy(

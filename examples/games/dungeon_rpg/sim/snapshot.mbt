@@ -103,7 +103,7 @@ pub fn Game::snapshot(self : Game) -> String {
     "effects": effects,
     "revision": self.revision,
     "generation": self.generation,
-    "mode": self.mode_name(),
+    "mode": self.mode.id(),
     "selected": self.selected,
     "floor": self.floor,
     "x": self.x,

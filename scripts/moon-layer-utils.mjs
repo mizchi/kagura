@@ -6,6 +6,7 @@ import {parseMoonPkgImports} from './moon-boundary-utils.mjs';
 // Check every workspace module, including independent modules nested in a layer.
 // The release policy alone cannot see dependencies on geom/anim3d/renderer2d/etc.
 const allowedLayers = {
+  // Nothing but a game imports playkit, so no other layer lists it.
   benchmarks: ['core', 'engine', 'game', 'platform', 'platform_web', 'integration'],
   experiments: ['core', 'engine', 'game', 'platform', 'platform_web', 'integration'],
   core: ['core'],
@@ -15,6 +16,7 @@ const allowedLayers = {
   platform_web: ['core', 'platform'],
   facade: ['core', 'engine', 'platform'],
   integration: ['core', 'engine', 'platform', 'platform_web', 'integration'],
+  playkit: ['core', 'engine', 'game', 'platform', 'integration'],
 };
 
 function layerOf(dir) {

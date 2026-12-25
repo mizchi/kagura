@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_platform/regions"
+
+import {
+  "mizchi/gfx",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn each_region(@gfx.DrawTrianglesCommand, (Int32, Int32, Clip?) -> Unit) -> Unit
+
+pub fn scale_edge(Int32, Int32, Int32) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Clip {
+  left : Int32
+  top : Int32
+  right : Int32
+  bottom : Int32
+}
+
+// Type aliases
+
+// Traits

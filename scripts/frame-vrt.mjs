@@ -100,7 +100,7 @@ async function main(argv) {
     if (!bundles.has(entry.example)) {
       bundles.set(entry.example, prepareBundle(entry.example, { build: options.build }).bundlePath);
     }
-    // Read by the playkit games (`examples/shared/playkit/script.mbt`).
+    // Read by the playkit games (`playkit/script.mbt`).
     globalThis.__playkitScript = entry.script ?? [];
     globalThis.__playkitErrors = [];
     globalThis.__playkitStore = { ...entry.store };

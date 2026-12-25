@@ -22,7 +22,7 @@
  *   render publishes no frame at all.
  */
 
-import { PLAYKIT_SCENES } from "../examples/shared/playkit/scenes.mjs";
+import { PLAYKIT_SCENES } from "../examples/shared/playkit-scenes.mjs";
 
 /**
  * `frames` is how many update ticks run before the captured draw. Pick the

@@ -16,6 +16,7 @@
 // Node-side driver, so `node:` imports are fine.
 
 import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /**
@@ -168,6 +169,16 @@ function normalizeInputStep(step) {
   };
 }
 
+/**
+ * The project directory of a built bundle, where the page would fetch its
+ * `assets/` from: what holds `_build`, or else the bundle's own directory.
+ */
+export function assetRootOf(bundlePath) {
+  const path = resolve(bundlePath).replaceAll("\\", "/");
+  const at = path.lastIndexOf("/_build/");
+  return at < 0 ? dirname(resolve(bundlePath)) : path.slice(0, at);
+}
+
 let importCounter = 0;
 const importedBundles = new Set();
 
@@ -195,6 +206,9 @@ export async function renderHeadlessFrame(bundlePath, options = {}) {
     height: options.height,
     devicePixelRatio: options.devicePixelRatio,
   });
+  // A page fetches its files; there is no page here, and one frame cannot wait
+  // for a promise. Games read them from this directory instead.
+  request.asset_root = assetRootOf(bundlePath);
   const previousRequest = globalThis.__kaguraHeadless;
   globalThis.__kaguraHeadless = request;
   // Each imported game registers its own inspection callbacks.

@@ -19,7 +19,7 @@ function fixture(t) {
   write('moon.mod', 'name = "test/root"\nversion = "0.4.0"\nimport { "test/core@0.2.0", "external/lib@3.0.0" }\n');
   write('core/moon.mod', 'name = "test/core"\nversion = "0.2.0"\n');
   write('examples/game/moon.mod.json', JSON.stringify({name: 'test/game', version: '0.1.0', deps: {'test/core': '0.2.0', 'external/lib': '3.0.0'}}, null, 2) + '\n');
-  write('cmd/kagura/templates/web/moon.mod.template', 'name = "user/__PROJECT_NAME__"\nversion = "0.1.0"\nimport { "test/root@0.4.0" }\n');
+  write('cmd/kagura/templates/kit/moon.mod.template', 'name = "user/__PROJECT_NAME__"\nversion = "0.1.0"\nimport { "test/root@0.4.0" }\n');
   write('assets/vendor/vendor/moon.mod', 'name = "vendor/pkg"\nversion = "9.0.0"\nimport { "test/core@0.2.0" }\n');
   write('_build/fixture/moon.mod', 'invalid generated manifest');
   return {root, write, options: {repoRoot: root, moduleDirs: ['.', 'core']}};
@@ -40,7 +40,7 @@ test('plan updates public versions and consumer/template dependencies without wr
   assert.equal(game.version, '0.1.0');
   assert.equal(game.deps['test/core'], '0.5.0');
   assert.equal(game.deps['external/lib'], '3.0.0');
-  const template = readFileSync(join(root, 'cmd/kagura/templates/web/moon.mod.template'), 'utf8');
+  const template = readFileSync(join(root, 'cmd/kagura/templates/kit/moon.mod.template'), 'utf8');
   assert.match(template, /version = "0.1.0"/);
   assert.match(template, /test\/root@0.5.0/);
   assert.match(readFileSync(join(root, 'assets/vendor/vendor/moon.mod'), 'utf8'), /test\/core@0.2.0/);
@@ -120,7 +120,7 @@ test('CLI dry-run is read-only, check reports drift, and invalid flags fail', ()
   const preview = run(version, '--dry-run');
   assert.equal(preview.status, 0, preview.stderr);
   assert.match(preview.stdout, /mizchi\/kagura:/);
-  assert.match(preview.stdout, /templates\/web\/moon.mod.template/);
+  assert.match(preview.stdout, /templates\/kit\/moon.mod.template/);
   assert.equal(run(version, '--check').status, 1);
   assert.equal(run(version, '--unknown').status, 1);
   assert.equal(readFileSync(resolve(import.meta.dirname, '../moon.mod'), 'utf8'), before);

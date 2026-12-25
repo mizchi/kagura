@@ -11,7 +11,7 @@ fn hud_test_engine_context() -> @engine.EngineContext {
 ///|
 test "render_hud_cmds reuses minimap static cache when player tile is unchanged" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let _ = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -30,7 +30,7 @@ test "render_hud_cmds reuses minimap static cache when player tile is unchanged"
 ///|
 test "render_hud_cmds batches minimap static geometry by tile color" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let _ = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -41,7 +41,7 @@ test "render_hud_cmds batches minimap static geometry by tile color" {
 ///|
 test "render_hud_cmds adds minimap fog for undiscovered rooms" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
   let base_room = @game.find_room_at(
     state.world.dungeon.rooms,
@@ -60,7 +60,7 @@ test "render_hud_cmds adds minimap fog for undiscovered rooms" {
 ///|
 test "render_hud_cmds rebuilds minimap static cache when player tile changes" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let _ = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -73,7 +73,7 @@ test "render_hud_cmds rebuilds minimap static cache when player tile changes" {
 ///|
 test "render_hud_cmds rebuilds minimap static cache when discovery changes" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let _ = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -101,7 +101,7 @@ test "render_hud_cmds rebuilds minimap static cache when discovery changes" {
 ///|
 test "render_hud_cmds reuses hud static cache when floor is unchanged" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let _ = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -119,7 +119,7 @@ test "render_hud_cmds reuses hud static cache when floor is unchanged" {
 ///|
 test "render_hud_cmds rebuilds hud static cache when floor changes" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let _ = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -132,7 +132,7 @@ test "render_hud_cmds rebuilds hud static cache when floor changes" {
 ///|
 test "render_minimap batches enemy markers under stress scenario" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   apply_enemy_stress_scenario(state.world, 64)
   let ctx = state.make_hud_ctx(
     hud_test_engine_context().dst,
@@ -148,7 +148,7 @@ test "render_minimap batches enemy markers under stress scenario" {
 ///|
 test "render_hud_cmds adds spell cooldown widgets when spell timers are active" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let base_cmds = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -163,7 +163,7 @@ test "render_hud_cmds adds spell cooldown widgets when spell timers are active" 
 ///|
 test "render_hud_cmds adds dropped item labels for visible equipment" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let base_cmds = state.render_hud_cmds(ctx.dst, ctx.shader)
@@ -218,7 +218,7 @@ test "hp_status_text shows current and max hp" {
 ///|
 test "render_hud_cmds adds damage popups for active damage popup state" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   let ctx = hud_test_engine_context()
 
   let base_cmds = state.render_hud_cmds(ctx.dst, ctx.shader)

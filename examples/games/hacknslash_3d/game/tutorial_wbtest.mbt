@@ -3,7 +3,7 @@ test "fresh hunters keep their weapon but have to earn combat skills" {
   for archetype in selectable_archetypes() {
     let w = GameWorld::new(seed=42, hunting_grounds=true)
     w.begin_starting_build(archetype)
-    w.mode = Playing
+    w.mode.restore(Playing)
     assert_eq(w.skills.learned_node_count(), 0)
     assert_eq(w.skills.skill_points, 0)
     assert_eq(w.hunter_slots, [74, 0, 0, 0])
@@ -21,7 +21,7 @@ test "each signature has to activate before a fresh hunter can pick and swap act
   for build in selectable_archetypes() {
     let w = GameWorld::new(seed=38, hunting_grounds=true)
     w.begin_starting_build(build)
-    w.set_mode(Playing)
+    w.mode.show(Playing)
     start_dash(w, 0.0, -1.0)
     assert_eq(w.player.dash_timer, 0)
     assert_false(w.advance_road())

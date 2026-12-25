@@ -19,7 +19,7 @@ fn build_sample() -> @mac.Diagram {
     flow=@mac.Flow::Push,
     activation=@mac.Activation::Interactive,
     x=90.0,
-    y=60.0,
+    y=75.0,
   )
   let buy = dg.converter(
     "BUY",
@@ -28,8 +28,8 @@ fn build_sample() -> @mac.Diagram {
     y=185.0,
   )
   let sun = dg.source("SUN", x=90.0, y=320.0)
-  let cursors = dg.source("CURSORS", x=250.0, y=60.0)
-  let cookies = dg.pool("COOKIES", initial=0, x=440.0, y=95.0)
+  let cursors = dg.source("CURSORS", x=250.0, y=75.0)
+  let cookies = dg.pool("COOKIES", initial=0, x=440.0, y=110.0)
   let grandma = dg.pool("GRANDMA", initial=0, x=250.0, y=200.0)
   let energy = dg.pool("ENERGY", initial=0, x=250.0, y=330.0)
   let forge = dg.gate("FORGE", x=410.0, y=330.0)

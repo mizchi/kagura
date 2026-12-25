@@ -79,3 +79,11 @@ fn clear_pointer_inputs() -> Unit {
 ///|
 extern "js" fn clear_pointer_inputs_js() -> Unit =
   #| () => {for(const state of [...globalThis.__kaguraPointerInputs?.inputs.values()||[]])state.dispose();}
+
+///|
+extern "js" fn read_canvas_css_size() -> FixedArray[Double] =
+  #| () => {
+  #|   const canvas=globalThis.__kaguraWebRuntime?.canvas??globalThis.document?.querySelector?.('canvas');
+  #|   const rect=canvas?.getBoundingClientRect?.();
+  #|   return rect?[rect.width,rect.height]:[];
+  #| }

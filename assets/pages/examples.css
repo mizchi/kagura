@@ -43,13 +43,11 @@ h1 { margin-bottom: 16px; font-size: clamp(32px, 4.4vw, 58px); font-weight: 700;
 .card-links { display: flex; gap: 18px; }
 .demo-group { margin-top: 40px; }
 .demo-group > h3 { font-size: 17px; margin-bottom: 16px; }
-.group-note { margin: -6px 0 16px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .demo-card { display: flex; flex-direction: column; min-width: 0; padding: 18px 20px 8px; background: var(--panel); border: 1px solid #30373a; border-radius: 8px; }
 .demo-card h3, .demo-card h4 { margin: 0; font-size: 16px; }
 .demo-card .description { margin-block: 8px 12px; line-height: 1.65; }
 .demo-card .description a { text-decoration: underline; }
-.demo-card code { margin-top: auto; padding: 8px 10px; background: var(--bg); border-radius: 4px; font: 12px ui-monospace, monospace; overflow-wrap: anywhere; }
 .game-card:target, .demo-card:target { border-color: var(--accent); }
 footer { padding-block: 30px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; color: var(--muted); font-size: 12px; }
 .skip-link { position: absolute; left: 16px; top: -100px; z-index: 10; padding: 14px; color: var(--bg); background: var(--accent); }

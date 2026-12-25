@@ -22,7 +22,7 @@ import {
 import { createPluginHost } from '../plugins/host.mjs';
 import { defineJSPlugin } from '../plugins/adapters.mjs';
 import { assetURL } from '../examples/assets.mjs';
-import { PLAYKIT_SCENES } from '../../../examples/shared/playkit/scenes.mjs';
+import { PLAYKIT_SCENES } from '../../../examples/shared/playkit-scenes.mjs';
 
 test('every game and demo has a loadable project with a shared scene or its own extension', async () => {
   const names = listExampleNames([EXAMPLE_ROOT.examples]).filter((n) =>

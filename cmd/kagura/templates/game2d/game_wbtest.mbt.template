@@ -1,0 +1,99 @@
+///|
+test "a coin counts once and another appears" {
+  let world = World::new(1)
+  world.coins[0] = (world.x, world.y)
+  assert_true(world.step((0, 0)) is [Took(_, _)])
+  assert_eq((world.taken, world.coins.length()), (1, 3))
+}
+
+///|
+test "a ghost ends the game" {
+  let world = World::new(1)
+  world.ghosts[0].x = world.x
+  world.ghosts[0].y = world.y
+  assert_true(world.step((0, 0)).contains(Caught))
+  assert_eq(world.result(), Some(false))
+}
+
+///|
+test "running out of time loses, the last coin wins" {
+  let world = World::new(1)
+  world.left = 1
+  world.step((0, 0)) |> ignore
+  assert_eq(world.result(), Some(false))
+  world.taken = goal
+  assert_eq(world.result(), Some(true))
+}
+
+///|
+/// `press` fails when the player could not press it, `look` when a text has a
+/// character the font lacks.
+test "title, play, result, again" {
+  let game = Game::new(1)
+  @testing.press(game, "start")
+  assert_true(game.screen is Playing)
+  @kit.Game::step(game, @kit.Frame::holding([Right]))
+  assert_true(game.world.x > 480)
+  game.world.left = 1
+  @testing.wait(game, 1)
+  assert_true(game.screen is Over)
+  @testing.press(game, "retry")
+  assert_true(game.screen is Playing)
+}
+
+///|
+/// The keys a careless player would hold now: to the nearest coin, around the
+/// ghosts that are close.
+fn World::advice(self : World) -> String {
+  let mut goal = self.coins[0]
+  let distance = (x : Double, y : Double) => @math.hypot(x - self.x, y - self.y)
+  for coin in self.coins {
+    if distance(coin.0, coin.1) < distance(goal.0, goal.1) {
+      goal = coin
+    }
+  }
+  let far = distance(goal.0, goal.1).max(1)
+  let mut x = (goal.0 - self.x) / far
+  let mut y = (goal.1 - self.y) / far
+  for ghost in self.ghosts {
+    let away = distance(ghost.x, ghost.y).max(1)
+    let fear = 90.0 / away
+    x -= (ghost.x - self.x) / away * fear * fear
+    y -= (ghost.y - self.y) / away * fear * fear
+  }
+  let keys = []
+  if x.abs() > 0.4 {
+    keys.push(if x > 0 { "right" } else { "left" })
+  }
+  if y.abs() > 0.4 || keys.is_empty() {
+    keys.push(if y > 0 { "down" } else { "up" })
+  }
+  keys.join("+")
+}
+
+///|
+/// Play a whole game with script lines. `println(play.command(seed~))` gives the
+/// `kagura play` command that repeats it: add `"shot shots/result.png"` for the
+/// picture of a win.
+fn bot(seed : Int32) -> (Bool, String) raise {
+  let game = Game::new(seed)
+  let play = @kit.Rehearsal::new(game)
+  play.play("click start")
+  while game.screen is Playing {
+    play.play("hold \{game.world.advice()} 5")
+  }
+  (game.world.result() == Some(true), play.command(seed~))
+}
+
+///|
+/// Tune speeds and counts here: a game that a bot always wins is dull, and one
+/// that it never wins may be impossible.
+test "a careless bot wins some games and loses some" {
+  let mut wins = 0
+  for seed in 1..<=20 {
+    if bot(seed).0 {
+      wins += 1
+    }
+  }
+  assert_true(wins is (4..<=18), msg="won \{wins} of 20")
+}

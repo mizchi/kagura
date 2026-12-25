@@ -1,0 +1,61 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_core/playtest"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn compare_facts(Map[String, String], Map[String, String]) -> String
+
+pub fn describe(World, String, String) -> String
+
+pub fn flatten(World) -> Map[String, String]
+
+pub let grammar : String
+
+pub fn is_script_line(String) -> Bool
+
+pub fn quote_word(String) -> String
+
+pub fn report_text(@json.Json) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Hands {
+  edit : (String, String, Double) -> String
+  shoot : (String) -> String
+}
+
+pub(all) struct Input {
+  x : Double
+  y : Double
+  down : Bool
+  keys : Array[Int32]
+}
+pub fn Input::to_json(Self) -> @json.Json
+
+type Playtest
+pub fn Playtest::advance(Self, World, Hands) -> Input?
+pub fn Playtest::begin(Self, Array[String], world? : World) -> Unit
+pub fn Playtest::crash(Self, String) -> Unit
+pub fn Playtest::history(Self) -> Array[String]
+pub fn Playtest::new(Double, Double) -> Self
+pub fn Playtest::notes(Self) -> Array[String]
+pub fn Playtest::problem(Self) -> Problem?
+pub fn Playtest::report(Self, World) -> @json.Json
+pub fn Playtest::stop(Self, String) -> Unit
+
+pub(all) struct Problem {
+  line : Int32
+  text : String
+  message : String
+}
+
+type World
+pub fn World::new((String) -> String) -> Self
+
+// Type aliases
+
+// Traits

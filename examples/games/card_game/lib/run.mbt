@@ -52,7 +52,7 @@ pub(all) struct RunState {
   mut phase : RunPhase
   mut battle : BattleState?
   card_rewards : Array[CardId]
-  mut rng_seed : Int32
+  rng : @random.Rng
   mut gold : Int32
   mut route : RouteState?
   mut current_room : RoomKind?
@@ -212,7 +212,7 @@ fn create_run_state(
     phase: Battle,
     battle: None,
     card_rewards: [],
-    rng_seed: seed,
+    rng: @random.Rng::new(seed),
     gold: 99,
     route: None,
     current_room: None,
@@ -228,10 +228,9 @@ fn create_run_state(
 }
 
 ///|
-/// Simple RNG for run-level decisions
-fn run_random(state : RunState) -> Int32 {
-  state.rng_seed = state.rng_seed * 1103515245 + 12345
-  (state.rng_seed >> 16) & 0x7FFF
+/// The seed of what follows this run: the next act's map, or another run.
+fn next_seed(state : RunState) -> Int32 {
+  state.rng.below(1 << 24)
 }
 
 ///|
@@ -266,7 +265,7 @@ fn advance_floor(state : RunState) -> Unit {
 ///|
 /// Pick a random encounter for a given tier, considering current act
 fn pick_encounter(state : RunState, tier : EncounterTier) -> EncounterId {
-  let r = run_random(state)
+  let r = state.rng.below(60)
   if state.stage == GuardianTrial && tier == Boss {
     return BossGuardian
   }
@@ -352,7 +351,7 @@ fn start_run_battle(state : RunState, encounter : EncounterId) -> BattleState {
     turn: 0,
     phase: PlayerTurn,
     logs: [],
-    rng_seed: state.rng_seed,
+    rng: state.rng,
   }
   battle.player.hp = state.player_hp
   // Apply relic battle start effects
@@ -365,7 +364,7 @@ fn start_run_battle(state : RunState, encounter : EncounterId) -> BattleState {
   for log in relic_logs {
     battle.logs.push(log)
   }
-  shuffle(battle, battle.draw_pile)
+  battle.rng.shuffle(battle.draw_pile)
   draw_cards(battle, hand_size)
   battle.player.energy = battle.player.max_energy
   battle.turn = 1
@@ -395,7 +394,6 @@ fn on_battle_victory(state : RunState) -> Unit {
       state.player_hp = battle.player.hp
       // Update max_hp (Feed may have increased it)
       state.player_max_hp = battle.player.max_hp
-      state.rng_seed = battle.rng_seed
       let kind = state.current_room.unwrap_or(
         if floor_type(state.floor) == Boss {
           RoomBoss
@@ -433,9 +431,8 @@ fn on_battle_victory(state : RunState) -> Unit {
       }
       // Potion reward (~40% chance, if room)
       if state.potions.length() < max_potions {
-        let potion_roll = run_random(state).abs() % 100
-        if potion_roll < 40 {
-          let potion = random_potion(state.rng_seed)
+        if state.rng.percent(40) {
+          let potion = random_potion(state.rng)
           // Fruit Juice: auto-use immediately
           if potion == FruitJuice {
             state.player_max_hp += 5
@@ -486,8 +483,7 @@ fn award_relic(state : RunState) -> Unit {
     }
   }
   if available.length() > 0 {
-    let idx = run_random(state).abs() % available.length()
-    let relic = available[idx]
+    let relic = state.rng.pick(available)
     if claim_relic(state, relic) {
       state.last_relic = Some(relic)
     }
@@ -534,12 +530,12 @@ fn rest_heal(state : RunState) -> Unit {
 /// Common: 60%, Uncommon: 37%, Rare: 3%
 fn generate_reward_pool(state : RunState) -> Array[CardId] {
   let pool : Array[CardId] = []
-  let r = run_random(state) % 100
+  let r = state.rng.below(100)
   // Determine rarity for each of the 3 cards
   // StS: each card is rolled independently
   let mut i = 0
   while i < 3 {
-    let rarity_roll = run_random(state) % 100
+    let rarity_roll = state.rng.below(100)
     let cards = if rarity_roll < 60 {
       common_pool()
     } else if rarity_roll < 97 {

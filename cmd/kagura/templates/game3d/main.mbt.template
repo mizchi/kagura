@@ -1,0 +1,179 @@
+///|
+enum Screen {
+  Title
+  Playing
+  Over
+}
+
+///|
+/// The screens around the rules: input in `step`, everything visible in `draw`.
+struct Game {
+  mut screen : Screen
+  mut world : World
+  mut seed : Int32
+  fx : @kit.Fx
+}
+
+///|
+fn Game::new(seed : Int32) -> Game {
+  { screen: Title, world: World::new(seed), seed, fx: @kit.Fx::new(), }
+}
+
+///|
+/// The camera. `step` may use it too: `view.ground(frame.x, frame.y)` is the
+/// place on the floor under the pointer.
+fn Game::view(_ : Game) -> @stage.View {
+  @stage.View::new(vec(0, 11, 12), vec(0, -0.5, 0.5))
+}
+
+///|
+/// One step of 1/60 second. `frame.click` is the id of the button pressed, also
+/// through its hotkey.
+impl @kit.Game for Game with fn step(self, frame) {
+  self.fx.step()
+  match self.screen {
+    Title | Over =>
+      if frame.click is ("start" | "retry") {
+        self.seed += 1
+        self.world = World::new(self.seed)
+        self.screen = Playing
+        @kit.play(Start)
+      }
+    Playing => {
+      for event in self.world.step(frame.direction()) {
+        match event {
+          Fell(x, y, z) => {
+            if self.view().screen(vec(x, y, z)) is Some((x, y)) {
+              self.fx.pop(x, y, "+1", @kit.gold, size=2)
+              self.fx.burst(x, y, @kit.gold)
+            }
+            @kit.play(Coin, pitch=1.0 + self.world.fallen.to_double() * 0.08)
+          }
+          PlayerFell => @kit.play(Hurt)
+        }
+      }
+      if self.world.result() is Some(won) {
+        self.screen = Over
+        @kit.play(if won { Win } else { Lose })
+      }
+    }
+  }
+}
+
+///|
+/// Draw the state, changing nothing. The 3D picture comes first; the canvas
+/// draws over it.
+impl @kit.Game for Game with fn draw(self, canvas) {
+  let world = self.world
+  let stage = @stage.Stage::new(canvas, self.view(), sky=0x243247)
+  stage.floor(vec(0, 0, 0), half_table * 2, half_table * 2, 0x7d8ca3)
+  for body in world.physics.bodies {
+    if body.id == 0 {
+      // The table's top is the checkered floor, so its box ends just below.
+      let size = half_table * 2
+      stage.box(vec(0, -0.51, 0), vec(size, 1, size), 0x4d5a70, name="table")
+    } else if body.id == player_id {
+      stage.body(body, @kit.good, band=0xffffff, name="player")
+    } else {
+      stage.body(body, @kit.orange, name="crate \{body.id}")
+    }
+  }
+  self.fx.draw(canvas)
+  canvas.rect(0, 0, canvas.width, 44, @kit.panel_fill)
+  canvas.text(
+    20,
+    14,
+    "落とした箱 \{world.fallen}/\{crate_count}",
+    color=@kit.gold,
+  )
+  canvas.bar(
+    380,
+    16,
+    200,
+    12,
+    world.left.to_double() / time_limit.to_double(),
+    @kit.sky,
+  )
+  canvas.text(940, 14, "残り \{@kit.clock(world.left / 60)}", align=Right)
+  @kit.hint_bar(
+    canvas,
+    0,
+    504,
+    canvas.width,
+    36,
+    "矢印キーか WASD で転がる。箱を全部、台から押し落とす",
+  )
+  match self.screen {
+    Title =>
+      @kit.title_card(
+        canvas,
+        title="__PROJECT_NAME__",
+        goal="時間内に \{crate_count} 個の箱を台から落とせば勝ち。",
+        steps=[
+          {
+            icon: @icons.crate,
+            color: @kit.orange,
+            text: "箱は体当たりで動く。",
+          },
+          {
+            icon: @icons.skull,
+            color: @kit.bad,
+            text: "自分が落ちたら負け。",
+          },
+        ],
+        controls="矢印キー / WASD: 転がる   M: 消音",
+      )
+    Playing => ()
+    Over => {
+      let won = world.result() == Some(true)
+      @kit.result_card(
+        canvas,
+        won~,
+        title=if won {
+          "片づいた！"
+        } else if world.lost {
+          "落ちた"
+        } else {
+          "時間切れ"
+        },
+        lines=[
+          "落とした箱 \{world.fallen}/\{crate_count}  残り \{@kit.clock(world.left / 60)}",
+        ],
+      )
+    }
+  }
+}
+
+///|
+/// What `kagura play` prints as the state, and what `expect state left > 0` reads.
+impl @kit.Game for Game with fn snapshot(self) {
+  let at = self.world.player().position
+  let state : Json = {
+    "fallen": self.world.fallen,
+    "left": self.world.left,
+    "won": self.world.result() is Some(true),
+    "player": [at.x, at.y, at.z],
+  }
+  state.stringify()
+}
+
+///|
+/// `kagura play --initial-state late` begins with five seconds left instead of
+/// being played up to there. Add a name for each moment that takes long to reach.
+fn Game::jump(self : Game, start : String) -> Unit {
+  match start {
+    "" => ()
+    "late" => {
+      self.screen = Playing
+      self.world.left = 5 * 60
+    }
+    _ => println("no start named \{start}")
+  }
+}
+
+///|
+fn main {
+  let game = Game::new(@kit.host_seed())
+  game.jump(@kit.host_start())
+  @kit.run(game, title="__PROJECT_NAME__")
+}

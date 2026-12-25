@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Migration
 
+- The project that `kagura new --web` makes is a finished small game on playkit, no
+  longer a bare `@engine.run` loop. `--factory` projects keep the bare loop.
+- Projects made by `kagura new --web` use TypeScript: `web.ts` and `vite.config.ts`
+  instead of `web.mjs` and `vite.config.mjs`. A factory kit that replaces the page script
+  has to supply `web.ts`, or its own `index.html`. The CLI's host is TypeScript too: from a
+  checkout run `node cmd/kagura/main.ts`.
 - Remove `-lwgpu_native` and the `KAGURA_NATIVE_WGPU_*` variables from the
   `cc-link-flags` of native executables. Those variables are gone, and wgpu-native
   v27 cannot be linked next to v29. An executable that imports
@@ -20,8 +26,8 @@ All notable changes to this project will be documented in this file.
   with `register_source_image_rgba8`, and read `runtime_source_image_size`,
   `runtime_source_image_pixel` and `runtime_source_image_generation`.
 
-- The native renderer now clips commands to their `dst_regions`, like the CPU
-  rasterizer; the browser still ignores them. A command for the whole screen has to
+- The native renderer and the browser now clip commands to their `dst_regions`, like
+  the CPU rasterizer. A command for the whole screen has to
   pass `dst.width` and `dst.height`. With a fixed size, a larger window is cut off.
 
 - `particle3d.ParticleManager` draws billboards as instances, up to 1,024 per command,
@@ -31,6 +37,52 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `mizchi/kagura_playkit`: a base for making a game as one `step` and one `draw`, with
+  input, Japanese text, sounds, effects, title and result screens, and screen tests.
+  It was private to the examples. New in it: `stage` (3D shapes with light and shadows
+  in a few calls), `icons` (170 pictures by name), `Frame::direction`, `Canvas::picture`,
+  `Canvas::problems`, and `tone`.
+- `kagura new --web --template 2d|3d`: a finished small game with rules, screens, tests
+  and an `AGENTS.md` for coding agents. `--link <checkout>` builds it against the source
+  of a checkout.
+- `Mesh3D::cylinder`: cylinders and cones.
+- `kagura_playkit`: `Reel` shows the moves of a turn one after another, `Rehearsal`
+  plays a game in a test with `kagura play` lines and gives the command that repeats
+  it, `Canvas::arrow`, and `Frame::toward` for walking to the pointer. `Canvas::polygon`
+  fills outlines with dents.
+- `kagura_playkit`: `Frame::refused` names the disabled button that was pressed,
+  `Canvas::area` takes a `hotkey`, and `lerp`. A bot that plays through `Rehearsal`
+  fails after ten minutes of game time instead of running for ever.
+- `kagura_playkit`: `Canvas::pixels` draws a picture of several colors from rows of
+  letters, and `paints` holds the colors.
+- `kagura_playkit`: `Sheet` and `Canvas::image` draw parts of a picture file, a PNG or
+  a JPEG. Without a page `kagura play` draws them too, and it now prints what a game
+  says while starting, such as a picture that is not there.
+- The browser console says when the GPU device was lost. The game used to go on
+  behind a picture that stood still.
+- `kagura_playkit/stage`: `light` darkens a scene for a night, `line` can widen towards
+  its `end`, `facing` turns a model along a direction, and `group` moves several
+  solids as one.
+- `geom/vector`: `polygon_area`, `polygon_contains`, `segment_intersection` and
+  `triangulate`. `Vec2`, `Vec3` and `Quaternion` implement `Eq`.
+- `physics2d` and `physics3d`: `wake` and `with_velocity` of a rigid body.
+- `kagura play [project] "click start" "until state score >= 10" ...`: plays a game
+  without a browser or a GPU and reports what changed on the screen, in its state and
+  in its 3D scene. Time, randomness and saved data are the same in every run. `--save`
+  writes the script as a test, `--file` runs it, and `--exact` also compares the final
+  frame and state. The line `shot <file.png>` writes a picture, and `--initial-state`
+  begins at a moment that the game knows by name. Games on `kagura_playkit` also get
+  their sounds and layout problems reported and their `stage` drawn, and `--browser`
+  plays the same lines in Chromium. The project has to use the engine of this release.
+- `kagura_core/playtest`: the script language of `kagura play`, for a game that plays
+  a script itself.
+- `kagura_engine.take_initial_state`: the initial state that was asked for, for a game
+  that chooses its own way to begin there.
+- `kagura mcp`: the same as Model Context Protocol tools for AI agents. The game waits
+  between calls, and `play_reload` rebuilds and returns to the same moment.
+  `kagura new --web` registers it in `.mcp.json` and explains it in `AGENTS.md`.
+- `kagura_engine/inspection.publish_state`: lets Studio and `kagura play` read a
+  game's state with one call.
 - `just character <name> "--image <picture>"`: turns a picture into a rigged,
   playable character. It generates the model, turns it to the front, rigs it and
   registers it in a game, and continues after an interruption without paying for a
@@ -38,6 +90,14 @@ All notable changes to this project will be documented in this file.
 - `just motion <name> "--url <video> --character <id> --as walk"`: takes the motion of
   a person from a YouTube or local video and gives it to such a character. vlmkit cuts
   the video into timed frames, and the pose is read on the local machine.
+- `kagura new my-game --3d`: a game to start from, with a mannequin that walks, runs,
+  jumps, punches and rolls, an opponent and a bystander. The mannequin and its 19
+  motions are CC0, so a prototype needs no paid generation. The new project needs
+  Kagura packages newer than 0.8.0, or `--link <checkout>`. The same game is `just dev character_starter`.
+- `kagura_game/avatar3d`: `MotionLibrary` gives one set of motions to every human
+  model, `Avatar::play` shows any of them by name, and `Avatar::variant` makes another
+  character from the same model with its own size and colour.
+- `mizchi/anim3d/retarget3d`: fits a clip to a skeleton with other proportions.
 - `kagura_game/avatar3d`: plays such a character. It picks standing, walking,
   running and jumping from the velocity, blends between them, and shows an action on
   the upper body. Dragons get built-in motions because the rigging service has none.
@@ -61,7 +121,8 @@ All notable changes to this project will be documented in this file.
 - `set_render_target_format`, `set_render_target_msaa` and `set_shader_raster_state`
   of `web_runtime_hooks`: HDR images, smooth edges, and culling and depth per shader,
   in the browser and on native.
-- The native renderer keeps the last frame when a pass has `clear_enabled=false`.
+- The native renderer and the browser keep the last frame when a pass has
+  `clear_enabled=false`, as with `screen_cleared_every_frame=false`.
 - `register_static_geometry` of `web_runtime_hooks` also works on native: the
   renderer keeps registered meshes on the GPU instead of sending them every frame.
 - `DrawnScene`: games that build their own draw commands can record what they drew
@@ -69,6 +130,16 @@ All notable changes to this project will be documented in this file.
   except `particle_demo`, which draws only particles.
 - Kagura Studio builds the render node tree from the published snapshot when a
   game declares no hierarchy.
+- `Mesh3D::flipped_triangles` lists the triangles whose front points away from their
+  normals. Renderers do not draw them.
+- `Skeleton::from_rest_pose` makes a skeleton from its bones alone. The inverse bind
+  matrices follow from the bones' local transforms.
+- `cursor_in_viewport` and `canvas_css_size` of `web_runtime_hooks`: the pointer in
+  the game's own units, whatever size the page shows the canvas at.
+- `kagura_game/scene_flow.SceneState` holds a game's scene as its own enum and changes
+  it only along the declared edges. Staying in a scene needs no edge, and `restore`
+  puts the game in a scene directly, for saves and previews.
+- `ik_demo`, `pbr_demo` and `terrain_demo` also run in the browser.
 - Kagura Studio: click a 3D object in the game view to select it. The selected node
   is outlined, and `runtime_pick` offers the same query to agents.
 - Kagura Studio: Pause and Step for games without debug code, a free camera,
@@ -104,9 +175,22 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `physics2d` and `physics3d`: round bodies roll at the right speed. Warm starting
+  pushed a body without turning it, so a ball on a slope gained 80% of the speed it
+  should, a disc 44%, and a floor made of tiles slowed a ball further. Rolling scenes
+  now move faster; games that made up for this with stronger gravity should undo it.
+- `physics2d` and `physics3d`: sleeping bodies wake when the gravity of the world
+  changes.
+- The CPU rasterizer (`kagura_engine/raster`) covers the same pixels as the GPU when
+  an edge runs exactly through pixel centers: those on the top and left edges. It
+  covered those on the bottom and right edges, so such shapes were drawn one pixel
+  off in headless frames.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
+- `terrain3d.grid_to_mesh3d`: floors and the top, bottom, left and right of walls face
+  outward. They faced inward, so they were not drawn. Code that reversed the indices
+  to work around this has to stop doing so.
 - `Mesh3D::sphere`: triangles face outward. They faced inward, so spheres showed
   their unlit inside. Code that reversed the indices to work around this has to
   stop doing so.

@@ -70,10 +70,6 @@ for (const item of catalog.filter((e) => e.id !== 'iron_yard')) {
       await page.getByRole('button', { name: path, exact: true }).click();
       await expect(page.locator('.model-frame')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
       expect((await page.evaluate(() => kagura.assets.snapshot())).stats.triangles).toBeGreaterThan(0);
-    } else if (item.preview === 'native') {
-      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
-      await page.getByRole('button', { name: 'Example設定', exact: true }).click();
-      await expect(page.getByText('native専用exampleです。', { exact: false })).toBeVisible();
     } else {
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await expect(page.locator('.game-frame')).toHaveAttribute('data-ready', 'true', {

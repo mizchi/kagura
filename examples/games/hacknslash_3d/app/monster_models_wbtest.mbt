@@ -64,7 +64,7 @@ test "enemy walk cycle articulates both legs instead of sliding a body box" {
 ///|
 test "rendering animated materials does not also deform unused combined meshes" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Playing
+  state.world.mode.restore(@game.Playing)
   apply_enemy_stress_scenario(state.world, 64)
   state.enemy_models.update(0.13)
   let commands = state.draw_playing(test_engine_context())

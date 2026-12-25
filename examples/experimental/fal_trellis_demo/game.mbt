@@ -132,41 +132,34 @@ fn ViewerState::draw(
     screen_w=ctx.screen_w,
     screen_h=ctx.screen_h,
   )
-  let white = @renderer2d.color_white()
-  @renderer2d.append_dot_text(
-    cmds,
-    frame2d,
-    @renderer2d.DotText2D::new(chars=[84, 82], cx=4.0, cy=4.0, color=white),
-  )
-  @renderer2d.append_dot_text(
-    cmds,
-    frame2d,
-    @renderer2d.DotText2D::new(chars=[78], cx=4.0, cy=12.0, color=white),
-  )
-  @renderer2d.append_number(
-    cmds,
-    frame2d,
-    @renderer2d.Number2D::new(
-      number=self.node_count,
-      cx=12.0,
-      cy=12.0,
-      color=white,
-    ),
-  )
-  @renderer2d.append_dot_text(
-    cmds,
-    frame2d,
-    @renderer2d.DotText2D::new(chars=[77], cx=4.0, cy=20.0, color=white),
-  )
-  @renderer2d.append_number(
-    cmds,
-    frame2d,
-    @renderer2d.Number2D::new(
-      number=self.mesh_node_count,
-      cx=12.0,
-      cy=20.0,
-      color=white,
-    ),
-  )
+  append_hud_line(cmds, frame2d, 0, "TR", None)
+  append_hud_line(cmds, frame2d, 1, "N", Some(self.node_count))
+  append_hud_line(cmds, frame2d, 2, "M", Some(self.mesh_node_count))
   cmds
+}
+
+///|
+/// One line of the readout in the top-left corner.
+fn append_hud_line(
+  cmds : Array[@gfx.DrawTrianglesCommand],
+  frame : @renderer2d.RenderFrame2D,
+  row : Int32,
+  label : String,
+  value : Int32?,
+) -> Unit {
+  let text = match value {
+    Some(number) => "\{label} \{number}"
+    None => label
+  }
+  let (width, height) = @renderer2d.dot_text_size(text.length())
+  @renderer2d.append_dot_text(
+    cmds,
+    frame,
+    @renderer2d.DotText2D::new(
+      chars=text.to_array().map(char => char.to_int()),
+      cx=6.0 + width / 2.0,
+      cy=6.0 + height / 2.0 + row.to_double() * (height + 4.0),
+      color=@renderer2d.color_white(),
+    ),
+  )
 }

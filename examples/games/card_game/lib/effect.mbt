@@ -373,7 +373,7 @@ fn apply_effects(
         }
       ExhaustRandomFromHand =>
         if state.hand.length() > 0 {
-          let idx = next_random(state) % state.hand.length()
+          let idx = state.rng.below(state.hand.length())
           let exhausted = remove_at(state.hand, idx)
           state.exhaust_pile.push(exhausted)
           trigger_exhaust(state)

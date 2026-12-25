@@ -50,6 +50,7 @@ platform_web
 platform_native
 engine
 game
+playkit
 editor
 assets
 scripts

@@ -244,9 +244,6 @@ export function activate(
         note.textContent = compileScene
           ? "シーンの配置と起動設定を次のPlayに反映します。"
           : "起動設定は次のPlayで反映されます。レベルはMoonBitコードで定義されています。汎用シーンのノードはゲームへ自動変換されません。";
-        if (item.preview === "native")
-          note.textContent =
-            "native専用exampleです。ブラウザでの試遊には未対応です。Projectペーンでソースを参照し、汎用エディタやカスタムペーンで編集データを作成できます。";
         const controls = document.createElement("p");
         controls.textContent = item.controls.join(" / ");
         const label = document.createElement("label");

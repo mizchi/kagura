@@ -90,3 +90,31 @@ test "skinning matrix: identity bind pose" {
     @math3d.Mat4::translation(2.0, 0.0, 0.0).approx_eq(skinning[0], 1.0e-6),
   )
 }
+
+///|
+test "a skeleton at rest leaves the mesh where it was made" {
+  let up = @math3d.Vec3::new(0.0, 1.5, 0.0)
+  let quarter_turn = @math3d.Quaternion::from_axis_angle(
+    @math3d.Vec3::new(0.0, 0.0, 1.0),
+    1.5707963267948966,
+  )
+  let skeleton = Skeleton::from_rest_pose([
+    {
+      name: "root",
+      parent: -1,
+      local_transform: @transform3d.Transform3D::from_position(up).with_rotation(
+        quarter_turn,
+      ),
+    },
+    {
+      name: "tip",
+      parent: 0,
+      local_transform: @transform3d.Transform3D::from_position(up),
+    },
+  ])
+  let rest = skeleton.bones.map(bone => bone.local_transform)
+  let world = skeleton.compute_world_transforms(rest)
+  for matrix in skeleton.compute_skinning_matrices(world) {
+    assert_true(@math3d.Mat4::identity().approx_eq(matrix, 1.0e-9))
+  }
+}

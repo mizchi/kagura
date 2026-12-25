@@ -55,7 +55,7 @@ just dev ship
 - `text.mbt` — 名前と説明、`lessons.mbt` — 新しい要素の説明、`hints.mbt` — 「今やること」と結果の振り返り。
 - 描画は、`view.mbt` 全体と上の帯、`battle_view.mbt` 戦いの画面、`ships_view.mbt` 海と船体と盾、`rooms_view.mbt` 部屋と乗員、`shots_view.mbt` 弾、`panel_view.mbt` 動力・大砲・発射の操作盤、`chart_view.mbt` 海図、`places_view.mbt` 選択と店。
 - `flow/` — 画面の流れの宣言。ゲームと Studio の「シーン遷移」が同じものを使います。
-- 土台は [`examples/shared/playkit`](../../shared/playkit/README.md)。
+- 土台は [`playkit`](../../../playkit/README.md)。
 
 ## 検証
 

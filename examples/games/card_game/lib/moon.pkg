@@ -1,7 +1,9 @@
 import {
+  "mizchi/kagura_core/random",
   "mizchi/card_game/flow",
   "mizchi/kagura_engine/inspection",
   "mizchi/kagura_game/inpututil",
+  "mizchi/kagura_game/scene_flow",
   "moonbitlang/core/math",
   "mizchi/signals",
   "mizchi/kagura_engine/scene",

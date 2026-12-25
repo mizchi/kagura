@@ -524,7 +524,11 @@ fn Renderer::texture(self : Renderer, id : Int32) -> Texture raise {
       let texture = create_texture(
         self.device,
         self.texture_layout,
-        self.nearest,
+        if @services.is_image_smooth(id) {
+          self.linear
+        } else {
+          self.nearest
+        },
         image,
       )
       self.textures[id] = texture
@@ -558,7 +562,8 @@ fn Renderer::sampled(
     Some(target) => (target.view, self.linear)
     None => {
       let texture = self.texture(id)
-      let sampler = if physical_equal(texture, self.white) {
+      let sampler = if physical_equal(texture, self.white) ||
+        @services.is_image_smooth(id) {
         self.linear
       } else {
         self.nearest
@@ -891,19 +896,12 @@ fn Renderer::prepare(self : Renderer) -> Array[Pass] raise {
 fn Pass::scissor(
   self : Pass,
   target : @gfx.ImageHandle,
-  clip : Clip,
+  clip : @regions.Clip,
 ) -> (UInt32, UInt32, UInt32, UInt32)? {
-  let scale = (value, from, to) => {
-    if from == to {
-      value
-    } else {
-      (value * to * 2 + from - 1) / (from * 2)
-    }
-  }
-  let left = scale(clip.left, target.width, self.width)
-  let top = scale(clip.top, target.height, self.height)
-  let right = scale(clip.right, target.width, self.width)
-  let bottom = scale(clip.bottom, target.height, self.height)
+  let left = @regions.scale_edge(clip.left, target.width, self.width)
+  let top = @regions.scale_edge(clip.top, target.height, self.height)
+  let right = @regions.scale_edge(clip.right, target.width, self.width)
+  let bottom = @regions.scale_edge(clip.bottom, target.height, self.height)
   guard left < right && top < bottom else { return None }
   Some(
     (

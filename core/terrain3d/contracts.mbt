@@ -38,25 +38,29 @@ pub fn grid_to_mesh3d(
 }
 
 ///|
-fn push_vert(
-  data : Array[Double],
-  px : Double,
-  py : Double,
-  pz : Double,
-  nx : Double,
-  ny : Double,
-  nz : Double,
-  u : Double,
-  v : Double,
-) -> Unit {
-  data.push(px)
-  data.push(py)
-  data.push(pz)
-  data.push(nx)
-  data.push(ny)
-  data.push(nz)
-  data.push(u)
-  data.push(v)
+/// Four corners of a face, counter-clockwise as seen from the side its normal
+/// points to. Renderers do not draw the other side.
+fn add_face(
+  vdata : Array[Double],
+  indices : Array[Int32],
+  vi : Int32,
+  corners : FixedArray[(Double, Double, Double)],
+  normal : (Double, Double, Double),
+) -> Int32 {
+  let (nx, ny, nz) = normal
+  let uvs : FixedArray[(Double, Double)] = [
+    (0.0, 1.0),
+    (1.0, 1.0),
+    (1.0, 0.0),
+    (0.0, 0.0),
+  ]
+  for i, corner in corners {
+    let (x, y, z) = corner
+    let (u, v) = uvs[i]
+    @mesh3d.push_vertex(vdata, x, y, z, nx, ny, nz, u, v)
+  }
+  @mesh3d.push_quad(indices, vi)
+  vi + corners.length()
 }
 
 ///|
@@ -72,18 +76,13 @@ fn add_floor_quad(
 ) -> Int32 {
   let x1 = x + size
   let z1 = z + size
-  // Normal: up (+Y)
-  push_vert(vdata, x, y, z, 0.0, 1.0, 0.0, 0.0, 0.0)
-  push_vert(vdata, x1, y, z, 0.0, 1.0, 0.0, 1.0, 0.0)
-  push_vert(vdata, x1, y, z1, 0.0, 1.0, 0.0, 1.0, 1.0)
-  push_vert(vdata, x, y, z1, 0.0, 1.0, 0.0, 0.0, 1.0)
-  indices.push(vi)
-  indices.push(vi + 1)
-  indices.push(vi + 2)
-  indices.push(vi)
-  indices.push(vi + 2)
-  indices.push(vi + 3)
-  vi + 4
+  add_face(
+    vdata,
+    indices,
+    vi,
+    [(x, y, z1), (x1, y, z1), (x1, y, z), (x, y, z)],
+    (0.0, 1.0, 0.0),
+  )
 }
 
 ///|
@@ -102,78 +101,26 @@ fn add_box(
   let x1 = x + sx
   let y1 = y + sy
   let z1 = z + sz
-  let mut v = vi
-  // Top face (+Y)
-  push_vert(vdata, x, y1, z, 0.0, 1.0, 0.0, 0.0, 0.0)
-  push_vert(vdata, x1, y1, z, 0.0, 1.0, 0.0, 1.0, 0.0)
-  push_vert(vdata, x1, y1, z1, 0.0, 1.0, 0.0, 1.0, 1.0)
-  push_vert(vdata, x, y1, z1, 0.0, 1.0, 0.0, 0.0, 1.0)
-  indices.push(v)
-  indices.push(v + 1)
-  indices.push(v + 2)
-  indices.push(v)
-  indices.push(v + 2)
-  indices.push(v + 3)
-  v = v + 4
-  // Bottom face (-Y)
-  push_vert(vdata, x, y, z1, 0.0, -1.0, 0.0, 0.0, 0.0)
-  push_vert(vdata, x1, y, z1, 0.0, -1.0, 0.0, 1.0, 0.0)
-  push_vert(vdata, x1, y, z, 0.0, -1.0, 0.0, 1.0, 1.0)
-  push_vert(vdata, x, y, z, 0.0, -1.0, 0.0, 0.0, 1.0)
-  indices.push(v)
-  indices.push(v + 1)
-  indices.push(v + 2)
-  indices.push(v)
-  indices.push(v + 2)
-  indices.push(v + 3)
-  v = v + 4
-  // Front face (+Z)
-  push_vert(vdata, x, y, z1, 0.0, 0.0, 1.0, 0.0, 1.0)
-  push_vert(vdata, x1, y, z1, 0.0, 0.0, 1.0, 1.0, 1.0)
-  push_vert(vdata, x1, y1, z1, 0.0, 0.0, 1.0, 1.0, 0.0)
-  push_vert(vdata, x, y1, z1, 0.0, 0.0, 1.0, 0.0, 0.0)
-  indices.push(v)
-  indices.push(v + 1)
-  indices.push(v + 2)
-  indices.push(v)
-  indices.push(v + 2)
-  indices.push(v + 3)
-  v = v + 4
-  // Back face (-Z)
-  push_vert(vdata, x1, y, z, 0.0, 0.0, -1.0, 0.0, 1.0)
-  push_vert(vdata, x, y, z, 0.0, 0.0, -1.0, 1.0, 1.0)
-  push_vert(vdata, x, y1, z, 0.0, 0.0, -1.0, 1.0, 0.0)
-  push_vert(vdata, x1, y1, z, 0.0, 0.0, -1.0, 0.0, 0.0)
-  indices.push(v)
-  indices.push(v + 1)
-  indices.push(v + 2)
-  indices.push(v)
-  indices.push(v + 2)
-  indices.push(v + 3)
-  v = v + 4
-  // Right face (+X)
-  push_vert(vdata, x1, y, z, 1.0, 0.0, 0.0, 0.0, 1.0)
-  push_vert(vdata, x1, y, z1, 1.0, 0.0, 0.0, 1.0, 1.0)
-  push_vert(vdata, x1, y1, z1, 1.0, 0.0, 0.0, 1.0, 0.0)
-  push_vert(vdata, x1, y1, z, 1.0, 0.0, 0.0, 0.0, 0.0)
-  indices.push(v)
-  indices.push(v + 1)
-  indices.push(v + 2)
-  indices.push(v)
-  indices.push(v + 2)
-  indices.push(v + 3)
-  v = v + 4
-  // Left face (-X)
-  push_vert(vdata, x, y, z1, -1.0, 0.0, 0.0, 0.0, 1.0)
-  push_vert(vdata, x, y, z, -1.0, 0.0, 0.0, 1.0, 1.0)
-  push_vert(vdata, x, y1, z, -1.0, 0.0, 0.0, 1.0, 0.0)
-  push_vert(vdata, x, y1, z1, -1.0, 0.0, 0.0, 0.0, 0.0)
-  indices.push(v)
-  indices.push(v + 1)
-  indices.push(v + 2)
-  indices.push(v)
-  indices.push(v + 2)
-  indices.push(v + 3)
-  v = v + 4
-  v
+  let faces : FixedArray[
+    (FixedArray[(Double, Double, Double)], (Double, Double, Double)),
+  ] = [
+    // Top
+    ([(x, y1, z1), (x1, y1, z1), (x1, y1, z), (x, y1, z)], (0.0, 1.0, 0.0)),
+    // Bottom
+    ([(x, y, z), (x1, y, z), (x1, y, z1), (x, y, z1)], (0.0, -1.0, 0.0)),
+    // Front
+    ([(x, y, z1), (x1, y, z1), (x1, y1, z1), (x, y1, z1)], (0.0, 0.0, 1.0)),
+    // Back
+    ([(x1, y, z), (x, y, z), (x, y1, z), (x1, y1, z)], (0.0, 0.0, -1.0)),
+    // Right
+    ([(x1, y, z1), (x1, y, z), (x1, y1, z), (x1, y1, z1)], (1.0, 0.0, 0.0)),
+    // Left
+    ([(x, y, z), (x, y, z1), (x, y1, z1), (x, y1, z)], (-1.0, 0.0, 0.0)),
+  ]
+  let mut next = vi
+  for face in faces {
+    let (corners, normal) = face
+    next = add_face(vdata, indices, next, corners, normal)
+  }
+  next
 }

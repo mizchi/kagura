@@ -7,6 +7,7 @@ import {
   "mizchi/kagura_game/gameplay2d",
   "mizchi/kagura_game/inventory",
   "mizchi/kagura_game/progression",
+  "mizchi/kagura_game/scene_flow",
   "mizchi/terrain/types",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
@@ -528,7 +529,7 @@ pub(all) struct Affix {
   chain_bonus : Int32
   tag_bonuses : Array[TagBonusEntry]
 }
-pub fn Affix::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Affix::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Affix::to_json(Self) -> @json.Json
 
 pub(all) enum AffixProfile {
@@ -552,7 +553,7 @@ pub(all) struct AuthoredScene {
   spawn : Array[Double]
   enemies : Array[SceneEnemy]
 }
-pub fn AuthoredScene::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn AuthoredScene::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn AuthoredScene::to_json(Self) -> @json.Json
 
 pub(all) struct BalanceParams {
@@ -836,7 +837,7 @@ pub(all) enum EnemyAwareness {
   Alert
 }
 pub fn EnemyAwareness::equal(Self, Self) -> Bool
-pub fn EnemyAwareness::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn EnemyAwareness::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn EnemyAwareness::not_equal(Self, Self) -> Bool
 pub fn EnemyAwareness::to_json(Self) -> @json.Json
 pub fn EnemyAwareness::to_repr(Self) -> @debug.Repr
@@ -847,7 +848,7 @@ pub(all) struct EnemyCamp {
   pose : EnemyRestPose
   mut awareness : EnemyAwareness
 }
-pub fn EnemyCamp::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn EnemyCamp::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn EnemyCamp::to_json(Self) -> @json.Json
 
 #derive(Eq, @json.FromJson, @json.ToJson)
@@ -867,7 +868,7 @@ pub(all) enum EnemyKind {
   Caster
 }
 pub fn EnemyKind::equal(Self, Self) -> Bool
-pub fn EnemyKind::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn EnemyKind::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn EnemyKind::not_equal(Self, Self) -> Bool
 pub fn EnemyKind::to_json(Self) -> @json.Json
 
@@ -892,7 +893,7 @@ pub(all) enum EnemyRestPose {
   Sitting
 }
 pub fn EnemyRestPose::equal(Self, Self) -> Bool
-pub fn EnemyRestPose::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn EnemyRestPose::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn EnemyRestPose::not_equal(Self, Self) -> Bool
 pub fn EnemyRestPose::to_json(Self) -> @json.Json
 pub fn EnemyRestPose::to_repr(Self) -> @debug.Repr
@@ -935,7 +936,7 @@ pub(all) enum EquipSlot {
   Amulet
 }
 pub fn EquipSlot::equal(Self, Self) -> Bool
-pub fn EquipSlot::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn EquipSlot::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn EquipSlot::index(Self) -> Int32
 pub fn EquipSlot::label(Self) -> String
 pub fn EquipSlot::not_equal(Self, Self) -> Bool
@@ -1054,6 +1055,7 @@ pub(all) enum GameMode {
   GameOver
 }
 pub fn GameMode::equal(Self, Self) -> Bool
+pub fn GameMode::id(Self) -> String
 pub fn GameMode::not_equal(Self, Self) -> Bool
 
 pub(all) struct GameWorld {
@@ -1063,7 +1065,7 @@ pub(all) struct GameWorld {
   params : BalanceParams
   mut archetype : CharacterArchetype
   build_policy : ArchetypeBuildPolicy
-  mut mode : GameMode
+  mode : @scene_flow.SceneState[GameMode]
   mut frame_count : Int32
   mut seed : Int32
   mut floor : Int32
@@ -1183,7 +1185,6 @@ pub fn GameWorld::scene_snapshot_json(Self) -> String
 pub fn GameWorld::serialize_world_progress(Self) -> String
 pub fn GameWorld::set_guard(Self, Bool, Double) -> Unit
 pub fn GameWorld::set_hunting_terrain(Self, @terrain3d.TerrainConfig) -> Bool
-pub fn GameWorld::set_mode(Self, GameMode) -> Unit
 pub fn GameWorld::set_plains_relief(Self, Double) -> Bool
 pub fn GameWorld::set_whirlwind(Self, Bool, pressed? : Bool) -> Unit
 pub fn GameWorld::skill_allowed(Self, SkillId) -> Bool
@@ -1208,7 +1209,6 @@ pub fn GameWorld::tick_projectiles_phase(Self) -> Unit
 pub fn GameWorld::tick_room_clear_rewards(Self) -> Unit
 pub fn GameWorld::tick_with_enemy_ai_grid(Self, Double, Double, @types.Grid2D) -> Unit
 pub fn GameWorld::transfer_inventory(Self, InventorySource, InventoryTarget) -> Bool
-pub fn GameWorld::transition_mode(Self, GameMode) -> Unit raise
 pub fn GameWorld::travel_to_expedition_site(Self, Int32) -> Bool
 pub fn GameWorld::tuning_subjects(Self) -> Array[@inspection.Subject]
 pub fn GameWorld::whirlwind_radius(Self) -> Double
@@ -1392,7 +1392,7 @@ pub fn ItemData::build_policy_fit_score(Self, CharacterArchetype, ArchetypeBuild
 pub fn ItemData::display_name(Self) -> String
 pub fn ItemData::equipment_style(Self) -> EquipmentStyle
 pub fn ItemData::footprint(Self) -> @inventory.GridFootprint
-pub fn ItemData::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ItemData::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ItemData::motion_weapon(Self) -> PlayerWeaponKind?
 pub fn ItemData::to_json(Self) -> @json.Json
 pub fn ItemData::total_atk(Self) -> Int32
@@ -1424,7 +1424,7 @@ pub(all) struct ItemDrop {
   mut pickup_blocked : Bool?
   mut pickup_id : Int32?
 }
-pub fn ItemDrop::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ItemDrop::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ItemDrop::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -1433,7 +1433,7 @@ pub(all) enum ItemKind {
   Score
   Equipment(ItemData)
 }
-pub fn ItemKind::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ItemKind::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ItemKind::op_equal(Self, Self) -> Bool
 pub fn ItemKind::to_json(Self) -> @json.Json
 
@@ -1451,7 +1451,7 @@ pub(all) enum ItemRarity {
   Epic
 }
 pub fn ItemRarity::color(Self) -> Int32
-pub fn ItemRarity::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn ItemRarity::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ItemRarity::to_json(Self) -> @json.Json
 
 pub(all) struct Landscape {
@@ -1611,12 +1611,12 @@ pub impl Show for ProjectileKind
 
 #derive(@json.FromJson, @json.ToJson)
 type RegionEnemyProgress
-pub fn RegionEnemyProgress::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RegionEnemyProgress::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn RegionEnemyProgress::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
 type RegionProgress
-pub fn RegionProgress::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn RegionProgress::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn RegionProgress::to_json(Self) -> @json.Json
 
 pub(all) struct RegionState {
@@ -1639,7 +1639,7 @@ pub(all) struct SceneEnemy {
   kind : String
   hp : Int32
 }
-pub fn SceneEnemy::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneEnemy::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn SceneEnemy::to_json(Self) -> @json.Json
 
 #derive(@json.FromJson, @json.ToJson)
@@ -1651,7 +1651,7 @@ pub(all) struct SceneRectangle {
   width : Int32
   depth : Int32
 }
-pub fn SceneRectangle::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SceneRectangle::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn SceneRectangle::to_json(Self) -> @json.Json
 
 pub(all) struct SkillDpsInfo {
@@ -1714,7 +1714,7 @@ pub(all) enum SkillTag {
   Utility
 }
 pub fn SkillTag::equal(Self, Self) -> Bool
-pub fn SkillTag::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn SkillTag::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn SkillTag::not_equal(Self, Self) -> Bool
 pub fn SkillTag::to_json(Self) -> @json.Json
 
@@ -1755,7 +1755,7 @@ pub(all) struct TagBonusEntry {
   aoe_radius_pct : Double
   crit_bonus : Double
 }
-pub fn TagBonusEntry::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn TagBonusEntry::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn TagBonusEntry::to_json(Self) -> @json.Json
 
 pub(all) struct TelegraphMarker {
@@ -1819,7 +1819,7 @@ pub fn WorldAtlas::new(Int32, generator_version? : Int32) -> Self
 
 #derive(@json.FromJson, @json.ToJson)
 type WorldProgress
-pub fn WorldProgress::from_json(@json.Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn WorldProgress::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn WorldProgress::to_json(Self) -> @json.Json
 
 #derive(@json.ToJson)

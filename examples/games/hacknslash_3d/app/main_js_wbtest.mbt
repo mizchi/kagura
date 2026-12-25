@@ -15,7 +15,7 @@ test "apply_initial_mode_overrides starts in playing auto-play mode when autopla
 
   apply_initial_mode_overrides(state, "", 0, true)
 
-  let is_playing = match state.world.mode {
+  let is_playing = match state.world.mode.current() {
     @game.Playing => true
     _ => false
   }
@@ -29,7 +29,7 @@ test "apply_initial_mode_overrides enables auto_play after snapshot playing warm
 
   apply_initial_mode_overrides(state, "playing", 2, true)
 
-  let is_playing = match state.world.mode {
+  let is_playing = match state.world.mode.current() {
     @game.Playing => true
     _ => false
   }
@@ -91,4 +91,17 @@ test "build_initial_archetype falls back to default archetype" {
 test "build_initial_build_policy falls back to default build policy" {
   let policy = build_initial_build_policy("")
   assert_eq(@game.archetype_build_policy_to_string(policy), "aligned")
+}
+
+///|
+extern "js" fn js_shader_raster_state(shader_id : Int32) -> String =
+  #| (id) => JSON.stringify(globalThis.__kaguraRenderSettings?.rasters.get(id) ?? null)
+
+///|
+test "ember glows leave depth to the scene so particles behind them show" {
+  ignore(GameState::new(seed=42))
+  assert_eq(
+    js_shader_raster_state(ember_shader.id),
+    "{\"depthWriteEnabled\":false}",
+  )
 }

@@ -77,6 +77,20 @@ fn push_text(
 }
 
 ///|
+/// Text starting at `x` rather than centred on it.
+fn push_text_from(
+  cmds : Array[@gfx.DrawTrianglesCommand],
+  frame : @renderer2d.RenderFrame2D,
+  s : String,
+  x : Double,
+  cy : Double,
+  hex : Int32,
+) -> Unit {
+  let (width, _) = @renderer2d.dot_text_size(s.length())
+  push_text(cmds, frame, s, x + width / 2.0, cy, 1.0, hex)
+}
+
+///|
 fn push_num(
   cmds : Array[@gfx.DrawTrianglesCommand],
   frame : @renderer2d.RenderFrame2D,
@@ -297,8 +311,8 @@ fn DemoState::draw(
     draw_node(cmds, frame, self.diagram.nodes[i], self.sim.values[i])
   }
   // HUD
-  push_text(cmds, frame, "STEP", 44.0, 18.0, 1.0, 0x8893A0)
-  push_num(cmds, frame, self.sim.step, 92.0, 18.0, 1.0, 0xE6ECF2)
+  push_text(cmds, frame, "STEP", 44.0, 14.0, 1.0, 0x8893A0)
+  push_num(cmds, frame, self.sim.step, 92.0, 14.0, 1.0, 0xE6ECF2)
   push_text(
     cmds,
     frame,
@@ -308,7 +322,7 @@ fn DemoState::draw(
       "PAUSED"
     },
     180.0,
-    18.0,
+    14.0,
     1.0,
     if self.playing {
       0x8FE3A0
@@ -316,12 +330,12 @@ fn DemoState::draw(
       0xC0A24A
     },
   )
-  push_text(cmds, frame, "SPD", 300.0, 18.0, 1.0, 0x8893A0)
-  push_num(cmds, frame, self.frames_per_step, 340.0, 18.0, 1.0, 0xE6ECF2)
+  push_text(cmds, frame, "SPD", 300.0, 14.0, 1.0, 0x8893A0)
+  push_num(cmds, frame, self.frames_per_step, 340.0, 14.0, 1.0, 0xE6ECF2)
   push_text(
     cmds,
     frame,
-    "CLICK GOLD NODES   SPACE PLAY   RIGHT STEP   R RESET   UP DOWN SPEED",
+    "CLICK GOLD  SPACE PLAY  RIGHT STEP  R RESET  UP DOWN SPEED",
     sw / 2.0,
     sh - 14.0,
     1.0,
@@ -386,7 +400,7 @@ fn DemoState::draw_chart(
   push_rect(cmds, frame, x, y, w, h, 0x10141A)
   push_rect(cmds, frame, x, y, w, 2.0, 0x2A323C)
   if self.hist_len < 2 {
-    push_text(cmds, frame, "POOLS OVER TIME", x + 70.0, y + 14.0, 1.0, 0x6E7A88)
+    push_text_from(cmds, frame, "POOLS OVER TIME", x + 8.0, y + 14.0, 0x6E7A88)
     return
   }
   let mut maxv = 1
@@ -418,17 +432,17 @@ fn DemoState::draw_chart(
       push_line(cmds, frame, x0, y0, x1, y1, 1.5, col)
     }
     push_rect(cmds, frame, legx, y + 6.0, 8.0, 8.0, col)
-    push_text(cmds, frame, node.label, legx + 40.0, y + 10.0, 1.0, col)
+    push_text_from(cmds, frame, node.label, legx + 14.0, y + 10.0, col)
     push_num(
       cmds,
       frame,
       self.sim.values[i],
-      legx + 98.0,
+      legx + 116.0,
       y + 10.0,
       1.0,
       0xE6ECF2,
     )
-    legx = legx + 138.0
+    legx = legx + 146.0
   }
   push_text(cmds, frame, "MAX", x + w - 56.0, y + 10.0, 1.0, 0x6E7A88)
   push_num(cmds, frame, maxv, x + w - 18.0, y + 10.0, 1.0, 0x8893A0)

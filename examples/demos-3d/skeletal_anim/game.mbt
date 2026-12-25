@@ -46,190 +46,58 @@ struct Tentacle {
 
 ///|
 fn build_tentacle_skeleton() -> @skeleton3d.Skeleton {
-  let bones : Array[@skeleton3d.Bone] = []
-  let ibms : Array[@math3d.Mat4] = []
-  // Bone 0: root at origin
-  bones.push({
-    name: "root",
-    parent: -1,
-    local_transform: @transform3d.Transform3D::new(),
-  })
-  // Bones 1..N-1: each translated up by bone_length from parent
-  for i in 1..<num_bones {
-    bones.push({
-      name: "bone_" + i.to_string(),
+  @skeleton3d.Skeleton::from_rest_pose(
+    Array::makei(num_bones, i => {
+      name: if i == 0 {
+        "root"
+      } else {
+        "bone_\{i}"
+      },
       parent: i - 1,
       local_transform: @transform3d.Transform3D::from_position(
-        @math3d.Vec3::new(0.0, bone_length, 0.0),
+        @math3d.Vec3::new(0.0, if i == 0 { 0.0 } else { bone_length }, 0.0),
       ),
-    })
-  }
-  // Compute inverse bind matrices from rest-pose world transforms
-  let rest_poses : Array[@transform3d.Transform3D] = []
-  for i in 0..<num_bones {
-    rest_poses.push(bones[i].local_transform)
-  }
-  // Build world transforms manually for rest pose
-  let world_mats : Array[@math3d.Mat4] = Array::make(
-    num_bones,
-    @math3d.Mat4::identity(),
+    }),
   )
-  for i in 0..<num_bones {
-    let local_mat = rest_poses[i].to_mat4()
-    let parent = bones[i].parent
-    if parent < 0 {
-      world_mats[i] = local_mat
-    } else {
-      world_mats[i] = world_mats[parent].multiply(local_mat)
-    }
-  }
-  for i in 0..<num_bones {
-    ibms.push(world_mats[i].inverse())
-  }
-  @skeleton3d.Skeleton::new(bones, ibms)
 }
 
 // ============================================================
-// Build mesh: box-approximation cylinder segments per bone
+// Build mesh: one box per bone, narrower toward the tip
 // ============================================================
 
 ///|
 fn build_tentacle_mesh() -> (@mesh3d.Mesh3D, @skeleton3d.SkinData) {
-  let stride = @mesh3d.vertex3d_stride // 8: px py pz nx ny nz u v
   let verts : Array[Double] = []
   let indices : Array[Int32] = []
   let joint_indices : Array[Int32] = []
   let weights : Array[Double] = []
-  let mut vertex_count = 0
-  // For each bone segment (skip root bone 0 - it has no length)
-  for bone_i in 1..<num_bones {
-    let y_bottom = (bone_i - 1).to_double() * bone_length
-    let y_top = bone_i.to_double() * bone_length
-    // Taper: radius decreases toward tip
-    let taper = 1.0 - bone_i.to_double() / num_bones.to_double() * 0.6
+  let count = Ref(0)
+  // The root bone has no length. Each box follows its bone at the top and the
+  // bone below at the bottom, so neighbors stay connected when they bend.
+  for bone in 1..<num_bones {
+    let taper = 1.0 - bone.to_double() / num_bones.to_double() * 0.6
     let r = tentacle_radius * taper
-    let base_idx = vertex_count
-    // 4 sides of a box segment: front, right, back, left
-    // Each face has 4 vertices and 2 triangles
-    let dirs : Array[(Double, Double, Double, Double)] = [
-      (r, r, 0.0, 0.0),
-      (0.0, 0.0, r, r),
-      (-r, -r, 0.0, 0.0),
-      (0.0, 0.0, -r, -r),
-    ] // (x0, x1, z0, z1) - but we define 4 faces with normals
-    let normals : Array[(Double, Double, Double)] = [
-      (0.0, 0.0, 1.0),
-      (1.0, 0.0, 0.0),
-      (0.0, 0.0, -1.0),
-      (-1.0, 0.0, 0.0),
-    ]
-    for face in 0..<4 {
-      let (nx, ny, nz) = normals[face]
-      // 4 corners of this face
-      let corners : Array[(Double, Double, Double)] = match face {
-        0 =>
-          [(-r, y_bottom, r), (r, y_bottom, r), (r, y_top, r), (-r, y_top, r)]
-        1 =>
-          [(r, y_bottom, r), (r, y_bottom, -r), (r, y_top, -r), (r, y_top, r)]
-        2 =>
-          [
-            (r, y_bottom, -r),
-            (-r, y_bottom, -r),
-            (-r, y_top, -r),
-            (r, y_top, -r),
-          ]
-        _ =>
-          [
-            (-r, y_bottom, -r),
-            (-r, y_bottom, r),
-            (-r, y_top, r),
-            (-r, y_top, -r),
-          ]
-      }
-      let _ = ny
-      let _ = dirs
-      for ci in 0..<4 {
-        let (px, py, pz) = corners[ci]
-        // vertex data: px py pz nx ny nz u v
-        verts.push(px)
-        verts.push(py)
-        verts.push(pz)
-        verts.push(nx)
-        verts.push(0.0)
-        verts.push(nz)
-        verts.push(if ci == 0 || ci == 3 { 0.0 } else { 1.0 })
-        verts.push(if ci < 2 { 0.0 } else { 1.0 })
-        // Skinning: bottom verts -> parent bone, top verts -> current bone
-        let assigned_bone = if ci < 2 {
-          if bone_i - 1 > 0 {
-            bone_i - 1
-          } else {
-            0
-          }
-        } else {
-          bone_i
-        }
-        joint_indices.push(assigned_bone)
-        joint_indices.push(0)
-        joint_indices.push(0)
-        joint_indices.push(0)
-        weights.push(1.0)
-        weights.push(0.0)
-        weights.push(0.0)
-        weights.push(0.0)
-        vertex_count = vertex_count + 1
-      }
-      // Two triangles per face
-      let fi = base_idx + face * 4
-      indices.push(fi)
-      indices.push(fi + 1)
-      indices.push(fi + 2)
-      indices.push(fi)
-      indices.push(fi + 2)
-      indices.push(fi + 3)
-    }
+    let y0 = (bone - 1).to_double() * bone_length
+    @procedural3d.append_box_segment(
+      verts,
+      indices,
+      joint_indices,
+      weights,
+      count,
+      -r,
+      y0,
+      -r,
+      r,
+      y0 + bone_length,
+      r,
+      bone - 1,
+      bone,
+    )
   }
-  // Top cap
-  let y_top = (num_bones - 1).to_double() * bone_length
-  let taper_top = 1.0 -
-    (num_bones - 1).to_double() / num_bones.to_double() * 0.6
-  let r_top = tentacle_radius * taper_top
-  let cap_base = vertex_count
-  let cap_corners : Array[(Double, Double, Double)] = [
-    (-r_top, y_top, -r_top),
-    (r_top, y_top, -r_top),
-    (r_top, y_top, r_top),
-    (-r_top, y_top, r_top),
-  ]
-  for ci in 0..<4 {
-    let (px, py, pz) = cap_corners[ci]
-    verts.push(px)
-    verts.push(py)
-    verts.push(pz)
-    verts.push(0.0)
-    verts.push(1.0)
-    verts.push(0.0) // normal up
-    verts.push(if ci == 0 || ci == 3 { 0.0 } else { 1.0 })
-    verts.push(if ci < 2 { 0.0 } else { 1.0 })
-    joint_indices.push(num_bones - 1)
-    joint_indices.push(0)
-    joint_indices.push(0)
-    joint_indices.push(0)
-    weights.push(1.0)
-    weights.push(0.0)
-    weights.push(0.0)
-    weights.push(0.0)
-    vertex_count = vertex_count + 1
-  }
-  indices.push(cap_base)
-  indices.push(cap_base + 1)
-  indices.push(cap_base + 2)
-  indices.push(cap_base)
-  indices.push(cap_base + 2)
-  indices.push(cap_base + 3)
-  let mesh = @mesh3d.Mesh3D::new(verts, indices)
-  let skin : @skeleton3d.SkinData = { joint_indices, weights, vertex_count, }
-  (mesh, skin)
+  (
+    @mesh3d.Mesh3D::new(verts, indices),
+    { joint_indices, weights, vertex_count: count.val, },
+  )
 }
 
 // ============================================================
@@ -315,25 +183,7 @@ fn compute_tentacle_skinning_matrices(t : Tentacle) -> Array[@math3d.Mat4] {
   for i in 0..<num_bones {
     t.local_poses[i] = t.skeleton.bones[i].local_transform
   }
-  // Apply animation poses
-  let poses = t.player.sample()
-  for pose in poses {
-    let idx = pose.node_index
-    if idx >= 0 && idx < num_bones {
-      match pose.rotation {
-        Some(q) => t.local_poses[idx] = t.local_poses[idx].with_rotation(q)
-        None => ()
-      }
-      match pose.translation {
-        Some(v) => t.local_poses[idx] = t.local_poses[idx].with_position(v)
-        None => ()
-      }
-      match pose.scale {
-        Some(v) => t.local_poses[idx] = t.local_poses[idx].with_scale(v)
-        None => ()
-      }
-    }
-  }
+  @animation3d.apply_node_poses(t.local_poses, t.player.sample())
   // Compute world transforms and skinning matrices
   let world_transforms = t.skeleton.compute_world_transforms(t.local_poses)
   t.skeleton.compute_skinning_matrices(world_transforms)

@@ -4,6 +4,7 @@
 
 | やりたいこと | 最初に使うもの | 必要になったら |
 | --- | --- | --- |
+| 新しいゲームを作り始める | [playkit と雛形](#新しいゲームを作り始める) | 規則に使う部品は、この表の下の各節から足す |
 | 小さなゲームを動かす | [scene で画面を作る](#ゲームの起動と入力) | 入力の変化は `inputstate`、移動・決定は `inpututil` |
 | アクションの手応えを作る | [発生・先行入力・ヒットストップ](#行動のタイミングと先行入力) | [構えの慣性](#3d-モデルとモーション)と[軌跡や火花](#3d-描画と演出) |
 | 操作を教えてスキルを解放する | [tutorial で到達段階を持つ](#チュートリアルと装備) | 付け替えは `loadout`、荷物の形や配置は `inventory` |
@@ -39,9 +40,20 @@ import {
 
 **採用の目安**　[API Tiers](../architecture/api-tiers.md) の Tier C は「実験API」、Tier D は「内部実装」と記載した。前者は変更を見込んで取り入れ、後者は基盤の調査に使う。分類が未定のものもあるため、印のない項目の安定性は個別に確認する。
 
+## 新しいゲームを作り始める
+
+`kagura new my-game --web` で、遊べる小さなゲームができる。`--template 3d` なら物理で動く立体のゲーム。規則は `rules.mbt`、画面は `main.mbt` に分かれていて、書き換えて自分のゲームにする。同梱の `AGENTS.md` に、手順と関数の早見表がある。
+
+| パッケージ | 使いどころ | 作例・資料 |
+| --- | --- | --- |
+| [`mizchi/kagura_playkit`](../../playkit/) | 実験API。1手の `step` と1画面の `draw` を書いて `@kit.run` に渡す。ボタン、日本語の文字、画像、音、浮き文字や揺れ、開始と結果の画面を含む。 | [解説](../../playkit/README.md) · [tower_defense](../../examples/games/tower_defense/) |
+| [`mizchi/kagura_playkit/stage`](../../playkit/stage/) | 実験API。箱・玉・柱・床を置くだけで、光と影のついた立体を描く。画面の点と床の上の点を互いに変換する。 | [雛形](../../cmd/kagura/templates/game3d/) |
+| [`mizchi/kagura_playkit/icons`](../../playkit/icons/) | 実験API。剣、幽霊、コインなどの1色の絵を名前で選ぶ。 | [雛形](../../cmd/kagura/templates/game2d/) |
+| [`mizchi/kagura_playkit/testing`](../../playkit/testing/) | 実験API。画面のボタンを、見えていて押せるときだけ押すテストを書く。 | [テスト](../../playkit/testing/testing_test.mbt) |
+
 ## ゲームの起動と入力
 
-まずは `scene` で画面を組む。自分で更新と描画を分けるなら `application`、既存のループに固定時間刻みだけ取り入れるなら `kagura` を使う。
+`playkit` を使わずに画面から組むなら `scene`。自分で更新と描画を分けるなら `application`、既存のループに固定時間刻みだけ取り入れるなら `kagura` を使う。
 
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
@@ -105,7 +117,7 @@ import {
 | [`mizchi/kagura_core/collision3d/convex`](../../core/collision3d/convex/) | 回転した凸形状やその集合の距離と交差を求める。 | [テスト](../../core/collision3d/convex/distance_wbtest.mbt) |
 | [`mizchi/kagura_core/physics3d`](../../core/physics3d/) | 質量や反発を考慮して剛体同士の接触や関節の拘束を解く。 | [physics3d_demo](../../examples/demos-3d/physics3d_demo/) |
 | [`mizchi/kagura_game/character3d`](../../game/character3d/) | 接地を調べ、衝突の勢いを残しながらキャラクターを目標速度へ加速させる。 | [解説](../../game/character3d/README.md) · [arena3d](../../examples/games/arena3d/) |
-| [`mizchi/kagura_game/avatar3d`](../../game/avatar3d/) | 画像から作った骨付きモデルを、移動速度に合わせて歩行・走り・ジャンプに切り替えて動かす。 | [解説](../../game/avatar3d/README.md) · [作り方](../tools/character-pipeline.md) · [動画から動きを作る](../tools/motion-capture.md) · [arena3d](../../examples/games/arena3d/) |
+| [`mizchi/kagura_game/avatar3d`](../../game/avatar3d/) | 画像から作った骨付きモデルを、移動速度に合わせて歩行・走り・ジャンプに切り替えて動かす。 | [解説](../../game/avatar3d/README.md) · [作り方](../tools/character-pipeline.md) · [動画から動きを作る](../tools/motion-capture.md) · [character_starter](../../examples/demos-3d/character_starter/) · [arena3d](../../examples/games/arena3d/) |
 | [`mizchi/kagura_game/projectile3d`](../../game/projectile3d/) | 予告付きビームの軌道と発射時刻を表示・判定で共有する。ダメージと命中履歴はゲーム側で持つ。 | [解説](../../game/projectile3d/README.md) · [emberwing](../../examples/games/emberwing/sim/) |
 
 ## 2D 描画と画像
@@ -145,6 +157,7 @@ import {
 | [`mizchi/anim3d/playback`](../../core/anim3d/playback/) | モーションの再生時刻、速度、停止、ループだけを管理する。 | [テスト](../../core/anim3d/playback/timeline_wbtest.mbt) |
 | [`mizchi/anim3d/spring`](../../core/anim3d/spring/) | 固定時間刻みで目標値に慣性をつけて追従させる。構えを途中で解除しても速度を引き継ぐ。 | [vesper](../../examples/games/vesper/) · [テスト](../../core/anim3d/spring/spring_test.mbt) |
 | [`mizchi/anim3d/animation3d`](../../core/anim3d/animation3d/) | キーフレームから姿勢を取り出し、走りと待機などのクリップを混ぜる。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
+| [`mizchi/anim3d/retarget3d`](../../core/anim3d/retarget3d/) | ある骨格用のモーションを、骨の名前が同じ別の体格の骨格に合わせて作り直す。 | [テスト](../../core/anim3d/retarget3d/retarget_wbtest.mbt) |
 | [`mizchi/anim3d/skeleton3d`](../../core/anim3d/skeleton3d/) | ボーン階層とウェイトでメッシュを変形し、スキニング用のデータを作る。 | [skeletal_anim](../../examples/demos-3d/skeletal_anim/) |
 | [`mizchi/anim3d/ik3d`](../../core/anim3d/ik3d/) | 実験API。足先や手先を目標位置に合わせる。二関節 IK と FABRIK を選べる。 | [ik_demo](../../examples/demos-3d/ik_demo/) |
 
@@ -192,6 +205,8 @@ import {
 | [`mizchi/kagura_core/statistics`](../../core/statistics/) | フレーム間隔を集計し、平均だけでは見えにくい遅いフレームをパーセンタイルで調べる。 | [API](../../core/statistics/pkg.generated.mbti) |
 | [`mizchi/kagura/cmd/diagnostics`](../../cmd/diagnostics/) | CLI のプロファイルからフレーム統計と Chrome の計測結果を集計する。 | [テスト](../../cmd/diagnostics/performance_wbtest.mbt) |
 | [`mizchi/kagura/cmd/inspect3d`](../../cmd/inspect3d/) | CLI で 3D シーンのスナップショットを解析し、検査結果をまとめる。 | [テスト](../../cmd/inspect3d/inspect3d_wbtest.mbt) |
+| [`mizchi/kagura_core/playtest`](../../core/playtest/) | `kagura play` の操作スクリプトを解釈し、次の 1 tick の入力を返す。画面・状態の変化も比べる。CLI・MCP・playkit が同じものを使う。 | [書き方](../../cmd/kagura/README.md) · [テスト](../../core/playtest/playtest_wbtest.mbt) |
+| [`mizchi/kagura/cmd/playtest`](../../cmd/playtest/) | 操作スクリプトを CLI のホストから使う窓口。同じ操作を MCP のツールとして AI エージェントへ公開する。 | [解説](../../cmd/kagura/README.md) · [テスト](../../cmd/playtest/mcp_wbtest.mbt) |
 | [`mizchi/kagura/cmd/kagura`](../../cmd/kagura/) | CLI 実行用。ゲームの雛形生成、開発サーバー、撮影、性能計測を起動する。 | [解説](../../cmd/kagura/README.md) |
 | [`mizchi/kagura/cmd/kagura/commands`](../../cmd/kagura/commands/) | CLI の引数を解釈し、ゲームの雛形に含めるファイルを作る。 | [テスト](../../cmd/kagura/commands/arguments_wbtest.mbt) |
 
@@ -222,6 +237,7 @@ import {
 | [`mizchi/native_runtime_hooks`](../../platform_native/) | ネイティブのウィンドウ、描画、音声、フォントを起動時に接続する。 | [解説](../../platform_native/README.md) · [runtime_smoke_native](../../examples/smoke/runtime_smoke_native/) |
 | [`mizchi/kagura_platform`](../../platform/) | 独自ホストを作る。ウィンドウや画面の共通契約は `PlatformDriver` が持つ。 | [解説](../../platform/README.md) · [runtime_smoke](../../examples/smoke/runtime_smoke/) |
 | [`mizchi/kagura_platform/services`](../../platform/services/) | 時計、フレーム予約、ファイルの読み書きなどのホスト機能を注入する。 | [テスト](../../platform/services/services_wbtest.mbt) |
+| [`mizchi/kagura_platform/regions`](../../platform/regions/) | 独自のGPU描画を作る。描画コマンドの `dst_regions` を切り抜き範囲に変える。 | [テスト](../../platform/regions/regions_wbtest.mbt) |
 | [`mizchi/kagura_platform/fetch`](../../platform/fetch/) | 通信やファイルからのバイト列の取得、進捗、キャンセルを共通の型で扱う。 | [API](../../platform/fetch/pkg.generated.mbti) |
 | [`mizchi/kagura_engine`](../../engine/) | 内部実装。描画コマンドの実行、ヘッドレス描画、プロファイル表示を調べる。 | [解説](../../engine/README.md) · [draw2d_ui_demo](../../examples/demos-2d/draw2d_ui_demo/) |
 | [`mizchi/kagura_engine/runtime`](../../engine/runtime/) | 内部実装。フレーム駆動、時計、更新間の入力変化の受け渡しを調べる。 | [runtime_smoke](../../examples/smoke/runtime_smoke/) |

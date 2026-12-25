@@ -97,7 +97,7 @@ test "default combat can be completed by reading windups and taking recovery win
   let g = new_game()
   g.start()
   let mut input = idle_input()
-  for frame = 0; frame < 16000 && g.mode == "playing"; frame = frame + 1 {
+  for frame = 0; frame < 16000 && g.mode.current() == Playing; frame = frame + 1 {
     // Windups and openings must remain visible for the configured response budget.
     // Motor steering updates every 100 ms; no combat state is modified.
     if frame % frames_from_ms(100) == 0 {
@@ -106,9 +106,9 @@ test "default combat can be completed by reading windups and taking recovery win
     g.step(input)
   }
   println(
-    "read windups: mode=\{g.mode} hp=\{g.player.hp} dodges=\{g.dodges} taken=\{g.taken} frames=\{g.frames}",
+    "read windups: mode=\{g.mode.id()} hp=\{g.player.hp} dodges=\{g.dodges} taken=\{g.taken} frames=\{g.frames}",
   )
-  assert_eq(g.mode, "cleared", msg=g.snapshot())
+  assert_eq(g.mode.id(), "cleared", msg=g.snapshot())
   assert_true(g.hits > 15)
   assert_true(g.player.hp > 0)
 }
@@ -117,7 +117,7 @@ test "default combat can be completed by reading windups and taking recovery win
 test "the first attack starts immediately and diagonal movement is normalized" {
   let g = new_game()
   g.step({ ..idle_input(), strike: true, })
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
   assert_eq(g.player.action, "strike")
   let a = arena()
   let b = arena()
@@ -234,17 +234,17 @@ test "gates advance to the boss, victory and retry need no timer or menu travers
     g.player.x = g.gate_x() - 40.0
     g.step({ ..idle_input(), x: 1.0, })
   }
-  assert_eq(g.mode, "cleared")
+  assert_eq(g.mode.id(), "cleared")
   let generation = g.generation
   g.step({ ..idle_input(), retry: true, })
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
   assert_eq(g.stage, 0)
   assert_eq(g.player.hp, g.player.max_hp)
   assert_true(g.generation > generation)
   g.player.hp = 0
-  g.mode = "lost"
+  g.mode.show(Lost)
   g.step({ ..idle_input(), start: true, })
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
 }
 
 ///|
@@ -283,12 +283,12 @@ test "holding an attack cannot skip the result screen" {
   let g = arena()
   let input = { ..idle_input(), strike: true, }
   g.step(input)
-  g.mode = "cleared"
+  g.mode.show(Cleared)
   g.step(input)
-  assert_eq(g.mode, "cleared")
+  assert_eq(g.mode.id(), "cleared")
   g.step(idle_input())
   g.step(input)
-  assert_eq(g.mode, "playing")
+  assert_eq(g.mode.id(), "playing")
 }
 
 ///|

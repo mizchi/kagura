@@ -80,7 +80,7 @@ test "blue lightning lands on its target and orange fire decays over half a seco
 ///|
 test "damage from split projectiles stays legible over a single target" {
   let s = GameState::new(seed=42)
-  s.world.mode = @game.Playing
+  s.world.mode.restore(@game.Playing)
   for n in [6, 5, 5] {
     s.spawn_damage_popup(s.world.player.x, s.world.player.y, n, 0xFFF0BB)
   }

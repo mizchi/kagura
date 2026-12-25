@@ -176,6 +176,9 @@ pub(all) struct PhysicsWorld2D {
   body_index : BodyIndex2D
   joints_distance : Array[DistanceJoint2D]
   joints_revolute : Array[RevoluteJoint2D]
+  /// The gravity of the last step. A body at rest under another gravity is not
+  /// at rest, so a change wakes everything.
+  mut last_gravity : @vector.Vec2
 }
 
 ///|

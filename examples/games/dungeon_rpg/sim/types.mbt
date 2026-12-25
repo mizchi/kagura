@@ -21,6 +21,19 @@ pub(all) enum Mode {
 }
 
 ///|
+/// The name in the declaration that the game shares with Studio.
+pub fn Mode::id(self : Mode) -> String {
+  match self {
+    Town => "town"
+    Exploring => "explore"
+    Fighting => "battle"
+    Looting => "chest"
+    Warning => "warning"
+    Cleared => "cleared"
+  }
+}
+
+///|
 #derive(Eq, Debug)
 pub(all) enum Tile {
   Wall
@@ -103,7 +116,7 @@ pub(all) struct Game {
   mut master : MasterData
   mut master_source : String
   mut balance : BalanceParams
-  mut mode : Mode
+  mode : @scene_flow.SceneState[Mode]
   mut revision : Int32
   mut generation : Int32
   party : Array[Hero]
@@ -214,7 +227,7 @@ pub fn new_game() -> Game {
     experience_sequence: 0,
     experience_cause: 0,
     experience_battle: 0,
-    mode: Town,
+    mode: @scene_flow.SceneState::new(@flow.definition(), Town, Mode::id),
     revision: 0,
     generation: 0,
     balance: master_balance(master),
@@ -290,18 +303,6 @@ pub fn Game::active_actor(self : Game) -> Int32 {
     }
   }
   -1
-}
-
-///|
-pub fn Game::mode_name(self : Game) -> String {
-  match self.mode {
-    Town => "town"
-    Exploring => "explore"
-    Fighting => "battle"
-    Looting => "chest"
-    Warning => "warning"
-    Cleared => "cleared"
-  }
 }
 
 ///|

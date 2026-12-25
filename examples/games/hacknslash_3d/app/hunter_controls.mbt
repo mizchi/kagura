@@ -43,26 +43,16 @@ fn hunter_assisted_aim(world : @game.GameWorld) -> Double {
 fn hunter_camera_input(
   camera : @camera3d.OrbitCamera,
   input : @core.InputSnapshot,
-  previous_x : Double,
-  previous_y : Double,
+  moved_x : Double,
+  moved_y : Double,
   was_dragging : Bool,
-  scale_x : Double,
-  scale_y : Double,
   tps~ : Bool = false,
 ) -> @camera3d.OrbitCamera {
   let dragging = input.pressed_mouse_buttons.contains(1)
   let yaw_delta = (if input.pressed_keys.contains(81) { 0.025 } else { 0.0 }) +
     (if input.pressed_keys.contains(69) { -0.025 } else { 0.0 }) +
-    (if dragging && was_dragging {
-      (input.cursor_x * scale_x - previous_x) * 0.008
-    } else {
-      0.0
-    })
-  let pitch_delta = if dragging && was_dragging {
-    (input.cursor_y * scale_y - previous_y) * 0.006
-  } else {
-    0.0
-  }
+    (if dragging && was_dragging { moved_x * 0.008 } else { 0.0 })
+  let pitch_delta = if dragging && was_dragging { moved_y * 0.006 } else { 0.0 }
   if input.pressed_keys.contains(82) {
     return @camera3d.OrbitCamera::new(
       camera.target,
@@ -147,11 +137,9 @@ fn hunter_aim_angle(
 fn GameState::update_camera_controls(
   self : GameState,
   input : @core.InputSnapshot,
-  previous_x : Double,
-  previous_y : Double,
+  moved_x : Double,
+  moved_y : Double,
   was_dragging : Bool,
-  scale_x : Double,
-  scale_y : Double,
 ) -> Unit {
   if @inputstate.is_key_just_pressed(self.input.key_state, 90) {
     ignore(
@@ -173,11 +161,9 @@ fn GameState::update_camera_controls(
   self.camera = hunter_camera_input(
     self.camera.with_distance(previous_distance),
     input,
-    previous_x,
-    previous_y,
+    moved_x,
+    moved_y,
     was_dragging,
-    scale_x,
-    scale_y,
     tps=self.camera_settings.mode == 1,
   )
   let look = hunter_web_camera_look()

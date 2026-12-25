@@ -38,7 +38,7 @@ pub fn Mat4::transpose(Self) -> Self
 pub fn Mat4::zero() -> Self
 pub impl Show for Mat4
 
-#derive(@debug.Debug)
+#derive(Eq, @debug.Debug)
 pub struct Quaternion {
   x : Double
   y : Double
@@ -72,7 +72,7 @@ pub fn Segment3::closest_point(Self, Vec3) -> Vec3
 pub fn Segment3::distance_squared(Self, Vec3) -> Double
 pub fn Segment3::new(Vec3, Vec3) -> Self
 
-#derive(@debug.Debug)
+#derive(Eq, @debug.Debug)
 pub struct Vec3 {
   x : Double
   y : Double

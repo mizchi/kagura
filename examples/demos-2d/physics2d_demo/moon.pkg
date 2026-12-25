@@ -16,7 +16,3 @@ warnings = "-1-2-29"
 supported_targets = "js+native"
 
 pkgtype(kind: "executable")
-
-options(
-  targets: { "viewport_js.mbt": [ "js" ], "viewport_native.mbt": [ "native" ] },
-)

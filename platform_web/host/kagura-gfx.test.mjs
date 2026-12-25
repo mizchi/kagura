@@ -366,7 +366,7 @@ test("renderGpu configures canvas textures for readback when COPY_SRC is availab
 
   assert.equal(
     context.state.lastUsage,
-    GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
   );
 });
 
@@ -653,6 +653,65 @@ test('settings made before the GPU state exists apply, and calls on the state wi
   } finally { delete globalThis.__kaguraRenderSettings; }
 });
 
+// Record what the passes and copies of a frame do, in order.
+function recordFrames(device, context, width, height) {
+  const log=[];
+  const current=context.getCurrentTexture;
+  context.getCurrentTexture=()=>Object.assign(current.call(context),{width,height});
+  const createEncoder=device.createCommandEncoder;
+  device.createCommandEncoder=()=>{
+    const encoder=createEncoder.call(device),begin=encoder.beginRenderPass;
+    encoder.copyTextureToTexture=()=>log.push('copy');
+    encoder.beginRenderPass=description=>{
+      log.push(description.colorAttachments[0].loadOp);
+      const pass=begin.call(encoder,description);
+      pass.setScissorRect=(...rect)=>log.push(rect);
+      pass.drawIndexed=(...draw)=>log.push(draw);
+      return pass;
+    };
+    return encoder;
+  };
+  return log;
+}
+
+test('clips scale to the canvas, draw their own indices, and do not affect later commands', () => {
+  const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context);
+  const log=recordFrames(device,context,200,50);
+  const command={...createInstancedDefaultCommand(1),dstWidth:100,dstHeight:100};
+  gpu.commands=[{...command,clips:[0,3,10,20,30,60, 3,6,0,0,2,2]},command,{...command,indexCount:0}];
+  assert.equal(renderGpu(gpu,device,context,[0,0,0,1],'bgra8unorm'),true);
+  assert.deepEqual(log,['clear',[20,10,40,20],[3,1,0],[0,0,4,1],[6,1,3],[0,0,200,50],[command.indices.length,1]]);
+});
+
+test('clips use the size of an off-screen target', () => {
+  const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context);
+  const log=recordFrames(device,context,200,50);
+  const image={...createInstancedCustomCommand(1),dstImageId:900,dstWidth:32,dstHeight:24,clips:[0,3,8,8,16,16]};
+  gpu.commands=[image,{...createInstancedDefaultCommand(1),dstImageId:0}];
+  assert.equal(renderGpu(gpu,device,context,[0,0,0,1],'bgra8unorm'),true);
+  assert.deepEqual(log.slice(1,4),[[8,8,8,8],[3,1,0],[0,0,32,24]]);
+});
+
+test('frames that are not cleared start from the last one, and others copy nothing', () => {
+  const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context);
+  const log=recordFrames(device,context,64,64);
+  const frame=(clearEnabled,commands)=>{
+    log.length=0;gpu.clearEnabled=clearEnabled;gpu.commands=commands;
+    assert.equal(renderGpu(gpu,device,context,[0,0,0,1],'bgra8unorm'),true);
+    return log.filter(entry=>typeof entry==='string');
+  };
+  const plain=createInstancedDefaultCommand(1);
+  assert.deepEqual(frame(true,[plain]),['clear']);
+  assert.deepEqual(frame(false,[plain]),['clear','copy'],'there is nothing to keep yet');
+  assert.deepEqual(frame(false,[plain]),['copy','load','copy']);
+  assert.deepEqual(frame(false,[]),['copy','load','copy']);
+  assert.deepEqual(frame(true,[plain]),['clear','copy'],'the next frame may keep this one');
+  const image={...createInstancedCustomCommand(1),dstImageId:900,dstWidth:32,dstHeight:24},screen={...plain,dstImageId:0};
+  assert.deepEqual(frame(false,[image,screen]),['copy','clear','load','copy'],'a new image has no colors to keep');
+  assert.deepEqual(frame(false,[image,screen]),['copy','load','load','copy']);
+  assert.deepEqual(frame(true,[image,screen]),['clear','clear','copy']);
+});
+
 test('MSAA resolves each pass, preserves samples across passes, and invalidates resized targets', async () => {
   const {setRenderTargetSampleCount}=await import('../../assets/web/kagura-gfx.js');
   const device=createFakeDevice(),context=createFakeContext(),gpu=createGpu(context);
@@ -686,6 +745,16 @@ test('texture color space and wrap modes survive uploads without changing legacy
   setTextureOptions(gpu,10,{format:'rgba8unorm'});
   gpu._pendingTexture={imageId:10,width:2,height:1,pixels:new Uint8Array(8)};finalizeTextureUpload(gpu);
   assert.equal(textures[2].format,'rgba8unorm');
+});
+
+test('a source image is smoothed when the game asked for it', async()=>{
+  const {finalizeTextureUpload}=await import('../../assets/web/kagura-gfx.js');
+  const device=createFakeDevice(),gpu={device,textures:new Map()},samplers=[];
+  device.createSampler=d=>{samplers.push(d);return {}};
+  globalThis.__kaguraRenderSettings={filters:new Map([[10,'linear']])};
+  try{for(const imageId of [10,11]){gpu._pendingTexture={imageId,width:1,height:1,pixels:new Uint8Array(4)};finalizeTextureUpload(gpu)}}
+  finally{delete globalThis.__kaguraRenderSettings}
+  assert.deepEqual(samplers.map(s=>[s.magFilter,s.minFilter]),[['linear','linear'],['nearest','nearest']]);
 });
 
 test('custom draws bind the sampler belonging to each source texture',()=>{

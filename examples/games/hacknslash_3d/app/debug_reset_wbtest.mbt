@@ -45,7 +45,7 @@ test "input_snapshot_requests_debug_reset accepts title button click" {
 ///|
 test "reset_save_and_restart clears progression and restarts playing" {
   let state = GameState::new(seed=99)
-  state.world.mode = @game.GameOver
+  state.world.mode.restore(@game.GameOver)
   state.world.floor = 5
   state.world.score = 123
   state.world.seed = 1234
@@ -80,7 +80,7 @@ test "reset_save_and_restart clears progression and restarts playing" {
   state.reset_save_and_restart()
 
   assert_true(
-    match state.world.mode {
+    match state.world.mode.current() {
       @game.Playing => true
       _ => false
     },
@@ -122,7 +122,7 @@ test "reset_save_and_restart clears progression and restarts playing" {
 ///|
 test "update_title resets save and starts game on debug reset input" {
   let state = GameState::new(seed=42)
-  state.world.mode = @game.Title
+  state.world.mode.restore(@game.Title)
   state.world.floor = 3
   state.world.score = 77
 
@@ -130,7 +130,7 @@ test "update_title resets save and starts game on debug reset input" {
   state.update(input)
 
   assert_true(
-    match state.world.mode {
+    match state.world.mode.current() {
       @game.Playing => true
       _ => false
     },

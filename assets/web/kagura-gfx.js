@@ -1,6 +1,6 @@
 import {registerGeometry,unregisterGeometry,registerStaticGeometry,snapshotDrawGeometry} from './kagura-runtime.generated.js';
 export {registerGeometry,unregisterGeometry,registerStaticGeometry,snapshotDrawGeometry};
-import {isStride32,isStride64,is3DShader,commandNeedsDepth,parseTextureBindings,getInstanceCount,getResourceCacheKey,equalDwords,instanceUniformShader} from './kagura-runtime.generated.js';
+import {isStride32,isStride64,is3DShader,commandNeedsDepth,parseTextureBindings,getInstanceCount,getResourceCacheKey,equalDwords,instanceUniformShader,scaleClipEdge} from './kagura-runtime.generated.js';
 export {instanceUniformShader};
 // Shared GFX/WebGPU backend for kagura — used by both JS-target (via globalThis.__kaguraGfx)
 // and WASM-target (via ES module import)
@@ -26,8 +26,24 @@ struct VertexOutput {
   return tex_color * uniforms.color;
 }`;
 
-function drawIndexedRange(pass, cmd) {
+/** `clips` holds first index, count, left, top, right and bottom of each clip,
+ * in pixels of the command's own target size. `size` is that of the pass. */
+function drawIndexedRange(pass, cmd, size) {
+  const {clips} = cmd;
+  if (clips?.length > 0) {
+    const width = cmd.dstWidth || size.width, height = cmd.dstHeight || size.height;
+    for (let i = 0; i < clips.length; i += 6) {
+      const left = scaleClipEdge(clips[i + 2], width, size.width), top = scaleClipEdge(clips[i + 3], height, size.height);
+      const right = scaleClipEdge(clips[i + 4], width, size.width), bottom = scaleClipEdge(clips[i + 5], height, size.height);
+      if (left >= right || top >= bottom) continue;
+      pass.setScissorRect(left, top, right - left, bottom - top);
+      pass.drawIndexed(clips[i + 1], getInstanceCount(cmd), clips[i]);
+    }
+    pass.setScissorRect(0, 0, size.width, size.height);
+    return;
+  }
   const count = cmd.indexCount ?? cmd.indices.length;
+  if (count === 0) return;
   const first = cmd.firstIndex ?? 0;
   if (first === 0 && count === cmd.indices.length) pass.drawIndexed(count, getInstanceCount(cmd));
   else pass.drawIndexed(count, getInstanceCount(cmd), first);
@@ -54,25 +70,25 @@ export function enqueueCustomDraw(gpu, source) {
   return queueCustomDraw(gpu, source.shaderId, source.shaderSource, source,
     source.uniformDwords, source.srcImageIds, source.dstImageId, source.dstWidth,
     source.dstHeight, source.blendMode, getInstanceCount(source), source.vertexStrideHint,
-    getResourceCacheKey(source), source.firstIndex ?? 0, source.indexCount ?? source.indices.length);
+    getResourceCacheKey(source), source.firstIndex ?? 0, source.indexCount ?? source.indices.length, source.clips);
 }
 
 /** Positional MoonBit JS bridge. Borrowed arrays are consumed synchronously;
  * no temporary descriptor or spread copy is created per source draw. */
 export function submitCustomDraw(gpu, shaderId, shaderSource, vertices, indices,
-  uniforms, sources, dstId, width, height, blendMode, instanceCount, stride, firstIndex = 0, indexCount = indices.length) {
+  uniforms, sources, dstId, width, height, blendMode, instanceCount, stride, firstIndex = 0, indexCount = indices.length, clips = undefined) {
   return queueCustomDraw(gpu, shaderId, shaderSource, snapshotDrawGeometry(gpu, vertices, indices),
-    uniforms, sources, dstId, Math.max(1, width), Math.max(1, height), blendMode, instanceCount, stride, 0, firstIndex, indexCount);
+    uniforms, sources, dstId, Math.max(1, width), Math.max(1, height), blendMode, instanceCount, stride, 0, firstIndex, indexCount, clips);
 }
 
 function queueCustomDraw(gpu, shaderId, shaderSource, geometry, uniformData, sourceIds,
-  dstImageId, dstWidth, dstHeight, blendMode, instanceCount, vertexStrideHint, resourceCacheKey, firstIndex, indexCount) {
+  dstImageId, dstWidth, dstHeight, blendMode, instanceCount, vertexStrideHint, resourceCacheKey, firstIndex, indexCount, clips) {
   if (!Number.isInteger(firstIndex) || !Number.isInteger(indexCount) || firstIndex < 0 || indexCount < 0 || firstIndex + indexCount > geometry.indices.length) throw new RangeError("Invalid geometry index range");
   const words = instanceDwords(gpu, shaderSource);
   if (words && (uniformData.length !== words || instanceCount !== 1)) throw new RangeError("Instance uniform draw requires one complete uniform record");
   const commands = gpu.commands ??= [];
   const previous = commands[commands.length - 1];
-  if (words && geometry.immutableGeometry && blendMode === 0 && previous?.blendMode === 0 &&
+  if (words && !clips?.length && !previous?.clips?.length && geometry.immutableGeometry && blendMode === 0 && previous?.blendMode === 0 &&
       previous.shaderSource === shaderSource && previous.shaderId === shaderId &&
       previous.vertexData === geometry.vertexData && previous.indices === geometry.indices &&
       previous.dstImageId === dstImageId && previous.dstWidth === dstWidth && previous.dstHeight === dstHeight &&
@@ -102,6 +118,7 @@ function queueCustomDraw(gpu, shaderId, shaderSource, geometry, uniformData, sou
   command.indices = geometry.indices;
   command.firstIndex = firstIndex;
   command.indexCount = indexCount;
+  command.clips = clips;
   command.dstImageId = dstImageId;
   command.dstWidth = dstWidth;
   command.dstHeight = dstHeight;
@@ -245,9 +262,36 @@ function configureCanvasContext(context, device, format) {
   const descriptor = { device, format, alphaMode: "opaque" };
   if (globalThis.GPUTextureUsage?.COPY_SRC != null) {
     descriptor.usage =
-      globalThis.GPUTextureUsage.RENDER_ATTACHMENT | globalThis.GPUTextureUsage.COPY_SRC;
+      globalThis.GPUTextureUsage.RENDER_ATTACHMENT | globalThis.GPUTextureUsage.COPY_SRC |
+      globalThis.GPUTextureUsage.COPY_DST;
   }
   context.configure(descriptor);
+}
+
+/** Start from the last frame when this one must not be cleared. A canvas has a
+ * new texture for each frame, so its colors come from a copy. Copying costs time
+ * on every frame and starts with the first one that asks for it, which itself
+ * has nothing to start from. Returns whether the canvas holds the last frame. */
+function restoreLastFrame(gpu, device, encoder, texture, format) {
+  let last = gpu._lastFrame;
+  if (gpu.clearEnabled !== false && last == null) return false;
+  const {width, height} = texture;
+  if (last?.width !== width || last.height !== height || last.format !== format) {
+    last?.texture.destroy();
+    last = gpu._lastFrame = {width, height, format, drawn: false, texture: device.createTexture({
+      size: {width, height}, format, usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
+    })};
+  }
+  if (gpu.clearEnabled !== false || !last.drawn) return false;
+  encoder.copyTextureToTexture({texture: last.texture}, {texture}, {width, height});
+  return true;
+}
+
+function saveLastFrame(gpu, encoder, texture) {
+  const last = gpu._lastFrame;
+  if (last == null) return;
+  encoder.copyTextureToTexture({texture}, {texture: last.texture}, {width: last.width, height: last.height});
+  last.drawn = true;
 }
 
 function queueVrtFrameReadback(gpu, device, encoder, texture, format) {
@@ -1006,6 +1050,8 @@ export function releaseGpuResources(gpu) {
     }
     gpu._depthTextures.clear();
   }
+  gpu._lastFrame?.texture.destroy();
+  gpu._lastFrame = null;
   if (gpu._timestampQueryState != null) {
     for (const slot of gpu._timestampQueryState.slots ?? []) {
       if (slot.resolveBuffer != null) {
@@ -1098,7 +1144,8 @@ export function finalizeTextureUpload(gpu) {
   gpu._pendingTexture = null;
   if (width <= 0 || height <= 0) return;
   if (gpu.textures == null) gpu.textures = new Map();
-  const options = {format: "rgba8unorm", magFilter: "nearest", minFilter: "nearest", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge", ...gpu._textureOptions?.get(imageId)};
+  const filter = renderSetting("filters", imageId) ?? "nearest";
+  const options = {format: "rgba8unorm", magFilter: filter, minFilter: filter, addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge", ...gpu._textureOptions?.get(imageId)};
   const {format, ...samplerOptions} = options;
   const optionsKey = JSON.stringify(options);
   const existing = gpu.textures.get(imageId);
@@ -1135,7 +1182,7 @@ export function finalizeTextureUpload(gpu) {
 
 // --- Draw helpers ---
 
-function drawDefaultCommand(gpu, device, pass, cmd, drawIndex, cache, passFormat, breakdown = null) {
+function drawDefaultCommand(gpu, device, pass, cmd, drawIndex, cache, passFormat, size, breakdown = null) {
   const ensureBufferEntry = (slots, slotIndex, minSize, usage) => {
     const requiredSize = Math.max(16, Number(minSize) | 0);
     let entry = slots[slotIndex];
@@ -1270,11 +1317,11 @@ function drawDefaultCommand(gpu, device, pass, cmd, drawIndex, cache, passFormat
     pass.setBindGroup(1, texBG);
     pass.setVertexBuffer(0, vbEntry.buffer);
     pass.setIndexBuffer(ibEntry.buffer, "uint32");
-    drawIndexedRange(pass, cmd);
+    drawIndexedRange(pass, cmd, size);
   });
 }
 
-function drawCustomCommand(gpu, device, pass, cmd, format, drawIndex, cache, breakdown = null) {
+function drawCustomCommand(gpu, device, pass, cmd, format, drawIndex, cache, size, breakdown = null) {
   const pipelineInfo = getOrCreateCustomPipeline(gpu, device, cmd, format);
   const ensureBufferEntry = (slots, slotIndex, minSize, usage) => {
     const requiredSize = Math.max(16, Number(minSize) | 0);
@@ -1425,7 +1472,7 @@ function drawCustomCommand(gpu, device, pass, cmd, format, drawIndex, cache, bre
     pass.setBindGroup(0, bindGroup);
     pass.setVertexBuffer(0, vb);
     pass.setIndexBuffer(ib, "uint32");
-    drawIndexedRange(pass, cmd);
+    drawIndexedRange(pass, cmd, size);
   });
 
 }
@@ -1463,13 +1510,15 @@ export function renderGpu(gpu, device, context, clearColor, format) {
       const acquireEnd = performanceNow();
       const encoder = device.createCommandEncoder();
       const timestampSlot = reserveTimestampQuerySlot(gpu, device);
+      const kept = restoreLastFrame(gpu, device, encoder, texture, safeFormat);
       const pass = encoder.beginRenderPass({
-        colorAttachments: [{ view, clearValue: { r, g, b, a }, loadOp: "clear", storeOp: "store" }],
+        colorAttachments: [{ view, clearValue: { r, g, b, a }, loadOp: kept ? "load" : "clear", storeOp: "store" }],
         timestampWrites: buildPassTimestampWrites(timestampSlot, true, true),
       });
       const passSetupEnd = performanceNow();
       pass.end();
       resolveTimestampQuery(encoder, timestampSlot);
+      saveLastFrame(gpu, encoder, texture);
       const readback = queueVrtFrameReadback(gpu, device, encoder, texture, safeFormat);
       const drawEncodeEnd = performanceNow();
       submitEncodedFrame(
@@ -1509,9 +1558,10 @@ export function renderGpu(gpu, device, context, clearColor, format) {
       const acquireEnd = performanceNow();
       const encoder = device.createCommandEncoder();
       const timestampSlot = reserveTimestampQuerySlot(gpu, device);
+      const kept = restoreLastFrame(gpu, device, encoder, texture, safeFormat);
       const drawBreakdown = createDrawEncodeBreakdown(gpu._detailedTimingEnabled === true);
       const pass = encoder.beginRenderPass({
-        colorAttachments: [{ view, clearValue: { r, g, b, a }, loadOp: "clear", storeOp: "store" }],
+        colorAttachments: [{ view, clearValue: { r, g, b, a }, loadOp: kept ? "load" : "clear", storeOp: "store" }],
         timestampWrites: buildPassTimestampWrites(timestampSlot, true, true),
       });
       const passSetupEnd = performanceNow();
@@ -1524,11 +1574,13 @@ export function renderGpu(gpu, device, context, clearColor, format) {
           drawIndex,
           cache,
           safeFormat,
+          texture,
           drawBreakdown,
         );
       }
       pass.end();
       resolveTimestampQuery(encoder, timestampSlot);
+      saveLastFrame(gpu, encoder, texture);
       const readback = queueVrtFrameReadback(gpu, device, encoder, texture, safeFormat);
       const drawEncodeEnd = performanceNow();
       recordRenderDrawBreakdownMetrics(
@@ -1568,12 +1620,14 @@ export function renderGpu(gpu, device, context, clearColor, format) {
 
     const encoder = device.createCommandEncoder();
     const timestampSlot = reserveTimestampQuerySlot(gpu, device);
+    const kept = restoreLastFrame(gpu, device, encoder, screenTexture, safeFormat);
     const drawBreakdown = createDrawEncodeBreakdown(gpu._detailedTimingEnabled === true);
     const totalPassCount = countRenderPasses(drawCommands);
     let currentPass = null;
     let currentPassTarget = -999; // sentinel: no pass active
     let currentPassHasDepth = false;
     let currentPassIndex = -1;
+    let passSize = screenTexture;
     const passStarted = {}; // track which targets have been cleared
     const depthStarted = {}; // a color-only clear does not initialize depth
     let defaultDrawIndex = 0;
@@ -1599,6 +1653,7 @@ export function renderGpu(gpu, device, context, clearColor, format) {
         let targetView;
         let resolveTarget;
         let passFormat;
+        let keeps = kept;
         let depthAttachment = undefined;
         let targetWidth, targetHeight;
 
@@ -1618,6 +1673,8 @@ export function renderGpu(gpu, device, context, clearColor, format) {
           targetView = rt.msaaView ?? rt.view;
           resolveTarget = rt.msaaView ? rt.view : undefined;
           passFormat = rt.format;
+          keeps = gpu.clearEnabled === false && rt.drawn === true;
+          rt.drawn = true;
           targetWidth = rtWidth;
           targetHeight = rtHeight;
         }
@@ -1635,7 +1692,7 @@ export function renderGpu(gpu, device, context, clearColor, format) {
           depthStarted[depthTarget] = true;
         }
 
-        const loadOp = passStarted[targetId] ? "load" : "clear";
+        const loadOp = keeps || passStarted[targetId] ? "load" : "clear";
         const passDesc = {
           colorAttachments: [{
             view: targetView,
@@ -1657,6 +1714,7 @@ export function renderGpu(gpu, device, context, clearColor, format) {
         currentPass = encoder.beginRenderPass(passDesc);
         currentPassIndex += 1;
         currentPassTarget = targetId;
+        passSize = {width: targetWidth, height: targetHeight};
         currentPassHasDepth = needsDepth;
         passStarted[targetId] = true;
       }
@@ -1672,6 +1730,7 @@ export function renderGpu(gpu, device, context, clearColor, format) {
           passFormat,
           i,
           cache,
+          passSize,
           drawBreakdown,
         );
       } else {
@@ -1683,6 +1742,7 @@ export function renderGpu(gpu, device, context, clearColor, format) {
           defaultDrawIndex,
           cache,
           passFormat,
+          passSize,
           drawBreakdown,
         );
         defaultDrawIndex++;
@@ -1695,6 +1755,7 @@ export function renderGpu(gpu, device, context, clearColor, format) {
     }
 
     resolveTimestampQuery(encoder, timestampSlot);
+    saveLastFrame(gpu, encoder, screenTexture);
     const readback = queueVrtFrameReadback(gpu, device, encoder, screenTexture, safeFormat);
     const drawEncodeEnd = performanceNow();
     recordRenderDrawBreakdownMetrics(

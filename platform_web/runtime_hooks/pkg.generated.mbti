@@ -3,12 +3,17 @@ package "mizchi/web_runtime_hooks"
 
 import {
   "mizchi/atlas",
+  "mizchi/kagura_core",
   "mizchi/kagura_platform/services",
   "mizchi/kagura_ui",
 }
 
 // Values
+pub fn canvas_css_size() -> (Double, Double)?
+
 pub fn clear_source_image_palettes() -> Unit
+
+pub fn cursor_in_viewport(@kagura_core.InputSnapshot, width~ : Double, height~ : Double) -> (Double, Double)
 
 pub fn install(String) -> Unit
 
@@ -33,6 +38,8 @@ pub fn set_render_target_format(Int32, @services.RenderTargetFormat) -> Unit
 pub fn set_render_target_msaa(Int32, Bool) -> Unit
 
 pub fn set_shader_raster_state(Int32, cull? : @services.CullMode, depth_compare? : @services.DepthCompare, depth_write? : Bool) -> Unit
+
+pub fn set_source_image_smoothing(Int32, Bool) -> Unit
 
 pub fn shutdown() -> Unit
 

@@ -1,0 +1,177 @@
+///|
+enum Screen {
+  Title
+  Playing
+  Over
+}
+
+///|
+/// The screens around the rules: input in `step`, everything visible in `draw`.
+struct Game {
+  mut screen : Screen
+  mut world : World
+  mut seed : Int32
+  fx : @kit.Fx
+}
+
+///|
+fn Game::new(seed : Int32) -> Game {
+  { screen: Title, world: World::new(seed), seed, fx: @kit.Fx::new(), }
+}
+
+///|
+/// One step of 1/60 second. `frame.click` is the id of the button pressed, also
+/// through its hotkey.
+impl @kit.Game for Game with fn step(self, frame) {
+  self.fx.step()
+  match self.screen {
+    Title | Over =>
+      if frame.click is ("start" | "retry") {
+        self.seed += 1
+        self.world = World::new(self.seed)
+        self.screen = Playing
+        @kit.play(Start)
+      }
+    Playing => {
+      for event in self.world.step(frame.direction()) {
+        match event {
+          Took(x, y) => {
+            self.fx.pop(x, y, "+1", @kit.gold)
+            self.fx.burst(x, y, @kit.gold)
+            @kit.play(Coin, pitch=1.0 + self.world.taken.to_double() * 0.05)
+          }
+          Caught => {
+            self.fx.burst(self.world.x, self.world.y, @kit.bad, count=30)
+            self.fx.shake(12)
+          }
+        }
+      }
+      if self.world.result() is Some(won) {
+        self.screen = Over
+        @kit.play(if won { Win } else { Lose })
+      }
+    }
+  }
+}
+
+///|
+/// Pictures for `canvas.pixels`: each letter is a square, and AGENTS.md lists the colors.
+let hero_art : Array[String] = [
+  "...tttttt...", "..tttttttt..", "..ttffffft..", "..tfkffkff..", "...ffffff...",
+  "...ffmmff...", "..rrrrrrrr..", ".rrrryyrrrr.", ".f.rrrrrr.f.", "...nnnnnn...",
+  "...nn..nn...", "...tt..tt...",
+]
+
+///|
+let ghost_art : Array[String] = [
+  "....pppp....", "..pppppppp..", ".pppppppppp.", ".pppwwppwwp.", "ppppwkppwkpp",
+  "ppppwwppwwpp", "pppppppppppp", "ppppppkkpppp", "pppppppppppp", "pppppppppppp",
+  "pp.ppp.ppp.p", "p...p...p...",
+]
+
+///|
+/// Draw the state, changing nothing. Later drawing covers earlier drawing.
+impl @kit.Game for Game with fn draw(self, canvas) {
+  let world = self.world
+  canvas.rect(0, 0, canvas.width, canvas.height, 0x1b2433)
+  self.fx.shaken(canvas, () => {
+    for coin in world.coins {
+      canvas.tile(@icons.coins, coin.0 - 16, coin.1 - 16, @kit.gold)
+    }
+    for ghost in world.ghosts {
+      canvas.pixels(
+        ghost_art,
+        ghost.x - 18,
+        ghost.y - 18,
+        size=3,
+        flip=ghost.x > world.x,
+      )
+    }
+    canvas.pixels(hero_art, world.x - 18, world.y - 18, size=3)
+    self.fx.draw(canvas)
+  })
+  canvas.rect(0, 0, canvas.width, 44, @kit.panel_fill)
+  canvas.text(20, 14, "コイン \{world.taken}/\{goal}", color=@kit.gold)
+  canvas.bar(
+    380,
+    16,
+    200,
+    12,
+    world.left.to_double() / time_limit.to_double(),
+    @kit.sky,
+  )
+  canvas.text(940, 14, "残り \{@kit.clock(world.left / 60)}", align=Right)
+  @kit.hint_bar(
+    canvas,
+    0,
+    504,
+    canvas.width,
+    36,
+    "矢印キーか WASD で動く。幽霊に触れずにコインを \{goal} 枚集める",
+  )
+  match self.screen {
+    Title =>
+      @kit.title_card(
+        canvas,
+        title="__PROJECT_NAME__",
+        goal="時間内にコインを \{goal} 枚集めれば勝ち。",
+        steps=[
+          {
+            icon: @icons.coins,
+            color: @kit.gold,
+            text: "コインに触れると手に入り、次が出る。",
+          },
+          {
+            icon: @icons.ghost,
+            color: @kit.violet,
+            text: "幽霊は追ってくる。枚数が増えるほど速い。",
+          },
+        ],
+        controls="矢印キー / WASD: 動く   M: 消音",
+      )
+    Playing => ()
+    Over => {
+      let won = world.result() == Some(true)
+      @kit.result_card(
+        canvas,
+        won~,
+        title=if won { "全部集めた！" } else { "つかまった" },
+        lines=[
+          "コイン \{world.taken}/\{goal}  残り \{@kit.clock(world.left / 60)}",
+        ],
+      )
+    }
+  }
+}
+
+///|
+/// What `kagura play` prints as the state, and what `expect state left > 0` reads.
+impl @kit.Game for Game with fn snapshot(self) {
+  let state : Json = {
+    "taken": self.world.taken,
+    "left": self.world.left,
+    "won": self.world.result() is Some(true),
+  }
+  state.stringify()
+}
+
+///|
+/// `kagura play --initial-state last` begins at the last coin instead of being
+/// played up to there. Add a name for each moment that takes long to reach.
+fn Game::jump(self : Game, start : String) -> Unit {
+  match start {
+    "" => ()
+    "last" => {
+      self.screen = Playing
+      self.world.taken = goal - 1
+    }
+    _ => println("no start named \{start}")
+  }
+}
+
+///|
+fn main {
+  let game = Game::new(@kit.host_seed())
+  game.jump(@kit.host_start())
+  @kit.run(game, title="__PROJECT_NAME__")
+}

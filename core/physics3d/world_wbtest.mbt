@@ -324,15 +324,16 @@ test "a bullet stopped by a sweep spins around the axes of the world 3d" {
       SphereShape(offset=@math3d.Vec3::zero(), radius=0.5),
     ),
   )
+  let mut furthest = 0.0
   for _ in 0..<30 {
     world.step(1.0 / 60.0)
     let body = world.bodies[0]
+    furthest = furthest.max(body.position.x)
     let x = body.rotation.rotate_vec3(@math3d.Vec3::unit_x())
     assert_true(x.sub(@math3d.Vec3::unit_y()).length() < 1.0e-9)
   }
   // The sweep has shortened a step: the bullet did not pass the other ball.
-  let x = world.bodies[0].position.x
-  assert_true(x > 3.9 && x < 4.0, msg="stopped at \{x}")
+  assert_true(furthest > 4.0 && furthest < 4.05, msg="stopped at \{furthest}")
 }
 
 ///|

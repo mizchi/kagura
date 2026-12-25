@@ -128,80 +128,150 @@ pub fn sweep_circle_aabb(
 }
 
 ///|
-/// Perform CCD for a bullet body against all other bodies.
-/// Returns the minimum TOI found, or None if no tunnel detected.
-/// Sweep a bullet body against every other body, returning the earliest time of
-/// impact in `[0, 1]`.
+/// How many bodies a bullet can run into within one substep. What is left of its
+/// motion after the last of them is dropped.
+let max_sweep_hits : Int32 = 4
+
+///|
+/// Moves a bullet through one substep and returns where it ends up. `start` holds
+/// the positions of all bodies at the beginning of the substep: those before the
+/// bullet have moved already, those after it have not.
 ///
-/// Velocities come from `vel`, not from the bodies: during the substep loop the
-/// bodies' own velocity fields are a substep stale (see `PhysicsWorld2D::step`).
-/// Positions still come from the bodies, and are read as the loop has mutated
-/// them so far, which is what this did before the buffer existed.
-pub fn ccd_sweep_body(
-  bullet_idx : Int32,
+/// The bullet stays with what it hits for the rest of the substep, a little way
+/// in, so that the next `step` finds the two in contact and the solver settles the
+/// hit. Stopping short of it would leave them apart for good: the bullet would
+/// stand still at full speed and never touch.
+fn move_bullet(
+  idx : Int32,
   bodies : Array[RigidBody2D],
+  start : Array[@vector.Vec2],
   vel : VelocityState2D,
   dt : Double,
-) -> Double? {
-  let bullet = bodies[bullet_idx]
-  let displacement = @vector.Vec2::new(
-    vel.vx[bullet_idx] * dt,
-    vel.vy[bullet_idx] * dt,
-  )
-  let speed = displacement.length()
-  // Skip CCD if displacement is small relative to body size
-  let bullet_radius = match bullet.collider {
-    CircleShape(_, r) => r
-    AABBShape2D(he, _) | OBBShape2D(he, _) => {
-      let r = he.length()
-      if r < 1.0e-8 {
-        0.5
+) -> @vector.Vec2 {
+  let mut position = bodies[idx].position
+  let mut motion = @vector.Vec2::new(vel.vx[idx] * dt, vel.vy[idx] * dt)
+  // Only circles are swept. One that moves less than a quarter of its radius in a
+  // substep cannot get past the contact solver.
+  guard bodies[idx].collider is CircleShape(offset, radius) &&
+    motion.length() >= radius * 0.25 else {
+    return position.add(motion)
+  }
+  let mut left = 1.0
+  for _ in 0..<max_sweep_hits {
+    let center = position.add(offset)
+    guard sweep_bullet(
+        idx, center, radius, motion, left, bodies, start, vel, dt,
+      )
+      is Some((toi, carried)) else {
+      return position.add(motion)
+    }
+    position = position.add(motion.scale(toi))
+    left *= 1.0 - toi
+    motion = carried.scale(left)
+  }
+  position
+}
+
+///|
+/// The first body that a bullet hits along `motion`, in the last share `left` of
+/// the substep: when, as a share of `motion`, and how far that body moves in the
+/// whole substep.
+fn sweep_bullet(
+  idx : Int32,
+  center : @vector.Vec2,
+  radius : Double,
+  motion : @vector.Vec2,
+  left : Double,
+  bodies : Array[RigidBody2D],
+  start : Array[@vector.Vec2],
+  vel : VelocityState2D,
+  dt : Double,
+) -> (Double, @vector.Vec2)? {
+  let depth = (radius * 0.25).min(bullet_depth)
+  let mut result = None
+  let mut earliest = 1.0
+  for i, other in bodies {
+    if i != idx {
+      let other_motion = if i < idx {
+        other.position.sub(start[i])
+      } else if other.is_dynamic() && !other.is_sleeping {
+        @vector.Vec2::new(vel.vx[i] * dt, vel.vy[i] * dt)
       } else {
-        r
+        @vector.Vec2::zero()
+      }
+      let (offset, half, angle, rounding) = match other.collider {
+        CircleShape(offset, r) => (offset, @vector.Vec2::zero(), 0.0, r)
+        AABBShape2D(half, offset) => (offset, half, 0.0, 0.0)
+        OBBShape2D(half, offset) =>
+          (offset.rotate(other.angle), half, other.angle, 0.0)
+      }
+      let target = start[i].add(offset).add(other_motion.scale(1.0 - left))
+      let toi = sweep_point_box(
+        center.sub(target).rotate(-angle),
+        motion.sub(other_motion.scale(left)).rotate(-angle),
+        half,
+        radius + rounding - depth,
+      )
+      if toi is Some(toi) && toi <= earliest {
+        earliest = toi
+        result = Some((toi, other_motion))
       }
     }
   }
-  if speed < bullet_radius * 0.5 {
-    return None
-  }
-  let mut min_toi : Double? = None
-  for i = 0; i < bodies.length(); i = i + 1 {
-    if i == bullet_idx {
-      // skip self — use a noop instead of continue (MoonBit JS codegen bug)
-    } else {
-      let other = bodies[i]
-      let other_vel = @vector.Vec2::new(vel.vx[i] * dt, vel.vy[i] * dt)
-      let toi : Double? = match (bullet.collider, other.collider) {
-        (CircleShape(off_a, r_a), CircleShape(off_b, r_b)) =>
-          sweep_circle_circle(
-            bullet.position.add(off_a),
-            displacement,
-            r_a,
-            other.position.add(off_b),
-            other_vel,
-            r_b,
-          )
-        (CircleShape(off_a, r_a), AABBShape2D(he, off_b)) => {
-          let center = other.position.add(off_b)
-          sweep_circle_aabb(
-            bullet.position.add(off_a),
-            displacement.sub(other_vel),
-            r_a,
-            center.sub(he),
-            center.add(he),
-          )
-        }
-        _ => None // Only circle bullets for now
-      }
-      match toi {
-        Some(t) =>
-          match min_toi {
-            Some(prev) => if t < prev { min_toi = Some(t) }
-            None => min_toi = Some(t)
-          }
-        None => ()
-      }
+  result
+}
+
+///|
+/// Whether a bullet closes in too fast for a soft contact. A soft contact leaves
+/// it almost a third of its speed after a whole `step`, and would hold it in place
+/// for several of them. A rigid one stops it at once, and makes it bounce as far as
+/// its restitution says.
+fn is_bullet_hit(
+  a : RigidBody2D,
+  b : RigidBody2D,
+  normal : @vector.Vec2,
+  dt : Double,
+) -> Bool {
+  (a.is_bullet || b.is_bullet) &&
+  a.velocity.sub(b.velocity).dot(normal) * dt > slop
+}
+
+///|
+/// How deep a bullet goes into what it hits. More than the `slop` that a body
+/// rests in a floor, or the bullet would run into the side of every tile of the
+/// floor that it slides on.
+let bullet_depth : Double = 4.0 * slop
+
+///|
+/// When a point that moves by `motion` first comes within `reach` of a box around
+/// the origin, from 0 to 1. `None` as well if it hardly closes in, which the
+/// contact solver can deal with.
+///
+/// The distance to a box is a convex function of time, so Newton's method comes
+/// up to the hit from below and never skips it.
+fn sweep_point_box(
+  point : @vector.Vec2,
+  motion : @vector.Vec2,
+  half : @vector.Vec2,
+  reach : Double,
+) -> Double? {
+  let mut toi = 0.0
+  for _ in 0..<32 {
+    let x = point.x + motion.x * toi
+    let y = point.y + motion.y * toi
+    let away_x = x - x.clamp(min=-half.x, max=half.x)
+    let away_y = y - y.clamp(min=-half.y, max=half.y)
+    let distance = (away_x * away_x + away_y * away_y).sqrt()
+    let closing = -(motion.x * away_x + motion.y * away_y) / distance
+    guard closing > slop else { return None }
+    let gap = distance - reach
+    if gap < 1.0e-9 {
+      return Some(toi)
+    }
+    toi += gap / closing
+    if toi > 1.0 {
+      return None
     }
   }
-  min_toi
+  None
 }

@@ -22,6 +22,24 @@ pub(all) enum Sound {
 }
 
 ///|
+/// The number of the latest note. Every note has its own, also one that nobody
+/// can hear.
+let notes : Ref[Int32] = Ref(0)
+
+///|
+fn sound_note(
+  wave : String,
+  from : Double,
+  to : Double,
+  delay : Double,
+  length : Double,
+  gain : Double,
+) -> Unit {
+  notes.val += 1
+  host_tone(notes.val, wave, from, to, delay, length, gain)
+}
+
+///|
 /// Play a cue. `pitch` scales its frequency, for telling similar events apart.
 pub fn play(sound : Sound, pitch~ : Double = 1.0) -> Unit {
   host_heard(@debug.to_string(sound))
@@ -33,7 +51,7 @@ pub fn play(sound : Sound, pitch~ : Double = 1.0) -> Unit {
     length : Double,
     gain : Double,
   ) {
-    host_tone(wave, from * pitch, to * pitch, delay, length, gain)
+    sound_note(wave, from * pitch, to * pitch, delay, length, gain)
   }
 
   match sound {
@@ -86,5 +104,5 @@ pub fn tone(
   volume~ : Double = 0.1,
 ) -> Unit {
   host_heard("tone")
-  host_tone(wave, from, to, delay, length, volume)
+  sound_note(wave, from, to, delay, length, volume)
 }

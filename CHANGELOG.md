@@ -116,7 +116,8 @@ All notable changes to this project will be documented in this file.
 - `kagura_playkit.Cutscenes`: the same scenes in a playkit game, with bars, lines in
   Japanese in the look of the game's theme, and skipping by key or by pointer. In 3D they
   look through a `@stage.View`, in 2D through a `@kit.Camera`. `@testing.watch` plays a
-  scene and skips it at every step.
+  scene and skips it at every step. A skip also stops the sounds that the scene started;
+  without playkit, `Director::skips` tells when to.
 - `kagura_playkit.Camera` and `Canvas::through`: draw a map larger than the screen, or a
   part of it enlarged. Buttons and areas on it are pressed where they appear.
 - Three games have a scene: the general in `tower_defense`, the flagship in `ship` and

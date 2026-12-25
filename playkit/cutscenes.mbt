@@ -13,6 +13,9 @@ pub struct Cutscenes[V] {
   /// Went down during a scene, so the game must not see them until they go up.
   priv mut kept : Array[Key]
   priv mut grip : Grip
+  /// What the scene has sounded so far, and the skips of the director then.
+  priv sounds : Array[Int32]
+  priv mut skips : Int32
 }
 
 ///|
@@ -47,6 +50,8 @@ pub fn[V] Cutscenes::new(
     walk: [..look, ..walk],
     kept: [],
     grip: Playing,
+    sounds: [],
+    skips: 0,
   }
 }
 
@@ -99,11 +104,13 @@ pub fn[V] Cutscenes::step(self : Cutscenes[V], frame : Frame) -> Frame {
   } else {
     [Escape]
   }
+  let sounded = notes.val
   director.step(
     advance=down(Space) || down(Enter) || (self.grip is TurningPage && pointing),
     skip=down(Escape) ||
       (self.grip is Skipping && pointing && frame.hover == "skip"),
   )
+  self.follow_sounds(sounded)
   let control = director.control()
   if control is Locked && pointing && self.grip is Playing {
     self.grip = Kept
@@ -151,6 +158,26 @@ pub fn[V] Cutscenes::step(self : Cutscenes[V], frame : Frame) -> Frame {
     keys: left(frame.keys),
     held: left(frame.held),
     repeats: left(frame.repeats),
+  }
+}
+
+///|
+/// Stop what the scene has sounded when it was skipped, but not the sounds of
+/// this step, after the note `before`: they belong to its facts, which happen
+/// either way.
+fn[V] Cutscenes::follow_sounds(self : Cutscenes[V], before : Int32) -> Unit {
+  if self.director.skips() != self.skips {
+    self.skips = self.director.skips()
+    host_hush(FixedArray::from_array(self.sounds))
+    self.sounds.clear()
+  }
+  if self.director.is_playing() {
+    for id in before..<notes.val {
+      self.sounds.push(id + 1)
+    }
+  } else {
+    // A scene seen to its end lets them ring out.
+    self.sounds.clear()
   }
 }
 

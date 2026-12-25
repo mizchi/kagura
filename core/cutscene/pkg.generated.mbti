@@ -44,6 +44,7 @@ pub fn[V] Director::play(Self[V], Cutscene[V]) -> Unit
 pub fn[V] Director::report(Self[V]) -> @json.Json
 pub fn[V] Director::skip(Self[V]) -> Unit
 pub fn[V] Director::skipping(Self[V]) -> Double
+pub fn[V] Director::skips(Self[V]) -> Int32
 pub fn[V] Director::step(Self[V], advance? : Bool, skip? : Bool) -> Unit
 pub fn[V : Blend] Director::view(Self[V], V) -> V
 

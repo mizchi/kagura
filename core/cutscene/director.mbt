@@ -50,6 +50,7 @@ struct Director[V] {
   mut skip_armed : Bool
   /// Skip in the next step, as if the key had been held long enough.
   mut leaving : Bool
+  mut skips : Int32
 }
 
 ///|
@@ -80,6 +81,7 @@ pub fn[V] Director::new(
     skip_held: 0,
     skip_armed: false,
     leaving: false,
+    skips: 0,
   }
 }
 
@@ -94,6 +96,13 @@ pub fn[V] Director::play(self : Director[V], scene : Cutscene[V]) -> Unit {
 /// True until the camera is back in the game.
 pub fn[V] Director::is_playing(self : Director[V]) -> Bool {
   self.now is Some(_) || !self.queue.is_empty()
+}
+
+///|
+/// How many scenes were skipped so far. When it grows, stop what a scene started
+/// that goes on by itself, such as a long sound.
+pub fn[V] Director::skips(self : Director[V]) -> Int32 {
+  self.skips
 }
 
 ///|
@@ -410,6 +419,7 @@ fn[V] Director::leave(self : Director[V]) -> Unit {
   self.spans = []
   self.layers = []
   self.skip_held = 0
+  self.skips += 1
   let mut clock = 0
   for step in rest {
     match step {

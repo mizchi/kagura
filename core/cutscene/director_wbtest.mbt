@@ -377,3 +377,25 @@ test "the press that turns the last page is not for the game" {
   director.step(advance=true)
   assert_eq(director.control(), Free)
 }
+
+///|
+test "skips counts the scenes that were left, not those that were seen" {
+  let director : Director[Unit] = Director::new(skip_ticks=2)
+  let next = () => director.play(Cutscene::new("scene")..wait(5))
+  next()
+  for _ in 0..<10 {
+    director.step()
+  }
+  assert_eq((director.is_playing(), director.skips()), (false, 0))
+  next()
+  for held in [false, true, true] {
+    director.step(skip=held)
+  }
+  assert_eq((director.is_playing(), director.skips()), (false, 1))
+  // There is no scene to leave.
+  director.skip()
+  assert_eq(director.skips(), 1)
+  next()
+  director.skip()
+  assert_eq(director.skips(), 2)
+}

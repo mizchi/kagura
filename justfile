@@ -10,13 +10,13 @@ default: check test
 # Browse the module catalog or search by task, package or example.
 [positional-arguments]
 modules *words:
-    @node scripts/module-catalog.mjs "$@"
+    @node scripts/module-catalog.ts "$@"
 
 modules-test:
-    node --test scripts/module-catalog.test.mjs
+    node --test scripts/module-catalog.test.ts
 
 session-e2e:
-    pnpm exec playwright test -c e2e/runtime-session/playwright.config.mjs
+    pnpm exec playwright test -c e2e/runtime-session/playwright.config.ts
 
 # MoonBit CLI policy, with a small Node process/filesystem host.
 [positional-arguments]
@@ -33,13 +33,13 @@ cli-check:
     node cmd/kagura/build.ts --check
     just typecheck
 
-# The hand-written TypeScript of the CLI and the tools that are checked with it.
+# The hand-written TypeScript that tsconfig.json includes.
 typecheck:
-    pnpm exec tsc -p cmd/kagura
+    pnpm exec tsc -p .
 
 cli-test: cli-build
     moon test cmd/kagura/commands cmd/diagnostics cmd/inspect3d cmd/playtest core/playtest --target js
-    node --test scripts/kagura-cli.test.mjs scripts/kagura-scaffold.test.ts scripts/kagura-scene3d.test.mjs scripts/kagura-play.test.mjs scripts/kagura-diagnostics.test.mjs scripts/profile-web.test.mjs scripts/web-demo-package.test.mjs
+    node --test scripts/kagura-cli.test.ts scripts/kagura-scaffold.test.ts scripts/kagura-scene3d.test.ts scripts/kagura-play.test.ts scripts/kagura-diagnostics.test.ts scripts/profile-web.test.ts scripts/web-demo-package.test.ts
 
 cli-install: cli-build
     moon install ./cmd/kagura
@@ -50,19 +50,19 @@ cli-e2e *args:
 
 # ESM distribution is generated solely from platform_web/web_core.
 web-runtime-build:
-    node scripts/build-web-runtime.mjs
+    node scripts/build-web-runtime.ts
 
 # Exact reproducibility with the current MoonBit toolchain.
 web-runtime-check:
-    node scripts/build-web-runtime.mjs --check
+    node scripts/build-web-runtime.ts --check
 
 web-runtime-test: web-runtime-build
     moon test platform_web/input platform_web/render platform_web/playback platform_web/diagnostics platform_web/ui_sync platform_web/fetch game/inventory game/inventory_web core/anim3d/playback core/statistics --target js
-    node --test platform_web/host/kagura-runtime.test.mjs platform_web/host/kagura-controls.test.mjs platform_web/host/kagura-gamepad.test.mjs platform_web/host/kagura-ui-sync.test.mjs platform_web/host/kagura-profile.test.mjs platform_web/host/kagura-gfx.test.mjs scripts/web-runtime-assets.test.mjs
+    node --test platform_web/host/kagura-runtime.test.mjs platform_web/host/kagura-controls.test.mjs platform_web/host/kagura-gamepad.test.mjs platform_web/host/kagura-ui-sync.test.mjs platform_web/host/kagura-profile.test.mjs platform_web/host/kagura-gfx.test.mjs scripts/web-runtime-assets.test.ts
 
 # EMBER ASCENT: scene components, drag-and-drop cards and a 30-floor deckbuilding run.
 card-game-dev:
-    PORT=5196 node scripts/dev-server.mjs card_game
+    PORT=5196 node scripts/dev-server.ts card_game
 
 # UI-owned drag events, modal focus and keyboard/controller navigation.
 ui-dnd-test:
@@ -86,14 +86,14 @@ card-game-test: ui-dnd-test
     node --test examples/games/card_game/agent/agent.test.mjs examples/games/card_game/agent/cli.test.mjs
     moon -C engine test raster --target js
     moon -C engine test raster --target native
-    node --test scripts/web-demo-pages.test.mjs scripts/web-demo-package.test.mjs platform_web/host/kagura-presentation.test.mjs
+    node --test scripts/web-demo-pages.test.ts scripts/web-demo-package.test.ts platform_web/host/kagura-presentation.test.mjs
 
 card-game-e2e:
     pnpm exec playwright test -c examples/games/card_game/playwright.config.mjs
 
 # Semantic state + legal choices: Jev plays without a browser or renderer.
 card-game-agent *args:
-    node scripts/card-game-agent.mjs {{args}}
+    node scripts/card-game-agent.ts {{args}}
 
 card-game-agent-test:
     moon -C examples/games/card_game check --target js --deny-warn
@@ -105,38 +105,38 @@ card-game-agent-test:
 
 # Inspect captures before accepting an intended UI change.
 card-game-vrt:
-    node scripts/ui-matrix.mjs card_game
+    node scripts/ui-matrix.ts card_game
 
 card-game-vrt-update:
-    node scripts/ui-matrix.mjs card_game --update
+    node scripts/ui-matrix.ts card_game --update
 
 # Shared platform lifecycle, adapter conformance, and distribution boundaries.
 platform-test:
     moon test platform platform_web --target {{target}}
-    node --test scripts/platform-layout.test.mjs scripts/moon-boundary-utils.test.mjs scripts/moon-release-utils.test.mjs
+    node --test scripts/platform-layout.test.ts scripts/moon-boundary-utils.test.ts scripts/moon-release-utils.test.ts
 
 # FATHOM: turn-based six-hero dungeon expedition.
 dungeon-rpg-dev port="5198": dungeon-rpg-master-build
-    node scripts/prepare-moon-deps.mjs examples/games/dungeon_rpg
+    node scripts/prepare-moon-deps.ts examples/games/dungeon_rpg
     node cmd/kagura/main.ts dev dungeon_rpg --port {{port}}
 
 dungeon-rpg-test: dungeon-rpg-master-build
     node --test examples/games/dungeon_rpg/tests/presentation.test.mjs
-    node scripts/prepare-moon-deps.mjs examples/games/dungeon_rpg
+    node scripts/prepare-moon-deps.ts examples/games/dungeon_rpg
     moon -C examples/games/dungeon_rpg test -p mizchi/dungeon_rpg -p mizchi/dungeon_rpg/sim --target js
     moon -C examples/games/dungeon_rpg test sim --target native
 
 dungeon-rpg-e2e: dungeon-rpg-master-build
-    node scripts/prepare-moon-deps.mjs examples/games/dungeon_rpg
+    node scripts/prepare-moon-deps.ts examples/games/dungeon_rpg
     moon -C examples/games/dungeon_rpg build agent_host --target js --release
     pnpm exec playwright test -c examples/games/dungeon_rpg/playwright.config.mjs
 
 # Jev consumes observed state + legal actions; --watch displays the same run.
 dungeon-rpg-agent *args:
-    node scripts/dungeon-rpg-agent.mjs {{args}}
+    node scripts/dungeon-rpg-agent.ts {{args}}
 
 dungeon-rpg-agent-test: dungeon-rpg-master-build
-    node scripts/prepare-moon-deps.mjs examples/games/dungeon_rpg
+    node scripts/prepare-moon-deps.ts examples/games/dungeon_rpg
     moon -C examples/games/dungeon_rpg check --target js --deny-warn
     moon -C examples/games/dungeon_rpg check --target native --deny-warn
     moon -C examples/games/dungeon_rpg test sim --target js
@@ -154,7 +154,7 @@ master-data-test: dungeon-rpg-agent-test
     pnpm -C editor/studio exec tsc -p tsconfig.contracts.json
 
 master-data-e2e: dungeon-rpg-master-build
-    node scripts/prepare-moon-deps.mjs editor/studio examples/games/dungeon_rpg
+    node scripts/prepare-moon-deps.ts editor/studio examples/games/dungeon_rpg
     moon -C editor/studio build --target js --release
     node editor/studio/scripts/build-plugins.mjs
     node editor/studio/scripts/build-examples.mjs dungeon_rpg
@@ -164,7 +164,7 @@ master-data-e2e: dungeon-rpg-master-build
 master-data-ui url="http://127.0.0.1:5190/e2e/fixtures/master-data.html?game=fathom":
     #!/usr/bin/env bash
     set -euo pipefail
-    export NODE_OPTIONS="--import $(pwd)/scripts/master-data-browser.mjs"
+    export NODE_OPTIONS="--import $(pwd)/scripts/master-data-browser.ts"
     pnpm exec vlmkit check integrity '{{url}}'
     pnpm exec vlmkit check copy '{{url}}' --manifest editor/studio/e2e/fixtures/master-data-copy.txt
     pnpm exec vlmkit scan scroll '{{url}}'
@@ -187,14 +187,14 @@ pixel-art-test:
 # Shared player-experience experiments; normal game defaults stay unchanged.
 [positional-arguments]
 experience-run *args:
-    node scripts/experience.mjs "$@"
+    node scripts/experience.ts "$@"
 
 [positional-arguments]
 experience-report trace *args:
-    node scripts/experience.mjs --trace "$@"
+    node scripts/experience.ts --trace "$@"
 
 experience-test: dungeon-rpg-agent-test
-    node --test game/experience/*.test.mjs scripts/experience/*.test.mjs
+    node --test game/experience/*.test.mjs scripts/experience/*.test.ts
     pnpm -C editor/studio exec tsc -p tsconfig.contracts.json
 
 experience-e2e:
@@ -205,7 +205,7 @@ experience-e2e:
 experience-ui url="http://127.0.0.1:5190/e2e/fixtures/experience.html":
     #!/usr/bin/env bash
     set -euo pipefail
-    export NODE_OPTIONS="--import $(pwd)/scripts/experience-browser.mjs"
+    export NODE_OPTIONS="--import $(pwd)/scripts/experience-browser.ts"
     pnpm exec vlmkit check integrity '{{url}}'
     pnpm exec vlmkit check copy '{{url}}' --manifest editor/studio/e2e/fixtures/experience-copy.txt
     pnpm exec vlmkit scan scroll '{{url}}'
@@ -215,10 +215,10 @@ experience-ui url="http://127.0.0.1:5190/e2e/fixtures/experience.html":
     pnpm exec vlmkit check responsive '{{url}}'
 
 balance-tune game="dungeon_rpg" *args:
-    node scripts/balance-tune.mjs --game {{game}} {{args}}
+    node scripts/balance-tune.ts --game {{game}} {{args}}
 
 balance-tune-test: dungeon-rpg-master-build
-    node scripts/prepare-moon-deps.mjs game/balance examples/games/dungeon_rpg examples/games/card_game
+    node scripts/prepare-moon-deps.ts game/balance examples/games/dungeon_rpg examples/games/card_game
     moon -C game/balance test src --target js
     moon -C game/balance test src --target native
     moon -C game/balance build host --target js --release --deny-warn
@@ -228,7 +228,7 @@ balance-tune-test: dungeon-rpg-master-build
     moon -C examples/games/card_game test lib --target js --filter '*tuned combat*'
     moon -C examples/games/card_game test lib --target native --filter '*tuned combat*'
     moon -C examples/games/card_game build agent_host --target js --release --deny-warn
-    node --test scripts/balance/*.test.mjs examples/games/dungeon_rpg/agent/agent.test.mjs examples/games/dungeon_rpg/agent/cli.test.mjs examples/games/card_game/agent/agent.test.mjs examples/games/card_game/agent/cli.test.mjs
+    node --test scripts/balance/*.test.ts examples/games/dungeon_rpg/agent/agent.test.mjs examples/games/dungeon_rpg/agent/cli.test.mjs examples/games/card_game/agent/agent.test.mjs examples/games/card_game/agent/cli.test.mjs
 
 # FATHOM UI gates (start dungeon-rpg-dev first).
 dungeon-rpg-ui url="http://localhost:5198":
@@ -246,16 +246,16 @@ dungeon-rpg-ui url="http://localhost:5198":
 
 # AFTERSHIFT: belt-scrolling action with lane evasion and guard breaking.
 belt-action-dev port="5195":
-    node scripts/prepare-moon-deps.mjs examples/games/belt_action
+    node scripts/prepare-moon-deps.ts examples/games/belt_action
     node cmd/kagura/main.ts dev belt_action --port {{port}}
 
 belt-action-test:
-    node scripts/prepare-moon-deps.mjs examples/games/belt_action
+    node scripts/prepare-moon-deps.ts examples/games/belt_action
     moon -C examples/games/belt_action test -p mizchi/belt_action -p mizchi/belt_action/sim --target js
     moon -C examples/games/belt_action test sim --target native
 
 belt-action-e2e:
-    node scripts/prepare-moon-deps.mjs examples/games/belt_action
+    node scripts/prepare-moon-deps.ts examples/games/belt_action
     pnpm exec playwright test -c examples/games/belt_action/playwright.config.mjs
 
 # VESPER: third-person melee, lock-on camera and boss encounters.
@@ -263,7 +263,7 @@ vesper-test:
     moon -C examples/games/vesper check . sim flow --target js --deny-warn
     moon -C examples/games/vesper test . sim flow --target js
     moon -C examples/games/vesper test sim flow --target native
-    node scripts/scene-flow-examples.mjs vesper --check
+    node scripts/scene-flow-examples.ts vesper --check
 
 vesper-e2e:
     pnpm exec playwright test -c examples/games/vesper/playwright.config.mjs
@@ -292,7 +292,7 @@ emberwing-model:
 
 # ASHEN REALMS: a low-poly action RPG with configurable builds.
 hunter-dev:
-    node scripts/dev-server.mjs hacknslash_3d
+    node scripts/dev-server.ts hacknslash_3d
 
 # Rebuild the original sound bank and a WAV audition reel (requires ffmpeg).
 hunter-audio:
@@ -331,9 +331,9 @@ game-components-test: web-runtime-build action-components-test
     moon -C engine/audio test . --target js
     moon test core/procedural3d engine/draw3d engine/scene3d engine/shadow3d engine/render_pipeline3d --target js
     node --test platform_web/host/kagura-ui-sync.test.mjs platform_web/host/kagura-runtime.test.mjs
-    node --test scripts/bench-gate-utils.test.mjs scripts/bench-paired-utils.test.mjs
-    node --test scripts/motion/generation/generation.test.ts scripts/motion/retarget.test.mjs
-    node --test platform_web/host/kagura-controls.test.mjs platform_web/host/kagura-gamepad.test.mjs platform_web/host/kagura-audio.test.mjs platform_web/host/kagura-presentation.test.mjs platform_web/host/kagura-gfx.test.mjs platform_web/host/kagura-profile.test.mjs scripts/profile-web.test.mjs scripts/hacknslash_3d_gpu_perf_utils.test.mjs scripts/web-runtime-assets.test.mjs scripts/web-demo-pages.test.mjs
+    node --test scripts/bench-gate-utils.test.ts scripts/bench-paired-utils.test.ts
+    node --test scripts/motion/generation/generation.test.ts scripts/motion/retarget.test.ts
+    node --test platform_web/host/kagura-controls.test.mjs platform_web/host/kagura-gamepad.test.mjs platform_web/host/kagura-audio.test.mjs platform_web/host/kagura-presentation.test.mjs platform_web/host/kagura-gfx.test.mjs platform_web/host/kagura-profile.test.mjs scripts/profile-web.test.ts scripts/hacknslash_3d_gpu_perf_utils.test.ts scripts/web-runtime-assets.test.ts scripts/web-demo-pages.test.ts
 
 hunter-test: game-components-test
     moon -C examples/games/hacknslash_3d check --target js --deny-warn
@@ -346,12 +346,12 @@ hunter-e2e:
 # Compare per-frame CPU costs, then capture a separate Chrome CPU call graph.
 [positional-arguments]
 hunter-cpu-profile *args:
-    node scripts/hacknslash_3d_cpu_perf.mjs "$@"
+    node scripts/hacknslash_3d_cpu_perf.ts "$@"
 
 # Compare terrain, highlands, live boundary preloading, the horizon and caves.
 [positional-arguments]
 hunter-map-profile *args:
-    node scripts/hacknslash_3d_map_perf.mjs "$@"
+    node scripts/hacknslash_3d_map_perf.ts "$@"
 
 # Any Kagura game URL; no game-specific input or query parameters are assumed.
 [positional-arguments]
@@ -364,21 +364,21 @@ capture-web *args:
     node cmd/kagura/main.ts capture "$@"
 
 hunter-capture:
-    node scripts/capture-web.mjs --url 'http://localhost:8080/?snapshot=playing&frames=0&mute=1' --output output/ashen-hunt.png
+    node scripts/capture-web.ts --url 'http://localhost:8080/?snapshot=playing&frames=0&mute=1' --output output/ashen-hunt.png
 
 # IRON YARD: modeling-playground mech TPS on Kagura's renderer and MoonBit simulation.
 iron-yard-dev:
     node examples/games/iron_yard/scripts/dev.mjs
 
 iron-yard-build:
-    node scripts/prepare-moon-deps.mjs examples/games/iron_yard
+    node scripts/prepare-moon-deps.ts examples/games/iron_yard
     node engine/draw3d/scripts/embed-wgsl.mjs
     node examples/games/iron_yard/scripts/convert-assets.mjs
     moon -C examples/games/iron_yard build --target js --release
     pnpm exec vite build --config examples/games/iron_yard/vite.config.mjs
 
 iron-yard-test:
-    node scripts/prepare-moon-deps.mjs examples/games/iron_yard
+    node scripts/prepare-moon-deps.ts examples/games/iron_yard
     node engine/draw3d/scripts/embed-wgsl.mjs
     moon -C examples/games/iron_yard check --target js --deny-warn
     moon -C examples/games/iron_yard test sim app --target js
@@ -427,7 +427,7 @@ iron-yard-gfx-test:
 # Luna-based integrated authoring workspace (independent MoonBit module).
 studio-install:
     pnpm install --frozen-lockfile
-    node scripts/prepare-moon-deps.mjs editor/studio
+    node scripts/prepare-moon-deps.ts editor/studio
     cd editor/studio && moon check --target js
     cd editor/studio && pnpm install --frozen-lockfile
 
@@ -440,7 +440,7 @@ studio-examples-build *names:
     @node editor/studio/scripts/build-examples.mjs "$@"
 
 studio-check:
-    node scripts/prepare-moon-deps.mjs editor/studio
+    node scripts/prepare-moon-deps.ts editor/studio
     cd editor/studio && pnpm exec tsc -p tsconfig.contracts.json
     cd editor/studio && moon check --target js --deny-warn
     cd editor/studio && moon test --target js
@@ -518,41 +518,41 @@ studio-ci: studio-check studio-build
 # The root workspace, then every example and standalone module.
 fmt:
     moon fmt
-    node scripts/format-projects.mjs
+    node scripts/format-projects.ts
 
 # CI runs this for the modules outside the root workspace (the `format` job).
 fmt-check:
     moon fmt --check
-    node scripts/format-projects.mjs --check
+    node scripts/format-projects.ts --check
 
 check: check-workspace check-examples check-extra-modules
 
 # Resolve registry dependencies and migrate legacy downloaded manifests.
 [positional-arguments]
 moon-deps *directories:
-    node scripts/prepare-moon-deps.mjs "$@"
+    node scripts/prepare-moon-deps.ts "$@"
 
 # The workspace itself, without the example projects.
 check-workspace:
-    node scripts/check-moon-modules.mjs workspace {{target}}
+    node scripts/check-moon-modules.ts workspace {{target}}
 
 # Every example/editor-example project that supports {{target}}.
 #
 # `shard` is "index/total", 1-based; the default runs all of them. CI passes a
 # real shard so the projects divide across runners -- which project belongs to
-# which shard is decided by scripts/example-projects.mjs, not here, so every
+# which shard is decided by scripts/example-projects.ts, not here, so every
 # runner derives the same split.
 check-examples shard="1/1":
-    node scripts/check-moon-modules.mjs examples {{target}} {{shard}}
+    node scripts/check-moon-modules.ts examples {{target}} {{shard}}
 
 
 # Independent editor modules, the Wasm guest and vendored native bindings.
 check-extra-modules:
-    node scripts/check-moon-modules.mjs standalone
+    node scripts/check-moon-modules.ts standalone
 
 # Requires the sibling mizchi/crater checkout; preserve its source interfaces.
 check-external-examples:
-    node scripts/check-moon-modules.mjs external
+    node scripts/check-moon-modules.ts external
 
 modeling3d-check:
     for dir in editor/modeling3d/examples/*/; do { [ -f "$dir/moon.mod.json" ] || [ -f "$dir/moon.mod" ]; } && (cd "$dir" && moon check --deny-warn --target {{target}}); done
@@ -573,7 +573,7 @@ test-workspace: moon-deps
 # Far fewer projects than `check-examples` on native: anything that opens a
 # window is check-only there. See `shard` on `check-examples`.
 test-examples shard="1/1":
-    dirs=$(node scripts/example-projects.mjs --target {{target}} --mode test --shard {{shard}}) || { echo "::error title=example listing failed::scripts/example-projects.mjs"; exit 1; }; for dir in $dirs; do echo "test $dir"; node scripts/prepare-moon-deps.mjs "$dir" && (cd "$dir" && if [ "{{target}}" = "native" ]; then CPATH="$(brew --prefix glfw)/include:${CPATH:-}" LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}" moon test --target native; else moon test --target {{target}}; fi) || { echo "::error file=$dir/moon.mod,title=example test failed::$dir"; exit 1; }; done
+    dirs=$(node scripts/example-projects.ts --target {{target}} --mode test --shard {{shard}}) || { echo "::error title=example listing failed::scripts/example-projects.ts"; exit 1; }; for dir in $dirs; do echo "test $dir"; node scripts/prepare-moon-deps.ts "$dir" && (cd "$dir" && if [ "{{target}}" = "native" ]; then CPATH="$(brew --prefix glfw)/include:${CPATH:-}" LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}" moon test --target native; else moon test --target {{target}}; fi) || { echo "::error file=$dir/moon.mod,title=example test failed::$dir"; exit 1; }; done
 
 modeling3d-test:
     for dir in editor/modeling3d/examples/*/; do { [ -f "$dir/moon.mod.json" ] || [ -f "$dir/moon.mod" ]; } && (cd "$dir" && if [ "{{target}}" = "native" ]; then CPATH="$(brew --prefix glfw)/include:${CPATH:-}" LIBRARY_PATH="$(brew --prefix)/lib:${LIBRARY_PATH:-}" moon test --target native; else moon test --target {{target}}; fi); done
@@ -606,7 +606,7 @@ hacknslash3d-effects-e2e:
 # Update release versions and generated artifacts; --dry-run and --check are read-only.
 [positional-arguments]
 version new_version *args:
-    node scripts/bump-version.mjs "$@"
+    node scripts/bump-version.ts "$@"
 
 # Publish public libraries, runtime adapters and CLI to mooncakes.
 # `just publish-status` validates packaging without uploading.
@@ -627,7 +627,7 @@ bench:
 # Alternate complete workspace runs; preserve samples and report overlapping bands.
 [positional-arguments]
 bench-paired *args:
-    node scripts/bench-paired.mjs --target {{target}} "$@"
+    node scripts/bench-paired.ts --target {{target}} "$@"
 
 # Fast iteration only; final comparisons must use bench-paired's workspace regime.
 bench-landscape:
@@ -650,13 +650,23 @@ hypercube-test:
 hypercube-score files="benchmarks/hypercube/results/v1/*.answers.txt":
     node benchmarks/hypercube/score.mjs {{files}}
 
+# Odin port of part of core (experiments/odin). Needs `odin`, or its path in $ODIN.
+odin-test:
+    mkdir -p output/odin
+    "${ODIN:-odin}" test experiments/odin/tests -vet -strict-style -out:output/odin/tests
+
+# Bit-for-bit comparison with the MoonBit version; `just odin-compare --bench` also times both.
+[positional-arguments]
+odin-compare *args:
+    node experiments/odin/compare.mjs "$@"
+
 bench-gate extra="":
-    node scripts/bench-gate.mjs {{target}} {{extra}}
+    node scripts/bench-gate.ts {{target}} {{extra}}
 
 # Records the median of 3 runs. One run is one sample, and some benchmarks are
-# wider than the gate's own threshold -- see scripts/bench-gate.mjs.
+# wider than the gate's own threshold -- see scripts/bench-gate.ts.
 bench-update extra="--runs 3":
-    node scripts/bench-gate.mjs {{target}} --update {{extra}}
+    node scripts/bench-gate.ts {{target}} --update {{extra}}
 
 test-update:
     moon test --update --target {{target}}
@@ -683,7 +693,7 @@ e2e-vrt-update:
 #   just ui-check output/ui-snapshot.json
 #   just ui-check output/ui-snapshot.json "--image output/frames/ui_demo/ui_demo.png"
 ui-check snapshot extra="":
-    node scripts/ui-integrity-gate.mjs {{snapshot}} {{extra}}
+    node scripts/ui-integrity-gate.ts {{snapshot}} {{extra}}
 
 # 3D scene snapshot gate (`just render <example>` writes <example>.scene3d.json):
 #   just scene3d-check output/frames/arena3d/arena3d.scene3d.json "--allow outside_view@arena/physics"
@@ -694,30 +704,30 @@ scene3d-check snapshot extra="":
 # Default profile is German-style +35% word inflation. Pass
 # --profiles all  for fullwidth / RTL / emoji / digit overflow + missing glyphs.
 ui-i18n-stress snapshot extra="":
-    node scripts/ui-i18n.mjs {{snapshot}} {{extra}}
+    node scripts/ui-i18n.ts {{snapshot}} {{extra}}
 
 # Replay keyboard/gamepad/pointer input and verify real focus movement and pixels.
 ui-interactions example extra="":
-    node scripts/ui-interactions.mjs {{example}} {{extra}}
+    node scripts/ui-interactions.ts {{example}} {{extra}}
 
 # Capture every transition tick, gate intermediate layout and assert settling.
 ui-flipbook example transition extra="":
-    node scripts/ui-flipbook.mjs {{example}} {{transition}} {{extra}}
+    node scripts/ui-flipbook.ts {{example}} {{transition}} {{extra}}
 
 # Ensure verification-only initial-state factories are absent from release artifacts.
 check-capture-release target="js":
-    node scripts/check-capture-release.mjs {{target}}
+    node scripts/check-capture-release.ts {{target}}
 
 # Capture a declared UI state using the native executable.
 # Default backend is cpu (portable 2D rasterizer). Pass --backend gpu for wgpu.
 #   just ui-capture ui_demo
 #   just ui-capture ui_demo idle standard "--backend gpu"
 ui-capture example state="idle" viewport="standard" extra="":
-    node scripts/ui-capture-native.mjs {{example}} {{state}} {{viewport}} {{extra}}
+    node scripts/ui-capture-native.ts {{example}} {{state}} {{viewport}} {{extra}}
 
 # Verify rich canvas metadata through vlmkit's image-only integrity gate.
 ui-vlmkit-check snapshot image out_dir="output/ui-vlmkit-integrity":
-    node scripts/ui-vlmkit-integrity.mjs {{snapshot}} {{image}} {{out_dir}}
+    node scripts/ui-vlmkit-integrity.ts {{snapshot}} {{image}} {{out_dir}}
 
 # Game-declared input states x viewports; baseline updates are explicit.
 #   just ui-matrix ui_demo
@@ -725,18 +735,18 @@ ui-vlmkit-check snapshot image out_dir="output/ui-vlmkit-integrity":
 #   just ui-matrix --all "--backend native"  # skips examples without native support
 #   just ui-matrix hacknslash_3d "--backend gpu"  # 3D wgpu; not JS CI
 ui-matrix example extra="":
-    node scripts/ui-matrix.mjs {{example}} {{extra}}
+    node scripts/ui-matrix.ts {{example}} {{extra}}
 
 # Theme + i18n follow-ups over output/ui-matrix/*.standard cells.
 # i18n gates ui_demo and is advisory for scene games (label rect = glyph box).
 ui-matrix-gates extra="--all":
-    node scripts/ui-matrix-gates.mjs {{extra}}
+    node scripts/ui-matrix-gates.ts {{extra}}
 
 # Convert a UI snapshot into a vlmkit --elements-json payload, so a pixel diff
 # names the UI node that changed instead of a bare region.
 ui-elements snapshot out="output/vlmkit-elements.json":
     mkdir -p "$(dirname {{out}})"
-    node scripts/ui-snapshot-to-vlmkit-elements.mjs {{snapshot}} -o {{out}}
+    node scripts/ui-snapshot-to-vlmkit-elements.ts {{snapshot}} -o {{out}}
 
 # Vet a sprite / icon before it enters a UI slot (browser-free PNG math).
 ui-asset-check asset extra="":
@@ -744,11 +754,11 @@ ui-asset-check asset extra="":
 
 # Check a frame against the example's declared theme tokens.
 ui-theme-check image theme="examples/demos-2d/ui_demo/editor/theme.json":
-    node scripts/ui-theme.mjs {{image}} {{theme}}
+    node scripts/ui-theme.ts {{image}} {{theme}}
 
 # Run `vlmkit check asset` for every entry in the example's editor/assets.json.
 ui-assets example extra="":
-    node scripts/ui-assets.mjs {{example}} {{extra}}
+    node scripts/ui-assets.ts {{example}} {{extra}}
 
 # Render one frame of an example directly: no browser, no GPU, no Playwright.
 # The engine's headless path runs the example's own update/draw and rasterizes
@@ -757,16 +767,16 @@ ui-assets example extra="":
 #   just render ui_demo "--frames 3"
 #   just render ui_demo "--state hover --cursor 100,74"
 render example extra="":
-    node scripts/render-frame.mjs {{example}} {{extra}}
+    node scripts/render-frame.ts {{example}} {{extra}}
 
 # Browser-free visual regression gate. Renders every entry in
-# `scripts/frame-vrt-manifest.mjs` through the CPU rasterizer and compares it
+# `scripts/frame-vrt-manifest.ts` through the CPU rasterizer and compares it
 # to a committed baseline. Unlike `e2e-vrt` this actually gates: the frames are
 # pure arithmetic, so they are byte-identical run to run.
 #   just frame-vrt              # check everything
 #   just frame-vrt ui_demo      # just one example's entries
 frame-vrt extra="":
-    node scripts/frame-vrt.mjs {{extra}}
+    node scripts/frame-vrt.ts {{extra}}
 
 # Play every saved playtest: examples/*/*/playtests/*.json. No browser, no GPU.
 # Save one with `just kagura play <example> "..." --save <file>`.
@@ -783,7 +793,7 @@ play-tests:
 # Re-pin the frame baselines after an intended visual change. Read the diff
 # first -- `just frame-vrt` prints which UI node moved.
 frame-vrt-update extra="":
-    node scripts/frame-vrt.mjs --update {{extra}}
+    node scripts/frame-vrt.ts --update {{extra}}
 
 # Visual review loop: render a frame, run the deterministic gates over it, then
 # ask a VLM only about what a gate cannot measure (hierarchy, balance,
@@ -793,13 +803,13 @@ frame-vrt-update extra="":
 #   just vlm-ui-review ui_demo "--frames 3 --dry-run"
 #   OPENROUTER_API_KEY=... just vlm-ui-review ui_demo "--frames 3"
 vlm-ui-review example extra="":
-    node scripts/vlm-ui-review.mjs {{example}} {{extra}}
+    node scripts/vlm-ui-review.ts {{example}} {{extra}}
 
 # Hold the example bundle and serve POST /review jobs. Defaults to --dry-run.
 #   just vlm-ui-daemon-start ui_demo
 #   OPENROUTER_API_KEY=... just vlm-ui-daemon-start ui_demo "--execute"
 vlm-ui-daemon-start example extra="":
-    node scripts/vlm-ui-daemon.mjs {{example}} {{extra}}
+    node scripts/vlm-ui-daemon.ts {{example}} {{extra}}
 
 native-vrt:
     cd examples/smoke/native_vrt && {{glfw_env}} moon run . --target native
@@ -835,22 +845,22 @@ capture example out_dir="output/capture" extra="":
     if [ -z "$dir" ]; then echo "example not found: {{example}}"; exit 1; fi
     mkdir -p "{{out_dir}}"
     out="$(cd "{{out_dir}}" && pwd)"
-    node scripts/stage-capture-config.mjs --example-dir "$dir" --out-dir "$out" {{extra}}
+    node scripts/stage-capture-config.ts --example-dir "$dir" --out-dir "$out" {{extra}}
     # Real GPU pixels need the native hooks, which the game itself cannot import.
     case " {{extra}} " in
-      *" gpu "*) node scripts/run-native.mjs "$(basename "$dir")" ;;
+      *" gpu "*) node scripts/run-native.ts "$(basename "$dir")" ;;
       *) (cd "$dir" && moon run . --target native) ;;
     esac
     rm -f "$dir/kagura_native_capture_config.txt"
 
 hacknslash3d-gpu-perf port="8282" samples="120" warmup="30" extra="--headed":
-    node scripts/hacknslash_3d_gpu_perf.mjs --serve --port {{port}} --samples {{samples}} --warmup {{warmup}} {{extra}}
+    node scripts/hacknslash_3d_gpu_perf.ts --serve --port {{port}} --samples {{samples}} --warmup {{warmup}} {{extra}}
 
 info:
     moon info
 
 dev name:
-    node scripts/dev-server.mjs {{name}}
+    node scripts/dev-server.ts {{name}}
 
 # Picture (or GLB) -> rigged model -> playable character in arena3d. Calls paid
 # fal APIs; a re-run continues where the last one stopped.
@@ -858,14 +868,14 @@ dev name:
 #   just character wyvern "--image wyvern.png --kind dragon"
 # Guide: docs/tools/character-pipeline.md
 character name="" options="":
-    node scripts/character-pipeline.mjs {{name}} {{options}}
+    node scripts/character-pipeline.ts {{name}} {{options}}
 
 # YouTube or local video -> motion of a character made by `just character`.
 #   just motion stroll "--url https://www.youtube.com/watch?v=... --from 1 --to 6 --character knight --as walk"
 # Guide: docs/tools/motion-capture.md
 [positional-arguments]
 motion *args:
-    @node scripts/motion-pipeline.mjs "$@"
+    @node scripts/motion-pipeline.ts "$@"
 
 fal-trellis-demo-generate image="" extra="":
     test -n "{{image}}"
@@ -941,35 +951,35 @@ vlm-apply target="" patch="" extra="":
     node editor/modeling3d/scripts/model-authoring-vlm-apply-patch.mjs --target {{target}} --patch {{patch}} {{extra}}
 
 run-native name:
-    node scripts/run-native.mjs {{name}}
+    node scripts/run-native.ts {{name}}
 
 pages:
     bash scripts/build-pages.sh
 
 pages-test url="http://127.0.0.1:8082/kagura/":
-    KAGURA_PAGES_URL="{{url}}" pnpm exec playwright test -c playwright.pages.config.mjs
+    KAGURA_PAGES_URL="{{url}}" pnpm exec playwright test -c playwright.pages.config.ts
 
 pages-gallery-test:
-    node --test scripts/example-catalog.test.mjs scripts/pages-game-gallery.test.mjs scripts/web-demo-pages.test.mjs scripts/web-demo-package.test.mjs
+    node --test scripts/example-catalog.test.ts scripts/pages-game-gallery.test.ts scripts/web-demo-pages.test.ts scripts/web-demo-package.test.ts
 
 # Check gallery links, ways back and Studio links in the _site built by `just pages`.
 pages-gallery-e2e:
-    pnpm exec playwright test -c playwright.pages.config.mjs --trace off e2e/pages-gallery.spec.ts
+    pnpm exec playwright test -c playwright.pages.config.ts --trace off e2e/pages-gallery.spec.ts
 
 # Refresh checked-in screenshots from a running Pages build, then run `just pages` again.
 pages-thumbnails url="http://127.0.0.1:8082/kagura/":
-    KAGURA_PAGES_URL="{{url}}" KAGURA_UPDATE_THUMBNAILS=1 pnpm exec playwright test -c playwright.pages.config.mjs e2e/pages-thumbnails.spec.ts
+    KAGURA_PAGES_URL="{{url}}" KAGURA_UPDATE_THUMBNAILS=1 pnpm exec playwright test -c playwright.pages.config.ts e2e/pages-thumbnails.spec.ts
 
 check-release:
-    node --test scripts/*.test.mjs scripts/*.test.ts
-    node scripts/check-moon-release.mjs
-    node scripts/check-moon-boundaries.mjs
-    node scripts/prepare-moon-release.mjs --dry-run
+    node --test scripts/*.test.ts
+    node scripts/check-moon-release.ts
+    node scripts/check-moon-boundaries.ts
+    node scripts/prepare-moon-release.ts --dry-run
     moon check --deny-warn --target js
     moon check --deny-warn --target native
 
 release-stage out_dir=".moon-release":
-    node scripts/prepare-moon-release.mjs --out {{out_dir}}
+    node scripts/prepare-moon-release.ts --out {{out_dir}}
 
 release-manifests out_dir=".moon-release":
     just release-stage {{out_dir}}
@@ -992,7 +1002,7 @@ balance-hypothesis-record out_dir="examples/games/hacknslash_3d/data/hackslash/a
 # 60Hz it holds up. Reporting only -- wake latency has scheduler outliers, so a
 # gate would flake. Run it when assets/web/kagura-wasm-worker.js changes.
 bench-frame-clock extra="":
-    node scripts/bench-frame-clock.mjs {{extra}}
+    node scripts/bench-frame-clock.ts {{extra}}
 
 # Build the wasm1 guest that links moonbitlang/async and run it both ways:
 # single-threaded under assets/web/kagura-wasm-host.js, and in a worker with a
@@ -1004,10 +1014,10 @@ wasm-host-smoke:
 
 # WASM game host tasks
 wasm-wire-generate:
-    node scripts/generate-guest-wire.mjs
+    node scripts/generate-guest-wire.ts
 
 wasm-wire-check:
-    node scripts/generate-guest-wire.mjs --check
+    node scripts/generate-guest-wire.ts --check
 
 wasm-build-moonbit:
     cd examples/experimental/wasm_game/guest/moonbit && moon build --target wasm
@@ -1071,20 +1081,20 @@ scene-flow-test: web-runtime-build
 # Build the exact MoonBit declarations also imported by each game's runtime.
 [positional-arguments]
 scene-flow-examples-build *args:
-    node scripts/scene-flow-examples.mjs "$@"
+    node scripts/scene-flow-examples.ts "$@"
 
 scene-flow-examples-check:
-    node scripts/scene-flow-examples.mjs --check
-    node --test scripts/scene-flow-examples.test.mjs
+    node scripts/scene-flow-examples.ts --check
+    node --test scripts/scene-flow-examples.test.ts
 
 scene-flow-examples-test: scene-flow-test scene-flow-examples-check
-    node scripts/test-scene-flow-examples.mjs
+    node scripts/test-scene-flow-examples.ts
 
 scene-flow-check file="game/scene_flow/example.json":
-    node scripts/scene-flow.mjs {{quote(file)}}
+    node scripts/scene-flow.ts {{quote(file)}}
 
 scene-flow-mermaid file="game/scene_flow/example.json":
-    node scripts/scene-flow.mjs --mermaid {{quote(file)}}
+    node scripts/scene-flow.ts --mermaid {{quote(file)}}
 
 scene-flow-e2e:
     cd editor/studio && pnpm exec playwright test e2e/scene-flow.spec.mjs
@@ -1132,4 +1142,4 @@ studio-inspection-test:
 
 # Fails when code for inspection remains in the unminified release artifact.
 studio-inspection-release-check:
-    node scripts/check-inspection-release.mjs {{target}}
+    node scripts/check-inspection-release.ts {{target}}

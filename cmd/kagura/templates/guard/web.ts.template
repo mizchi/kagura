@@ -2,13 +2,11 @@ import {initWebGPU, setupGlobalState, showStartupError} from './runtime/kagura-i
 import {installAudioHelpers} from './runtime/kagura-audio.js';
 import {installGfxHelpers} from './runtime/kagura-gfx.js';
 import bundle from './factory-output.json';
-import {describe, enemyThreat} from './observation.mjs';
+import {describe, enemyThreat} from './observation.ts';
+import type {Action, Battle, Observation} from './observation.ts';
 
 const {modeling, effects, motion, balance, feedback} = bundle.artifacts;
-type Observation = ReturnType<typeof describe>;
-/** What the MoonBit rules answer; `intercepted` and `damage` tell of the last turn. */
-interface State {ally: number; foe: number; charged: boolean; intercepted?: boolean; damage?: number}
-interface Decision {before: Observation; action: string; after: Observation}
+interface Decision {before: Observation; action: Action; after: Observation}
 interface Trial {variant: string; situation: number; decisions: Decision[]}
 type Rect = [x: number, y: number, width: number, height: number, color: number];
 
@@ -16,7 +14,7 @@ const el = <E extends HTMLElement = HTMLElement>(id: string) => document.getElem
 const button = (id: string) => el<HTMLButtonElement>(id);
 const situation = el<HTMLSelectElement>('situation'), variant = el<HTMLSelectElement>('variant');
 const variants: Record<string, number> = balance.variants;
-let state: State, turnIndex: number, lastAction: string | null, trial: Trial | null, actionAt = -Infinity;
+let state: Battle, turnIndex: number, lastAction: Action | undefined, trial: Trial | null, actionAt = -Infinity;
 let turn: ((ally: number, foe: number, charged: boolean, threat: boolean, guard: boolean, bonus: number) => string) | undefined;
 let strikeDamage: ((charged: boolean, bonus: number) => number) | undefined;
 const trials: Trial[] = [];
@@ -41,7 +39,7 @@ function reset() {
   state = {ally:s.ally, foe:s.foe, charged:false};
   turnIndex = 0;
   trial = null;
-  lastAction = null;
+  lastAction = undefined;
   actionAt = -Infinity;
   paint();
 }

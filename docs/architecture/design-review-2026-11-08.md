@@ -71,7 +71,7 @@ init / input / draw と3言語 guest の config / draw header を検査する。
 
 ## D5: 対応版へ更新し、ソース補修を撤去する
 
-[prepare-moon-deps.mjs](../../scripts/prepare-moon-deps.mjs) は、compiler の診断文を
+[prepare-moon-deps.ts](../../scripts/prepare-moon-deps.ts) は、compiler の診断文を
 解析せず cache 内の旧 manifest を列挙する。check plan の target を使うため、
 native 専用 module を誤って wasm として準備しない。
 
@@ -90,10 +90,10 @@ crater は `0.19.2` へ全 example の依存を更新し、`crater-layout` と
 
 ## D6: plan を実行と検査に使う
 
-[check catalog](../../scripts/moon-check-catalog.mjs) が独立 module、対応 target、
+[check catalog](../../scripts/moon-check-catalog.ts) が独立 module、対応 target、
 外部 checkout 要否を保持する。
-[check plan](../../scripts/moon-check-plan.mjs) は workspace、動的な example 一覧、
-catalog を組み合わせ、[CLI](../../scripts/check-moon-modules.mjs) が実行する。
+[check plan](../../scripts/moon-check-plan.ts) は workspace、動的な example 一覧、
+catalog を組み合わせ、[CLI](../../scripts/check-moon-modules.ts) が実行する。
 justfile に module 一覧を重ねて定義しない。
 
 網羅性テストも同じ plan を使い、単に path が recipe に書かれているかでは判定しない。

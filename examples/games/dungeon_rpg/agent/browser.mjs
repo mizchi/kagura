@@ -1,4 +1,4 @@
-import {AgentError,int32} from '../../../../scripts/agents/errors.mjs';
+import {AgentError,int32} from '../../../../scripts/agents/errors.ts';
 import {freeze} from './headless.mjs';
 
 /** The caller owns a separate Playwright page/context, never the user's save. */

@@ -10,7 +10,7 @@ import {createHeadlessSession} from './headless.mjs';
 import {runAgent} from './runner.mjs';
 import {testPolicy} from './test-policy.mjs';
 
-const script=fileURLToPath(new URL('../../../../scripts/dungeon-rpg-agent.mjs',import.meta.url));
+const script=fileURLToPath(new URL('../../../../scripts/dungeon-rpg-agent.ts',import.meta.url));
 const run=promisify(execFile);
 test('CLI help and dry run require neither credentials nor a renderer',async()=>{
   assert.match((await run(process.execPath,[script,'--help'])).stdout,/--watch/);

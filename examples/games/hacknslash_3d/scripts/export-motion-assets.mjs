@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolveBuildArtifact } from "../../../../scripts/moon-build-artifact-utils.mjs";
+import { resolveBuildArtifact } from "../../../../scripts/moon-build-artifact-utils.ts";
 import { validateMotionAsset } from "../../../../editor/studio/motions/contract.mjs";
 import { roundMotionAsset } from "./motion-asset-json.mjs";
 const root = new URL("../", import.meta.url);

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {captureGameFrame} from '../../../../scripts/capture-web.ts';
 async function start(page){
   await page.goto('/?snapshot=melee&seed=42');
   await page.waitForFunction(()=>globalThis.__ashenHud?.combat&&globalThis.__ashenHunt);

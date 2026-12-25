@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2024",
+    "module": "NodeNext",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": [
+    "*.config.ts",
+    "cmd/kagura/*.ts",
+    "cmd/kagura/play/*.ts",
+    "cmd/kagura/e2e/*.ts",
+    "scripts",
+    "e2e",
+    "benchmarks/idea-to-game/measure.ts"
+  ]
+}

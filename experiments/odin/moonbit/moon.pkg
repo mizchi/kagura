@@ -1,0 +1,10 @@
+import {
+  "mizchi/geom/vector",
+  "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/physics2d",
+  "mizchi/kagura_core/random",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {existsSync, globSync, readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import test from 'node:test';
-import {REPO_ROOT} from './example-dirs.mjs';
-import {parseMoonPkgImports} from './moon-boundary-utils.mjs';
+import {REPO_ROOT} from './example-dirs.ts';
+import {parseMoonPkgImports} from './moon-boundary-utils.ts';
 
 const PLAYKIT = 'mizchi/kagura_playkit';
 
@@ -14,7 +14,7 @@ const OWN_DRAWING: Record<string, string> = {
 
 const games = globSync('examples/games/*/moon.pkg', {cwd: REPO_ROOT})
   .filter(file => parseMoonPkgImports(readFileSync(join(REPO_ROOT, file), 'utf8'))
-    .some((dep: {path: string}) => dep.path === PLAYKIT))
+    .some(dep => dep.path === PLAYKIT))
   .map(file => dirname(file))
   .sort();
 

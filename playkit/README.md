@@ -62,7 +62,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 - `canvas.modal()` より前のボタンは押せなくなります。窓を重ねるときに使います。
 - 文字の大きさは整数倍にします。1倍で全角 16 px、半角 8 px です。
 - パネルや窓の中の文字は、テーマの色(`ui.ink`、`ui.gold` など)で書きます。盤面の絵と、盤面に重ねる文字は、`colors.mbt` の明るい色(`@kit.gold` など)を使います。明るいテーマでは同じ名前でも濃さが違います。
-- 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、いまの画面を `@scene_flow.SceneState` で持ちます。宣言に無い切り替えをすると止まります。変えたら `node scripts/scene-flow-examples.mjs <ゲーム>` で `editor/scene-flow.json` を作り直します。
+- 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、いまの画面を `@scene_flow.SceneState` で持ちます。宣言に無い切り替えをすると止まります。変えたら `node scripts/scene-flow-examples.ts <ゲーム>` で `editor/scene-flow.json` を作り直します。
 
 ## テーマ
 

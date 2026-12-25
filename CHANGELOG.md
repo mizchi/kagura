@@ -10,8 +10,10 @@ All notable changes to this project will be documented in this file.
   longer a bare `@engine.run` loop. `--factory` projects keep the bare loop.
 - Projects made by `kagura new --web` use TypeScript: `web.ts` and `vite.config.ts`
   instead of `web.mjs` and `vite.config.mjs`. A factory kit that replaces the page script
-  has to supply `web.ts`, or its own `index.html`. The CLI's host is TypeScript too: from a
-  checkout run `node cmd/kagura/main.ts`.
+  has to supply `web.ts`, or its own `index.html`. The runner of a factory project is
+  `factory/run.ts`, and the steps of the guard kit are `.ts` too. The CLI's host is
+  TypeScript as well: from a checkout run `node cmd/kagura/main.ts`. The tools in
+  `scripts/` have the extension `.ts` instead of `.mjs`; Node.js 24 runs them directly.
 - Remove `-lwgpu_native` and the `KAGURA_NATIVE_WGPU_*` variables from the
   `cc-link-flags` of native executables. Those variables are gone, and wgpu-native
   v27 cannot be linked next to v29. An executable that imports
@@ -199,6 +201,8 @@ All notable changes to this project will be documented in this file.
 - Colored instanced draws keep every instance. Beyond 256 they dropped the rest; the
   `push_instanced_*_with_color_optimization_and_view_projection` functions now split
   the crowd into several draws. `draw3d.instanced_max_instances()` returns the limit.
+- `physics3d`: joints turn their anchors with the bodies. Anchors away from the center
+  pointed the wrong way, even on bodies that were not rotated.
 - `terrain3d.grid_to_mesh3d`: floors and the top, bottom, left and right of walls face
   outward. They faced inward, so they were not drawn. Code that reversed the indices
   to work around this has to stop doing so.
@@ -223,6 +227,8 @@ All notable changes to this project will be documented in this file.
 - Images given to `web_runtime_hooks` reach the native renderer. They were drawn white.
 - Native rendering no longer drops triangles after the first 4,096 in a frame.
 - Native sprites keep their texture colors, and `blend` is applied.
+- `physics2d` and `physics3d`: `contact_hertz: 0` makes contacts rigid. They stop bodies
+  but do not push overlap out. Bodies used to fall through each other or turn into NaN.
 - Two or more texture patches between frames all reach the GPU.
 - Native frames no longer wait for the GPU to copy pixels back unless something
   reads them, and a new color no longer compiles a new pipeline.

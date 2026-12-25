@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { PNG } from "pngjs";
-import { captureGameFrame } from "../../../../scripts/capture-web.mjs";
+import { captureGameFrame } from "../../../../scripts/capture-web.ts";
 
 for (const mobile of [false, true]) {
   test(`charge is usable with ${mobile ? "touch" : "physical Dvorak C"}, locks equipment and cancels with dodge`, async ({

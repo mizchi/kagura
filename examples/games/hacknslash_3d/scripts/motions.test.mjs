@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { restoreMotionSource } from "../../../../scripts/motion/fbx.mjs";
-import { emitMoonBitClip } from "../../../../scripts/motion/retarget.mjs";
+import { restoreMotionSource } from "../../../../scripts/motion/fbx.ts";
+import { emitMoonBitClip } from "../../../../scripts/motion/retarget.ts";
 import { bakeGameMotion } from "./bake-game-motion.mjs";
 const root = new URL("../motions/", import.meta.url);
 const json = async (path) =>

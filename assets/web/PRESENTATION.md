@@ -65,7 +65,7 @@ just capture-web --url http://localhost:8080/ --output output/game.png
 just hunter-capture
 ```
 
-Playwrightでは `scripts/capture-web.mjs` の `captureGameFrame(page, {path})` を使う。
+Playwrightでは `scripts/capture-web.ts` の `captureGameFrame(page, {path})` を使う。
 共通ランタイムの描画開始とGPUの処理完了を待ち、登録されたゲームの表示領域をCSS pxで保存する。
 `data-kagura-overlay` の操作ガイドを除外し、ゲームの表示領域に含まれるHUD・操作ボタンは残す。
 初期化に失敗した場合はタイムアウトし、ページ全体の撮影にはフォールバックしない。

@@ -119,7 +119,7 @@ test('AI pipeline retries one rejected design and verifies the independent edito
     chmodSync(agent,0o755);
     const env = {...process.env, PATH:join(dir,'bin') + delimiter + process.env.PATH};
     execFileSync(process.execPath,[resolve(import.meta.dirname,'../main.ts'),'new',game,'--web','--factory','guard']);
-    const args = ['factory/run.mjs','--use','balance=factory/pipelines/balance-ai.json'];
+    const args = ['factory/run.ts','--use','balance=factory/pipelines/balance-ai.json'];
     execFileSync(process.execPath,args,{cwd:game,env});
     const json = (path: string) => JSON.parse(readFileSync(join(game,path),'utf8'));
     const published = json('factory-output.json');

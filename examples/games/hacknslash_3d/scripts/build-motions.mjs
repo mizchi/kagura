@@ -4,8 +4,8 @@ import {
   parseMotionFbx,
   serializeMotionSource,
   restoreMotionSource,
-} from "../../../../scripts/motion/fbx.mjs";
-import { emitMoonBitClip } from "../../../../scripts/motion/retarget.mjs";
+} from "../../../../scripts/motion/fbx.ts";
+import { emitMoonBitClip } from "../../../../scripts/motion/retarget.ts";
 
 import { bakeGameMotion } from "./bake-game-motion.mjs";
 import { hunterMotionProfile } from "./hunter-motion-profile.mjs";

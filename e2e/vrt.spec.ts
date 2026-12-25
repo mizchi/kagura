@@ -1,7 +1,7 @@
 import { errors, test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-import { EXAMPLE_ROOT, findExampleCategory } from "../scripts/example-dirs.mjs";
+import { EXAMPLE_ROOT, findExampleCategory } from "../scripts/example-dirs.ts";
 
 // Per-example readback coverage baselines (see vrt-readback-baselines.json).
 const READBACK_BASELINES = JSON.parse(
@@ -193,7 +193,7 @@ for (const { name, params, tick, suffix } of SNAPSHOT_TESTS) {
     await waitForKaguraReady(page);
     if (tick > 0) {
       await page.waitForFunction(
-        (target) =>
+        (target: number) =>
           ((globalThis as { __kaguraSnapshotTick?: number }).__kaguraSnapshotTick ?? 0) >= target,
         tick,
         { timeout: 10_000 },

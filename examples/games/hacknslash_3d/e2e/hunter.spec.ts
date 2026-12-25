@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { captureGameFrame } from '../../../../scripts/capture-web.mjs';
+import { captureGameFrame } from '../../../../scripts/capture-web.ts';
 const snapshot = page => page.evaluate(() => globalThis.__ashenHunt);
 
 test.afterEach(async ({ page }, testInfo) => {

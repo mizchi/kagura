@@ -222,6 +222,9 @@ All notable changes to this project will be documented in this file.
 - `physics2d` and `physics3d`: `step(0)` leaves the bodies and contacts as they are.
   It used to turn every body in contact into NaN on the following step. Forces applied
   before it are still dropped.
+- `MixerAudioContext.current_position` returns seconds, as documented. It returned
+  frames of the clip. Code that divided the result by the sample rate has to stop
+  doing so.
 
 ## [0.8.0] - 2026-12-23
 

@@ -873,3 +873,21 @@ test "MixerAudioContext pause_bgm and resume_bgm" {
   }
   ctx.stop_bgm()
 }
+
+///|
+test "MixerAudioContext reports and takes positions in seconds" {
+  // The clip has another rate than the mixer, and seconds do not depend on either.
+  let format = pcm16_format(22050, 2)
+  let clip = new_audio_clip(format, Bytes::make(22050 * 4 * 2, 0), false)
+  let ctx = MixerAudioContext::new(44100)
+  let id = ctx.create_player(clip)
+  assert_eq(ctx.current_position(id), 0.0)
+  ctx.play(id)
+  ctx.render(22050, FixedArray::make(22050 * 2, 0.0))
+  assert_true(approx(ctx.current_position(id), 0.5))
+  ctx.seek(id, 1.25)
+  assert_true(approx(ctx.current_position(id), 1.25))
+  // What it reports can be passed back to `seek`.
+  ctx.seek(id, ctx.current_position(id))
+  assert_true(approx(ctx.current_position(id), 1.25))
+}

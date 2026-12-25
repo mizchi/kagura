@@ -170,6 +170,7 @@ pub(all) struct DistanceJoint3D {
   local_anchor_a : @math3d.Vec3
   local_anchor_b : @math3d.Vec3
   rest_length : Double
+  /// Stiffness of the joint. At 0 it is rigid, and `damping_ratio` is not used.
   hertz : Double
   damping_ratio : Double
 }
@@ -195,6 +196,7 @@ pub(all) struct BallJoint3D {
   body_b_id : Int32
   local_anchor_a : @math3d.Vec3
   local_anchor_b : @math3d.Vec3
+  /// Stiffness of the joint. At 0 it is rigid, and `damping_ratio` is not used.
   hertz : Double
   damping_ratio : Double
 }

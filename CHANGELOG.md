@@ -205,6 +205,8 @@ All notable changes to this project will be documented in this file.
   Bones are named after their nodes.
 - `kagura_engine/gltf`: a node transform stored as `matrix` is applied. It used to
   be ignored, so the node and its children lost their position, rotation and scale.
+- `physics2d` and `physics3d`: a joint with `hertz: 0` is rigid. It used to have no
+  effect at all.
 - `just run-native` opens a window for the games that also run in the browser. They
   used to exit with "Native runtime hooks are not installed".
   `--backend gpu` captures work for them too.

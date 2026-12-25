@@ -2,6 +2,29 @@
 let joint_pi3d : Double = 3.14159265358979323846
 
 ///|
+/// The softness of a joint and the rate at which it closes its position error,
+/// as `(gamma, bias_coefficient)`.
+fn joint_softness3d(
+  hertz : Double,
+  damping_ratio : Double,
+  sub_dt : Double,
+) -> (Double, Double) {
+  if hertz == 0.0 {
+    // A rigid joint: no softness, whatever the masses. It still has to close the
+    // position error, or it would drift apart. The rate is the one of a joint
+    // with 60 hertz and a damping ratio of 2, the defaults of Box2D v3 for rigid
+    // joints. Closing half of the error or more in each substep made rotating
+    // bodies blow up.
+    let omega = 2.0 * joint_pi3d * 60.0
+    return (0.0, omega / (2.0 * 2.0 + sub_dt * omega))
+  }
+  let omega = 2.0 * joint_pi3d * hertz
+  let gamma = 1.0 /
+    (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
+  (gamma, sub_dt * omega * omega * gamma)
+}
+
+///|
 fn rotate_by_quat(v : @math3d.Vec3, q : @math3d.Quaternion) -> @math3d.Vec3 {
   // Rotate vector v by quaternion q: q * v * q^-1
   let qv = @math3d.Quaternion::new(0.0, v.x, v.y, v.z)
@@ -47,10 +70,7 @@ pub fn precompute_distance_joint3d(
     r_a_cross_n.dot(r_a_cross_n) * a.inv_inertia +
     r_b_cross_n.dot(r_b_cross_n) * b.inv_inertia
   // Soft constraint params
-  let omega = 2.0 * joint_pi3d * joint.hertz
-  let gamma = 1.0 /
-    (sub_dt * (2.0 * joint.damping_ratio * omega + sub_dt * omega * omega))
-  let beta = sub_dt * omega * omega * gamma
+  let (gamma, beta) = joint_softness3d(joint.hertz, joint.damping_ratio, sub_dt)
   let effective_mass = if k + gamma > 1.0e-12 { 1.0 / (k + gamma) } else { 0.0 }
   let unbiased_effective_mass = if k > 1.0e-12 { 1.0 / k } else { 0.0 }
   Some({
@@ -167,10 +187,7 @@ pub fn precompute_ball_joint3d(
   let r_a = rotate_by_quat(joint.local_anchor_a, a.rotation)
   let r_b = rotate_by_quat(joint.local_anchor_b, b.rotation)
   // Soft constraint params
-  let omega = 2.0 * joint_pi3d * joint.hertz
-  let gamma = 1.0 /
-    (sub_dt * (2.0 * joint.damping_ratio * omega + sub_dt * omega * omega))
-  let beta = sub_dt * omega * omega * gamma
+  let (gamma, beta) = joint_softness3d(joint.hertz, joint.damping_ratio, sub_dt)
   // Effective mass for each axis
   let ux = @math3d.Vec3::unit_x()
   let uy = @math3d.Vec3::unit_y()

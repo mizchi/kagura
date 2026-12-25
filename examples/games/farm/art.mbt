@@ -166,7 +166,7 @@ fn draw_good(
   x : Double,
   y : Double,
 ) -> Unit {
-  let color = good_color(good)
+  let color = ui.legible(good_color(good), ratio=3.0)
   match good {
     Produce(crop) => draw_produce(canvas, crop, x + 16.0, y + 15.0)
     Egg => canvas.tile((34, 17), x, y, color)
@@ -184,11 +184,15 @@ fn draw_ware(
   x : Double,
   y : Double,
 ) -> Unit {
+  fn picture(tile : (Int32, Int32), color : Int32) {
+    canvas.tile(tile, x, y, ui.legible(color, ratio=3.0))
+  }
+
   match ware {
     Sprinkler => draw_sprinkler(canvas, x + 16.0, y + 16.0)
-    WateringCan => canvas.tile((46, 3), x, y, 0x9fd0ff)
-    Pickaxe => canvas.tile((43, 5), x, y, 0xe6e9ef)
-    Coop => canvas.tile((2, 21), x, y, 0xf2b98a)
-    Hen => canvas.tile((26, 7), x, y, 0xfff2d6)
+    WateringCan => picture((46, 3), 0x9fd0ff)
+    Pickaxe => picture((43, 5), 0xe6e9ef)
+    Coop => picture((2, 21), 0xf2b98a)
+    Hen => picture((26, 7), 0xfff2d6)
   }
 }

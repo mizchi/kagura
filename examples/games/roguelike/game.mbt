@@ -247,7 +247,7 @@ fn Rogue::carry_on(self : Rogue) -> Unit {
     self.blocked = pause
     let text = pause_text(world, why)
     if text != "" {
-      self.note(text, @kit.sky)
+      self.note(text, ui.sky)
     }
   } else if bold && self.auto == Exploring {
     self.blocked = Some(Sleeper)

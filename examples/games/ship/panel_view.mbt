@@ -10,7 +10,7 @@ fn ShipGame::draw_panels(
   canvas : @kit.Canvas,
   battle : @sim.Battle,
 ) -> Unit {
-  canvas.rect(0.0, panel_y - 4.0, 960.0, 210.0, @kit.night)
+  canvas.rect(0.0, panel_y - 4.0, 960.0, 210.0, ui.page)
   canvas.panel(8.0, panel_y, 226.0, panel_h)
   if self.knows_power() {
     draw_power(canvas, battle.ship)
@@ -22,7 +22,7 @@ fn ShipGame::draw_panels(
     if i < battle.ship.guns.length() {
       draw_gun(canvas, battle, i, x)
     } else {
-      canvas.frame(x, panel_y, 100.0, panel_h, 0x2a3348)
+      canvas.frame(x, panel_y, 100.0, panel_h, ui.off_edge)
     }
   }
   draw_trigger(canvas, battle)
@@ -32,7 +32,7 @@ fn ShipGame::draw_panels(
 ///|
 /// Until there is power to share, the same place reminds what each target does.
 fn draw_aims(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
-  canvas.text(18.0, panel_y + 8.0, "狙う部屋と効果", color=@kit.dim)
+  canvas.text(18.0, panel_y + 8.0, "狙う部屋と効果", color=ui.dim)
   for i, room in battle.foe.rooms {
     let y = panel_y + 32.0 + i.to_double() * 36.0
     let effect = match room.part {
@@ -46,9 +46,9 @@ fn draw_aims(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
       54.0,
       y,
       part_name(room.part),
-      color=if battle.target == Some(room.part) { @kit.gold } else { @kit.ink },
+      color=if battle.target == Some(room.part) { ui.gold } else { ui.ink },
     )
-    canvas.text(54.0, y + 17.0, effect, color=soft)
+    canvas.text(54.0, y + 17.0, effect, color=ui.soft)
   }
 }
 
@@ -65,13 +65,13 @@ fn power_label(part : @sim.Part) -> String {
 ///|
 fn draw_power(canvas : @kit.Canvas, ship : @sim.Ship) -> Unit {
   let spare = ship.spare()
-  canvas.text(18.0, panel_y + 6.0, "動力", color=@kit.dim)
+  canvas.text(18.0, panel_y + 6.0, "動力", color=ui.dim)
   canvas.text(
     224.0,
     panel_y + 6.0,
     "余り \{spare} / \{ship.reactor}",
     align=Right,
-    color=if spare > 0 { @kit.gold } else { @kit.dim },
+    color=if spare > 0 { ui.gold } else { ui.dim },
   )
   for i, part in @sim.powered {
     let x = 13.0 + i.to_double() * 55.0
@@ -83,7 +83,7 @@ fn draw_power(canvas : @kit.Canvas, ship : @sim.Ship) -> Unit {
       25.0,
       "+ " + "QWER"[i:i + 1].to_owned(),
       hotkey=letter("QWER", i),
-      color=if ship.power_problem(part) == "" { go_fill } else { 0x2a3348 },
+      color=if ship.power_problem(part) == "" { ui.go } else { ui.off_edge },
     )
     draw_cells(canvas, ship.room(part), x + 9.0)
     canvas.text(
@@ -101,7 +101,7 @@ fn draw_power(canvas : @kit.Canvas, ship : @sim.Ship) -> Unit {
       23.0,
       "- " + "ASDF"[i:i + 1].to_owned(),
       hotkey=letter("ASDF", i),
-      color=0x3a4666,
+      color=ui.button,
     )
   }
 }
@@ -113,10 +113,10 @@ fn draw_cells(canvas : @kit.Canvas, room : @sim.Room, x : Double) -> Unit {
   for i in 0..<room.level {
     let y = panel_y + 103.0 - (i + 1).to_double() * h
     let color = match (i < room.damage, i < room.power) {
-      (true, true) => @kit.bad
+      (true, true) => ui.bad
       (true, false) => 0x6a2c33
       (false, true) => part_color(room.part)
-      (false, false) => 0x333d57
+      (false, false) => ui.off_edge
     }
     canvas.rect(x, y, 32.0, h - 2.0, color)
   }
@@ -143,9 +143,9 @@ fn draw_gun(
     "",
     selected=ready,
     hotkey=letter("1234", index),
-    color=if ready { 0x4a4a35 } else { off_fill },
+    color=if ready { @kit.mix(ui.panel, ui.gold, 0.2) } else { ui.off },
   )
-  canvas.text(x + 8.0, y + 8.0, "\{index + 1}", color=@kit.dim)
+  canvas.text(x + 8.0, y + 8.0, "\{index + 1}", color=ui.dim)
   let color = if fed { gun_color(gun.kind) } else { faded }
   canvas.tile(gun_icon(gun.kind), x + 34.0, y + 8.0, color)
   canvas.text(x + 50.0, y + 44.0, gun_name(gun.kind), align=Center)
@@ -155,7 +155,7 @@ fn draw_gun(
     Flamer => "1発 火"
     _ => "弾 \{gun.kind.stats().shots}発"
   }
-  canvas.text(x + 50.0, y + 64.0, effect, align=Center, color=soft)
+  canvas.text(x + 50.0, y + 64.0, effect, align=Center, color=ui.soft)
   let load = gun.kind.stats().load.to_double()
   canvas.bar(
     x + 10.0,
@@ -164,19 +164,19 @@ fn draw_gun(
     12.0,
     gun.load / load,
     if ready {
-      @kit.good
+      ui.good
     } else {
-      @kit.orange
+      ui.orange
     },
   )
   let (note, color) = if !fed {
     let broken = ship.room(Guns).damage > 0
-    (if broken { "故障" } else { "動力なし" }, @kit.bad)
+    (if broken { "故障" } else { "動力なし" }, ui.bad)
   } else if ready {
-    ("撃てます", @kit.good)
+    ("撃てます", ui.good)
   } else {
     let left = (load - gun.load) / ship.load_speed()
-    (seconds(left.ceil().to_int()), @kit.dim)
+    (seconds(left.ceil().to_int()), ui.dim)
   }
   canvas.text(x + 50.0, y + 108.0, note, align=Center, color~)
 }
@@ -194,7 +194,7 @@ fn draw_trigger(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
       x + 10.0,
       panel_y + 12.0,
       "狙う部屋を選ぶと\n結果が出ます",
-      color=@kit.dim,
+      color=ui.dim,
     )
   } else {
     if ready.length() > 0 {
@@ -206,7 +206,7 @@ fn draw_trigger(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
         battle.forecast(ready),
       )
     } else {
-      canvas.text(x + 10.0, panel_y + 14.0, "装填の途中", color=@kit.dim)
+      canvas.text(x + 10.0, panel_y + 14.0, "装填の途中", color=ui.dim)
     }
     if wait > 0 && all.length() > 0 {
       draw_forecast(
@@ -221,7 +221,7 @@ fn draw_trigger(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
         x + 10.0,
         panel_y + 58.0,
         "よけられる率 \{battle.foe.dodge()}%",
-        color=@kit.gold,
+        color=ui.gold,
       )
     }
   }
@@ -239,7 +239,7 @@ fn draw_trigger(canvas : @kit.Canvas, battle : @sim.Battle) -> Unit {
     },
     hotkey=Enter,
     selected=go && canvas.tick / 14 % 2 == 0,
-    color=if go { 0xa8452f } else { 0x3a2f38 },
+    color=if go { ui.stop } else { @kit.mix(ui.off, ui.stop, 0.3) },
   )
 }
 
@@ -252,31 +252,22 @@ fn draw_forecast(
   label : String,
   forecast : @sim.Forecast,
 ) -> Unit {
-  canvas.text(x, y, label, color=@kit.dim)
+  canvas.text(x, y, label, color=ui.dim)
   canvas.text(
     x + 156.0,
     y,
     "船体 -\{forecast.damage}",
     align=Right,
-    color=if forecast.damage > 0 { @kit.gold } else { @kit.bad },
+    color=if forecast.damage > 0 { ui.gold } else { ui.bad },
   )
   // Eight shells must still leave room for the words beside them.
   let gap = (72.0 / forecast.shells.max(1).to_double()).min(14.0)
   for i in 0..<forecast.shells {
     let stopped = i < forecast.blocked
     let cx = x + 7.0 + i.to_double() * gap
-    canvas.circle(
-      cx,
-      y + 27.0,
-      5.0,
-      if stopped {
-        @kit.sky
-      } else {
-        @kit.orange
-      },
-    )
+    canvas.circle(cx, y + 27.0, 5.0, if stopped { ui.sky } else { ui.orange })
     if stopped {
-      canvas.line(cx - 5.0, y + 32.0, cx + 5.0, y + 22.0, @kit.night)
+      canvas.line(cx - 5.0, y + 32.0, cx + 5.0, y + 22.0, ui.page)
     }
   }
   let note = if forecast.blocked > 0 {
@@ -286,7 +277,7 @@ fn draw_forecast(
   } else {
     ""
   }
-  canvas.text(x + 156.0, y + 19.0, note, align=Right, color=@kit.sky)
+  canvas.text(x + 156.0, y + 19.0, note, align=Right, color=ui.sky)
 }
 
 ///|
@@ -310,7 +301,7 @@ fn ShipGame::draw_time(
     },
     hotkey=Space,
     selected=self.paused,
-    color=if self.paused { go_fill } else { @kit.button_fill },
+    color=if self.paused { ui.go } else { ui.button },
   )
   canvas.button(
     "speed",
@@ -352,26 +343,20 @@ fn draw_escape(
     "",
     hotkey=Char('T'),
     selected=open && canvas.tick / 14 % 2 == 0,
-    color=if open { 0x2f6f5a } else { off_fill },
+    color=if open { ui.go } else { ui.off },
   )
   canvas.text(
     middle,
     y + 6.0,
     "逃げる [T]",
     align=Center,
-    color=if open { @kit.ink } else { @kit.dim },
+    color=if open { ui.ink } else { ui.dim },
   )
   if battle.foe.kind == Flagship {
-    canvas.text(
-      middle,
-      y + 32.0,
-      "できません",
-      align=Center,
-      color=@kit.dim,
-    )
+    canvas.text(middle, y + 32.0, "できません", align=Center, color=ui.dim)
     return
   }
-  canvas.bar(x + 10.0, y + 26.0, w - 20.0, 9.0, ship.escape / 100.0, @kit.good)
+  canvas.bar(x + 10.0, y + 26.0, w - 20.0, 9.0, ship.escape / 100.0, ui.good)
   let speed = ship.escape_speed()
   let note = if open {
     "準備よし"
@@ -380,5 +365,5 @@ fn draw_escape(
   } else {
     "あと\{seconds(((100.0 - ship.escape) / speed).ceil().to_int())}"
   }
-  canvas.text(middle, y + 38.0, note, align=Center, color=@kit.dim)
+  canvas.text(middle, y + 38.0, note, align=Center, color=ui.dim)
 }

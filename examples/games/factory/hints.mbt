@@ -8,36 +8,36 @@ fn Factory::hint(self : Factory) -> (String, Int32) {
   let world = self.world
   match (self.screen.current(), world.status) {
     (Play, Playing) => ()
-    (Play, Lost) => return ("信用がなくなりました。", @kit.bad)
-    (Play, _) => return ("注文の数がそろいました。", @kit.good)
-    _ => return ("", @kit.dim)
+    (Play, Lost) => return ("信用がなくなりました。", ui.bad)
+    (Play, _) => return ("注文の数がそろいました。", ui.good)
+    _ => return ("", ui.dim)
   }
   if self.tool == Take {
     return (
       "撤去する物をクリックするか、なぞります。払った額が全部戻ります。もう一度 X でやめます。",
-      @kit.sky,
+      ui.sky,
     )
   }
   if self.path.length() > 1 {
     return self.stroke_hint()
   }
   if self.mixed_hint() is Some(text) {
-    return (text, @kit.orange)
+    return (text, ui.orange)
   }
   if world.order == 0 {
     return self.first_hint()
   }
   if self.loose_hint() is Some(text) {
-    return (text, @kit.sky)
+    return (text, ui.sky)
   }
   let cause = world.diagnose(world.current().item)
   if self.power_hint(cause) is Some(text) {
-    return (text, @kit.orange)
+    return (text, ui.orange)
   }
   if self.late_hint(cause) is Some(text) {
-    return (text, @kit.orange)
+    return (text, ui.orange)
   }
-  (self.build_hint(cause), @kit.sky)
+  (self.build_hint(cause), ui.sky)
 }
 
 ///|
@@ -45,9 +45,9 @@ fn Factory::hint(self : Factory) -> (String, Int32) {
 fn Factory::stroke_hint(self : Factory) -> (String, Int32) {
   let plan = self.world.plan(self.path)
   if plan.problem != "" {
-    (plan.problem, @kit.bad)
+    (plan.problem, ui.bad)
   } else {
-    ("離すとベルトを引きます。資金 -\{plan.cost}。", @kit.good)
+    ("離すとベルトを引きます。資金 -\{plan.cost}。", ui.good)
   }
 }
 
@@ -150,21 +150,21 @@ fn Factory::late_hint(self : Factory, cause : @sim.Cause) -> String? {
 fn Factory::first_hint(self : Factory) -> (String, Int32) {
   let world = self.world
   if world.delivered > 0 {
-    (self.second_miner_hint(), @kit.sky)
+    (self.second_miner_hint(), ui.sky)
   } else if world.belts.length() == 0 {
     (
       "ボタンを押したまま、採掘機から納品所までなぞって離します。なぞった所にベルトが引けます。",
-      @kit.sky,
+      ui.sky,
     )
   } else if !world.is_connected(IronOre) {
     (
       "まだ納品所につながっていません。赤い端からなぞって、続きを引きましょう。",
-      @kit.sky,
+      ui.sky,
     )
   } else {
     (
       "つながりました。鉄鉱石が納品所へ流れています。最初の1個が届くのを待ちましょう。",
-      @kit.good,
+      ui.good,
     )
   }
 }

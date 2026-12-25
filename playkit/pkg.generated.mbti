@@ -4,6 +4,7 @@ package "mizchi/kagura_playkit"
 import {
   "mizchi/gfx",
   "mizchi/kagura_engine",
+  "mizchi/kagura_ui/skin",
   "moonbitlang/core/debug",
 }
 
@@ -12,7 +13,7 @@ pub fn approach(Double, Double, Double) -> Double
 
 pub let bad : Int32
 
-pub let button_fill : Int32
+pub let brass : Theme
 
 pub fn char_width(Char) -> Double
 
@@ -22,11 +23,13 @@ pub fn darken(Int32, Double) -> Int32
 
 pub let dim : Int32
 
-pub let disabled_fill : Int32
+pub let field : Theme
 
 pub let gold : Int32
 
 pub let good : Int32
+
+pub let hazard : Theme
 
 pub fn hint_bar(Canvas, Double, Double, Double, Double, String, color? : Int32) -> Unit
 
@@ -37,6 +40,8 @@ pub fn host_start() -> String
 pub let ink : Int32
 
 pub fn is_headless() -> Bool
+
+pub let leather : Theme
 
 pub fn lerp(Double, Double, Double) -> Double
 
@@ -56,13 +61,11 @@ pub let orange : Int32
 
 pub let paints : Map[Char, Int32]
 
-pub let panel_border : Int32
-
-pub let panel_fill : Int32
-
 pub fn play(Sound, pitch? : Double) -> Unit
 
 pub fn result_card(Canvas, won~ : Bool, title~ : String, lines~ : Array[String], retry? : String, next? : String) -> Unit
+
+pub let royal : Theme
 
 pub fn[G : Game] run(G, title~ : String, width? : Int32, height? : Int32, sheets? : Array[Sheet]) -> Unit
 
@@ -74,7 +77,15 @@ pub fn slide(Double, Double, Double) -> Double
 
 pub fn spot_numbers(String, String) -> Array[Int32]
 
+pub let standard : Theme
+
+pub let starlight : Theme
+
+pub let stone : Theme
+
 pub fn tenths(Int32) -> String
+
+pub let terminal : Theme
 
 pub fn text_width(String, size? : Double) -> Double
 
@@ -89,6 +100,8 @@ pub fn update(String, (String) -> String) -> Bool
 pub let violet : Int32
 
 pub fn window(Canvas, Double, Double, String, y? : Double, color? : Int32, border? : Int32, head? : Double, dim? : Double) -> (Double, Double)
+
+pub let wood : Theme
 
 pub fn wrap(String, Double, size? : Double) -> Array[String]
 
@@ -122,18 +135,20 @@ pub struct Canvas {
   width : Double
   height : Double
   tick : Int32
+  theme : Theme
   // private fields
 }
 pub fn Canvas::area(Self, String, Double, Double, Double, Double, enabled? : Bool, hotkey? : Key) -> Bool
 pub fn Canvas::arrow(Self, Double, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit
 pub fn Canvas::bar(Self, Double, Double, Double, Double, Double, Int32, back? : Int32) -> Unit
+pub fn Canvas::box(Self, @skin.Box, Double, Double, Double, Double, fill~ : Int32, border~ : Int32, alpha? : Double) -> Unit
 pub fn Canvas::button(Self, String, Double, Double, Double, Double, String, enabled? : Bool, selected? : Bool, hotkey? : Key, color? : Int32, size? : Double) -> Unit
 pub fn Canvas::circle(Self, Double, Double, Double, Int32, alpha? : Double) -> Unit
 pub fn Canvas::frame(Self, Double, Double, Double, Double, Int32, line? : Double, alpha? : Double) -> Unit
 pub fn Canvas::image(Self, Sheet, (Double, Double, Double, Double), Double, Double, Double, Double, tint? : Int32, alpha? : Double, flip? : Bool, turn? : Double, pivot? : (Double, Double)) -> Unit
 pub fn Canvas::line(Self, Double, Double, Double, Double, Int32, width? : Double, alpha? : Double) -> Unit
 pub fn Canvas::modal(Self, alpha? : Double) -> Unit
-pub fn Canvas::new(width? : Double, height? : Double, tick? : Int32, pointer? : (Double, Double), down? : Bool, focus? : String) -> Self
+pub fn Canvas::new(width? : Double, height? : Double, tick? : Int32, pointer? : (Double, Double), down? : Bool, focus? : String, theme? : Theme) -> Self
 pub fn Canvas::panel(Self, Double, Double, Double, Double, fill? : Int32, border? : Int32, alpha? : Double) -> Unit
 pub fn Canvas::paragraph(Self, Double, Double, Double, String, color? : Int32, size? : Double) -> Double
 pub fn Canvas::picture(Self, Int32, Double, Double, Double, Double, tint? : Int32, alpha? : Double, prepare? : (@kagura_engine.EngineContext) -> Array[@gfx.DrawTrianglesCommand]) -> Unit
@@ -188,6 +203,21 @@ pub fn Fx::pop(Self, Double, Double, String, Int32, size? : Double, outline? : B
 pub fn Fx::shake(Self, Double) -> Unit
 pub fn Fx::shaken(Self, Canvas, () -> Unit) -> Unit
 pub fn Fx::step(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Head {
+  Bare
+  Banner(Int32)
+  Rule(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HintMark {
+  Stripe
+  Arrow
+  Lamp
+  Prompt
+}
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum Key {
@@ -270,6 +300,41 @@ pub(all) struct Step {
   text : String
 }
 
+#derive(@debug.Debug)
+pub(all) struct Theme {
+  page : Int32
+  veil : Int32
+  panel : Int32
+  edge : Int32
+  tip : Int32
+  well : Int32
+  ink : Int32
+  soft : Int32
+  dim : Int32
+  gold : Int32
+  good : Int32
+  bad : Int32
+  sky : Int32
+  violet : Int32
+  orange : Int32
+  button : Int32
+  go : Int32
+  stop : Int32
+  boost : Int32
+  off : Int32
+  off_edge : Int32
+  rim : @skin.Tone
+  panel_box : @skin.Box
+  window_box : @skin.Box
+  button_box : @skin.Box
+  depth : Double
+  head : Head
+  hint : HintMark
+}
+pub fn Theme::inset(Self) -> Int32
+pub fn Theme::legible(Self, Int32, on? : Int32, ratio? : Double) -> Int32
+pub fn Theme::on(Self, Int32) -> Int32
+
 type Trails[T]
 pub fn[T] Trails::add(Self[T], T) -> Unit
 pub fn[T] Trails::clear(Self[T]) -> Unit
@@ -283,5 +348,6 @@ pub fn[T] Trails::step(Self[T]) -> Unit
 pub(open) trait Game {
   fn step(Self, Frame) -> Unit
   fn draw(Self, Canvas) -> Unit
+  fn theme(Self) -> Theme = _
   fn snapshot(Self) -> String = _
 }

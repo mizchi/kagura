@@ -145,7 +145,7 @@ fn TowerDefense::act(self : TowerDefense, frame : @kit.Frame) -> Unit {
     "upgrade" =>
       if self.tool is Inspect(tower) && self.world.upgrade(tower) {
         let (x, y) = board.point(tower.center())
-        self.fx.burst(x, y, @kit.gold, count=14)
+        self.fx.burst(x, y, ui.gold, count=14)
         @kit.play(LevelUp)
       }
     "sell" =>
@@ -275,23 +275,23 @@ fn TowerDefense::show_event(self : TowerDefense, event : @sim.Event) -> Unit {
     Hurt(at, damage) =>
       if damage >= 10 {
         let (x, y) = board.point(at)
-        fx.pop(x, y - 22.0, damage.to_string(), @kit.ink)
+        fx.pop(x, y - 22.0, damage.to_string(), ui.ink)
       }
     Killed(at, kind) => {
       let (x, y) = board.point(at)
       fx.burst(x, y, enemy_color(kind), count=9)
-      fx.pop(x, y - 6.0, "+\{kind.stats().bounty}", @kit.gold)
+      fx.pop(x, y - 6.0, "+\{kind.stats().bounty}", ui.gold)
       @kit.play(Coin, pitch=0.8)
     }
     Leaked(harm) => {
       let (x, y) = board.point(@sim.road_point(@sim.road_length))
-      fx.pop(x - 20.0, y - 40.0, "耐久 -\{harm}", @kit.bad)
+      fx.pop(x - 20.0, y - 40.0, "耐久 -\{harm}", ui.bad)
       fx.shake(9.0)
       @kit.play(Hurt)
     }
-    Called(wave) => fx.pop(mx, my, "第\{wave}波", @kit.gold, size=3.0)
+    Called(wave) => fx.pop(mx, my, "第\{wave}波", ui.gold, size=3.0)
     Cleared(earned, _) => {
-      fx.pop(mx, my, "防衛成功 +\{earned}", @kit.good, size=2.0)
+      fx.pop(mx, my, "防衛成功 +\{earned}", ui.good, size=2.0)
       @kit.play(LevelUp)
     }
     Boulder(at) => {

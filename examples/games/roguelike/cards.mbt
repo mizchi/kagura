@@ -75,13 +75,13 @@ fn Rogue::draw_cell_card(
     return
   }
   let (x, y) = self.to_screen(cell_place(at))
-  canvas.frame(x, y, tile, tile, @kit.gold, line=2.0)
+  canvas.frame(x, y, tile, tile, ui.gold, line=2.0)
   let mut top = y - 24.0
   for text in [self.cell_label(at), self.cell_threat(at)] {
     if text != "" {
       let w = @kit.text_width(text) + 14.0
       let left = (x + 16.0 - w / 2.0).max(view.x).min(708.0 - w)
-      canvas.panel(left, top, w, 22.0, fill=0x0f1522, border=@kit.gold)
+      canvas.panel(left, top, w, 22.0, fill=ui.tip, border=ui.gold)
       canvas.text(left + 7.0, top + 3.0, text)
       top -= 24.0
     }
@@ -139,7 +139,7 @@ fn Rogue::draw_item_card(
   })
   let h = 40.0 + tall + (if picked { 46.0 } else { 6.0 })
   let (x, y) = (380.0, 452.0 - h)
-  canvas.panel(x, y, w, h, fill=0x0f1522, border=item_color(world, effect))
+  canvas.panel(x, y, w, h, fill=ui.tip, border=item_color(world, effect))
   canvas.tile(
     item_icon(effect),
     x + 12.0,
@@ -147,12 +147,12 @@ fn Rogue::draw_item_card(
     item_color(world, effect),
     size=1.0,
   )
-  canvas.text(x + 34.0, y + 11.0, item_name(world, effect), color=@kit.gold)
+  canvas.text(x + 34.0, y + 11.0, item_name(world, effect), color=ui.gold)
   canvas.text(
     x + w - 12.0,
     y + 11.0,
     "\{world.pack[slot].count}個",
-    color=@kit.dim,
+    color=ui.dim,
     align=Right,
   )
   let mut top = y + 34.0
@@ -170,7 +170,7 @@ fn Rogue::draw_item_card(
       34.0,
       "\{verb} [Enter]",
       hotkey=Enter,
-      color=0x3c7a4e,
+      color=ui.go,
     )
     canvas.button("close", x + 204.0, top + 2.0, 112.0, 34.0, "やめる")
   }
@@ -185,7 +185,7 @@ fn Rogue::draw_perks(self : Rogue, canvas : @kit.Canvas) -> Unit {
     w,
     210.0,
     y=150.0,
-    border=@kit.gold,
+    border=ui.gold,
     dim=0.55,
   )
   canvas.text(
@@ -194,7 +194,7 @@ fn Rogue::draw_perks(self : Rogue, canvas : @kit.Canvas) -> Unit {
     "レベル\{world.level}",
     size=1.5,
     align=Center,
-    color=@kit.gold,
+    color=ui.gold,
   )
   canvas.text(
     480.0,
@@ -227,7 +227,7 @@ fn Rogue::draw_perks(self : Rogue, canvas : @kit.Canvas) -> Unit {
       "\{perk_name(perk)}  [\{i + 1}]",
       hotkey=Char("123"[i].unsafe_to_char()),
       enabled=!full,
-      color=0x3c7a4e,
+      color=ui.go,
     )
   }
 }

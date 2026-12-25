@@ -139,6 +139,7 @@ import {
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
 | [`mizchi/kagura_ui`](../../engine/ui/) | メニューやモーダルのレイアウト、フォーカス、ドラッグ、入力判定をまとめる。 | [解説](../../engine/ui/README.md) · [ui_demo](../../examples/demos-2d/ui_demo/) |
+| [`mizchi/kagura_ui/skin`](../../engine/ui/skin/) | パネルやボタンの角の形、重ねた線、鋲、影を三角形にする。画面ごとに縁を変えたいときに使う。 | [解説](../../engine/ui/README.md) · [playkit](../../playkit/) |
 | [`mizchi/kagura_engine/hud`](../../engine/hud/) | 実験API。HP バーやアイコンなど、ゲーム画面に重ねる情報を描く。 | [hacknslash_3d](../../examples/games/hacknslash_3d/app/) |
 | [`mizchi/widget2d`](../../engine/widget2d/) | 独自 UI の角丸矩形、枠線、文字の寸法、クリッピングを細かく制御する。 | [draw2d_ui_demo](../../examples/demos-2d/draw2d_ui_demo/) |
 | [`mizchi/text`](../../engine/text/) | フォントを読み、グリフをキャッシュしてテキスト描画をまとめる。 | [runtime_smoke](../../examples/smoke/runtime_smoke/) |

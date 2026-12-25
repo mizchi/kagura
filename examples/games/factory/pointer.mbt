@@ -4,7 +4,7 @@ fn Factory::draw_pointed(self : Factory, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   if self.chosen is Some(at) {
     let (x, y) = board.center(at.0, at.1)
-    canvas.frame(x - 20.0, y - 20.0, 40.0, 40.0, @kit.gold, line=3.0)
+    canvas.frame(x - 20.0, y - 20.0, 40.0, 40.0, ui.gold, line=3.0)
   }
   if world.order == 0 && world.belts.length() == 0 && self.path.length() == 0 {
     self.draw_first_stroke(canvas)
@@ -35,7 +35,7 @@ fn Factory::draw_first_stroke(self : Factory, canvas : @kit.Canvas) -> Unit {
     } else {
       (4.0, 0.35)
     }
-    canvas.circle(x, y, radius, @kit.ink, alpha~)
+    canvas.circle(x, y, radius, ui.ink, alpha~)
   }
 }
 
@@ -44,13 +44,13 @@ fn Factory::draw_first_stroke(self : Factory, canvas : @kit.Canvas) -> Unit {
 fn Factory::draw_path(self : Factory, canvas : @kit.Canvas) -> Unit {
   let plan = self.world.plan(self.path)
   let path = plan.path
-  let color = if plan.problem == "" { @kit.good } else { @kit.bad }
+  let color = if plan.problem == "" { ui.good } else { ui.bad }
   for i in 1..<path.length() {
     let (x0, y0) = board.center(path[i - 1].0, path[i - 1].1)
     let (x1, y1) = board.center(path[i].0, path[i].1)
     canvas.line(x0, y0, x1, y1, color, width=16.0, alpha=0.45)
     let direction = @sim.heading(path[i - 1], path[i])
-    draw_chevron(canvas, (x0 + x1) / 2.0, (y0 + y1) / 2.0, direction, @kit.ink)
+    draw_chevron(canvas, (x0 + x1) / 2.0, (y0 + y1) / 2.0, direction, ui.ink)
   }
   let last = path[path.length() - 1]
   let (left, top) = board.corner(last.0, last.1)
@@ -72,10 +72,10 @@ fn Factory::draw_cursor(self : Factory, canvas : @kit.Canvas) -> Unit {
   }
 
   match self.tool {
-    Take => outline(if here is (Free | Depot) { @kit.dim } else { @kit.bad })
+    Take => outline(if here is (Free | Depot) { ui.dim } else { ui.bad })
     Build(kind) if here is (Free | Line(_)) => {
       let fine = world.place_problem(kind, at.0, at.1) == ""
-      let color = if fine { @kit.good } else { @kit.bad }
+      let color = if fine { ui.good } else { ui.bad }
       if fine {
         draw_face(canvas, kind, world.fresh_product(), x, y, 0.0, false)
         if kind != Generator {
@@ -83,7 +83,7 @@ fn Factory::draw_cursor(self : Factory, canvas : @kit.Canvas) -> Unit {
             Line(belt) if belt.direction() >= 0 => belt.direction()
             _ => self.hand
           }
-          draw_exit(canvas, x, y, direction, @kit.good)
+          draw_exit(canvas, x, y, direction, ui.good)
         }
       } else {
         canvas.rect(left, top, cell, cell, color, alpha=0.25)
@@ -91,17 +91,17 @@ fn Factory::draw_cursor(self : Factory, canvas : @kit.Canvas) -> Unit {
       outline(color)
     }
     Lay if here is Free => {
-      draw_chevron(canvas, x, y, self.hand, @kit.ink)
+      draw_chevron(canvas, x, y, self.hand, ui.ink)
       outline(
         if world.site.ground_at(at.0, at.1) is (Rock | Water) {
-          @kit.bad
+          ui.bad
         } else {
-          @kit.good
+          ui.good
         },
       )
     }
     _ => {
-      outline(@kit.ink)
+      outline(ui.ink)
       if here is Works(machine) {
         self.draw_name(canvas, machine, x, y)
       }
@@ -123,6 +123,6 @@ fn Factory::draw_name(
   let w = @kit.text_width(text) + 16.0
   let left = (x - w / 2.0).max(board.x).min(board.x + board.width() - w)
   let top = if y < 100.0 { y + 24.0 } else { y - 48.0 }
-  canvas.panel(left, top, w, 24.0, fill=0x0f1522, border=mark_color(mark))
+  canvas.panel(left, top, w, 24.0, fill=ui.tip, border=mark_color(mark))
   canvas.text(left + 8.0, top + 4.0, text)
 }

@@ -113,7 +113,7 @@ fn draw_claim(
 ) -> Unit {
   if left < @sim.full_claim {
     let share = 1.0 - left.to_double() / @sim.full_claim.to_double()
-    canvas.bar(x, y, w, 6.0, share, @kit.gold)
+    canvas.bar(x, y, w, 6.0, share, @kit.gold, back=@kit.night)
   }
 }
 
@@ -202,7 +202,7 @@ fn draw_symbol(
         color,
       )
       let (wx, wy) = point(6.5, 11.0)
-      canvas.circle(wx, wy, 4.4 * size, 0x10141f)
+      canvas.circle(wx, wy, 4.4 * size, @kit.night)
       canvas.ring(wx, wy, 4.0 * size, color, width=1.3 * size)
       canvas.circle(wx, wy, 1.2 * size, color)
     }

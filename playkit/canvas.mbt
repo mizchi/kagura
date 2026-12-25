@@ -76,6 +76,7 @@ pub struct Canvas {
   height : Double
   /// Ticks since the game started, for idle animation.
   tick : Int32
+  theme : Theme
   priv pointer_x : Double
   priv pointer_y : Double
   priv pointer_down : Bool
@@ -100,11 +101,13 @@ pub fn Canvas::new(
   pointer~ : (Double, Double) = (-1.0, -1.0),
   down~ : Bool = false,
   focus~ : String = "",
+  theme~ : Theme = standard,
 ) -> Canvas {
   {
     width,
     height,
     tick,
+    theme,
     pointer_x: pointer.0,
     pointer_y: pointer.1,
     pointer_down: down,

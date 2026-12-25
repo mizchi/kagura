@@ -160,7 +160,7 @@ fn draw_sign(
   let w = @kit.text_width(text) + 10.0
   canvas.rect(x - w / 2.0, y, w, 20.0, 0x3a2a1c)
   canvas.frame(x - w / 2.0, y, w, 20.0, 0x7b5b3b, line=1.0)
-  canvas.text(x, y + 2.0, text, align=Center)
+  canvas.text(x, y + 2.0, text, align=Center, color=@kit.ink)
 }
 
 ///|

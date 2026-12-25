@@ -25,12 +25,12 @@ fn part_icon(part : @sim.Part) -> (Int32, Int32) {
 ///|
 fn part_color(part : @sim.Part) -> Int32 {
   match part {
-    Guns => @kit.orange
-    Shield => @kit.sky
-    Engine => @kit.gold
+    Guns => ui.orange
+    Shield => ui.sky
+    Engine => ui.gold
     Workshop => 0xd7b98a
-    Sickbay => @kit.good
-    Magazine => @kit.bad
+    Sickbay => ui.good
+    Magazine => ui.bad
   }
 }
 
@@ -262,14 +262,14 @@ fn place_icon(kind : @sim.PlaceKind) -> (Int32, Int32) {
 ///|
 fn place_color(kind : @sim.PlaceKind) -> Int32 {
   match kind {
-    Sea(Flagship) => @kit.bad
-    Sea(_) => @kit.orange
-    Bounty(_) => @kit.bad
-    Market => @kit.gold
+    Sea(Flagship) => ui.bad
+    Sea(_) => ui.orange
+    Bounty(_) => ui.bad
+    Market => ui.gold
     Rescue => 0xf0b6e0
     Wreck => 0xd7b98a
-    Inlet => @kit.good
-    Toll => @kit.violet
+    Inlet => ui.good
+    Toll => ui.violet
   }
 }
 
@@ -402,7 +402,7 @@ fn ware_icon(ware : @sim.Ware) -> (Int32, Int32) {
 fn ware_color(ware : @sim.Ware) -> Int32 {
   match ware {
     Planks => 0xd7b98a
-    Boiler => @kit.gold
+    Boiler => ui.gold
     Extend(part) => part_color(part)
     Cannon(kind) => gun_color(kind)
   }

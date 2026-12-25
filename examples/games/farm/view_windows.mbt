@@ -1,8 +1,4 @@
 ///|
-/// Color of the button that goes on, or buys.
-let go_on : Int32 = 0x3c7a4e
-
-///|
 fn Farm::draw_window(self : Farm, canvas : @kit.Canvas) -> Unit {
   match self.window {
     Closed => ()
@@ -28,12 +24,12 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
       },
       {
         icon: (41, 4),
-        color: @kit.gold,
+        color: ui.gold,
         text: "実ったら採って売る。店で新しい種を買い、畑を広げます。",
       },
       {
         icon: (39, 10),
-        color: @kit.bad,
+        color: ui.bad,
         text: "作業には体力を使う。時間は、歩くか作業をした時だけ進みます。使い切ったら家で寝ましょう。",
       },
     ],
@@ -46,14 +42,10 @@ fn Farm::draw_news(self : Farm, canvas : @kit.Canvas) -> Unit {
   guard news(self.world.day) is Some((icon, color, title, body)) else { return }
   let lines = @kit.wrap(body, 440.0)
   let h = 150.0 + lines.length().to_double() * 18.0
-  let (x, y) = @kit.open_box(canvas, 560.0, h, border=color, dim=0.55)
+  let (x, y) = @kit.open_box(canvas, 560.0, h, dim=0.55)
+  let color = ui.legible(color)
   canvas.tile(icon, x + 24.0, y + 40.0, color, size=3.0)
-  canvas.text(
-    x + 96.0,
-    y + 22.0,
-    "\{self.world.day}日目の朝",
-    color=@kit.dim,
-  )
+  canvas.text(x + 96.0, y + 22.0, "\{self.world.day}日目の朝", color=ui.dim)
   canvas.text(x + 96.0, y + 44.0, title, color~)
   canvas.text(x + 96.0, y + 72.0, lines.join("\n"))
   canvas.button(
@@ -64,7 +56,7 @@ fn Farm::draw_news(self : Farm, canvas : @kit.Canvas) -> Unit {
     42.0,
     "わかりました [Enter]",
     hotkey=Enter,
-    color=go_on,
+    color=ui.go,
   )
 }
 
@@ -83,9 +75,8 @@ fn Farm::draw_bedtime(self : Farm, canvas : @kit.Canvas) -> Unit {
       "寝ると明日の朝になり、今日の残りは使えません。\n畑を耕す、野草を刈る、鉱山へ行くなどに使えます。",
     )
   }
-  let color = @kit.orange
-  let (x, y) = @kit.open_box(canvas, 520.0, 180.0, border=color, dim=0.55)
-  canvas.text(x + 260.0, y + 24.0, title, align=Center, color~)
+  let (x, y) = @kit.open_box(canvas, 520.0, 180.0, dim=0.55)
+  canvas.text(x + 260.0, y + 24.0, title, align=Center, color=ui.orange)
   canvas.text(x + 260.0, y + 54.0, body, align=Center)
   canvas.button(
     "stay",
@@ -94,7 +85,7 @@ fn Farm::draw_bedtime(self : Farm, canvas : @kit.Canvas) -> Unit {
     220.0,
     42.0,
     "畑に戻る [Esc]",
-    color=go_on,
+    color=ui.go,
   )
   canvas.button(
     "sleep",
@@ -110,15 +101,8 @@ fn Farm::draw_bedtime(self : Farm, canvas : @kit.Canvas) -> Unit {
 fn Farm::draw_gate(self : Farm, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let w = 560.0
-  let (x, y) = @kit.open_box(
-    canvas,
-    w,
-    330.0,
-    y=100.0,
-    border=0xb98a4e,
-    dim=0.55,
-  )
-  canvas.text(x + 24.0, y + 20.0, "鉱山", color=@kit.gold)
+  let (x, y) = @kit.open_box(canvas, w, 330.0, y=100.0, dim=0.55)
+  canvas.text(x + 24.0, y + 20.0, "鉱山", color=ui.gold)
   canvas.text(
     x + w - 24.0,
     y + 20.0,
@@ -129,7 +113,7 @@ fn Farm::draw_gate(self : Farm, canvas : @kit.Canvas) -> Unit {
     x + 24.0,
     y + 46.0,
     "岩と鉱石の場所は毎朝変わります。一度着いた階へは直接行けます。",
-    color=@kit.dim,
+    color=ui.dim,
   )
   for floor in 1..<=@sim.cave_floors {
     let top = y + 76.0 + (floor - 1).to_double() * 62.0
@@ -156,23 +140,28 @@ fn Farm::draw_gate_floor(
   w : Double,
 ) -> Unit {
   let known = floor <= self.world.deepest
-  canvas.panel(x, y, w, 54.0, fill=0x222b40)
-  let color = if known { @kit.ink } else { @kit.dim }
+  canvas.panel(x, y, w, 54.0, fill=ui.inset())
+  let color = if known { ui.ink } else { ui.dim }
   canvas.text(x + 14.0, y + 9.0, "地下\{floor}階", color~)
   let cost = self.world.break_cost(floor)
-  canvas.text(x + 14.0, y + 29.0, "岩1つ 体力\{cost}", color=@kit.dim)
+  canvas.text(x + 14.0, y + 29.0, "岩1つ 体力\{cost}", color=ui.dim)
   if !known {
     let text = "地下\{floor - 1}階の階段を見つけると入れます"
-    canvas.text(x + 144.0, y + 19.0, text, color=@kit.dim)
+    canvas.text(x + 144.0, y + 19.0, text, color=ui.dim)
     return
   }
   for i, ore in @sim.cave_ores(floor) {
     let left = x + 144.0 + i.to_double() * 84.0
     let text = "\{good_name(ore.0)} \{ore.1}"
-    canvas.text(left, y + 19.0, text, color=good_color(ore.0))
+    canvas.text(
+      left,
+      y + 19.0,
+      text,
+      color=ui.legible(good_color(ore.0), on=ui.inset()),
+    )
   }
   let id = "floor_\{floor}"
-  canvas.button(id, x + w - 110.0, y + 7.0, 100.0, 38.0, "入る", color=go_on)
+  canvas.button(id, x + w - 110.0, y + 7.0, 100.0, 38.0, "入る", color=ui.go)
 }
 
 ///|
@@ -188,27 +177,19 @@ fn Farm::draw_evening(
   let body = (rows.to_double() * 32.0 + 70.0).max(136.0)
   let h = body + 206.0
   let title = "\{report.day}日目の終わり"
-  let (x, y) = @kit.window(
-    canvas,
-    580.0,
-    h,
-    title,
-    border=0x6a6ab0,
-    head=18.0,
-    dim=0.86,
-  )
+  let (x, y) = @kit.window(canvas, 580.0, h, title, head=18.0, dim=0.86)
   self.draw_books(canvas, report, x + 40.0, y + 70.0)
-  canvas.rect(x + 290.0, y + 66.0, 1.0, body, @kit.panel_border)
+  canvas.rect(x + 290.0, y + 66.0, 1.0, body, ui.edge)
   let (right, top) = (x + 312.0, y + 70.0)
   match world.status {
     Playing => self.draw_tomorrow(canvas, report, right, top)
     Won => {
       let text = "目標のお金がたまりました。\n谷の畑を買い取れます。"
-      canvas.text(right, top, text, color=@kit.good)
+      canvas.text(right, top, text, color=ui.good)
     }
     Lost => {
       let text = "期限の\{@sim.last_day}日が終わりました。\n谷の畑は買い取れません。"
-      canvas.text(right, top, text, color=@kit.orange)
+      canvas.text(right, top, text, color=ui.orange)
     }
   }
   let wrong = report.dry > 0 || report.late
@@ -218,7 +199,7 @@ fn Farm::draw_evening(
       y + body + 84.0 + i.to_double() * 22.0,
       line,
       align=Center,
-      color=if wrong { @kit.orange } else { @kit.ink },
+      color=if wrong { ui.orange } else { ui.ink },
     )
   }
   canvas.button(
@@ -233,7 +214,7 @@ fn Farm::draw_evening(
       "結果を見る [Enter]"
     },
     hotkey=Enter,
-    color=go_on,
+    color=ui.go,
   )
 }
 
@@ -247,18 +228,18 @@ fn Farm::draw_books(
   y : Double,
 ) -> Unit {
   fn row(at : Double, name : String, value : String, color : Int32) {
-    canvas.text(x, at, name, color=@kit.dim)
+    canvas.text(x, at, name, color=ui.dim)
     canvas.text(x + 228.0, at, value, align=Right, color~)
   }
 
   let money = self.world.money
-  row(y, "売上", "+\{report.earned}", @kit.good)
+  row(y, "売上", "+\{report.earned}", ui.good)
   let shipped = "うち かごを夜に売った分 \{report.shipped}"
-  canvas.text(x, y + 20.0, shipped, color=@kit.dim)
-  row(y + 44.0, "使ったお金", "-\{report.spent}", @kit.orange)
-  row(y + 68.0, "所持金", "\{money}", @kit.gold)
+  canvas.text(x, y + 20.0, shipped, color=ui.dim)
+  row(y + 44.0, "使ったお金", "-\{report.spent}", ui.orange)
+  row(y + 68.0, "所持金", "\{money}", ui.gold)
   let part = money.to_double() / @sim.goal.to_double()
-  canvas.bar(x, y + 94.0, 228.0, 10.0, part, @kit.gold)
+  canvas.bar(x, y + 94.0, 228.0, 10.0, part, ui.gold)
   let short = @sim.goal - money
   canvas.text(
     x,
@@ -306,11 +287,11 @@ fn Farm::draw_tomorrow(
   x : Double,
   y : Double,
 ) -> Unit {
-  canvas.text(x, y, "明日の見込み", color=@kit.dim)
+  canvas.text(x, y, "明日の見込み", color=ui.dim)
   let (weather, color) = if self.world.raining() {
-    ("天気は雨。水やりは要りません", @kit.sky)
+    ("天気は雨。水やりは要りません", ui.sky)
   } else {
-    ("天気は晴れ", @kit.ink)
+    ("天気は晴れ", ui.ink)
   }
   canvas.text(x, y + 24.0, weather, color~)
   if report.ripe.is_empty() && report.eggs == 0 {
@@ -318,15 +299,15 @@ fn Farm::draw_tomorrow(
       x,
       y + 52.0,
       "明日採れるものはありません",
-      color=@kit.dim,
+      color=ui.dim,
     )
     return
   }
-  canvas.text(x, y + 48.0, "明日採れるもの", color=@kit.dim)
+  canvas.text(x, y + 48.0, "明日採れるもの", color=ui.dim)
   fn row(top : Double, name : String, worth : Int32) {
     canvas.text(x + 36.0, top + 6.0, name)
     let right = x + 238.0
-    canvas.text(right, top + 6.0, "+\{worth}", align=Right, color=@kit.gold)
+    canvas.text(right, top + 6.0, "+\{worth}", align=Right, color=ui.gold)
   }
 
   for i, entry in report.ripe {
@@ -337,7 +318,7 @@ fn Farm::draw_tomorrow(
   }
   if report.eggs > 0 {
     let top = y + 66.0 + report.ripe.length().to_double() * 32.0
-    canvas.tile((34, 17), x - 2.0, top - 2.0, good_color(Egg))
+    draw_good(canvas, Egg, x - 2.0, top - 2.0)
     let worth = @sim.Good::Egg.price() * report.eggs
     row(top, "卵 ×\{report.eggs}", worth)
   }
@@ -365,10 +346,10 @@ fn Farm::draw_result(self : Farm, canvas : @kit.Canvas) -> Unit {
 ///|
 /// Name and color of each of `@sim.trades` in the chart.
 let trade_marks : Array[(String, Int32)] = [
-  ("畑", 0x7bd88f),
-  ("鉱山", 0xe8894a),
-  ("卵", 0xfff2d6),
-  ("野草", 0xcdf09a),
+  ("畑", 0x5a9a48),
+  ("鉱山", 0xc0602a),
+  ("卵", 0xd99a2a),
+  ("野草", 0x7d8f2c),
 ]
 
 ///|
@@ -376,11 +357,11 @@ let trade_marks : Array[(String, Int32)] = [
 fn draw_income(canvas : @kit.Canvas, books : Array[@sim.DayBook]) -> Unit {
   let (x, y, w, h) = (200.0, 404.0, 560.0, 126.0)
   canvas.panel(x, y, w, h)
-  canvas.text(x + 14.0, y + 10.0, "日ごとの売上", color=@kit.dim)
+  canvas.text(x + 14.0, y + 10.0, "日ごとの売上", color=ui.dim)
   for i, mark in trade_marks {
     let left = x + 330.0 + i.to_double() * 58.0
     canvas.rect(left, y + 12.0, 10.0, 10.0, mark.1)
-    canvas.text(left + 14.0, y + 10.0, mark.0, color=@kit.dim)
+    canvas.text(left + 14.0, y + 10.0, mark.0, color=ui.dim)
   }
   let most = books.fold(init=1, (most, book) => most.max(book.income()))
   for i, book in books {
@@ -396,6 +377,6 @@ fn draw_income(canvas : @kit.Canvas, books : Array[@sim.DayBook]) -> Unit {
       canvas.text(middle, base - 17.0, "\{most}", align=Center)
     }
     let day = "\{i + 1}"
-    canvas.text(middle, y + h - 20.0, day, align=Center, color=@kit.dim)
+    canvas.text(middle, y + h - 20.0, day, align=Center, color=ui.dim)
   }
 }

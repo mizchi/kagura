@@ -7,13 +7,13 @@ fn Farm::draw_status(self : Farm, canvas : @kit.Canvas) -> Unit {
     20.0,
     15.0,
     "\{world.day}日目 / \{@sim.last_day}",
-    color=@kit.gold,
+    color=ui.gold,
   )
   canvas.text(
     124.0,
     15.0,
     "今日 \{weather_name(world.raining())}",
-    color=if world.raining() { @kit.sky } else { @kit.ink },
+    color=if world.raining() { ui.sky } else { ui.ink },
   )
   if world.day < @sim.last_day {
     let rain = world.rain[world.day + 1]
@@ -21,20 +21,20 @@ fn Farm::draw_status(self : Farm, canvas : @kit.Canvas) -> Unit {
       210.0,
       15.0,
       "明日 \{weather_name(rain)}",
-      color=if rain { @kit.sky } else { @kit.dim },
+      color=if rain { ui.sky } else { ui.dim },
     )
   }
-  canvas.tile((41, 4), 304.0, 7.0, @kit.gold)
-  canvas.text(342.0, 15.0, "\{world.money} コイン", color=@kit.gold)
+  canvas.tile((41, 4), 304.0, 7.0, ui.gold)
+  canvas.text(342.0, 15.0, "\{world.money} コイン", color=ui.gold)
   let goal = @sim.goal.to_double()
   let owned = (world.money.to_double() / goal).min(1.0)
-  canvas.bar(456.0, 31.0, 264.0, 5.0, owned, @kit.gold)
+  canvas.bar(456.0, 29.0, 264.0, 5.0, owned, ui.gold)
   // In a darker shade, what is already picked or growing: an empty purse with
   // a full field is not a loss.
   let growing = (world.basket_value() + world.field_value()).to_double() / goal
   canvas.rect(
     456.0 + 264.0 * owned,
-    31.0,
+    29.0,
     264.0 * growing.min(1.0 - owned),
     5.0,
     0x5f9a63,
@@ -49,7 +49,7 @@ fn Farm::draw_status(self : Farm, canvas : @kit.Canvas) -> Unit {
       "目標に届きました。家で寝ましょう"
     },
     align=Right,
-    color=if short > 0 { @kit.ink } else { @kit.good },
+    color=if short > 0 { ui.ink } else { ui.good },
   )
 }
 
@@ -69,7 +69,7 @@ fn draw_entry(
   value : String,
   color : Int32,
 ) -> Unit {
-  canvas.text(side_x + 12.0, y, name, color=@kit.dim)
+  canvas.text(side_x + 12.0, y, name, color=ui.dim)
   canvas.text(side_x + side_w - 12.0, y, value, align=Right, color~)
 }
 
@@ -83,22 +83,22 @@ fn Farm::draw_side(self : Farm, canvas : @kit.Canvas) -> Unit {
   }
 
   fn rule(y : Double) {
-    canvas.rect(side_x + 8.0, y, side_w - 16.0, 1.0, @kit.panel_border)
+    canvas.rect(side_x + 8.0, y, side_w - 16.0, 1.0, ui.edge)
   }
 
   let (ink, fill) = if world.stamina < 20 {
-    (@kit.bad, @kit.bad)
+    (ui.bad, ui.bad)
   } else {
-    (@kit.ink, @kit.good)
+    (ui.ink, ui.good)
   }
   let strength = "\{world.stamina} / \{@sim.max_stamina}"
   draw_entry(canvas, 14.0, "体力", strength, ink)
   gauge(34.0, world.stamina, @sim.max_stamina, fill)
   canvas.text(side_x + 12.0, 52.0, "時刻 \{@kit.clock(world.minute)}")
   let right = side_x + side_w - 12.0
-  canvas.text(right, 52.0, "夜8時まで", align=Right, color=@kit.dim)
+  canvas.text(right, 52.0, "夜8時まで", align=Right, color=ui.dim)
   let left = @sim.day_end - world.minute
-  let fill = if left < 120 { @kit.orange } else { @kit.sky }
+  let fill = if left < 120 { ui.orange } else { ui.sky }
   gauge(72.0, left, @sim.day_end - @sim.day_start, fill)
   rule(90.0)
   match world.cave() {
@@ -116,7 +116,7 @@ fn Farm::draw_side(self : Farm, canvas : @kit.Canvas) -> Unit {
     42.0,
     "家に帰って寝る [Z]",
     hotkey=Char('Z'),
-    color=0x4a4a86,
+    color=0x5a4a86,
   )
 }
 
@@ -124,7 +124,7 @@ fn Farm::draw_side(self : Farm, canvas : @kit.Canvas) -> Unit {
 /// Seeds and sprinklers: the one in hand is what an empty plot receives.
 fn Farm::draw_hands(self : Farm, canvas : @kit.Canvas) -> Unit {
   let world = self.world
-  canvas.text(side_x + 12.0, 98.0, "畑にまくもの", color=@kit.dim)
+  canvas.text(side_x + 12.0, 98.0, "畑にまくもの", color=ui.dim)
   for i, hand in self.hands() {
     let y = 118.0 + i.to_double() * 36.0
     canvas.button(
@@ -136,18 +136,17 @@ fn Farm::draw_hands(self : Farm, canvas : @kit.Canvas) -> Unit {
       "",
       selected=self.hand == hand,
       hotkey=Char("123456"[i].unsafe_to_char()),
-      color=0x2c3b4f,
     )
     let (name, count) = match hand {
       Seed(crop) => (crop_name(crop), world.seed_count(crop))
       SprinklerInHand => ("散水機", world.sprinklers)
     }
     let color = if count == 0 {
-      0xa9b4ca
+      ui.dim
     } else if hand is Seed(crop) && !crop.finishes(world.day) {
-      @kit.bad
+      ui.bad
     } else {
-      @kit.ink
+      ui.ink
     }
     match hand {
       Seed(crop) => draw_produce(canvas, crop, side_x + 28.0, y + 14.0)
@@ -164,14 +163,14 @@ fn Farm::draw_hands(self : Farm, canvas : @kit.Canvas) -> Unit {
 fn Farm::draw_basket(self : Farm, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let worth = "\{world.basket_value()}コイン分"
-  draw_entry(canvas, 346.0, "かご", worth, @kit.gold)
+  draw_entry(canvas, 346.0, "かご", worth, ui.gold)
   let held = @sim.goods.filter(good => world.good_count(good) > 0)
   if held.is_empty() {
     canvas.text(
       side_x + 12.0,
       374.0,
       "まだ何もありません",
-      color=@kit.dim,
+      color=ui.dim,
     )
   }
   for slot, good in held {
@@ -189,10 +188,10 @@ fn Farm::draw_basket(self : Farm, canvas : @kit.Canvas) -> Unit {
 /// What still stands in the field.
 fn Farm::draw_prospects(self : Farm, canvas : @kit.Canvas) -> Unit {
   let value = self.world.field_value()
-  let color = if value > 0 { @kit.good } else { @kit.dim }
+  let color = if value > 0 { ui.good } else { ui.dim }
   draw_entry(canvas, 440.0, "畑で育つ分", "\{value}コイン分", color)
   let soon = self.world.count_plots(plot => {
     plot.crop is Some(_) && plot.nights_left() == 1
   })
-  draw_entry(canvas, 460.0, "明日採れる株", "\{soon}", @kit.ink)
+  draw_entry(canvas, 460.0, "明日採れる株", "\{soon}", ui.ink)
 }

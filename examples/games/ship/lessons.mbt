@@ -24,7 +24,7 @@ let lessons : Array[Lesson] = [
     steps: [
       step(
         part_icon(Shield),
-        @kit.sky,
+        ui.sky,
         "水の盾は、1枚が弾を1発止め、しばらくすると戻ります。敵にも、こちらの船にもあります。",
       ),
       step(
@@ -40,7 +40,7 @@ let lessons : Array[Lesson] = [
     steps: [
       step(
         (28, 11),
-        @kit.orange,
+        ui.orange,
         "敵が火の弾を撃ってきます。火は部屋を壊し、大きくなると隣へ移ります。",
       ),
       step(
@@ -50,7 +50,7 @@ let lessons : Array[Lesson] = [
       ),
       step(
         part_icon(Sickbay),
-        @kit.good,
+        ui.good,
         "何もない時は、砲室・盾室・機関室にいると、その部屋の働きが良くなります。",
       ),
     ],
@@ -61,17 +61,17 @@ let lessons : Array[Lesson] = [
     steps: [
       step(
         part_icon(Engine),
-        @kit.gold,
+        ui.gold,
         "左下の「+」「-」で動力を動かせます。盾は枚数、機関はよけやすさ、修理は乗員の仕事の早さが上がります。",
       ),
       step(
         (31, 11),
-        @kit.sky,
+        ui.sky,
         "この敵の弾は船に穴をあけます。水が半分をこえた部屋は止まります。乗員を送って穴をふさぎます。",
       ),
       step(
         (17, 8),
-        @kit.ink,
+        ui.ink,
         "機関に動力があると「逃げる」がたまります。危ない時は、品をあきらめて次の区画へ進めます。",
       ),
     ],
@@ -81,7 +81,9 @@ let lessons : Array[Lesson] = [
     title: "乗りこんでくる敵",
     steps: [
       step(
-        raider_icon, @kit.bad, "小舟で2人ずつ乗りこんできます。盾では止まりません。放っておくと、部屋を次々に壊します。",
+        raider_icon,
+        ui.bad,
+        "小舟で2人ずつ乗りこんできます。盾では止まりません。放っておくと、部屋を次々に壊します。",
       ),
       step(
         role_icon(Deckhand),
@@ -96,16 +98,18 @@ let lessons : Array[Lesson] = [
     steps: [
       step(
         (38, 11),
-        @kit.bad,
+        ui.bad,
         "盾が3枚あります。盾室を壊すか、「盾くずし」や「もり砲」を使うと、弾が通ります。",
       ),
       step(
         (45, 9),
-        @kit.violet,
+        ui.violet,
         "魚雷は盾の下を通り、船体を3減らします。狙われたら、機関へ動力を移してよけます。",
       ),
       step(
-        raider_icon, @kit.orange, "船体が半分になると、敵が乗りこんできます。乗員を固めておきましょう。",
+        raider_icon,
+        ui.orange,
+        "船体が半分になると、敵が乗りこんできます。乗員を固めておきましょう。",
       ),
     ],
   },

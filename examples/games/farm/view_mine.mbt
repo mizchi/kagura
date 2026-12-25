@@ -114,16 +114,16 @@ fn Farm::draw_cave_side(
   cave : @sim.Cave,
 ) -> Unit {
   let x = side_x + 12.0
-  canvas.text(x, 102.0, "鉱山 地下\{cave.floor}階", color=@kit.gold)
+  canvas.text(x, 102.0, "鉱山 地下\{cave.floor}階", color=ui.gold)
   let cost = self.world.break_cost(cave.floor)
-  canvas.text(x, 126.0, "岩1つ 体力\{cost}  20分", color=@kit.dim)
+  canvas.text(x, 126.0, "岩1つ 体力\{cost}  20分", color=ui.dim)
   let ores : Array[@sim.Good] = [Copper, Crystal, Gold]
   for i, good in ores {
     let left = cave.cells.iter().filter(cell => cell == Ore(good)).count()
     let y = 154.0 + i.to_double() * 44.0
-    canvas.tile((20, 5), x, y, good_color(good))
+    canvas.tile((20, 5), x, y, ui.legible(good_color(good), ratio=3.0))
     canvas.text(x + 42.0, y, good_name(good))
-    canvas.text(x + 42.0, y + 18.0, "\{good.price()}コイン", color=@kit.dim)
+    canvas.text(x + 42.0, y + 18.0, "\{good.price()}コイン", color=ui.dim)
     let right = side_x + side_w - 12.0
     canvas.text(right, y + 8.0, "残り\{left}", align=Right)
   }
@@ -134,6 +134,5 @@ fn Farm::draw_cave_side(
     side_w - 16.0,
     38.0,
     "はしごで地上へ",
-    color=0x5a5140,
   )
 }

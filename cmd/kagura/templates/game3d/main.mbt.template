@@ -61,6 +61,16 @@ impl @kit.Game for Game with fn step(self, frame) {
 }
 
 ///|
+/// The look of panels, buttons and windows. AGENTS.md lists the themes; choose
+/// one that suits the game, or change its colors and edges.
+let ui : @kit.Theme = @kit.stone
+
+///|
+impl @kit.Game for Game with fn theme(_) {
+  ui
+}
+
+///|
 /// Draw the state, changing nothing. The 3D picture comes first; the canvas
 /// draws over it.
 impl @kit.Game for Game with fn draw(self, canvas) {
@@ -79,12 +89,12 @@ impl @kit.Game for Game with fn draw(self, canvas) {
     }
   }
   self.fx.draw(canvas)
-  canvas.rect(0, 0, canvas.width, 44, @kit.panel_fill)
+  canvas.rect(0, 0, canvas.width, 44, ui.panel)
   canvas.text(
     20,
     14,
     "落とした箱 \{world.fallen}/\{crate_count}",
-    color=@kit.gold,
+    color=ui.gold,
   )
   canvas.bar(
     380,
@@ -92,7 +102,7 @@ impl @kit.Game for Game with fn draw(self, canvas) {
     200,
     12,
     world.left.to_double() / time_limit.to_double(),
-    @kit.sky,
+    ui.sky,
   )
   canvas.text(940, 14, "残り \{@kit.clock(world.left / 60)}", align=Right)
   @kit.hint_bar(

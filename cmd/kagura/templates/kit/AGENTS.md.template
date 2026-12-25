@@ -140,8 +140,36 @@ let play = @kit.Rehearsal::new(game)   play.play("hold right 40")   println(play
 Also: `@kit.window`, `@kit.tooltip`, `@kit.clock(seconds)`, `@kit.lerp(from, to, t)`,
 `@kit.slide(value, goal, step)` at most `step` nearer, `@kit.approach(value, goal, share)` a share of
 the way, `@kit.mix/lighten/darken` for colors.
-Colors: `ink dim gold good bad sky violet orange night panel_fill panel_border`. Japanese and ASCII
+Colors for what you draw on a dark ground: `ink dim gold good bad sky violet orange night`. Japanese and ASCII
 text needs no font file; kanji outside JIS level 1 are missing, and `kagura play` says so.
+
+### Look
+
+`ui` in `main.mbt` is the theme: colors, edges of panels and buttons, window titles and hint bar. Choose
+one that suits your idea before you write the screens, or two games will look the same.
+
+| `@kit.<theme>` | Look |
+| --- | --- |
+| `stone` | gray stone in relief with studs: castles, defense |
+| `starlight` | indigo, very round, thin double lines: night, magic, space |
+| `wood` | light paper in a thick wooden frame: farms, shops, cozy |
+| `leather` | brown leather with stitches: bags, crafts, duels |
+| `hazard` | gray plates with cut corners and warning stripes: factories, machines |
+| `royal` | wine red, scooped corners, double gold lines: courts, cards |
+| `field` | light paper, thick black square lines: maps, armies |
+| `brass` | deep teal in a brass frame with rivets: ships, steam |
+| `terminal` | black and green, only the corners drawn: dungeons, hacking |
+
+```moonbit
+let ui : @kit.Theme = { ..@kit.wood, page: 0xe8dcc0, go: 0x7a3d1d }  // a theme with changes
+canvas.text(x, y, "所持金", color=ui.gold)   // text on a panel: ui.ink soft dim gold good bad sky violet orange
+canvas.panel(x, y, w, h)                     // other grounds: ui.page panel tip well
+canvas.button("sell", x, y, w, h, "売る", color=ui.stop)      // or ui.button go boost
+```
+
+Text on a panel takes its color from `ui`, because `@kit.gold` cannot be read on the light themes.
+For edges of your own, set `panel_box`, `window_box` and `button_box` with `mizchi/kagura_ui/skin`:
+`{ corner: Cut(8), strokes: [@skin.Stroke::new(2, Border), @skin.Stroke::bevel(2, 0.2, inset=2)], marks: [], shadow: None }`.
 
 Icons, one color each, `@icons.<name>`:
 

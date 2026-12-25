@@ -5,15 +5,15 @@ fn Factory::draw_palette(self : Factory, canvas : @kit.Canvas) -> Unit {
   for direction in [0, 2] {
     draw_arm(canvas, x + 20.0, y + 21.0, direction, 9.0, belt_edge)
   }
-  draw_chevron(canvas, x + 14.0, y + 21.0, 0, @kit.ink)
-  draw_chevron(canvas, x + 26.0, y + 21.0, 0, @kit.ink)
+  draw_chevron(canvas, x + 14.0, y + 21.0, 0, ui.ink)
+  draw_chevron(canvas, x + 26.0, y + 21.0, 0, ui.ink)
   let money = self.world.money
   draw_card_text(canvas, x, y, "ベルト", "\{@sim.belt_cost}", '1', money > 0)
   for i, kind in @sim.kinds {
     self.draw_kind_card(canvas, kind, i + 1, ['2', '3', '4', '5'][i])
   }
-  let (x, y) = self.draw_card(canvas, 5, "take", Take, 'X', color=0x6b3a3a)
-  canvas.tile((40, 13), x + 4.0, y + 5.0, @kit.bad)
+  let (x, y) = self.draw_card(canvas, 5, "take", Take, 'X', color=ui.stop)
+  canvas.tile((40, 13), x + 4.0, y + 5.0, ui.bad)
   draw_card_text(canvas, x, y, "撤去", "全額", 'X', true)
 }
 
@@ -27,7 +27,7 @@ fn Factory::draw_card(
   tool : Tool,
   key : Char,
   enabled~ : Bool = true,
-  color~ : Int32 = @kit.button_fill,
+  color~ : Int32 = ui.button,
 ) -> (Double, Double) {
   let x = side_x + (index % 2).to_double() * 110.0
   let y = 136.0 + (index / 2).to_double() * 48.0
@@ -58,10 +58,10 @@ fn draw_card_text(
   key : Char,
   affordable : Bool,
 ) -> Unit {
-  let color = if affordable { @kit.gold } else { @kit.bad }
+  let color = if affordable { ui.gold } else { ui.bad }
   canvas.text(x + 40.0, y + 5.0, name)
   canvas.text(x + 40.0, y + 23.0, price, color~)
-  canvas.text(x + 101.0, y + 23.0, "[\{key}]", align=Right, color=@kit.dim)
+  canvas.text(x + 101.0, y + 23.0, "[\{key}]", align=Right, color=ui.soft)
 }
 
 ///|
@@ -88,9 +88,9 @@ fn Factory::draw_kind_card(
     } else {
       "注文\{kind.unlocked_at() + 1}"
     }
-    canvas.tile((0, 10), x + 4.0, y + 5.0, 0x5c6680)
-    canvas.text(x + 40.0, y + 5.0, kind.name(), color=@kit.dim)
-    canvas.text(x + 40.0, y + 23.0, when, color=@kit.dim)
+    canvas.tile((0, 10), x + 4.0, y + 5.0, ui.dim)
+    canvas.text(x + 40.0, y + 5.0, kind.name(), color=ui.dim)
+    canvas.text(x + 40.0, y + 23.0, when, color=ui.dim)
     return
   }
   let product = world.fresh_product()

@@ -5,7 +5,7 @@ pub fn[G : @kit.Game] look(
   game : G,
   pointer~ : (Double, Double) = (-1.0, -1.0),
 ) -> @kit.Canvas raise {
-  let canvas = @kit.Canvas::new(pointer~)
+  let canvas = @kit.Canvas::new(pointer~, theme=@kit.Game::theme(game))
   @kit.Game::draw(game, canvas)
   for text in canvas.texts() {
     assert_eq((@kit.missing_glyphs(text), text), ("", text))

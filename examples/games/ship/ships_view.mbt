@@ -210,7 +210,7 @@ fn draw_foe_hull(canvas : @kit.Canvas, foe : @sim.Foe) -> Unit {
     ],
     @kit.darken(paint, 0.3),
   )
-  let rail = if flagship { @kit.gold } else { @kit.lighten(paint, 0.3) }
+  let rail = if flagship { ui.gold } else { @kit.lighten(paint, 0.3) }
   canvas.rect(foe_x - bow, hold_y - 8.0, width + bow + stern, 6.0, rail)
   canvas.rect(foe_x - 6.0, deck_y - 6.0, width + 12.0, room_h + 8.0, paint)
   draw_foe_cannon(canvas, deck_y + 17.0)
@@ -251,8 +251,8 @@ fn draw_foe_top(
     Brander => {
       draw_funnel(canvas, right + 8.0, deck_y + 6.0, 74.0, 0x5a2620, smoke=true)
       let flare = if canvas.tick / 8 % 2 == 0 { 0.0 } else { 3.0 }
-      canvas.tile((15, 10), foe_x + 20.0, deck_y - 38.0 - flare, @kit.orange)
-      canvas.tile((15, 10), foe_x + 150.0, deck_y - 38.0 + flare, @kit.orange)
+      canvas.tile((15, 10), foe_x + 20.0, deck_y - 38.0 - flare, ui.orange)
+      canvas.tile((15, 10), foe_x + 150.0, deck_y - 38.0 + flare, ui.orange)
     }
     Swift =>
       for i, color in [sail, 0xc9d8c4] {
@@ -273,7 +273,7 @@ fn draw_foe_top(
       let paint = 0x4a4e5c
       draw_funnel(canvas, right + 14.0, deck_y - 6.0, 84.0, paint, smoke=true)
       draw_funnel(canvas, right + 52.0, deck_y + 8.0, 70.0, paint, smoke=true)
-      canvas.tile((38, 11), right + 78.0, deck_y + 36.0, @kit.bad)
+      canvas.tile((38, 11), right + 78.0, deck_y + 36.0, ui.bad)
     }
   }
 }
@@ -313,7 +313,7 @@ fn ShipGame::draw_shield(
           122.0 + k.to_double() * 15.0,
           2.0,
           5.0,
-          @kit.sky,
+          ui.sky,
           alpha=0.3,
         )
       }

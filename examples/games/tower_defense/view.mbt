@@ -6,14 +6,14 @@ let road : Int32 = 0x8a7350
 
 ///|
 impl @kit.Game for TowerDefense with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     draw_ground(canvas)
     if self.world.wave == 0 {
       draw_route(canvas)
     }
     let (x, y) = board.point(@sim.road_point(@sim.road_length))
-    canvas.tile((6, 19), x - 24.0, y - 30.0, @kit.ink, size=3.0)
+    canvas.tile((6, 19), x - 24.0, y - 30.0, ui.ink, size=3.0)
     self.draw_traces(canvas)
     for tower in self.world.towers {
       self.draw_tower(canvas, tower)
@@ -59,7 +59,7 @@ fn draw_title(canvas : @kit.Canvas) -> Unit {
       },
       {
         icon: (41, 4),
-        color: @kit.gold,
+        color: ui.gold,
         text: "敵を倒すとゴールドが入る。塔を増やすか、建てた塔をクリックして強化します。",
       },
       {
@@ -155,13 +155,13 @@ fn TowerDefense::draw_tower(
   canvas.frame(x - 20.0, y - 20.0, 40.0, 36.0, 0x7d8bb0)
   canvas.tile(tower_icon(tower.kind), x - 16.0, y - 18.0, color)
   for i in 0..<tower.level {
-    canvas.rect(x - 14.0 + i.to_double() * 10.0, y + 14.0, 8.0, 5.0, @kit.gold)
+    canvas.rect(x - 14.0 + i.to_double() * 10.0, y + 14.0, 8.0, 5.0, ui.gold)
   }
   if self.tool is Inspect(chosen) && physical_equal(chosen, tower) {
     let range = tower.stats().range * board.cell
-    canvas.circle(x, y, range, @kit.ink, alpha=0.1)
-    canvas.ring(x, y, range, @kit.gold)
-    canvas.frame(x - 24.0, y - 24.0, 48.0, 48.0, @kit.gold)
+    canvas.circle(x, y, range, ui.ink, alpha=0.1)
+    canvas.ring(x, y, range, ui.gold)
+    canvas.frame(x - 24.0, y - 24.0, 48.0, 48.0, ui.gold)
   }
 }
 
@@ -189,10 +189,10 @@ fn TowerDefense::draw_enemy(
   if enemy.hp < enemy.max_hp {
     let w = half * 1.8
     let left = enemy.hp.to_double() / enemy.max_hp.to_double()
-    canvas.bar(x - w / 2.0, y - half - 8.0, w, 4.0, left, @kit.good)
+    canvas.bar(x - w / 2.0, y - half - 8.0, w, 4.0, left, ui.good)
   }
   if enemy.id == self.world.focus {
-    canvas.tile((25, 14), x - 24.0, y - 24.0, @kit.bad, size=3.0)
+    canvas.tile((25, 14), x - 24.0, y - 24.0, ui.bad, size=3.0)
   }
 }
 
@@ -233,37 +233,37 @@ fn TowerDefense::draw_cursor(self : TowerDefense, canvas : @kit.Canvas) -> Unit 
   let (x, y) = board.center(column, row)
   match self.tool {
     Throw => {
-      canvas.circle(px, py, 60.0, @kit.orange, alpha=0.25)
-      canvas.ring(px, py, 60.0, @kit.orange, width=3.0)
+      canvas.circle(px, py, 60.0, ui.orange, alpha=0.25)
+      canvas.ring(px, py, 60.0, ui.orange, width=3.0)
     }
     Place(kind) if self.world.tower_at(column, row) is None =>
       if !@sim.is_road(column, row) {
         let fine = self.world.build_problem(kind, column, row) == ""
-        let color = if fine { @kit.good } else { @kit.bad }
+        let color = if fine { ui.good } else { ui.bad }
         let range = kind.stats(1).range * cell
         canvas.circle(x, y, range, color, alpha=0.12)
         canvas.ring(x, y, range, color)
         canvas.frame(left, top, cell, cell, color)
         canvas.tile(tower_icon(kind), x - 16.0, y - 16.0, color, alpha=0.7)
       }
-    _ => canvas.frame(left, top, cell, cell, @kit.ink, alpha=0.5)
+    _ => canvas.frame(left, top, cell, cell, ui.ink, alpha=0.5)
   }
 }
 
 ///|
 fn TowerDefense::draw_status(self : TowerDefense, canvas : @kit.Canvas) -> Unit {
   let world = self.world
-  canvas.tile((39, 10), 10.0, 6.0, @kit.bad)
+  canvas.tile((39, 10), 10.0, 6.0, ui.bad)
   canvas.text(
     48.0,
     14.0,
     "城の耐久 \{world.lives}",
-    color=if world.lives <= 4 { @kit.bad } else { @kit.ink },
+    color=if world.lives <= 4 { ui.bad } else { ui.ink },
   )
-  canvas.tile((41, 4), 170.0, 6.0, @kit.gold)
-  canvas.text(208.0, 14.0, "\{world.gold} ゴールド", color=@kit.gold)
+  canvas.tile((41, 4), 170.0, 6.0, ui.gold)
+  canvas.text(208.0, 14.0, "\{world.gold} ゴールド", color=ui.gold)
   if world.relief > 0 {
-    canvas.text(330.0, 14.0, "救援費 \{world.relief}", color=@kit.good)
+    canvas.text(330.0, 14.0, "救援費 \{world.relief}", color=ui.good)
   }
   canvas.text(
     728.0,
@@ -273,12 +273,6 @@ fn TowerDefense::draw_status(self : TowerDefense, canvas : @kit.Canvas) -> Unit 
   )
   let left = world.enemies.length() + world.waiting()
   if left > 0 {
-    canvas.text(
-      610.0,
-      14.0,
-      "残りの敵 \{left}",
-      align=Right,
-      color=@kit.dim,
-    )
+    canvas.text(610.0, 14.0, "残りの敵 \{left}", align=Right, color=ui.dim)
   }
 }

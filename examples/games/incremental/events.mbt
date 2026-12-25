@@ -6,14 +6,14 @@ fn Workshop::react(self : Workshop) -> Unit {
     match event {
       Caught(x, y, found) => self.show_catch(x, y, found)
       Missed(x, y, chain) => {
-        self.cast(x, y, @kit.dim)
+        self.cast(x, y, ui.dim)
         @kit.play(Shoot, pitch=0.6)
         if chain > 0 {
           self.fx.pop(
             scene_x + x,
             scene_y + y,
             "空振り 連続が切れた",
-            @kit.bad,
+            ui.bad,
           )
         }
       }
@@ -43,9 +43,9 @@ fn Workshop::react(self : Workshop) -> Unit {
 ///|
 fn Workshop::show_built(self : Workshop, floor : Int32) -> Unit {
   let y = scene_y + tower_top(floor)
-  self.fx.burst(scene_x + tower_x, y, @kit.gold, count=40, speed=4.0)
+  self.fx.burst(scene_x + tower_x, y, ui.gold, count=40, speed=4.0)
   let done = "\{floor_name(floor)}が完成"
-  self.fx.pop(430.0, y - 10.0, done, @kit.gold, size=2.0)
+  self.fx.pop(430.0, y - 10.0, done, ui.gold, size=2.0)
   self.fx.shake(5.0)
   self.notice.say(floor_news(floor))
   if self.world.done() {
@@ -65,11 +65,11 @@ fn Workshop::show_return(
   self.notice.say(voyage_news(self.world, voyage, haul), ticks=360)
   let (x, y) = (scene_x + pier_x, scene_y + pier_y)
   if haul.success {
-    self.fx.burst(x, y, @kit.violet, count=26, speed=3.6)
-    self.fx.pop(x - 30.0, y - 30.0, "遠征成功", @kit.good, size=2.0)
+    self.fx.burst(x, y, ui.violet, count=26, speed=3.6)
+    self.fx.pop(x - 30.0, y - 30.0, "遠征成功", ui.good, size=2.0)
     @kit.play(LevelUp)
   } else {
-    self.fx.pop(x - 30.0, y - 30.0, "海図 +1", @kit.sky, size=2.0)
+    self.fx.pop(x - 30.0, y - 30.0, "海図 +1", ui.sky, size=2.0)
     @kit.play(Hit, pitch=0.7)
   }
 }
@@ -78,8 +78,8 @@ fn Workshop::show_return(
 fn Workshop::show_dawn(self : Workshop, seeds : Int32) -> Unit {
   self.dawn_light = 110
   self.clear_counter()
-  self.fx.pop(316.0, 210.0, "夜明け", @kit.gold, size=3.0)
-  self.fx.pop(316.0, 262.0, "星の種 +\{seeds}", @kit.good, size=2.0)
+  self.fx.pop(316.0, 210.0, "夜明け", ui.gold, size=3.0)
+  self.fx.pop(316.0, 262.0, "星の種 +\{seeds}", ui.good, size=2.0)
   self.notice.say(
     "\{self.world.night}回目の夜です。種のおかげで、全部の稼ぎが\{tenths(self.world.blessing())}倍から始まります。",
     ticks=420,
@@ -134,7 +134,7 @@ fn Workshop::show_catch(
 ) -> Unit {
   let world = self.world
   let good = found.count >= @sim.chain_catch
-  self.cast(x, y, if good { @kit.gold } else { @kit.ink })
+  self.cast(x, y, if good { ui.gold } else { ui.ink })
   let (px, py) = (scene_x + x, scene_y + y)
   for i in 0..<found.count.min(12) {
     let angle = i.to_double() * 2.4
@@ -143,7 +143,7 @@ fn Workshop::show_catch(
       x: px + @math.cos(angle) * far,
       y: py + @math.sin(angle) * far,
       color: if found.meteors > 0 {
-        @kit.gold
+        ui.gold
       } else {
         star_white
       },
@@ -154,9 +154,9 @@ fn Workshop::show_catch(
     py - 8.0,
     "+\{amount(found.gain)}",
     if good {
-      @kit.gold
+      ui.gold
     } else {
-      @kit.ink
+      ui.ink
     },
     size=if good { 2.0 } else { 1.0 },
   )
@@ -169,7 +169,7 @@ fn Workshop::show_catch(
   }
   if found.meteors > 0 {
     self.met_meteor = true
-    self.fx.burst(px, py, @kit.gold, count=24, speed=4.0)
+    self.fx.burst(px, py, ui.gold, count=24, speed=4.0)
     @kit.play(LevelUp, pitch=1.2)
   } else {
     @kit.play(

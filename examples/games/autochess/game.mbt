@@ -194,11 +194,7 @@ fn Autochess::show_outcome(self : Autochess) -> Unit {
     self.fx.shake(8.0)
   }
   let (x, y) = board.point((4.0, 2.0))
-  let (text, color) = if won {
-    ("勝ち", @kit.gold)
-  } else {
-    ("負け", @kit.bad)
-  }
+  let (text, color) = if won { ("勝ち", ui.gold) } else { ("負け", ui.bad) }
   self.fx.pop(x, y, text, color, size=3.0)
   @kit.play(if won { LevelUp } else { Hurt })
 }
@@ -255,7 +251,7 @@ fn Autochess::report(self : Autochess, frame : @kit.Frame) -> Unit {
 ///|
 /// Gold received, beside the purse.
 fn Autochess::pop_gold(self : Autochess, amount : Int32) -> Unit {
-  self.fx.pop(212.0, 32.0, "+\{amount}金", @kit.gold)
+  self.fx.pop(212.0, 32.0, "+\{amount}金", ui.gold)
 }
 
 ///|
@@ -302,7 +298,7 @@ fn Autochess::react(self : Autochess) -> Unit {
       Mended(id, amount) =>
         if amount > 0 {
           let (x, y) = board.point(battle.fighters[id].position())
-          self.pop_number(x, y, "+\{amount}", @kit.good)
+          self.pop_number(x, y, "+\{amount}", ui.good)
         }
       Fell(id) => {
         let fighter = battle.fighters[id]
@@ -329,7 +325,7 @@ fn Autochess::show_strike(
   // Small quick blows would bury the ones worth reading.
   if amount >= 18 {
     let (x, y) = board.point(fighter.position())
-    let color = if ours { @kit.bad } else { @kit.ink }
+    let color = if ours { ui.bad } else { ui.ink }
     self.pop_number(x, y, amount.to_string(), color)
   }
   if self.hit_sound == 0 {
@@ -352,7 +348,7 @@ fn Autochess::show_landing(
   let (x, y) = cell_center(cell)
   match kind {
     Flame => {
-      self.fx.burst(x, y, @kit.orange, count=22, speed=4.0)
+      self.fx.burst(x, y, ui.orange, count=22, speed=4.0)
       self.fx.shake(3.0)
     }
     Cannon => {
@@ -364,7 +360,7 @@ fn Autochess::show_landing(
     }
     Frost => self.fx.burst(x, y, ice, count=16)
     Warlord => {
-      self.fx.burst(x, y, @kit.bad, count=34, speed=6.0)
+      self.fx.burst(x, y, ui.bad, count=34, speed=6.0)
       self.fx.shake(10.0)
       @kit.play(Hit, pitch=0.4)
     }
@@ -381,12 +377,12 @@ fn Autochess::show_order(
   let (x, y) = cell_center(cell)
   match order {
     Bolt => {
-      self.fx.burst(x, y, @kit.gold, count=44, speed=6.0)
+      self.fx.burst(x, y, ui.gold, count=44, speed=6.0)
       self.fx.shake(12.0)
       @kit.play(Hit, pitch=0.4)
     }
     Ward => {
-      self.fx.burst(x, y, @kit.good, count=30, speed=4.0)
+      self.fx.burst(x, y, ui.good, count=30, speed=4.0)
       @kit.play(LevelUp)
     }
   }

@@ -594,3 +594,81 @@ test "pictures get pages of their own" {
   let second = Sheet::new("assets/b.png", 1, 1)
   assert_true(first.id != second.id && first.id > page_id)
 }
+
+///|
+let themes : Array[(String, Theme)] = [
+  ("stone", stone),
+  ("starlight", starlight),
+  ("wood", wood),
+  ("leather", leather),
+  ("hazard", hazard),
+  ("royal", royal),
+  ("field", field),
+  ("brass", brass),
+  ("terminal", terminal),
+]
+
+///|
+test "every text color of a theme can be read on its surfaces" {
+  let weak : Array[String] = []
+  for entry in themes {
+    let (name, theme) = entry
+    let colors = [
+      ("ink", theme.ink),
+      ("soft", theme.soft),
+      ("dim", theme.dim),
+      ("gold", theme.gold),
+      ("good", theme.good),
+      ("bad", theme.bad),
+      ("sky", theme.sky),
+      ("violet", theme.violet),
+      ("orange", theme.orange),
+    ]
+    let surfaces = [
+      ("page", theme.page),
+      ("panel", theme.panel),
+      ("tip", theme.tip),
+      ("well", theme.well),
+      ("button", theme.button),
+    ]
+    for surface in surfaces {
+      for color in colors {
+        let ratio = @skin.contrast(color.1, surface.1)
+        if ratio < 4.5 {
+          weak.push("\{name}: \{color.0} on \{surface.0} \{ratio}")
+        }
+      }
+    }
+    if @skin.contrast(theme.dim, theme.off) < 4.5 {
+      weak.push("\{name}: dim on off")
+    }
+    for fill in [theme.go, theme.stop, theme.boost] {
+      if @skin.contrast(theme.on(fill), fill) < 4.0 {
+        weak.push("\{name}: label on \{fill}")
+      }
+    }
+  }
+  debug_inspect(weak, content="[]")
+}
+
+///|
+test "a box drawn before is taken from memory, for its own look and size only" {
+  let size : Cut = {
+    w: 90.0,
+    h: 40.0,
+    fill: 0x223344,
+    border: 0x8899aa,
+    alpha: 1.0,
+  }
+  let first = cut(leather.panel_box, size)
+  assert_true(physical_equal(cut(leather.panel_box, size), first))
+  assert_true(cut(brass.panel_box, size) != first)
+  assert_true(cut(leather.panel_box, { ..size, w: 91.0, }) != first)
+  assert_eq(cut(leather.panel_box, size), first)
+  for i in 0..<(cuts_kept * 2) {
+    cut(wood.button_box, { ..size, w: 100.0 + i.to_double(), }) |> ignore
+    cut({ ..wood.button_box, marks: [], }, size) |> ignore
+  }
+  assert_true(cuts.length() <= cuts_kept)
+  assert_true(cuts.iter().all(entry => entry.1.length() <= 8))
+}

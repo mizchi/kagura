@@ -56,7 +56,7 @@ pub fn Canvas::button(
   enabled~ : Bool = true,
   selected~ : Bool = false,
   hotkey? : Key,
-  color~ : Int32 = button_fill,
+  color? : Int32,
   size~ : Double = 1.0,
 ) -> Unit {
   let spot : Spot = {
@@ -87,51 +87,81 @@ pub fn Canvas::button(
     covered: false,
   }
   let hovered = spot.contains(self.pointer_x, self.pointer_y)
-  let sunk = if hovered && enabled && self.pointer_down { 2.0 } else { 0.0 }
-  if enabled {
-    self.rect(x, y + 3.0, w, h, darken(color, 0.5))
-  }
-  let (fill, border) = button_colors(
-    color,
-    enabled~,
-    lit=hovered || focused,
-    marked=selected || focused,
-  )
-  self.rect(x, y + sunk, w, h, fill)
-  let line = if selected || focused { 3.0 } else { 1.0 }
-  self.frame(x, y + sunk, w, h, border, line~)
-  if label != "" {
-    let rows = label.split("\n").count().to_double()
-    let top = y + sunk + (h - rows * 18.0 * size + 2.0 * size) / 2.0
-    let color = if enabled { ink } else { dim }
-    self.write(x + w / 2.0, top, label, color, size, Center, 1.0) |> ignore
-  }
+  let color = color.unwrap_or(self.theme.button)
+  self.draw_button(x, y, w, h, label, color, size, {
+    enabled,
+    lit: hovered || focused,
+    held: hovered && self.pointer_down,
+    marked: selected || focused,
+  })
   self.notes.push(note)
 }
 
 ///|
-/// Fill and border of a button in its present state.
-fn button_colors(
+priv struct ButtonState {
+  enabled : Bool
+  /// Under the pointer or focused.
+  lit : Bool
+  held : Bool
+  /// Selected or focused.
+  marked : Bool
+}
+
+///|
+fn Canvas::draw_button(
+  self : Canvas,
+  x : Double,
+  y : Double,
+  w : Double,
+  h : Double,
+  label : String,
   color : Int32,
-  enabled~ : Bool,
-  lit~ : Bool,
-  marked~ : Bool,
-) -> (Int32, Int32) {
-  let fill = if !enabled {
-    disabled_fill
-  } else if lit {
-    lighten(color, 0.22)
+  size : Double,
+  state : ButtonState,
+) -> Unit {
+  let theme = self.theme
+  let look = theme.button_box
+  let held = state.held && state.enabled
+  let y = if state.enabled && theme.depth > 0.0 {
+    let side = @skin.darken(color, 0.5)
+    let body = { ..look, strokes: [], marks: [], shadow: None, }
+    self.box(body, x, y + theme.depth, w, h, fill=side, border=side)
+    y + (if held { 2.0 } else { 0.0 })
+  } else {
+    y
+  }
+  let fill = if !state.enabled {
+    theme.off
+  } else if held && theme.depth <= 0.0 {
+    @skin.darken(color, 0.2)
+  } else if state.lit {
+    // Enough to notice, not enough to drown what the game wrote on it.
+    if @skin.contrast(color, 0) > 8.0 {
+      @skin.darken(color, 0.08)
+    } else {
+      @skin.lighten(color, 0.14)
+    }
   } else {
     color
   }
-  let border = if marked {
-    gold
-  } else if enabled {
-    lighten(color, 0.4)
+  let border = if state.marked {
+    theme.gold
+  } else if state.enabled {
+    theme.rim.resolve(color, color)
   } else {
-    0x3a4156
+    theme.off_edge
   }
-  (fill, border)
+  self.box(look, x, y, w, h, fill~, border~)
+  if state.marked {
+    let ring = { ..look, strokes: [@skin.Stroke::new(3.0, Border)], }
+    self.box({ ..ring, marks: [], }, x, y, w, h, fill~, border~)
+  }
+  if label != "" {
+    let rows = label.split("\n").count().to_double()
+    let top = y + (h - rows * 18.0 * size + 2.0 * size) / 2.0
+    let color = if state.enabled { theme.on(fill) } else { theme.dim }
+    self.write(x + w / 2.0, top, label, color, size, Center, 1.0) |> ignore
+  }
 }
 
 ///|
@@ -153,7 +183,7 @@ pub fn Canvas::modal(self : Canvas, alpha~ : Double = 0.72) -> Unit {
     0.0 - self.dy,
     self.width,
     self.height,
-    night,
+    self.theme.veil,
     alpha~,
   )
   self.spots.clear()

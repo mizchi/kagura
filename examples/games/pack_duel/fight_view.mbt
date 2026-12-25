@@ -30,7 +30,7 @@ fn PackDuel::draw_fight(
   let who = face(rival.id)
   self.fx.shaken(canvas, () => {
     canvas.panel(8.0, 40.0, 304.0, 338.0)
-    canvas.panel(320.0, 40.0, 320.0, 338.0, fill=0x202a3f)
+    canvas.panel(320.0, 40.0, 320.0, 338.0, fill=ui.well)
     canvas.panel(648.0, 40.0, 304.0, 338.0)
     canvas.text(20.0, 47.0, "あなたの袋")
     canvas.text(660.0, 47.0, "\{who.name}の袋")
@@ -44,7 +44,7 @@ fn PackDuel::draw_fight(
     50.0,
     "\{seconds(duel.clock)}秒",
     align=Center,
-    color=if duel.clock > @sim.tired_from { @kit.bad } else { @kit.dim },
+    color=if duel.clock > @sim.tired_from { ui.bad } else { ui.dim },
   )
   self.draw_brace(canvas, duel)
   draw_lane(canvas, duel)
@@ -66,13 +66,13 @@ fn draw_fighter_pack(
 ///|
 /// The two of them facing each other.
 fn draw_arena(canvas : @kit.Canvas, duel : @sim.Duel, rival : Face) -> Unit {
-  canvas.rect(322.0, 214.0, 316.0, 46.0, 0x2d3b34)
+  canvas.rect(322.0, 214.0, 316.0, 46.0, 0x37301f)
   let sway = if canvas.tick / 16 % 2 == 0 { 0.0 } else { -2.0 }
   let (mx, my) = portrait(Mine)
   let (tx, ty) = portrait(Theirs)
   if duel.mine.braced > 0 {
-    canvas.circle(mx, my, 50.0, @kit.sky, alpha=0.25)
-    canvas.ring(mx, my, 50.0, @kit.sky, width=5.0)
+    canvas.circle(mx, my, 50.0, ui.sky, alpha=0.25)
+    canvas.ring(mx, my, 50.0, ui.sky, width=5.0)
   }
   canvas.tile((30, 9), mx - 40.0, my - 40.0 + sway, 0xf4e3c0, size=5.0)
   let struck = duel.theirs.stopped > 0
@@ -81,7 +81,7 @@ fn draw_arena(canvas : @kit.Canvas, duel : @sim.Duel, rival : Face) -> Unit {
     tx - 40.0,
     ty - 40.0 - (if struck { 0.0 } else { sway }),
     if struck {
-      @kit.dim
+      ui.dim
     } else {
       rival.color
     },
@@ -89,7 +89,7 @@ fn draw_arena(canvas : @kit.Canvas, duel : @sim.Duel, rival : Face) -> Unit {
     flip=true,
   )
   if struck {
-    canvas.text(tx, ty + 46.0, "よろけ中", align=Center, color=@kit.gold)
+    canvas.text(tx, ty + 46.0, "よろけ中", align=Center, color=ui.gold)
   }
 }
 
@@ -122,7 +122,7 @@ fn draw_health(
     if ratio < 0.3 {
       0xb5443f
     } else {
-      0x3f8a52
+      0x35784a
     },
   )
   canvas.text(
@@ -137,9 +137,9 @@ fn draw_health(
     280.0,
     8.0,
     fighter.shield.to_double() * 2.0 / fighter.max_hp.to_double(),
-    @kit.sky,
+    ui.sky,
   )
-  canvas.text(x, 345.0, "盾 \{fighter.shield}", color=@kit.sky)
+  canvas.text(x, 345.0, "盾 \{fighter.shield}", color=ui.sky)
   if fighter.venom_due() > 0 {
     canvas.text(
       x + 100.0,
@@ -154,7 +154,7 @@ fn draw_health(
       345.0,
       "道具が停止",
       align=Right,
-      color=@kit.orange,
+      color=ui.orange,
     )
   }
 }
@@ -233,11 +233,11 @@ let lane : (Double, Double, Double, Double) = (130.0, 414.0, 806.0, 52.0)
 fn draw_lane(canvas : @kit.Canvas, duel : @sim.Duel) -> Unit {
   let (x, y, w, h) = lane
   canvas.panel(8.0, 384.0, 944.0, 96.0)
-  canvas.text(20.0, 390.0, "大技の予告", color=@kit.dim)
-  canvas.text(x + 6.0, 390.0, "ここで構える", color=@kit.good)
-  canvas.rect(x, y, w, h, 0x10151f)
+  canvas.text(20.0, 390.0, "大技の予告", color=ui.dim)
+  canvas.text(x + 6.0, 390.0, "ここで構える", color=ui.good)
+  canvas.rect(x, y, w, h, ui.well)
   let zone = @sim.brace_ticks.to_double() / lane_ticks * w
-  let color = if duel.mine.braced > 0 { @kit.sky } else { @kit.good }
+  let color = if duel.mine.braced > 0 { ui.sky } else { ui.good }
   canvas.rect(x, y, zone, h, color, alpha=0.35)
   canvas.frame(x, y, zone, h, color)
   // A rival with two big attacks gets a row for each, so that they can cross.
@@ -258,7 +258,7 @@ fn draw_lane(canvas : @kit.Canvas, duel : @sim.Duel) -> Unit {
       y + 18.0,
       "大技はまだ来ません",
       align=Right,
-      color=@kit.dim,
+      color=ui.dim,
     )
   }
 }
@@ -275,9 +275,9 @@ fn draw_threat(
   let size = if height < lane.3 { 1.0 } else { 2.0 }
   let side = size * 16.0 + 8.0
   let top = y + (height - side) / 2.0
-  canvas.rect(x - 1.0, y, 3.0, height, @kit.bad)
+  canvas.rect(x - 1.0, y, 3.0, height, ui.bad)
   canvas.rect(x + 2.0, top, side, side, 0x4a2028)
-  canvas.tile(kind_icon(slot.piece.kind), x + 6.0, top + 4.0, @kit.bad, size~)
+  canvas.tile(kind_icon(slot.piece.kind), x + 6.0, top + 4.0, ui.bad, size~)
   let cost = match slot.piece.kind {
     Hammer => "\{slot.power.damage}ダメージ"
     Cauldron => "毒 毎秒\{slot.power.venom}"

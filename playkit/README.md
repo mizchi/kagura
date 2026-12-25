@@ -29,6 +29,8 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `pixels.mbt` | 文字の並びで描く、自作の多色のドット絵 |
 | `widgets.mbt` | ボタンと押せる範囲。描いた矩形がそのまま当たり判定になる |
 | `board.mbt` | マスの盤の表示位置。マスと画面座標の変換、盤全体の当たり判定 |
+| `theme.mbt` / `themes.mbt` | 画面の配色と、パネル・窓・ボタンの縁。用意したテーマの一覧 |
+| `colors.mbt` | 盤面の絵と、その上に重ねる文字に使う明るい色 |
 | `screens.mbt` | 開始画面、結果画面、見出しつきの窓、「今やること」の1行、説明の吹き出し |
 | `notice.mbt` | 「今やること」の代わりにしばらく出す1行。断った理由や知らせ |
 | `sheets.mbt` | ゲームの `assets/` に置いた画像。`Sheet` を `run` の `sheets` に渡し、`Canvas::image` で一部を描く |
@@ -59,8 +61,37 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 - ボタンとマスは描きながら宣言します。`step` には、押された部品の id が `frame.click` で届きます。
 - `canvas.modal()` より前のボタンは押せなくなります。窓を重ねるときに使います。
 - 文字の大きさは整数倍にします。1倍で全角 16 px、半角 8 px です。
-- 色は `colors.mbt` の名前を使います。
+- パネルや窓の中の文字は、テーマの色(`ui.ink`、`ui.gold` など)で書きます。盤面の絵と、盤面に重ねる文字は、`colors.mbt` の明るい色(`@kit.gold` など)を使います。明るいテーマでは同じ名前でも濃さが違います。
 - 一覧に載せるゲームは、画面の流れを `flow/definition.mbt` に宣言し、いまの画面を `@scene_flow.SceneState` で持ちます。宣言に無い切り替えをすると止まります。変えたら `node scripts/scene-flow-examples.ts <ゲーム>` で `editor/scene-flow.json` を作り直します。
+
+## テーマ
+
+配色と縁は `Theme` にまとめてあり、`Game::theme` で返します。返さなければ `standard` になります。ゲームごとに `theme.mbt` を置き、1つ選びます。
+
+```mbt nocheck
+let ui : @kit.Theme = @kit.wood
+
+impl @kit.Game for Farm with fn theme(_self) { ui }
+```
+
+| テーマ | 見た目 | 使っているゲーム |
+| --- | --- | --- |
+| `standard` | 紺の地に細い線 | なし |
+| `stone` | 立体の石の縁、四隅の鋲 | tower_defense |
+| `starlight` | 大きな角丸、紫の細い二重線 | incremental |
+| `wood` | 明るい紙の地に太い木の枠 | farm |
+| `leather` | 茶色の革と縫い目の破線 | pack_duel |
+| `hazard` | 角を落とした灰色の板、警告の縞 | factory |
+| `royal` | えんじ色、内側に丸くえぐれた角と金の二重線 | autochess |
+| `field` | 明るい紙に太く黒い直角の線 | tactics |
+| `brass` | 深い青緑、厚い真ちゅうの枠と鋲 | ship |
+| `terminal` | 黒地に緑、四隅だけの線 | roguelike |
+
+一部だけ変えるときは `{ ..@kit.wood, depth: 0.0 }` のように書きます。縁は `panel_box`(パネル)、`window_box`(窓)、`button_box`(ボタン)の3つで、角の形・線・飾り・影を [`kagura_ui/skin`](../engine/ui/README.md#縁と角の形) の `Box` で決めます。窓の見出しは `head`、「今やること」の印は `hint`、ボタンの厚みは `depth` で変わります。
+
+ゲーム側で決めた色を文字や絵に使うときは、`ui.legible(color)` を通すと、パネルの上で読める濃さになります。自分で塗った地の上に書く文字の色は `ui.on(fill)` で決めます。
+
+新しいゲームには、ほかのゲームが使っていないテーマを選ぶか、`themes.mbt` に足します。同じテーマを2つのゲームが使うと `scripts/playkit-themes.test.ts` が落ちます。[二十面の迷宮](../examples/games/twentyfold/)のように、パネルもボタンも自前の絵で描くゲームはテーマを使いません。各テーマの文字が地の色の上で読めることは `playkit_wbtest.mbt` が確かめます。
 
 ## 保存
 

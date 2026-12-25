@@ -32,7 +32,7 @@ fn Factory::draw_side(self : Factory, canvas : @kit.Canvas) -> Unit {
     },
     selected=self.paused,
     hotkey=Space,
-    color=0x3c7a4e,
+    color=ui.go,
   )
   canvas.button(
     "fast",
@@ -59,15 +59,15 @@ fn Factory::draw_order(self : Factory, canvas : @kit.Canvas) -> Unit {
   let late = forecast.known && forecast.late > 0
   let left = world.left.max(0) / 60
   let (x, right) = (side_x + 12.0, side_x + side_w - 12.0)
-  let border = if late { @kit.orange } else { @kit.panel_border }
+  let border = if late { ui.orange } else { ui.edge }
   canvas.panel(side_x, 8.0, side_w, 122.0, border~)
-  canvas.text(x, 18.0, "注文の期限まで", color=@kit.dim)
+  canvas.text(x, 18.0, "注文の期限まで", color=ui.dim)
   canvas.text(
     right,
     18.0,
     @kit.clock(left),
     align=Right,
-    color=if left < 30 || late { @kit.bad } else { @kit.gold },
+    color=if left < 30 || late { ui.bad } else { ui.gold },
   )
   draw_item(canvas, order.item, x + 12.0, 50.0, size=11.0)
   canvas.text(x + 32.0, 42.0, order.item.name())
@@ -79,22 +79,16 @@ fn Factory::draw_order(self : Factory, canvas : @kit.Canvas) -> Unit {
     side_w - 24.0,
     8.0,
     world.delivered.to_double() / order.count.to_double(),
-    @kit.good,
+    ui.good,
   )
   canvas.text(
     x,
     82.0,
     "今 \{forecast.pace.round().to_int()}/分",
-    color=if !forecast.known {
-      @kit.dim
-    } else if late {
-      @kit.bad
-    } else {
-      @kit.good
-    },
+    color=if !forecast.known { ui.dim } else if late { ui.bad } else { ui.good },
   )
   let needed = "必要 \{forecast.needed.ceil().to_int()}/分"
-  canvas.text(right, 82.0, needed, align=Right, color=@kit.dim)
+  canvas.text(right, 82.0, needed, align=Right, color=ui.dim)
   let (text, color) = self.outlook(forecast)
   canvas.text(x, 104.0, text, color~)
 }
@@ -106,15 +100,15 @@ fn Factory::outlook(
   forecast : @sim.Forecast,
 ) -> (String, Int32) {
   if self.world.delivered == 0 {
-    ("まだ届いていません", @kit.dim)
+    ("まだ届いていません", ui.dim)
   } else if !forecast.known {
-    ("速さを測っています", @kit.dim)
+    ("速さを測っています", ui.dim)
   } else if forecast.late > hopeless {
-    ("間に合いそうにない", @kit.bad)
+    ("間に合いそうにない", ui.bad)
   } else if forecast.late > 0 {
-    ("\{forecast.late}秒 遅れる見込み", @kit.bad)
+    ("\{forecast.late}秒 遅れる見込み", ui.bad)
   } else {
-    ("\{-forecast.late}秒 早く終わる見込み", @kit.good)
+    ("\{-forecast.late}秒 早く終わる見込み", ui.good)
   }
 }
 
@@ -123,7 +117,7 @@ fn Factory::outlook(
 fn Factory::draw_help(self : Factory, canvas : @kit.Canvas) -> Unit {
   let x = side_x + 12.0
   let (title, body) = tool_help(self.tool)
-  canvas.text(x, 292.0, title, color=@kit.gold)
+  canvas.text(x, 292.0, title, color=ui.gold)
   canvas.paragraph(x, 312.0, side_w - 22.0, body) |> ignore
   if self.tool is (Lay | Build(_)) {
     canvas.button(
@@ -151,7 +145,7 @@ fn Factory::draw_help(self : Factory, canvas : @kit.Canvas) -> Unit {
 /// How hard the machines of the kind in hand work already.
 fn draw_workload(canvas : @kit.Canvas, loads : Array[@sim.Workload]) -> Unit {
   let x = side_x + 12.0
-  canvas.text(x, 376.0, "今ある台数と働き", color=@kit.dim)
+  canvas.text(x, 376.0, "今ある台数と働き", color=ui.dim)
   for i, load in loads {
     let y = 397.0 + i.to_double() * 20.0
     let share = (load.busy * 100.0).round().to_int()
@@ -162,10 +156,10 @@ fn draw_workload(canvas : @kit.Canvas, loads : Array[@sim.Workload]) -> Unit {
       y,
       "\{share}%",
       align=Right,
-      color=if share >= 95 { @kit.gold } else { @kit.dim },
+      color=if share >= 95 { ui.gold } else { ui.dim },
     )
   }
-  canvas.text(x, 460.0, "100%なら増やす目安です", color=@kit.dim)
+  canvas.text(x, 460.0, "100%なら増やす目安です", color=ui.dim)
 }
 
 ///|
@@ -181,6 +175,6 @@ fn Factory::draw_marks(self : Factory, canvas : @kit.Canvas) -> Unit {
   for i, mark in marks {
     let y = top + i.to_double() * 19.0
     draw_mark(canvas, mark, x + 8.0, y + 8.0)
-    canvas.text(x + 24.0, y, mark_name(mark), color=@kit.dim)
+    canvas.text(x + 24.0, y, mark_name(mark), color=ui.dim)
   }
 }

@@ -34,7 +34,7 @@ fn draw_charge(
   let color = if fighter.side == Theirs {
     threat_color(fighter.kind)
   } else {
-    @kit.sky
+    ui.sky
   }
   let cells = match fighter.kind {
     Warlord => @sim.cells_near(fighter.cell, 2)
@@ -83,7 +83,7 @@ fn draw_fighter(
     color~,
   )
   if fighter.guarded > 0 {
-    canvas.ring(x, y, 30.0, @kit.good, width=3.0, alpha=0.8)
+    canvas.ring(x, y, 30.0, ui.good, width=3.0, alpha=0.8)
   }
   if fighter.stunned > 0 {
     canvas.tile((36, 11), x - 8.0, y - 40.0 - hop, ice, size=1.0)
@@ -95,9 +95,9 @@ fn draw_fighter(
     6.0,
     fighter.hp.to_double() / fighter.max_hp.to_double(),
     if ours {
-      @kit.good
+      ui.good
     } else {
-      @kit.bad
+      ui.bad
     },
   )
   draw_stars(canvas, fighter.stars, x, y + 25.0)
@@ -143,19 +143,19 @@ fn draw_flight(
         y0 + (y1 - y0) * back,
         x,
         y,
-        @kit.ink,
+        ui.ink,
         width=3.0,
       )
     }
-    Crossbow => canvas.line(x0, y0, x, y, @kit.gold, width=5.0, alpha=0.85)
-    Healer => canvas.tile((39, 10), x - 8.0, y - 8.0, @kit.good, size=1.0)
+    Crossbow => canvas.line(x0, y0, x, y, ui.gold, width=5.0, alpha=0.85)
+    Healer => canvas.tile((39, 10), x - 8.0, y - 8.0, ui.good, size=1.0)
     Flame => {
       let arc = age * (1.0 - age) * 120.0
       canvas.circle(
         x0 + (cx - x0) * age,
         y0 + (cy - y0) * age - arc,
         9.0,
-        @kit.orange,
+        ui.orange,
       )
     }
     Cannon =>
@@ -165,12 +165,12 @@ fn draw_flight(
         (24, 11),
         x1 - 24.0,
         y1 - 28.0,
-        @kit.ink,
+        ui.ink,
         size=3.0,
         alpha=0.8,
         flip=flight.side == Theirs,
       )
-    Spear => canvas.line(x0, y0, x1, y1, @kit.ink, width=4.0, alpha=0.8)
+    Spear => canvas.line(x0, y0, x1, y1, ui.ink, width=4.0, alpha=0.8)
     Frost => canvas.line(x0, y0, x1, y1, ice, width=4.0, alpha=0.8)
     Warlord => ()
   }
@@ -186,8 +186,8 @@ fn Autochess::draw_aim(
 ) -> Unit {
   guard read_cell(self.hover) is Some((column, row)) else { return }
   let color = match order {
-    Bolt => @kit.gold
-    Ward => @kit.good
+    Bolt => ui.gold
+    Ward => ui.good
   }
   let aim = @sim.grid.cell(column, row)
   for cell in @sim.cells_near(aim, 1) {
@@ -198,7 +198,7 @@ fn Autochess::draw_aim(
     canvas.ring(x, y, 31.0, color, width=3.0)
     if order == Bolt && fighter.hp <= battle.bolt_damage {
       // This one would fall.
-      canvas.tile((38, 11), x + 10.0, y - 30.0, @kit.gold, size=1.0)
+      canvas.tile((38, 11), x + 10.0, y - 30.0, ui.gold, size=1.0)
     }
   }
 }

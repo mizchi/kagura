@@ -70,6 +70,16 @@ let ghost_art : Array[String] = [
 ]
 
 ///|
+/// The look of panels, buttons and windows. AGENTS.md lists the themes; choose
+/// one that suits the game, or change its colors and edges.
+let ui : @kit.Theme = @kit.starlight
+
+///|
+impl @kit.Game for Game with fn theme(_) {
+  ui
+}
+
+///|
 /// Draw the state, changing nothing. Later drawing covers earlier drawing.
 impl @kit.Game for Game with fn draw(self, canvas) {
   let world = self.world
@@ -90,15 +100,15 @@ impl @kit.Game for Game with fn draw(self, canvas) {
     canvas.pixels(hero_art, world.x - 18, world.y - 18, size=3)
     self.fx.draw(canvas)
   })
-  canvas.rect(0, 0, canvas.width, 44, @kit.panel_fill)
-  canvas.text(20, 14, "コイン \{world.taken}/\{goal}", color=@kit.gold)
+  canvas.rect(0, 0, canvas.width, 44, ui.panel)
+  canvas.text(20, 14, "コイン \{world.taken}/\{goal}", color=ui.gold)
   canvas.bar(
     380,
     16,
     200,
     12,
     world.left.to_double() / time_limit.to_double(),
-    @kit.sky,
+    ui.sky,
   )
   canvas.text(940, 14, "残り \{@kit.clock(world.left / 60)}", align=Right)
   @kit.hint_bar(

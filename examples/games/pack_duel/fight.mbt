@@ -14,7 +14,7 @@ fn PackDuel::start_fight(self : PackDuel) -> Unit {
   self.ended = 0
   self.lesson = false
   self.notice.clear()
-  self.fx.pop(480.0, 150.0, "第\{self.run.round}戦", @kit.gold, size=3.0)
+  self.fx.pop(480.0, 150.0, "第\{self.run.round}戦", ui.gold, size=3.0)
   duel.events.clear()
   @kit.play(Start)
 }
@@ -101,7 +101,7 @@ fn PackDuel::show_event(
 ) -> Unit {
   match event {
     Hit(side, index, cost, absorbed) => {
-      let color = if side == Mine { @kit.gold } else { @kit.bad }
+      let color = if side == Mine { ui.gold } else { ui.bad }
       self.shoot(duel, side, index, color)
       if cost >= 6 {
         let (x, y) = portrait(side.other())
@@ -110,18 +110,18 @@ fn PackDuel::show_event(
           y - 30.0,
           cost.to_string(),
           if absorbed {
-            @kit.sky
+            ui.sky
           } else {
-            @kit.ink
+            ui.ink
           },
           size=if cost >= 40 { 2.0 } else { 1.0 },
         )
       }
     }
     Guarded(side, index, gained) =>
-      self.show_gain(duel, side, index, gained, @kit.sky)
+      self.show_gain(duel, side, index, gained, ui.sky)
     Healed(side, index, gained) =>
-      self.show_gain(duel, side, index, gained, @kit.good)
+      self.show_gain(duel, side, index, gained, ui.good)
     Poisoned(side, index, _) =>
       self.shoot(duel, side, index, effect_color(Venom))
     VenomTick(side, amount) => {
@@ -175,9 +175,9 @@ fn PackDuel::show_parry(
 ) -> Unit {
   let (x, y) = slot_center(duel, Theirs, index)
   let (px, py) = portrait(Mine)
-  self.fx.burst(px + 30.0, py, @kit.gold, count=26, speed=4.0)
-  self.fx.burst(x, y, @kit.sky, count=12)
-  self.fx.pop(px, py - 60.0, "止めた!", @kit.gold, size=2.0)
+  self.fx.burst(px + 30.0, py, ui.gold, count=26, speed=4.0)
+  self.fx.burst(x, y, ui.sky, count=12)
+  self.fx.pop(px, py - 60.0, "止めた!", ui.gold, size=2.0)
   self.fx.shake(5.0)
   self.notice.say(
     "大技を止めました。相手の道具は少しの間止まります。",
@@ -188,7 +188,7 @@ fn PackDuel::show_parry(
 ///|
 fn PackDuel::show_smash(self : PackDuel, duel : @sim.Duel) -> Unit {
   let (x, y) = portrait(Mine)
-  self.fx.burst(x, y, @kit.bad, count=26, speed=4.0)
+  self.fx.burst(x, y, ui.bad, count=26, speed=4.0)
   self.fx.shake(12.0)
   if duel.mine.braces > 0 {
     self.notice.say(

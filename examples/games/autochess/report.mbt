@@ -9,7 +9,7 @@ fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
   let lines = self.report_lines(ours, w - 60.0)
   let table = ours.length().to_double() * 42.0
   let h = 178.0 + table + lines.length().to_double() * 20.0
-  let color = if won { @kit.gold } else { @kit.bad }
+  let color = if won { ui.gold } else { ui.bad }
   let (x, y) = @kit.open_box(canvas, w, h, border=color)
   canvas.text(
     x + 30.0,
@@ -27,7 +27,7 @@ fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
       "耐久 -\{campaign.harm} → 残り\{campaign.health}"
     },
     align=Right,
-    color=if won { @kit.good } else { @kit.bad },
+    color=if won { ui.good } else { ui.bad },
   )
   if ours.length() > 0 {
     draw_ledger(canvas, ours, x + 30.0, y + 82.0, w - 60.0, 42.0)
@@ -39,7 +39,7 @@ fn Autochess::draw_report(self : Autochess, canvas : @kit.Canvas) -> Unit {
   }
   let ends = campaign.health == 0 || (won && campaign.round == @sim.last_round)
   if !ends {
-    canvas.text(x + 30.0, top + 6.0, self.next_income(), color=@kit.gold)
+    canvas.text(x + 30.0, top + 6.0, self.next_income(), color=ui.gold)
   }
   self.draw_ways_on(canvas, x, y + h - 58.0, w, ends)
 }
@@ -109,7 +109,7 @@ fn Autochess::draw_ways_on(
       42.0,
       "並べ直して再戦 (あと\{campaign.rematches}回)  [R]",
       hotkey=Char('R'),
-      color=0x7a6426,
+      color=ui.boost,
     )
   }
   canvas.button(
@@ -126,7 +126,7 @@ fn Autochess::draw_ways_on(
       "次の戦いへ  [Enter]"
     },
     hotkey=Enter,
-    color=go_on,
+    color=ui.go,
   )
 }
 
@@ -136,10 +136,10 @@ fn draw_news(canvas : @kit.Canvas, feature : @sim.Feature) -> Unit {
   let w = 560.0
   let lines = @kit.wrap(feature_text(feature), w - 116.0)
   let h = 134.0 + lines.length().to_double() * 18.0
-  let (x, y) = @kit.open_box(canvas, w, h, border=@kit.gold, dim=0.6)
-  canvas.text(x + 90.0, y + 18.0, "新しくできること", color=@kit.dim)
-  canvas.text(x + 90.0, y + 40.0, feature_title(feature), color=@kit.gold)
-  canvas.tile(feature_icon(feature), x + 24.0, y + 24.0, @kit.gold, size=3.0)
+  let (x, y) = @kit.open_box(canvas, w, h, border=ui.gold, dim=0.6)
+  canvas.text(x + 90.0, y + 18.0, "新しくできること", color=ui.dim)
+  canvas.text(x + 90.0, y + 40.0, feature_title(feature), color=ui.gold)
+  canvas.tile(feature_icon(feature), x + 24.0, y + 24.0, ui.gold, size=3.0)
   canvas.text(x + 90.0, y + 68.0, lines.join("\n"))
   canvas.button(
     "news",
@@ -149,6 +149,6 @@ fn draw_news(canvas : @kit.Canvas, feature : @sim.Feature) -> Unit {
     40.0,
     "わかった  [Enter]",
     hotkey=Enter,
-    color=go_on,
+    color=ui.go,
   )
 }

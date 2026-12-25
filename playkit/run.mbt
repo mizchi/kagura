@@ -6,6 +6,8 @@
 pub(open) trait Game {
   fn step(Self, Frame) -> Unit
   fn draw(Self, Canvas) -> Unit
+  /// How panels and buttons look. Give every game its own.
+  fn theme(Self) -> Theme = _
   /// JSON describing the state, for tools and browser tests.
   fn snapshot(Self) -> String = _
 }
@@ -15,6 +17,11 @@ pub(open) trait Game {
 /// the screen says.
 impl Game with fn snapshot(_) {
   "{}"
+}
+
+///|
+impl Game with fn theme(_self) {
+  standard
 }
 
 ///|
@@ -98,6 +105,7 @@ fn[G : Game] Runner::current(self : Runner[G]) -> Canvas {
     pointer=(self.x, self.y),
     down=self.down,
     focus=self.focus,
+    theme=self.game.theme(),
   )
   self.game.draw(canvas)
   self.canvas = Some(canvas)

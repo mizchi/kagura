@@ -158,22 +158,6 @@ pub fn Canvas::frame(
 }
 
 ///|
-/// Filled box with a border: the base of every window in these games.
-pub fn Canvas::panel(
-  self : Canvas,
-  x : Double,
-  y : Double,
-  w : Double,
-  h : Double,
-  fill~ : Int32 = panel_fill,
-  border~ : Int32 = panel_border,
-  alpha~ : Double = 1.0,
-) -> Unit {
-  self.rect(x, y, w, h, fill, alpha~)
-  self.frame(x, y, w, h, border, alpha~)
-}
-
-///|
 /// Horizontal gauge. `ratio` is clamped to 0..1.
 pub fn Canvas::bar(
   self : Canvas,
@@ -183,10 +167,10 @@ pub fn Canvas::bar(
   h : Double,
   ratio : Double,
   color : Int32,
-  back~ : Int32 = 0x10141f,
+  back? : Int32,
 ) -> Unit {
   let ratio = ratio.max(0.0).min(1.0)
-  self.rect(x, y, w, h, back)
+  self.rect(x, y, w, h, back.unwrap_or(self.theme.well))
   self.rect(x, y, w * ratio, h, color)
 }
 
@@ -464,7 +448,7 @@ pub fn Canvas::text(
   x : Double,
   y : Double,
   text : String,
-  color~ : Int32 = ink,
+  color? : Int32,
   size~ : Double = 1.0,
   align~ : Align = Left,
   alpha~ : Double = 1.0,
@@ -472,6 +456,7 @@ pub fn Canvas::text(
   if text == "" {
     return
   }
+  let color = color.unwrap_or(self.theme.ink)
   let (left, top, w, h) = self.write(x, y, text, color, size, align, alpha)
   // Areas do not count, so a board coming up does not rename the labels.
   let index = self.notes.length() - self.areas
@@ -500,10 +485,10 @@ pub fn Canvas::paragraph(
   y : Double,
   width : Double,
   text : String,
-  color~ : Int32 = ink,
+  color? : Int32,
   size~ : Double = 1.0,
 ) -> Double {
   let lines = wrap(text, width, size~)
-  self.text(x, y, lines.join("\n"), color~, size~)
+  self.text(x, y, lines.join("\n"), color?, size~)
   lines.length().to_double() * 18.0 * size
 }

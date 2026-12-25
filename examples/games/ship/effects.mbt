@@ -34,14 +34,14 @@ fn ShipGame::react(self : ShipGame, battle : @sim.Battle) -> Unit {
       Dodged(ours, part) => {
         let (x, y) = struck_center(ours, part)
         self.fx.burst(x, 296.0, spray, count=10, speed=3.0)
-        self.label(x, y - 20.0, "はずれ", @kit.dim)
+        self.label(x, y - 20.0, "はずれ", ui.dim)
       }
       Struck(ours, part, shell) => self.show_hit(ours, part, shell)
       Worn(part, hull) => {
         let (x, y) = room_center(part)
-        self.fx.burst(x, y, @kit.orange, count=6)
+        self.fx.burst(x, y, ui.orange, count=6)
         let text = if hull { "船体 -1" } else { "部屋が壊れた" }
-        self.label(x, y - 10.0, text, @kit.bad)
+        self.label(x, y - 10.0, text, ui.bad)
         @kit.play(Hurt, pitch=1.4)
       }
       Mended(part) => self.cheer(part, "直った")
@@ -103,7 +103,7 @@ fn ShipGame::label(
 ///|
 fn ShipGame::cheer(self : ShipGame, part : @sim.Part, text : String) -> Unit {
   let (x, y) = room_center(part)
-  self.label(x, y - 10.0, text, @kit.good)
+  self.label(x, y - 10.0, text, ui.good)
   @kit.play(Coin, pitch=0.8)
 }
 
@@ -111,10 +111,10 @@ fn ShipGame::cheer(self : ShipGame, part : @sim.Part, text : String) -> Unit {
 fn ShipGame::show_block(self : ShipGame, ours : Bool) -> Unit {
   let (x, y) = shield_line(ours)
   let side = if ours { 1 } else { 0 }
-  self.fx.burst(x, y, @kit.sky, count=12, speed=2.6)
+  self.fx.burst(x, y, ui.sky, count=12, speed=2.6)
   // One label for a volley, or the words pile up.
   if self.ripples[side] == 0 {
-    self.fx.pop(x, y - 34.0, "盾で止めた", @kit.sky)
+    self.fx.pop(x, y - 34.0, "盾で止めた", ui.sky)
   }
   self.ripples[side] = 16
   @kit.play(Place, pitch=1.6)
@@ -147,8 +147,8 @@ fn ShipGame::show_hit(
   self.streaks.add({ from, to: (x, y), color, })
   if shell == Wave {
     self.ripples[1] = 24
-    self.fx.burst(from.0, from.1, @kit.sky, count=24, speed=4.0)
-    self.fx.pop(from.0, from.1 - 34.0, "盾をはがした", @kit.sky)
+    self.fx.burst(from.0, from.1, ui.sky, count=24, speed=4.0)
+    self.fx.pop(from.0, from.1 - 34.0, "盾をはがした", ui.sky)
     @kit.play(Hit, pitch=1.6)
     return
   }
@@ -163,9 +163,9 @@ fn ShipGame::show_hit(
     y - 16.0,
     "船体 -\{damage}",
     if ours {
-      @kit.gold
+      ui.gold
     } else {
-      @kit.bad
+      ui.bad
     },
   )
   self.fx.shake(if ours { 4.0 } else { 9.0 })
@@ -180,6 +180,6 @@ fn ShipGame::show_wreck(self : ShipGame, battle : @sim.Battle) -> Unit {
   }
   let left = if battle.outcome == Won { foe_x } else { ship_x }
   let along = (self.ended * 37 % 200).to_double()
-  self.fx.burst(left + 20.0 + along, 170.0 + along / 2.0, @kit.orange, count=16)
+  self.fx.burst(left + 20.0 + along, 170.0 + along / 2.0, ui.orange, count=16)
   @kit.play(Hit, pitch=0.6)
 }

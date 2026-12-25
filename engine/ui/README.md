@@ -52,6 +52,37 @@ for event in events {
 just ui-dnd-test  # JS / nativeの共通UIテストと警告チェック
 ```
 
+## 縁と角の形
+
+`mizchi/kagura_ui/skin` は、パネルやボタンの箱を三角形の列にします。描画方式を持たないので、どの描画側からも使えます。
+
+```moonbit
+let frame : @skin.Box = {
+  corner: Cut(12.0),
+  strokes: [
+    @skin.Stroke::new(3.0, Border),
+    @skin.Stroke::new(1.0, Between(0.5), inset=6.0, line=Dashed(8.0, 4.0)),
+  ],
+  marks: [Studs(radius=3.0, inset=14.0, tone=Border)],
+  shadow: None,
+}
+// 塗る順に並んだ、1色ずつの図形。座標は渡した箱と同じ画素。
+let shapes = frame.shapes(x, y, w, h, fill=0x2b2d2f, border=0x74787c)
+```
+
+| 項目 | 選べるもの |
+| --- | --- |
+| `corner` | `Square`、`Round`、`Cut`(45度に落とす)、`Notch`(1段欠く)、`Scoop`(内側に丸くえぐる) |
+| `strokes` | 何本でも重ねられる線。`inset` で内側に寄せ、`Dashed` で縫い目、`Corners` で四隅だけにする。`Stroke::bevel` は左上が明るく右下が暗い立体の縁 |
+| `marks` | 四隅の鋲 `Studs` と菱形 `Gems`、上辺の縞 `Hazard`、横罫 `Rows` |
+| `shadow` | ずらして敷く同じ形の影 |
+
+線の色は `Tone` で、塗りや縁の色からの相対で決めます。1つの `Box` を、色や状態の違うボタンに使い回せます。影のほかは渡した矩形からはみ出さないので、矩形をそのまま当たり判定に使えます。小さい箱では、中身に掛かる内側の線と飾りを省きます。
+
+`contrast(a, b)` は WCAG のコントラスト比、`legible(color, on~)` は地の色の上で読める濃さまで寄せた色を返します。
+
+描画の接続は、HUD なら `HudContext::draw_box`(`mizchi/kagura_engine/hud`)、点で操作する2Dゲームの例は [playkit のテーマ](../../playkit/README.md#テーマ) にあります。
+
 ## モーダル
 
 `UIModalController` は描画・内容を持たず、モーダルのスタック、入力スコープ、フォーカスの制限と復帰を管理します。

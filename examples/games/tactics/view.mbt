@@ -13,6 +13,15 @@ fn team_color(side : @sim.Side) -> Int32 {
 }
 
 ///|
+/// The same as text and pictures on the paper beside the map.
+fn team_ink(side : @sim.Side) -> Int32 {
+  match side {
+    Blue => ui.sky
+    Red => ui.bad
+  }
+}
+
+///|
 /// Leaves, on the map and in the notes about it.
 let leaves : Int32 = 0x8fd07a
 
@@ -44,7 +53,7 @@ fn Tactics::corner(self : Tactics, cell : Int32) -> (Double, Double) {
 
 ///|
 impl @kit.Game for Tactics with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     self.draw_ground(canvas)
     self.draw_marks(canvas)
@@ -66,7 +75,7 @@ impl @kit.Game for Tactics with fn draw(self, canvas) {
     720.0,
     46.0,
     hint=() => self.hint(),
-    color=if self.world.turn == Red { team_color(Red) } else { @kit.sky },
+    color=if self.world.turn == Red { team_ink(Red) } else { ui.sky },
   )
   match self.screen.current() {
     Title => draw_title(canvas)
@@ -375,17 +384,17 @@ fn Tactics::draw_status(self : Tactics, canvas : @kit.Canvas) -> Unit {
     12.0,
     14.0,
     "残り\{left}ターン",
-    color=if left <= 3 { @kit.orange } else { @kit.gold },
+    color=if left <= 3 { ui.orange } else { ui.gold },
   )
-  canvas.text(136.0, 14.0, "家", color=@kit.dim)
+  canvas.text(136.0, 14.0, "家", color=ui.dim)
   let mut x = 158.0
   for side in [@sim.Side::Blue, Red] {
-    canvas.tile((0, 19), x, 14.0, team_color(side), size=1.0)
+    canvas.tile((0, 19), x, 14.0, team_ink(side), size=1.0)
     canvas.text(
       x + 20.0,
       14.0,
       "\{self.reel.houses(side)}",
-      color=team_color(side),
+      color=team_ink(side),
     )
     x += 40.0
   }
@@ -393,14 +402,14 @@ fn Tactics::draw_status(self : Tactics, canvas : @kit.Canvas) -> Unit {
     x + 6.0,
     14.0,
     "期限になったら、家の多い方が勝ち",
-    color=@kit.dim,
+    color=ui.dim,
   )
   if world.stage.market.length() > 0 {
     canvas.text(
       724.0,
       14.0,
       "資金 \{world.gold(Blue)} (毎ターン+\{world.houses(Blue) * @sim.income})",
-      color=@kit.gold,
+      color=ui.gold,
       align=Right,
     )
   }

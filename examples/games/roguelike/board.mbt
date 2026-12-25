@@ -162,7 +162,7 @@ fn Rogue::draw_board(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let (_, _, top) = themes[self.world.depth - 1]
   let (rings, unseen) = self.cells_in_view()
   // Solid ground nobody has looked into yet.
-  let earth = @kit.mix(@kit.night, top, 0.42)
+  let earth = @kit.mix(ui.page, top, 0.42)
   canvas.rect(view.x, view.y, view.width(), view.height(), earth)
   for at in unseen {
     if at * 13 % 7 < 2 {
@@ -187,7 +187,7 @@ fn Rogue::draw_cells(
 ) -> Unit {
   let floor = self.world.floor()
   let (ground, face, top) = themes[floor.depth - 1]
-  let tone = (color : Int32) => @kit.mix(@kit.night, color, light)
+  let tone = (color : Int32) => @kit.mix(ui.page, color, light)
   let open = cells.filter(at => floor.cells[at] != Rock)
   let rock = cells.filter(at => floor.cells[at] == Rock)
   let walls = rock.filter(at => {
@@ -238,7 +238,7 @@ fn Rogue::draw_fixture(
       let open = floor.monster_at(at) is Some(_) || at == self.world.at
       canvas.tile(if open { (4, 3) } else { (3, 3) }, x, y, tone(0xc98d4e))
     }
-    VaultDoor => canvas.tile((0, 11), x, y, tone(@kit.gold))
+    VaultDoor => canvas.tile((0, 11), x, y, tone(ui.gold))
     Down => {
       canvas.rect(x + 1.0, y + 1.0, 30.0, 30.0, tone(0x18202c))
       canvas.tile((3, 6), x, y, tone(0xf0e2b8))
@@ -246,13 +246,7 @@ fn Rogue::draw_fixture(
     Up => canvas.tile((2, 6), x, y, tone(0xb8c4d8))
     Light => {
       let glow = wave(canvas.tick, 60)
-      canvas.circle(
-        x + 16.0,
-        y + 16.0,
-        23.0 + glow * 6.0,
-        @kit.gold,
-        alpha=0.22,
-      )
+      canvas.circle(x + 16.0, y + 16.0, 23.0 + glow * 6.0, ui.gold, alpha=0.22)
       canvas.tile((14, 10), x, y, tone(0xffd060))
     }
     Ground | Rock => ()
@@ -273,7 +267,7 @@ fn Rogue::draw_loot(self : Rogue, canvas : @kit.Canvas) -> Unit {
       Arm(weapon) => (weapon_icon(weapon.kind), 0xdfe6f0)
       Plate => ((37, 3), 0x9cc4e8)
     }
-    canvas.tile(icon, x, y + 1.0, @kit.night, alpha=alpha * 0.6)
+    canvas.tile(icon, x, y + 1.0, ui.page, alpha=alpha * 0.6)
     canvas.tile(icon, x, y - 1.0, color, alpha~)
   }
 }
@@ -310,28 +304,28 @@ fn Rogue::draw_marks(self : Rogue, canvas : @kit.Canvas) -> Unit {
   for monster in world.visible() {
     if monster.ready && monster.kind.is_brute() {
       for step in @sim.steps {
-        self.mark_cell(canvas, monster.at + step, @kit.bad, pulse * 0.5)
+        self.mark_cell(canvas, monster.at + step, ui.bad, pulse * 0.5)
       }
     }
     if monster.ready && monster.kind == Archer {
       let (x, y) = self.center_of(monster.at)
       let (px, py) = self.center_of(world.at)
-      canvas.line(x, y, px, py, @kit.bad, width=2.0, alpha=pulse)
+      canvas.line(x, y, px, py, ui.bad, width=2.0, alpha=pulse)
     }
   }
   if world.pack.get(self.picked) is Some({ effect: Fire, .. }) &&
     world.knows(Fire) {
     for at in 0..<@sim.grid.size() {
       if self.burns(at) {
-        self.mark_cell(canvas, at, @kit.orange, 0.28)
+        self.mark_cell(canvas, at, ui.orange, 0.28)
       }
     }
   }
   if self.advice is (Dodge(at) | Lane(at, _) | Flee(at, _) | Outwalk(at)) &&
     self.in_view(at) {
     let (x, y) = self.to_screen(cell_place(at))
-    canvas.rect(x, y, tile, tile, @kit.good, alpha=pulse * 0.6)
-    canvas.frame(x + 1.0, y + 1.0, 30.0, 30.0, @kit.good, line=2.0)
+    canvas.rect(x, y, tile, tile, ui.good, alpha=pulse * 0.6)
+    canvas.frame(x + 1.0, y + 1.0, 30.0, 30.0, ui.good, line=2.0)
   }
 }
 
@@ -348,7 +342,7 @@ fn Rogue::draw_people(self : Rogue, canvas : @kit.Canvas) -> Unit {
   self.marks.each((mark, age) => {
     if mark.fell || age < 0.5 {
       let (x, y) = self.to_screen(cell_place(mark.at))
-      let color = if mark.fell { @kit.bad } else { 0xffffff }
+      let color = if mark.fell { ui.bad } else { 0xffffff }
       canvas.tile(monster_icon(mark.kind), x, y - 2.0, color, alpha=1.0 - age)
     }
   })
@@ -368,7 +362,7 @@ fn Rogue::draw_monster(
   let color = monster_color(monster.kind)
   let asleep = monster.mood is Asleep
   let alpha = if !lit { 0.35 } else if asleep { 0.7 } else { 1.0 }
-  canvas.circle(x + 16.0, y + 28.0, 11.0, @kit.night, alpha=0.35)
+  canvas.circle(x + 16.0, y + 28.0, 11.0, ui.page, alpha=0.35)
   canvas.tile(monster_icon(monster.kind), x, y - 2.0, color, alpha~)
   if !lit {
     return
@@ -376,17 +370,17 @@ fn Rogue::draw_monster(
   let full = monster.kind.stats().hp
   if monster.hp < full {
     let left = monster.hp.to_double() / full.to_double()
-    canvas.bar(x + 3.0, y + 29.0, 26.0, 4.0, left, @kit.bad)
+    canvas.bar(x + 3.0, y + 29.0, 26.0, 4.0, left, ui.bad)
   }
   if asleep {
-    canvas.text(x + 22.0, y - 6.0, "z", color=@kit.sky)
+    canvas.text(x + 22.0, y - 6.0, "z", color=ui.sky)
   } else if monster.mood is Afraid(_) {
-    canvas.text(x + 24.0, y - 6.0, "逃", color=@kit.good)
+    canvas.text(x + 24.0, y - 6.0, "逃", color=ui.good)
   } else if monster.ready {
-    canvas.tile((35, 13), x + 20.0, y - 12.0, @kit.bad, size=1.0)
+    canvas.tile((35, 13), x + 20.0, y - 12.0, ui.bad, size=1.0)
   }
   if monster.id == self.watched {
-    canvas.frame(x, y - 1.0, tile, tile, @kit.gold, line=2.0)
+    canvas.frame(x, y - 1.0, tile, tile, ui.gold, line=2.0)
   }
 }
 
@@ -395,14 +389,14 @@ fn Rogue::draw_player(self : Rogue, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   let (x, y) = self.to_screen(self.place)
   let (x, y) = (x + self.lunge.0, y + self.lunge.1)
-  canvas.circle(x + 16.0, y + 28.0, 11.0, @kit.night, alpha=0.4)
+  canvas.circle(x + 16.0, y + 28.0, 11.0, ui.page, alpha=0.4)
   if world.torch > 0 {
     canvas.circle(x + 16.0, y + 14.0, 20.0, 0xffc060, alpha=0.13)
   }
   let color = if world.status == Lost {
     0x7a7f8c
   } else if self.hurt_ticks > 8 {
-    @kit.bad
+    ui.bad
   } else {
     0xffe9b0
   }

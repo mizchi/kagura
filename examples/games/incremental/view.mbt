@@ -1,6 +1,6 @@
 ///|
 impl @kit.Game for Workshop with fn draw(self, canvas) {
-  canvas.rect(0.0, 0.0, 960.0, 540.0, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, 540.0, ui.page)
   self.fx.shaken(canvas, () => {
     canvas.shifted(scene_x, scene_y, () => self.draw_scene(canvas))
   })
@@ -20,10 +20,10 @@ impl @kit.Game for Workshop with fn draw(self, canvas) {
     self.draw_net(canvas)
   }
   // The scene, the net and rising numbers stop at the edge of the window.
-  canvas.rect(0.0, 0.0, 960.0, scene_y, @kit.night)
-  canvas.rect(0.0, scene_y, scene_x, scene_h, @kit.night)
-  canvas.rect(0.0, scene_y + scene_h, 960.0, 540.0, @kit.night)
-  canvas.rect(scene_x + @sim.sky_width, scene_y, 960.0, scene_h, @kit.night)
+  canvas.rect(0.0, 0.0, 960.0, scene_y, ui.page)
+  canvas.rect(0.0, scene_y, scene_x, scene_h, ui.page)
+  canvas.rect(0.0, scene_y + scene_h, 960.0, 540.0, ui.page)
+  canvas.rect(scene_x + @sim.sky_width, scene_y, 960.0, scene_h, ui.page)
   self.draw_flying(canvas)
   self.draw_status(canvas)
   self.draw_chain(canvas)
@@ -74,7 +74,7 @@ fn Workshop::draw_title(self : Workshop, canvas : @kit.Canvas) -> Unit {
       },
       {
         icon: (43, 20),
-        color: @kit.gold,
+        color: ui.gold,
         text: "灯台を1段ずつ建てる。建てるたびに、できることが増えます。",
       },
     ],
@@ -88,7 +88,7 @@ fn Workshop::draw_title(self : Workshop, canvas : @kit.Canvas) -> Unit {
       468.0,
       "つづき: \{world.night}回目の夜  灯台 \{world.floor}/7段  \{clock(world.ticks)}",
       align=Center,
-      color=@kit.dim,
+      color=ui.dim,
     )
   } else if self.record > 0 {
     canvas.text(
@@ -96,7 +96,7 @@ fn Workshop::draw_title(self : Workshop, canvas : @kit.Canvas) -> Unit {
       506.0,
       "最短の記録 \{ticks_text(self.record)}",
       align=Center,
-      color=@kit.gold,
+      color=ui.gold,
     )
   }
 }
@@ -115,21 +115,21 @@ fn Workshop::draw_flying(self : Workshop, canvas : @kit.Canvas) -> Unit {
 fn Workshop::draw_status(self : Workshop, canvas : @kit.Canvas) -> Unit {
   let world = self.world
   small_star(canvas, 24.0, 22.0, 14.0, star_white)
-  canvas.text(44.0, 6.0, amount(world.dust), size=2.0, color=@kit.gold)
+  canvas.text(44.0, 6.0, amount(world.dust), size=2.0, color=ui.gold)
   canvas.text(
     196.0,
     5.0,
     "仕組み 毎秒 +\{rate(world.machine_rate() * world.speed())}",
-    color=if world.rush > 0 { @kit.orange } else { @kit.ink },
+    color=if world.rush > 0 { ui.orange } else { ui.ink },
   )
   if world.rush > 0 {
-    canvas.text(372.0, 5.0, "2倍速", color=@kit.orange)
+    canvas.text(372.0, 5.0, "2倍速", color=ui.orange)
   }
   canvas.text(
     196.0,
     23.0,
     "網     毎秒 +\{rate(world.hand_rate)}",
-    color=@kit.dim,
+    color=ui.dim,
   )
   canvas.text(552.0, 5.0, "\{world.night}回目の夜", align=Right)
   let faster = match world.pace_ratio() {
@@ -141,7 +141,7 @@ fn Workshop::draw_status(self : Workshop, canvas : @kit.Canvas) -> Unit {
     23.0,
     faster + clock(world.ticks),
     align=Right,
-    color=if faster == "" { @kit.dim } else { @kit.good },
+    color=if faster == "" { ui.dim } else { ui.good },
   )
   canvas.button(
     "menu",
@@ -162,11 +162,11 @@ fn Workshop::draw_chain(self : Workshop, canvas : @kit.Canvas) -> Unit {
     return
   }
   let (x, y) = (16.0, 52.0)
-  canvas.rect(x, y, 176.0, 24.0, @kit.night, alpha=0.6)
+  canvas.rect(x, y, 176.0, 24.0, ui.page, alpha=0.6)
   canvas.text(
     x + 6.0,
     y + 4.0,
     "連続 \{world.chain}  値打ち\{tenths(@sim.chain_bonus(world.chain))}倍",
-    color=@kit.gold,
+    color=ui.gold,
   )
 }

@@ -3,10 +3,6 @@
 let ice : Int32 = 0x9fe3ff
 
 ///|
-/// The button that takes the game forward.
-let go_on : Int32 = 0x3c7a4e
-
-///|
 /// The mark on a rule that has not opened yet.
 let locked : (Int32, Int32) = (0, 10)
 
@@ -114,7 +110,7 @@ fn draw_piece(
         gear,
         left + shift.0,
         top + shift.1,
-        @kit.night,
+        ui.page,
         size=small,
         alpha~,
         flip~,
@@ -127,12 +123,12 @@ fn draw_piece(
 ///|
 fn gear_color(kind : @sim.Kind) -> Int32 {
   match kind {
-    Flame => @kit.orange
+    Flame => ui.orange
     Frost => ice
-    Healer => @kit.good
-    Banner => @kit.bad
+    Healer => ui.good
+    Banner => ui.bad
     Archer | Crossbow => 0xf0dcb0
-    _ => @kit.ink
+    _ => ui.ink
   }
 }
 
@@ -146,12 +142,12 @@ fn draw_chip(
   lit~ : Bool = true,
 ) -> Unit {
   let color = bond_color(bond)
-  canvas.rect(x, y, 20.0, 20.0, if lit { color } else { 0x2a3348 })
+  canvas.rect(x, y, 20.0, 20.0, if lit { color } else { ui.off })
   canvas.text(
     x + 2.0,
     y + 2.0,
     bond_name(bond),
-    color=if lit { @kit.night } else { color },
+    color=if lit { ui.page } else { color },
   )
 }
 
@@ -197,8 +193,8 @@ fn draw_stars(
   let w = stars.to_double() * 13.0
   for i in 0..<stars {
     let cx = x - w / 2.0 + i.to_double() * 13.0 + 6.5
-    canvas.circle(cx, y, 7.5, @kit.night)
-    star(canvas, cx, y, 7.0, @kit.gold)
+    canvas.circle(cx, y, 7.5, ui.page)
+    star(canvas, cx, y, 7.0, ui.gold)
   }
 }
 

@@ -3,5 +3,6 @@ import {
   "mizchi/renderer2d",
   "mizchi/text",
   "mizchi/font",
+  "mizchi/kagura_ui/skin",
   "moonbitlang/core/debug",
 }

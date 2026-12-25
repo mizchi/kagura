@@ -4,14 +4,14 @@ fn Rogue::describe(self : Rogue, slot : Int32) -> Array[(String, Int32)] {
   let world = self.world
   let effect = world.pack[slot].effect
   if world.knows(effect) {
-    let lines = [(effect_text(effect), @kit.ink)]
+    let lines = [(effect_text(effect), ui.ink)]
     let forecast = self.forecast(effect)
     if forecast != "" {
-      lines.push((forecast, @kit.gold))
+      lines.push((forecast, ui.gold))
     }
     return lines
   }
-  let lines = [("使うまで中身は分かりません。", @kit.ink)]
+  let lines = [("使うまで中身は分かりません。", ui.ink)]
   let seen : Array[String] = []
   let mut fresh = 0
   for other in @sim.effects {
@@ -25,12 +25,12 @@ fn Rogue::describe(self : Rogue, slot : Int32) -> Array[(String, Int32)] {
     }
   }
   if seen.length() > 0 {
-    lines.push(("前に出た中身: " + seen.join("、"), @kit.sky))
+    lines.push(("前に出た中身: " + seen.join("、"), ui.sky))
   }
   if fresh > 0 {
-    lines.push(("まだ見たことのない中身: \{fresh}種", @kit.dim))
+    lines.push(("まだ見たことのない中身: \{fresh}種", ui.dim))
   }
-  lines.push((self.weigh(effect), @kit.gold))
+  lines.push((self.weigh(effect), ui.gold))
   lines
 }
 

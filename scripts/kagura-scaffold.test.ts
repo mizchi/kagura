@@ -240,6 +240,8 @@ test('AGENTS.md names only packages and functions that exist', () => {
   known(guide, /(?<![@\w])stage\.(?!mesh`)([a-z]\w*)\(/g, member(stage, 'Stage'));
   known(guide, /\bview\.(\w+)/g, member(stage, 'View'));
   known(guide, /@stage\.([a-z]\w*)/g, name => stage.includes(`fn ${name}(`));
+  const themes = [...guide.matchAll(/^\| `(\w+)` \| .+: .+ \|$/gm)].map(match => match[1]);
+  assert.deepEqual(themes.sort(), [...kit.matchAll(/pub let (\w+) : Theme/g)].map(match => match[1]).filter(name => name !== 'standard').sort());
   const list = /`@icons\.<name>`:\n\n([a-z_\s]+)\n\n/.exec(guide)![1].trim().split(/\s+/);
   assert.deepEqual(list, [...icons.matchAll(/pub let (\w+)/g)].map(match => match[1]).filter(name => name !== 'all'));
   known(guide, /`(mizchi\/[\w/]+)`/g, name => packages.has(name));

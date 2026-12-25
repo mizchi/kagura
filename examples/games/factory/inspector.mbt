@@ -61,7 +61,7 @@ fn Factory::draw_inspector(
     Furnace if !machine.used => "炉"
     kind => "\{kind.name()}: \{machine.product.name()}"
   }
-  canvas.text(x, 292.0, title, color=@kit.gold)
+  canvas.text(x, 292.0, title, color=ui.gold)
   draw_mark(canvas, mark, x + 8.0, 320.0)
   canvas.text(x + 22.0, 312.0, self.state_text(machine), color~)
   let most = machine.capacity()
@@ -71,7 +71,7 @@ fn Factory::draw_inspector(
     self.draw_products(canvas, machine)
   } else {
     let text = machine_note(machine.kind)
-    canvas.paragraph(x, 384.0, side_w - 22.0, text, color=@kit.dim) |> ignore
+    canvas.paragraph(x, 384.0, side_w - 22.0, text, color=ui.dim) |> ignore
   }
   if self.offers_drive(machine) {
     draw_drive(canvas, machine)
@@ -93,7 +93,7 @@ fn draw_pace(
   let w = side_w - 24.0
   let pace = pace.round()
   canvas.text(x, y, "今 \{pace.to_int()}/分")
-  canvas.text(x + w, y, limit, align=Right, color=@kit.dim)
+  canvas.text(x + w, y, limit, align=Right, color=ui.dim)
   canvas.bar(x, y + 20.0, w, 6.0, pace / most.to_double(), color)
 }
 
@@ -105,7 +105,7 @@ fn draw_stock(canvas : @kit.Canvas, machine : @sim.Machine) -> Unit {
     return
   }
   let x = side_x + 12.0
-  canvas.text(x, 366.0, "中の材料", color=@kit.dim)
+  canvas.text(x, 366.0, "中の材料", color=ui.dim)
   for i, item in inputs {
     let left = x + 76.0 + i.to_double() * 60.0
     let held = "\{machine.stock[item.index()]}/\{@sim.stock_limit}"
@@ -170,7 +170,7 @@ fn draw_edit(canvas : @kit.Canvas, refund : Int32, turns : Bool) -> Unit {
     96.0,
     26.0,
     "撤去 +\{refund}",
-    color=0x6b3a3a,
+    color=ui.stop,
   )
 }
 
@@ -178,10 +178,10 @@ fn draw_edit(canvas : @kit.Canvas, refund : Int32, turns : Bool) -> Unit {
 fn draw_belt_info(canvas : @kit.Canvas, belt : @sim.Belt) -> Unit {
   let x = side_x + 12.0
   let (title, body) = belt_help(belt)
-  canvas.text(x, 292.0, title, color=@kit.gold)
+  canvas.text(x, 292.0, title, color=ui.gold)
   let most = @sim.belt_pace
-  draw_pace(canvas, 314.0, belt.pace(), most, "最大 \{most}/分", @kit.sky)
-  canvas.paragraph(x, 348.0, side_w - 22.0, body, color=@kit.dim) |> ignore
+  draw_pace(canvas, 314.0, belt.pace(), most, "最大 \{most}/分", ui.sky)
+  canvas.paragraph(x, 348.0, side_w - 22.0, body, color=ui.dim) |> ignore
   canvas.button(
     "clear",
     side_x + 8.0,

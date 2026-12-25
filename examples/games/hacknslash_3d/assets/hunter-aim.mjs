@@ -15,6 +15,9 @@ export function bindHunterAim({stage,hud,input,enabled,tps=()=>false}) {
   }
   function key(event){if(event.code==='KeyJ'&&!mouseHeld)input.useAutoAim();}
   function clear(){mouseHeld=false;input.useAutoAim();}
+  // A panel opening under a resting mouse also makes the browser send this. The
+  // mouse was not used, so a player on the gamepad stays on it.
+  function leave(){if(!input.gamepadActive())clear();}
   function release(event){if(event.pointerType==='mouse')mouseHeld=(event.buttons&3)!==0;}
   document.addEventListener('pointermove',pointer,true);
   document.addEventListener('pointerdown',pointer,true);
@@ -22,7 +25,7 @@ export function bindHunterAim({stage,hud,input,enabled,tps=()=>false}) {
   document.addEventListener('pointercancel',clear,true);
   window.addEventListener('keydown',key,true);
   window.addEventListener('blur',clear);
-  stage.addEventListener('pointerleave',clear);
+  stage.addEventListener('pointerleave',leave);
   return ()=>{
     document.removeEventListener('pointermove',pointer,true);
     document.removeEventListener('pointerdown',pointer,true);
@@ -30,7 +33,7 @@ export function bindHunterAim({stage,hud,input,enabled,tps=()=>false}) {
     document.removeEventListener('pointercancel',clear,true);
     window.removeEventListener('keydown',key,true);
     window.removeEventListener('blur',clear);
-    stage.removeEventListener('pointerleave',clear);
+    stage.removeEventListener('pointerleave',leave);
     clear();
   };
 }

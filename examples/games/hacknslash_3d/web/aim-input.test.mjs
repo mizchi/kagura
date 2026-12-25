@@ -23,6 +23,9 @@ test('mouse aim survives WASD, switches on keyboard attack or touch, and ignores
   pointer('pointerup');key('KeyJ');assert.equal(input.pointerAim(),null);
   pointer('pointermove');pointer('pointermove','mouse',hud);assert.equal(input.pointerAim(),null);
   pointer('pointermove');pointer('pointerdown','touch',hud);assert.equal(input.pointerAim(),null);
+  pointer('pointermove');stage.dispatchEvent(new Event('pointerleave'));assert.equal(input.pointerAim(),null);
+  input.useGamepad();stage.dispatchEvent(new Event('pointerleave'));assert.equal(input.gamepadActive(),true);
+  pointer('pointermove');assert.equal(input.gamepadActive(),false);
   pointer('pointermove');window.dispatchEvent(new Event('blur'));assert.equal(input.pointerAim(),null);
   dispose();assert.equal(input.pointerAim(),null);
 });

@@ -1,5 +1,6 @@
 ///|
-/// Warm-start impulse cache, keyed on an unordered pair of body ids.
+/// Warm-start impulse cache, keyed on an unordered pair of body ids and the
+/// number of the contact between them: 0, or up to 3 between two boxes.
 ///
 /// ## Why this is not a `Map`
 ///
@@ -26,6 +27,7 @@ pub struct ContactCache3D {
   mut slot_mask : Int32
   id_a : Array[Int32]
   id_b : Array[Int32]
+  point : Array[Int32]
   normal_x : Array[Double]
   normal_y : Array[Double]
   normal_z : Array[Double]
@@ -44,6 +46,7 @@ pub fn ContactCache3D::new() -> ContactCache3D {
     slot_mask: contact_cache_initial_slots3d - 1,
     id_a: [],
     id_b: [],
+    point: [],
     normal_x: [],
     normal_y: [],
     normal_z: [],
@@ -53,7 +56,7 @@ pub fn ContactCache3D::new() -> ContactCache3D {
 }
 
 ///|
-/// Number of cached pairs.
+/// Number of cached contacts.
 pub fn ContactCache3D::length(self : ContactCache3D) -> Int32 {
   self.count
 }
@@ -76,11 +79,13 @@ fn contact_cache_hash3d(id_a : Int32, id_b : Int32) -> Int32 {
 }
 
 ///|
-/// Row index for a pair, or -1. Order of the two ids does not matter.
+/// Row index for a contact of a pair, or -1. Order of the two ids does not
+/// matter. The contacts of a pair share a hash and lie next to each other.
 pub fn ContactCache3D::find(
   self : ContactCache3D,
   id_a : Int32,
   id_b : Int32,
+  point~ : Int32 = 0,
 ) -> Int32 {
   let mask = self.slot_mask
   let mut slot = contact_cache_hash3d(id_a, id_b) & mask
@@ -92,7 +97,8 @@ pub fn ContactCache3D::find(
     let row = stored - 1
     let ra = self.id_a[row]
     let rb = self.id_b[row]
-    if (ra == id_a && rb == id_b) || (ra == id_b && rb == id_a) {
+    if ((ra == id_a && rb == id_b) || (ra == id_b && rb == id_a)) &&
+      self.point[row] == point {
       return row
     }
     slot = (slot + 1) & mask
@@ -127,7 +133,7 @@ fn ContactCache3D::grow_slots(self : ContactCache3D) -> Unit {
 }
 
 ///|
-/// Store the impulses for a pair, replacing any row already there.
+/// Store the impulses for a contact of a pair, replacing any row already there.
 pub fn ContactCache3D::store(
   self : ContactCache3D,
   id_a : Int32,
@@ -135,6 +141,7 @@ pub fn ContactCache3D::store(
   normal : @math3d.Vec3,
   normal_impulse : Double,
   tangent_impulse : Double,
+  point~ : Int32 = 0,
 ) -> Unit {
   let mask = self.slot_mask
   let mut slot = contact_cache_hash3d(id_a, id_b) & mask
@@ -145,6 +152,7 @@ pub fn ContactCache3D::store(
       if row < self.id_a.length() {
         self.id_a[row] = id_a
         self.id_b[row] = id_b
+        self.point[row] = point
         self.normal_x[row] = normal.x
         self.normal_y[row] = normal.y
         self.normal_z[row] = normal.z
@@ -153,6 +161,7 @@ pub fn ContactCache3D::store(
       } else {
         self.id_a.push(id_a)
         self.id_b.push(id_b)
+        self.point.push(point)
         self.normal_x.push(normal.x)
         self.normal_y.push(normal.y)
         self.normal_z.push(normal.z)
@@ -169,7 +178,8 @@ pub fn ContactCache3D::store(
     let row = stored - 1
     let ra = self.id_a[row]
     let rb = self.id_b[row]
-    if (ra == id_a && rb == id_b) || (ra == id_b && rb == id_a) {
+    if ((ra == id_a && rb == id_b) || (ra == id_b && rb == id_a)) &&
+      self.point[row] == point {
       self.normal_x[row] = normal.x
       self.normal_y[row] = normal.y
       self.normal_z[row] = normal.z

@@ -40,12 +40,29 @@ pub struct VelocityState3D {
   wx : Array[Double]
   wy : Array[Double]
   wz : Array[Double]
+  /// How far the shape of each body has turned since the contacts were measured,
+  /// in radians around the axes of the world. Only a `BoxShape` turns: the point
+  /// where a ball touches stays where it is.
+  turned_x : Array[Double]
+  turned_y : Array[Double]
+  turned_z : Array[Double]
   mut count : Int32
 }
 
 ///|
 pub fn VelocityState3D::new() -> VelocityState3D {
-  { vx: [], vy: [], vz: [], wx: [], wy: [], wz: [], count: 0, }
+  {
+    vx: [],
+    vy: [],
+    vz: [],
+    wx: [],
+    wy: [],
+    wz: [],
+    turned_x: [],
+    turned_y: [],
+    turned_z: [],
+    count: 0,
+  }
 }
 
 ///|
@@ -62,6 +79,9 @@ pub fn VelocityState3D::load(
     self.wx.push(0.0)
     self.wy.push(0.0)
     self.wz.push(0.0)
+    self.turned_x.push(0.0)
+    self.turned_y.push(0.0)
+    self.turned_z.push(0.0)
   }
   self.count = count
   for i = 0; i < count; i = i + 1 {
@@ -74,6 +94,9 @@ pub fn VelocityState3D::load(
     self.wx[i] = w.x
     self.wy[i] = w.y
     self.wz[i] = w.z
+    self.turned_x[i] = 0.0
+    self.turned_y[i] = 0.0
+    self.turned_z[i] = 0.0
   }
 }
 

@@ -10,6 +10,7 @@ pub fn PhysicsWorld::new(
     broadphase: @collision3d.SpatialHashGrid::new(broadphase_cell_size),
     solver_config,
     contact_cache: ContactCache3D::new(),
+    contact_points: ContactPoints3D::new(),
     velocity_state: VelocityState3D::new(),
     body_index: BodyIndex3D::new(),
     joints_distance: [],
@@ -236,101 +237,118 @@ fn PhysicsWorld::phase_contact_constraints(
       self.bodies[idx_a] = body_a
     }
     if body_a.inv_mass >= 1.0e-12 || body_b.inv_mass >= 1.0e-12 {
-      match generate_contact(body_a, body_b) {
-        Some(contact) => {
-          let rigid = is_bullet_hit(body_a, body_b, contact.normal, sub_dt)
-          let constraint = precompute_constraint3d(
-            body_a,
-            body_b,
-            idx_a,
-            idx_b,
-            contact,
-            if rigid {
-              0.0
-            } else {
-              contact_gamma
-            },
-            if rigid {
-              0.0
-            } else {
-              contact_bias_coefficient
-            },
-          )
-          // Warm starting: look up cached impulses from previous frame
-          let cached = self.contact_cache.find(body_a.id, body_b.id)
-          if cached >= 0 {
-            let cache = self.contact_cache
-            let dot = cache.normal_x[cached] * contact.normal.x +
-              cache.normal_y[cached] * contact.normal.y +
-              cache.normal_z[cached] * contact.normal.z
-            if dot > 0.9 {
-              let warm_factor = 0.8
-              let jn = cache.normal_impulse[cached] * warm_factor
-              let jt = cache.tangent_impulse[cached] * warm_factor
-              // `acc_jn` / `acc_jt` are the constraint's only mutable fields, so
-              // assign them rather than rebuilding the struct: `{ ..constraint,
-              // .. }` allocated a second ~30-field object for every cached
-              // contact, on top of the one `precompute_constraint3d` just built.
-              constraint.acc_jn = jn
-              constraint.acc_jt = jt
-              if jn.abs() > 1.0e-15 || jt.abs() > 1.0e-15 {
-                // Measured, this block was 517us of the 918us this phase costs on
-                // a 256-sphere pile -- 56% of it, and ~14% of the frame. Not the
-                // arithmetic: the allocation. Per cached contact it built three
-                // structs and seven `Vec3` to add one vector to two velocities.
-                // Expanded to scalars it is two structs and two `Vec3`.
-                //
-                // Grouping preserved: `n.scale(jn).add(t.scale(jt))` is
-                // `n.x * jn + t.x * jt`, and `.scale(inv_mass)` applies after.
-                let n = contact.normal
-                let t = constraint.tangent_dir
-                let ix = n.x * jn + t.x * jt
-                let iy = n.y * jn + t.y * jt
-                let iz = n.z * jn + t.z * jt
-                let ba = self.bodies[idx_a]
-                let ima = body_a.inv_mass
-                let ra = constraint.r_a
-                let iia = body_a.inv_inertia
-                self.bodies[idx_a] = {
-                  ..ba,
-                  velocity: @math3d.Vec3::new(
-                    ba.velocity.x + ix * ima,
-                    ba.velocity.y + iy * ima,
-                    ba.velocity.z + iz * ima,
-                  ),
-                  angular_velocity: @math3d.Vec3::new(
-                    ba.angular_velocity.x + (ra.y * iz - ra.z * iy) * iia,
-                    ba.angular_velocity.y + (ra.z * ix - ra.x * iz) * iia,
-                    ba.angular_velocity.z + (ra.x * iy - ra.y * ix) * iia,
-                  ),
-                }
-                let bb = self.bodies[idx_b]
-                let imb = body_b.inv_mass
-                let rb = constraint.r_b
-                let iib = body_b.inv_inertia
-                self.bodies[idx_b] = {
-                  ..bb,
-                  velocity: @math3d.Vec3::new(
-                    bb.velocity.x - ix * imb,
-                    bb.velocity.y - iy * imb,
-                    bb.velocity.z - iz * imb,
-                  ),
-                  angular_velocity: @math3d.Vec3::new(
-                    bb.angular_velocity.x - (rb.y * iz - rb.z * iy) * iib,
-                    bb.angular_velocity.y - (rb.z * ix - rb.x * iz) * iib,
-                    bb.angular_velocity.z - (rb.x * iy - rb.y * ix) * iib,
-                  ),
-                }
-              }
-            }
-          }
-          constraints.push(constraint)
-        }
-        None => ()
+      let points = self.contact_points
+      points.fill(body_a, body_b)
+      for k in 0..<points.contacts.length() {
+        let contact = points.contacts[k]
+        let rigid = is_bullet_hit(body_a, body_b, contact.normal, sub_dt)
+        let constraint = precompute_constraint3d(
+          body_a,
+          body_b,
+          idx_a,
+          idx_b,
+          contact,
+          k,
+          if rigid {
+            0.0
+          } else {
+            contact_gamma
+          },
+          if rigid {
+            0.0
+          } else {
+            contact_bias_coefficient
+          },
+        )
+        self.warm_start(constraint, body_a, body_b)
+        constraints.push(constraint)
       }
     }
   }
   constraints
+}
+
+///|
+/// Start a contact from the impulses that held it in the last frame.
+fn PhysicsWorld::warm_start(
+  self : PhysicsWorld,
+  constraint : ContactConstraintRuntime3D,
+  body_a : RigidBody,
+  body_b : RigidBody,
+) -> Unit {
+  let contact = constraint.contact
+  let { idx_a, idx_b, .. } = constraint
+  let cached = self.contact_cache.find(
+    body_a.id,
+    body_b.id,
+    point=constraint.point,
+  )
+  if cached >= 0 {
+    let cache = self.contact_cache
+    let dot = cache.normal_x[cached] * contact.normal.x +
+      cache.normal_y[cached] * contact.normal.y +
+      cache.normal_z[cached] * contact.normal.z
+    if dot > 0.9 {
+      let warm_factor = 0.8
+      let jn = cache.normal_impulse[cached] * warm_factor
+      let jt = cache.tangent_impulse[cached] * warm_factor
+      // `acc_jn` / `acc_jt` are the constraint's only mutable fields, so
+      // assign them rather than rebuilding the struct: `{ ..constraint,
+      // .. }` allocated a second ~30-field object for every cached
+      // contact, on top of the one `precompute_constraint3d` just built.
+      constraint.acc_jn = jn
+      constraint.acc_jt = jt
+      if jn.abs() > 1.0e-15 || jt.abs() > 1.0e-15 {
+        // Measured, this block was 517us of the 918us this phase costs on
+        // a 256-sphere pile -- 56% of it, and ~14% of the frame. Not the
+        // arithmetic: the allocation. Per cached contact it built three
+        // structs and seven `Vec3` to add one vector to two velocities.
+        // Expanded to scalars it is two structs and two `Vec3`.
+        //
+        // Grouping preserved: `n.scale(jn).add(t.scale(jt))` is
+        // `n.x * jn + t.x * jt`, and `.scale(inv_mass)` applies after.
+        let n = contact.normal
+        let t = constraint.tangent_dir
+        let ix = n.x * jn + t.x * jt
+        let iy = n.y * jn + t.y * jt
+        let iz = n.z * jn + t.z * jt
+        let ba = self.bodies[idx_a]
+        let ima = body_a.inv_mass
+        let ra = constraint.r_a
+        let iia = body_a.inv_inertia
+        self.bodies[idx_a] = {
+          ..ba,
+          velocity: @math3d.Vec3::new(
+            ba.velocity.x + ix * ima,
+            ba.velocity.y + iy * ima,
+            ba.velocity.z + iz * ima,
+          ),
+          angular_velocity: @math3d.Vec3::new(
+            ba.angular_velocity.x + (ra.y * iz - ra.z * iy) * iia,
+            ba.angular_velocity.y + (ra.z * ix - ra.x * iz) * iia,
+            ba.angular_velocity.z + (ra.x * iy - ra.y * ix) * iia,
+          ),
+        }
+        let bb = self.bodies[idx_b]
+        let imb = body_b.inv_mass
+        let rb = constraint.r_b
+        let iib = body_b.inv_inertia
+        self.bodies[idx_b] = {
+          ..bb,
+          velocity: @math3d.Vec3::new(
+            bb.velocity.x - ix * imb,
+            bb.velocity.y - iy * imb,
+            bb.velocity.z - iz * imb,
+          ),
+          angular_velocity: @math3d.Vec3::new(
+            bb.angular_velocity.x - (rb.y * iz - rb.z * iy) * iib,
+            bb.angular_velocity.y - (rb.z * ix - rb.x * iz) * iib,
+            bb.angular_velocity.z - (rb.x * iy - rb.y * ix) * iib,
+          ),
+        }
+      }
+    }
+  }
 }
 
 ///|
@@ -484,6 +502,11 @@ fn PhysicsWorld::phase_integrate_positions(
       let position = body.position
       let omega_len_sq = wx * wx + wy * wy + wz * wz
       let new_rotation = if omega_len_sq > 1.0e-24 {
+        if body.collider is BoxShape(..) {
+          vel.turned_x[i] += wx * sub_dt
+          vel.turned_y[i] += wy * sub_dt
+          vel.turned_z[i] += wz * sub_dt
+        }
         let omega_len = omega_len_sq.sqrt()
         let inv_omega_len = 1.0 / omega_len
         let axis = @math3d.Vec3::new(
@@ -529,6 +552,7 @@ fn PhysicsWorld::phase_save_contact_cache(
       con.contact.normal,
       con.acc_jn,
       con.acc_jt,
+      point=con.point,
     )
   }
 }

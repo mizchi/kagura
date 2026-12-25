@@ -239,7 +239,8 @@ fn is_bullet_hit(
 ///|
 /// How deep a bullet goes into what it hits. More than the `slop` that a body
 /// rests in a floor, or the bullet would run into the side of every tile of the
-/// floor that it slides on.
+/// floor that it slides on. The price: a bullet that would graze something and not
+/// even get this deep flies past it.
 let bullet_depth : Double = 4.0 * slop
 
 ///|

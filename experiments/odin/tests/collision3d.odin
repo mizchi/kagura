@@ -197,6 +197,25 @@ two_edges_touch_between_them :: proc(t: ^testing.T) {
 	}
 }
 
+// Only a direction across the long edges has these apart, and those are almost parallel.
+@(test)
+long_boxes_that_are_almost_parallel_do_not_touch_across_a_gap :: proc(t: ^testing.T) {
+	touches :: proc(t: ^testing.T, distance, angle: f64) -> bool {
+		LONG :: physics3d.Oriented_Box{half_extents = {20.0, 0.1, 0.1}}
+		buffer: [4]physics3d.Contact
+		below := physics3d.make_dynamic(0, {}, 1.0, LONG)
+		above := physics3d.make_dynamic(1, {0, distance, distance}, 1.0, LONG)
+		above.rotation = math3d.from_axis_angle({0, 1, 1}, angle)
+		_, touch := physics3d.generate_contact(&below, &above)
+		testing.expect_value(t, len(physics3d.generate_contacts(&below, &above, &buffer)) > 0, touch)
+		return touch
+	}
+	for angle in ([?]f64{0.0001, 0.0009, 0.0011, 0.01}) {
+		testing.expect(t, !touches(t, 0.201, angle))
+		testing.expect(t, touches(t, 0.199, angle))
+	}
+}
+
 @(test)
 what_cannot_turn_or_is_round_touches_once :: proc(t: ^testing.T) {
 	buffer: [4]physics3d.Contact

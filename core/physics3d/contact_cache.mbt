@@ -106,7 +106,8 @@ pub fn ContactCache3D::find(
 }
 
 ///|
-/// Whether a pair is cached. Convenience for tests; the hot path uses `find`.
+/// Whether a pair is cached. Two bodies that touch always have a contact 0.
+/// Convenience for tests; the hot path uses `find`.
 pub fn ContactCache3D::contains(
   self : ContactCache3D,
   id_a : Int32,

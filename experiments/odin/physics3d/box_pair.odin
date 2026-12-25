@@ -95,7 +95,7 @@ make_box_pair :: proc "contextless" (box_a, box_b: Placed_Box) -> (pair: Box_Pai
 			c := turn[i][j]
 			length_sq := 1.0 - c * c
 			// Edges that run the same way span no direction that the faces lack.
-			if length_sq < 1.0e-6 {
+			if length_sq < 1.0e-12 {
 				continue
 			}
 			j1, j2 := (j + 1) % 3, (j + 2) % 3
@@ -105,8 +105,16 @@ make_box_pair :: proc "contextless" (box_a, box_b: Placed_Box) -> (pair: Box_Pai
 				half_b[j1] * abs(turn[i][j2]) +
 				half_b[j2] * abs(turn[i][j1])
 			distance := pair.delta_a[i2] * turn[i1][j] - pair.delta_a[i1] * turn[i2][j]
-			overlap := (reach - abs(distance)) / math.sqrt(length_sq)
-			try_separation(&pair, overlap, PREFERENCE, {.Edges, i, j}) or_return
+			room := reach - abs(distance)
+			if room <= 0.0 {
+				return pair, false
+			}
+			// If they almost do, it can still have long boxes apart, but it is no good as a
+			// normal: the least turn of a box would swing it around.
+			if length_sq < 1.0e-6 {
+				continue
+			}
+			try_separation(&pair, room / math.sqrt(length_sq), PREFERENCE, {.Edges, i, j}) or_return
 		}
 	}
 	return pair, true

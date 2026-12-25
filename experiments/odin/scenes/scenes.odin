@@ -2,7 +2,7 @@
 //
 // The first five are the fixtures of `core/physics2d/bench_fixtures.mbt`. The rest reach
 // the paths those do not: boxes, oriented boxes, bullets, kinematic bodies, forces, the
-// relaxation pass and a gravity that turns.
+// relaxation pass, a gravity that turns, rigid contacts and joints, and a pause.
 package scenes
 
 import "../physics2d"
@@ -31,6 +31,7 @@ Kind :: enum {
 	Relax,
 	Overlap,
 	Lean,
+	Rigid,
 }
 
 Scene :: struct {
@@ -52,6 +53,7 @@ FINGERPRINT_SCENES :: [?]Scene {
 	{"relax_60", .Relax, 60, 240},
 	{"overlap_48", .Overlap, 48, 60},
 	{"lean_64", .Lean, 64, 150},
+	{"rigid_60", .Rigid, 60, 240},
 }
 
 BENCH_SCENES :: [?]Scene {
@@ -82,13 +84,24 @@ drive :: proc(w: ^physics2d.World, kind: Kind, frame: i32) {
 		if frame == 60 {
 			w.gravity = {3.0, -9.8}
 		}
+	case .Rigid:
+		// A paused game: no time passes, and the force is gone after it.
+		if frame % 40 == 20 {
+			if body := physics2d.get_body(w, 0); body != nil {
+				physics2d.apply_force(body, {200.0, 0.0})
+			}
+			physics2d.step(w, 0.0)
+		}
 	}
 }
 
 build :: proc(w: ^physics2d.World, kind: Kind, count: i32) {
 	config := physics2d.DEFAULT_SOLVER_CONFIG
-	if kind == .Relax {
+	#partial switch kind {
+	case .Relax:
 		config.relax_iterations = 1
+	case .Rigid:
+		config.contact_hertz = 0.0
 	}
 	physics2d.init_world(w, {0.0, -9.8}, 1.0, config)
 	switch kind {
@@ -131,24 +144,33 @@ build :: proc(w: ^physics2d.World, kind: Kind, count: i32) {
 		build_overlap(w, count)
 	case .Relax:
 		build_tumble(w, count)
-		// A joint of each kind, for their rigid rows.
-		physics2d.add_joint(w, physics2d.Distance_Joint {
-			body_a_id      = 0,
-			body_b_id      = 1,
-			local_anchor_a = {0.2, 0.1},
-			rest_length    = 1.5,
-			hertz          = 20.0,
-			damping_ratio  = 0.7,
-		})
-		physics2d.add_joint(w, physics2d.Revolute_Joint {
-			body_a_id      = 2,
-			body_b_id      = 3,
-			local_anchor_a = {0.6, 0.0},
-			local_anchor_b = {-0.6, 0.0},
-			hertz          = 30.0,
-			damping_ratio  = 1.0,
-		})
+		add_joint_of_each_kind(w, 20.0, 30.0)
+	case .Rigid:
+		build_tumble(w, count)
+		// To a body that does not exist: it must not disturb the joints after it.
+		physics2d.add_joint(w, physics2d.Distance_Joint{body_a_id = 0, body_b_id = -1, rest_length = 5.0, hertz = 30.0, damping_ratio = 1.0})
+		add_joint_of_each_kind(w, 0.0, 0.0)
 	}
+}
+
+@(private)
+add_joint_of_each_kind :: proc(w: ^physics2d.World, distance_hertz, revolute_hertz: f64) {
+	physics2d.add_joint(w, physics2d.Distance_Joint {
+		body_a_id      = 0,
+		body_b_id      = 1,
+		local_anchor_a = {0.2, 0.1},
+		rest_length    = 1.5,
+		hertz          = distance_hertz,
+		damping_ratio  = 0.7,
+	})
+	physics2d.add_joint(w, physics2d.Revolute_Joint {
+		body_a_id      = 2,
+		body_b_id      = 3,
+		local_anchor_a = {0.6, 0.0},
+		local_anchor_b = {-0.6, 0.0},
+		hertz          = revolute_hertz,
+		damping_ratio  = 1.0,
+	})
 }
 
 // The LCG of `bench_fixtures.mbt`.

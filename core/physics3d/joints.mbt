@@ -59,6 +59,7 @@ pub fn precompute_distance_joint3d(
     r_a,
     r_b,
     axis,
+    rest_length: joint.rest_length,
     effective_mass,
     unbiased_effective_mass,
     gamma,
@@ -75,7 +76,6 @@ pub fn solve_distance_joint3d(
   constraints : Array[DistanceJointConstraint3D],
   ci : Int32,
   bodies : Array[RigidBody],
-  joint : DistanceJoint3D,
   vel : VelocityState3D,
   use_bias : Bool,
 ) -> Unit {
@@ -91,7 +91,7 @@ pub fn solve_distance_joint3d(
   let world_b = b.position.add(r_b)
   let delta = world_b.sub(world_a)
   let current_length = delta.dot(axis)
-  let error = current_length - joint.rest_length
+  let error = current_length - c.rest_length
   let bias = if use_bias { c.bias_coefficient * error } else { 0.0 }
   // Relative velocity along axis
   let avx = vel.vx[ia]

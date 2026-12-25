@@ -131,6 +131,7 @@ pub(all) struct DistanceJointConstraint2D {
   r_a : @vector.Vec2
   r_b : @vector.Vec2
   axis : @vector.Vec2 // normalized direction from A anchor to B anchor
+  rest_length : Double
   effective_mass : Double
   gamma : Double
   bias_coefficient : Double

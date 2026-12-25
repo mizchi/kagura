@@ -181,6 +181,7 @@ pub(all) struct DistanceJointConstraint3D {
   r_a : @math3d.Vec3
   r_b : @math3d.Vec3
   axis : @math3d.Vec3
+  rest_length : Double
   effective_mass : Double
   unbiased_effective_mass : Double
   gamma : Double

@@ -431,14 +431,7 @@ fn PhysicsWorld::phase_solve_velocities(
       solve_constraint3d(constraints, ci, self.bodies, vel, use_bias)
     }
     for di = 0; di < dist_constraints.length(); di = di + 1 {
-      solve_distance_joint3d(
-        dist_constraints,
-        di,
-        self.bodies,
-        self.joints_distance[di],
-        vel,
-        use_bias,
-      )
+      solve_distance_joint3d(dist_constraints, di, self.bodies, vel, use_bias)
     }
     for bi = 0; bi < ball_constraints.length(); bi = bi + 1 {
       solve_ball_joint3d(ball_constraints, bi, self.bodies, vel, use_bias)

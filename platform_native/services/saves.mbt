@@ -23,6 +23,9 @@ extern "C" fn replace_save_file(
 ) -> Int32 = "kgr_save_replace"
 
 ///|
+extern "C" fn report_no_directory() -> Unit = "kgr_save_no_directory"
+
+///|
 /// Where saves belong on this system. `KAGURA_SAVE_DIR` names another directory,
 /// for playing without touching the real saves.
 fn save_directory(system : System, env : (String) -> String?) -> String? {
@@ -92,6 +95,9 @@ pub fn store_save(key : String, text : String) -> Bool {
       let data = @utf8.encode(text)
       replace_save_file(path, data, data.length()) == 1
     }
-    None => false
+    None => {
+      report_no_directory()
+      false
+    }
   }
 }

@@ -225,11 +225,43 @@ fn Twentyfold::follow(self : Twentyfold) -> Unit {
     self.fx.clear()
     self.streaks.clear()
   }
-  @kit.save(run_key, if run.stage is Ended(_) { "" } else { run.save() })
+  self.keep(run)
 }
 
 ///|
+/// Save the run. One that has ended is given up, but only once its result is
+/// stored: until then it can be taken up again before its last battle.
+fn Twentyfold::keep(self : Twentyfold, run : @sim.Run) -> Unit {
+  if !(run.stage is Ended(_)) {
+    @kit.save(run_key, run.save())
+    return
+  }
+  self.merge_record()
+  let record = ToJson::to_json(self.record).stringify()
+  if @kit.load(record_key) != record {
+    @kit.save(record_key, record)
+  }
+  if @kit.load(record_key) == record {
+    @kit.save(run_key, "")
+  }
+}
+
+///|
+/// Another window may have finished a run since this one read the record.
+fn Twentyfold::merge_record(self : Twentyfold) -> Unit {
+  let record = self.record
+  let stored = load_record()
+  record.open = record.open.max(stored.open)
+  for i in 0..<record.best.length() {
+    record.best[i] = record.best[i].max(stored.best[i])
+    record.cleared[i] = record.cleared[i].max(stored.cleared[i])
+  }
+}
+
+///|
+/// Add the result of a run to the record. `keep` stores it.
 fn Twentyfold::remember(self : Twentyfold, run : @sim.Run, won : Bool) -> Unit {
+  self.merge_record()
   let level = run.difficulty
   let record = self.record
   record.best[level] = record.best[level].max(run.progress())
@@ -239,7 +271,6 @@ fn Twentyfold::remember(self : Twentyfold, run : @sim.Run, won : Bool) -> Unit {
       .max(level + 1)
       .min(@sim.difficulty_names.length() - 1)
   }
-  @kit.save(record_key, ToJson::to_json(record).stringify())
 }
 
 ///|

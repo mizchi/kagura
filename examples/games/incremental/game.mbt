@@ -98,10 +98,16 @@ fn Workshop::new() -> Workshop {
 }
 
 ///|
+/// The shortest night in ticks, or 0 when there is none yet.
+fn read_record(text : String) -> Int32 {
+  let record = @string.parse_int(text) catch { _ => 0 }
+  record.max(0)
+}
+
+///|
 /// The title screen over whatever was stored. Damaged text counts as none.
 fn Workshop::open(night : String, record : String) -> Workshop {
   let saved = @sim.World::load(night, @kit.host_seed())
-  let record = @string.parse_int(record) catch { _ => 0 }
   {
     world: saved.unwrap_or(@sim.World::new(@kit.host_seed())),
     screen: @scene_flow.SceneState::new(@flow.definition(), Title, Screen::id),
@@ -112,7 +118,7 @@ fn Workshop::open(night : String, record : String) -> Workshop {
     held: 0,
     ended: 0,
     dawn_light: 0,
-    record: record.max(0),
+    record: read_record(record),
     last_record: 0,
     saved,
     sure: false,
@@ -218,12 +224,23 @@ fn Workshop::step_title(self : Workshop, frame : @kit.Frame) -> Unit {
 ///|
 fn Workshop::finish(self : Workshop) -> Unit {
   let ticks = self.world.ticks
+  // Another window may have finished a night since this one read the record.
+  let stored = read_record(@kit.load(record_key))
+  if stored > 0 && (self.record == 0 || stored < self.record) {
+    self.record = stored
+  }
   self.last_record = self.record
   if self.record == 0 || ticks < self.record {
     self.record = ticks
-    @kit.save(record_key, ticks.to_string())
   }
-  @kit.save(save_key, "")
+  let record = self.record.to_string()
+  if @kit.load(record_key) != record {
+    @kit.save(record_key, record)
+  }
+  // The night stays until its result is stored.
+  if @kit.load(record_key) == record {
+    @kit.save(save_key, "")
+  }
 }
 
 ///|

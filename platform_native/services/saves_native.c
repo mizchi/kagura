@@ -93,11 +93,20 @@ MOONBIT_FFI_EXPORT moonbit_bytes_t kgr_save_read(const unsigned char *path) {
   return data ? data : moonbit_make_bytes(0, 0);
 }
 
+static int refuse(const char *what) {
+  fprintf(stderr, "kagura: cannot save %s\n", what);
+  return 0;
+}
+
+MOONBIT_FFI_EXPORT void kgr_save_no_directory(void) {
+  refuse("without a home directory; KAGURA_SAVE_DIR can name a place");
+}
+
 MOONBIT_FFI_EXPORT int kgr_save_replace(const unsigned char *path, const unsigned char *data, int length) {
   const char *target = (const char *)path;
   size_t room = strlen(target) + 32;
   char *draft = malloc(room);
-  if (!draft) return 0;
+  if (!draft) return refuse(target);
   /* The number keeps two copies of a game out of each other's draft. */
   snprintf(draft, room, "%s.%lu.tmp", target, process_id());
   for (char *end = draft + 1; *end; end++) {
@@ -114,7 +123,6 @@ MOONBIT_FFI_EXPORT int kgr_save_replace(const unsigned char *path, const unsigne
     stored = fclose(file) == 0 && written == (size_t)length && move_file(draft, target);
     if (!stored) remove_file(draft);
   }
-  if (!stored) fprintf(stderr, "kagura: cannot save %s\n", target);
   free(draft);
-  return stored;
+  return stored ? 1 : refuse(target);
 }

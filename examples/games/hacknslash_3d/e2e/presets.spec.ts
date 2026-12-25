@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {captureGameFrame} from '../../../../scripts/capture-web.mjs';
+import {installPad,pressPad} from './test-pad';
 
 const hud=page=>page.evaluate(()=>globalThis.__ashenHud);
 const primary=(page,index)=>page.locator(`[data-skill="${index}"]`);
@@ -47,16 +48,8 @@ test('legacy mage starts with lightning and ground blast, keyboard slots cast th
 });
 
 test('mage pad uses triangle for lightning, R2 to aim, and cross to confirm',async({page})=>{
-  await page.addInitScript(()=>{
-    globalThis.__testPad={index:0,id:'Standard preset test',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
-    Object.defineProperty(navigator,'getGamepads',{value:()=>[globalThis.__testPad]});
-  });
-  const press=async button=>{
-    await page.evaluate(i=>{globalThis.__testPad.buttons[i]={pressed:true,value:1};},button);
-    await page.waitForTimeout(80);
-    await page.evaluate(i=>{globalThis.__testPad.buttons[i]={pressed:false,value:0};},button);
-    await page.waitForTimeout(80);
-  };
+  await installPad(page);
+  const press=(button:number)=>pressPad(page,button);
   await mage(page);
   await expect(page.locator('#gamepad-connection')).toContainText('操作できます');
   await press(3);

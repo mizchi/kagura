@@ -1,7 +1,156 @@
-// The scenes of `../scenes/scenes.odin`, built the same way. Change both together.
+// The scenes of `../scenes/scenes.odin`. Change both together.
 
 ///|
 let dt : Double = 1.0 / 60.0
+
+///|
+enum Kind {
+  Flat(Kind2D)
+  Solid(Kind3D)
+}
+
+///|
+struct Scene {
+  name : String
+  kind : Kind
+  count : Int32
+  frames : Int32
+}
+
+///|
+let fingerprint_scenes : Array[Scene] = [
+  { name: "pile_256", kind: Flat(Pile), count: 256, frames: 240, },
+  { name: "scatter_64", kind: Flat(Scatter), count: 64, frames: 60, },
+  { name: "resting_64", kind: Flat(Resting), count: 64, frames: 90, },
+  { name: "rope_64", kind: Flat(Rope), count: 64, frames: 240, },
+  { name: "hinge_64", kind: Flat(Hinge), count: 64, frames: 240, },
+  { name: "boxes_60", kind: Flat(Boxes), count: 60, frames: 300, },
+  { name: "tumble_60", kind: Flat(Tumble), count: 60, frames: 300, },
+  { name: "bullets_24", kind: Flat(Bullets), count: 24, frames: 90, },
+  { name: "relax_60", kind: Flat(Relax), count: 60, frames: 240, },
+  { name: "overlap_48", kind: Flat(Overlap), count: 48, frames: 60, },
+  { name: "lean_64", kind: Flat(Lean), count: 64, frames: 150, },
+  { name: "rigid_60", kind: Flat(Rigid), count: 60, frames: 240, },
+  { name: "pile3d_216", kind: Solid(Pile), count: 216, frames: 240, },
+  { name: "scatter3d_64", kind: Solid(Scatter), count: 64, frames: 60, },
+  { name: "resting3d_64", kind: Solid(Resting), count: 64, frames: 90, },
+  { name: "rope3d_64", kind: Solid(Rope), count: 64, frames: 240, },
+  { name: "ball_chain3d_64", kind: Solid(BallChain), count: 64, frames: 240, },
+  { name: "boxes3d_60", kind: Solid(Boxes), count: 60, frames: 300, },
+  { name: "tumble3d_60", kind: Solid(Tumble), count: 60, frames: 300, },
+  { name: "bullets3d_60", kind: Solid(Bullets), count: 60, frames: 90, },
+  { name: "walls3d_48", kind: Solid(Walls), count: 48, frames: 120, },
+  { name: "relax3d_60", kind: Solid(Relax), count: 60, frames: 240, },
+  { name: "overlap3d_144", kind: Solid(Overlap), count: 144, frames: 60, },
+  { name: "lean3d_64", kind: Solid(Lean), count: 64, frames: 150, },
+  { name: "rigid3d_60", kind: Solid(Rigid), count: 60, frames: 240, },
+  { name: "hit3d_36", kind: Solid(Hit), count: 36, frames: 120, },
+]
+
+///|
+let bench_scenes : Array[Scene] = [
+  { name: "step_pile_64", kind: Flat(Pile), count: 64, frames: 8, },
+  { name: "step_pile_256", kind: Flat(Pile), count: 256, frames: 8, },
+  { name: "step_pile_1024", kind: Flat(Pile), count: 1024, frames: 8, },
+  { name: "step_scatter_1024", kind: Flat(Scatter), count: 1024, frames: 8, },
+  { name: "step_resting_256", kind: Flat(Resting), count: 256, frames: 40, },
+  { name: "step_rope_256", kind: Flat(Rope), count: 256, frames: 8, },
+  { name: "step_hinge_256", kind: Flat(Hinge), count: 256, frames: 8, },
+  { name: "step_pile3d_64", kind: Solid(Pile), count: 64, frames: 8, },
+  { name: "step_pile3d_256", kind: Solid(Pile), count: 256, frames: 8, },
+  { name: "step_pile3d_1024", kind: Solid(Pile), count: 1024, frames: 8, },
+  { name: "step_scatter3d_1024", kind: Solid(Scatter), count: 1024, frames: 8, },
+  { name: "step_resting3d_256", kind: Solid(Resting), count: 256, frames: 40, },
+  { name: "step_rope3d_256", kind: Solid(Rope), count: 256, frames: 8, },
+  {
+    name: "step_ball_chain3d_256",
+    kind: Solid(BallChain),
+    count: 256,
+    frames: 8,
+  },
+]
+
+///|
+/// A running scene. The world is another value once its gravity turns.
+enum World {
+  World2D(mut world~ : @physics2d.PhysicsWorld2D, kind~ : Kind2D)
+  World3D(mut world~ : @physics3d.PhysicsWorld, kind~ : Kind3D)
+}
+
+///|
+fn World::build(kind : Kind, count : Int32) -> World {
+  match kind {
+    Flat(kind) => World2D(world=build_2d(kind, count), kind~)
+    Solid(kind) => World3D(world=build_3d(kind, count), kind~)
+  }
+}
+
+///|
+/// One frame of a fingerprint: the scene's input, and then a step.
+fn World::advance(self : World, frame : Int32) -> Unit {
+  match self {
+    World2D(world~, kind~) as w => w.world = drive_2d(world, kind, frame)
+    World3D(world~, kind~) as w => w.world = drive_3d(world, kind, frame)
+  }
+  self.step()
+}
+
+///|
+fn World::step(self : World) -> Unit {
+  match self {
+    World2D(world~, ..) => world.step(dt)
+    World3D(world~, ..) => world.step(dt)
+  }
+}
+
+///|
+fn World::contact_count(self : World) -> Int32 {
+  match self {
+    World2D(world~, ..) => world.contact_cache.length()
+    World3D(world~, ..) => world.contact_cache.length()
+  }
+}
+
+///|
+fn World::sleeping_count(self : World) -> Int32 {
+  match self {
+    World2D(world~, ..) => world.bodies.filter(b => b.is_sleeping).length()
+    World3D(world~, ..) => world.bodies.filter(b => b.is_sleeping).length()
+  }
+}
+
+///|
+fn World::state_hash(self : World) -> UInt64 {
+  match self {
+    World2D(world~, ..) => hash_2d(world)
+    World3D(world~, ..) => hash_3d(world)
+  }
+}
+
+///|
+/// A benchmark iteration: put the bodies back to where they are now, and step.
+fn World::reset_and_step(self : World) -> () -> Unit {
+  match self {
+    World2D(world~, ..) => {
+      let start = world.bodies.copy()
+      () => {
+        for i in 0..<start.length() {
+          world.bodies[i] = start[i]
+        }
+        world.step(dt)
+      }
+    }
+    World3D(world~, ..) => {
+      let start = world.bodies.copy()
+      () => {
+        for i in 0..<start.length() {
+          world.bodies[i] = start[i]
+        }
+        world.step(dt)
+      }
+    }
+  }
+}
 
 ///|
 let radius : Double = 0.5
@@ -25,177 +174,6 @@ let resting_spacing : Double = 2.0
 let static_id : Int32 = 1_000_000
 
 ///|
-enum Kind {
-  Pile
-  Scatter
-  Resting
-  Rope
-  Hinge
-  Boxes
-  Tumble
-  Bullets
-  Relax
-  Overlap
-  Lean
-  Rigid
-}
-
-///|
-struct Scene {
-  name : String
-  kind : Kind
-  count : Int32
-  frames : Int32
-}
-
-///|
-let fingerprint_scenes : Array[Scene] = [
-  { name: "pile_256", kind: Pile, count: 256, frames: 240, },
-  { name: "scatter_64", kind: Scatter, count: 64, frames: 60, },
-  { name: "resting_64", kind: Resting, count: 64, frames: 90, },
-  { name: "rope_64", kind: Rope, count: 64, frames: 240, },
-  { name: "hinge_64", kind: Hinge, count: 64, frames: 240, },
-  { name: "boxes_60", kind: Boxes, count: 60, frames: 300, },
-  { name: "tumble_60", kind: Tumble, count: 60, frames: 300, },
-  { name: "bullets_24", kind: Bullets, count: 24, frames: 90, },
-  { name: "relax_60", kind: Relax, count: 60, frames: 240, },
-  { name: "overlap_48", kind: Overlap, count: 48, frames: 60, },
-  { name: "lean_64", kind: Lean, count: 64, frames: 150, },
-  { name: "rigid_60", kind: Rigid, count: 60, frames: 240, },
-]
-
-///|
-let bench_scenes : Array[Scene] = [
-  { name: "step_pile_64", kind: Pile, count: 64, frames: 8, },
-  { name: "step_pile_256", kind: Pile, count: 256, frames: 8, },
-  { name: "step_pile_1024", kind: Pile, count: 1024, frames: 8, },
-  { name: "step_scatter_1024", kind: Scatter, count: 1024, frames: 8, },
-  { name: "step_resting_256", kind: Resting, count: 256, frames: 40, },
-  { name: "step_rope_256", kind: Rope, count: 256, frames: 8, },
-  { name: "step_hinge_256", kind: Hinge, count: 256, frames: 8, },
-]
-
-///|
-fn v(x : Double, y : Double) -> @vector.Vec2 {
-  @vector.Vec2::new(x, y)
-}
-
-///|
-/// The world to step, which is another value once its gravity turns.
-fn drive(
-  world : @physics2d.PhysicsWorld2D,
-  kind : Kind,
-  frame : Int32,
-) -> @physics2d.PhysicsWorld2D {
-  match kind {
-    Boxes | Relax =>
-      world.apply_force(0, v(if frame % 40 < 20 { 6.0 } else { -6.0 }, 0.0))
-    Tumble =>
-      if frame % 50 == 0 {
-        world.apply_impulse(frame / 50, v(1.5, 4.0))
-      }
-    Lean => if frame == 60 { return { ..world, gravity: v(3.0, -9.8), } }
-    Rigid =>
-      if frame % 40 == 20 {
-        world.apply_force(0, v(200.0, 0.0))
-        world.step(0.0)
-      }
-    _ => ()
-  }
-  world
-}
-
-///|
-fn build(kind : Kind, count : Int32) -> @physics2d.PhysicsWorld2D {
-  let base = @physics2d.SolverConfig2D::default()
-  let solver_config = match kind {
-    Relax => { ..base, relax_iterations: 1, }
-    Rigid => { ..base, contact_hertz: 0.0, }
-    _ => base
-  }
-  let world = @physics2d.PhysicsWorld2D::new(v(0.0, -9.8), 1.0, solver_config~)
-  match kind {
-    Pile => build_pile(world, count)
-    Scatter => build_scatter(world, count)
-    Resting | Lean => build_resting(world, count)
-    Rope => {
-      build_chain(world, count)
-      for i in 0..<(count - 1) {
-        world.add_distance_joint({
-          body_a_id: i,
-          body_b_id: i + 1,
-          local_anchor_a: v(0.0, 0.0),
-          local_anchor_b: v(0.0, 0.0),
-          rest_length: chain_link,
-          hertz: 60.0,
-          damping_ratio: 1.0,
-        })
-      }
-    }
-    Hinge => {
-      build_chain(world, count)
-      for i in 0..<(count - 1) {
-        world.add_revolute_joint({
-          body_a_id: i,
-          body_b_id: i + 1,
-          local_anchor_a: v(chain_link * 0.5, 0.0),
-          local_anchor_b: v(-chain_link * 0.5, 0.0),
-          hertz: 60.0,
-          damping_ratio: 1.0,
-        })
-      }
-    }
-    Boxes => build_boxes(world, count)
-    Tumble => build_tumble(world, count)
-    Bullets => build_bullets(world, count)
-    Overlap => build_overlap(world, count)
-    Relax => {
-      build_tumble(world, count)
-      add_joint_of_each_kind(world, 20.0, 30.0)
-    }
-    Rigid => {
-      build_tumble(world, count)
-      world.add_distance_joint({
-        body_a_id: 0,
-        body_b_id: -1,
-        local_anchor_a: v(0.0, 0.0),
-        local_anchor_b: v(0.0, 0.0),
-        rest_length: 5.0,
-        hertz: 30.0,
-        damping_ratio: 1.0,
-      })
-      add_joint_of_each_kind(world, 0.0, 0.0)
-    }
-  }
-  world
-}
-
-///|
-fn add_joint_of_each_kind(
-  world : @physics2d.PhysicsWorld2D,
-  distance_hertz : Double,
-  revolute_hertz : Double,
-) -> Unit {
-  world.add_distance_joint({
-    body_a_id: 0,
-    body_b_id: 1,
-    local_anchor_a: v(0.2, 0.1),
-    local_anchor_b: v(0.0, 0.0),
-    rest_length: 1.5,
-    hertz: distance_hertz,
-    damping_ratio: 0.7,
-  })
-  world.add_revolute_joint({
-    body_a_id: 2,
-    body_b_id: 3,
-    local_anchor_a: v(0.6, 0.0),
-    local_anchor_b: v(-0.6, 0.0),
-    hertz: revolute_hertz,
-    damping_ratio: 1.0,
-  })
-}
-
-///|
 /// The LCG of `core/physics2d/bench_fixtures.mbt`, which is private to that package.
 struct Jitter {
   mut state : UInt32
@@ -215,255 +193,4 @@ fn grid_columns(count : Int32) -> Int32 {
     columns += 1
   }
   columns
-}
-
-///|
-fn circle(id : Int32, position : @vector.Vec2) -> @physics2d.RigidBody2D {
-  @physics2d.RigidBody2D::new_dynamic(
-    id,
-    position,
-    1.0,
-    CircleShape(v(0.0, 0.0), radius),
-  )
-}
-
-///|
-fn add_static_box(
-  world : @physics2d.PhysicsWorld2D,
-  id : Int32,
-  center : @vector.Vec2,
-  half_extents : @vector.Vec2,
-) -> Unit {
-  world.add_body(
-    @physics2d.RigidBody2D::new_static(
-      id,
-      center,
-      AABBShape2D(half_extents, v(0.0, 0.0)),
-    ),
-  )
-}
-
-///|
-fn add_container(world : @physics2d.PhysicsWorld2D, span : Double) -> Unit {
-  add_static_box(world, static_id, v(0.0, -0.5), v(span * 0.5 + 2.0, 0.5))
-  add_static_box(
-    world,
-    static_id + 1,
-    v(-span * 0.5 - 0.5, span * 0.5),
-    v(0.5, span * 0.5),
-  )
-  add_static_box(
-    world,
-    static_id + 2,
-    v(span * 0.5 + 0.5, span * 0.5),
-    v(0.5, span * 0.5),
-  )
-}
-
-///|
-fn build_pile(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  let columns = grid_columns(count)
-  add_container(world, columns.to_double() * pile_spacing)
-  let jitter : Jitter = { state: 0x5EED_2D01, }
-  for i in 0..<count {
-    let x = ((i % columns).to_double() - (columns.to_double() - 1.0) * 0.5) *
-      pile_spacing +
-      jitter.next_signed() * pile_jitter
-    let y = radius +
-      (i / columns).to_double() * pile_spacing +
-      jitter.next_signed() * pile_jitter
-    world.add_body(circle(i, v(x, y)).with_friction(0.4))
-  }
-}
-
-///|
-fn build_scatter(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  let columns = grid_columns(count)
-  let jitter : Jitter = { state: 0x5EED_2D02, }
-  for i in 0..<count {
-    let x = (i % columns).to_double() * scatter_spacing +
-      jitter.next_signed() * pile_jitter
-    let y = (i / columns).to_double() * scatter_spacing +
-      jitter.next_signed() * pile_jitter
-    world.add_body(circle(i, v(x, y)))
-  }
-}
-
-///|
-fn build_resting(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  add_static_box(
-    world,
-    static_id,
-    v(0.0, -0.5),
-    v(count.to_double() * resting_spacing * 0.5 + 2.0, 0.5),
-  )
-  for i in 0..<count {
-    let x = (i.to_double() - (count.to_double() - 1.0) * 0.5) * resting_spacing
-    world.add_body(circle(i, v(x, radius)).with_friction(0.4))
-  }
-}
-
-///|
-fn build_chain(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  world.add_body(
-    @physics2d.RigidBody2D::new_static(
-      0,
-      v(0.0, 0.0),
-      CircleShape(v(0.0, 0.0), radius),
-    ),
-  )
-  for i in 1..<count {
-    world.add_body(circle(i, v(i.to_double() * chain_link, 0.0)))
-  }
-}
-
-///|
-fn build_boxes(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  add_container(world, 10.0)
-  world.add_body({
-    ..@physics2d.RigidBody2D::new_kinematic(
-      static_id + 3,
-      v(-2.0, 0.6),
-      AABBShape2D(v(2.0, 0.2), v(0.0, 0.0)),
-    ),
-    velocity: v(1.5, 0.0),
-    friction: 0.9,
-  })
-  let jitter : Jitter = { state: 0x5EED_2D03, }
-  for i in 0..<count {
-    let position = v(
-      (i % 6).to_double() * 1.3 - 3.2 + jitter.next_signed() * 0.2,
-      2.0 + (i / 6).to_double() * 1.2,
-    )
-    let body = if i % 3 == 2 {
-      @physics2d.RigidBody2D::new_dynamic(
-        i,
-        position,
-        0.8,
-        CircleShape(v(0.05, 0.0), 0.4),
-      )
-    } else {
-      @physics2d.RigidBody2D::new_dynamic(
-        i,
-        position,
-        1.0 + 0.25 * (i % 5).to_double(),
-        AABBShape2D(v(0.35 + 0.05 * (i % 4).to_double(), 0.45), v(0.0, 0.0)),
-      )
-    }
-    world.add_body({
-      ..body,
-      restitution: 0.2,
-      angular_velocity: jitter.next_signed() * 3.0,
-    })
-  }
-}
-
-///|
-fn build_tumble(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  add_container(world, 12.0)
-  world.add_body({
-    ..@physics2d.RigidBody2D::new_static(
-      static_id + 3,
-      v(-3.0, 1.5),
-      OBBShape2D(v(2.5, 0.2), v(0.0, 0.0)),
-    ),
-    angle: -0.4,
-  })
-  let jitter : Jitter = { state: 0x5EED_2D04, }
-  for i in 0..<count {
-    let position = v(
-      (i % 7).to_double() * 1.4 - 4.2 + jitter.next_signed() * 0.2,
-      4.0 + (i / 7).to_double() * 1.3,
-    )
-    let collider : @physics2d.ColliderShape2D = match i % 4 {
-      0 | 1 => OBBShape2D(v(0.55, 0.3), v(0.05 * (i % 3).to_double(), 0.0))
-      2 => CircleShape(v(0.0, 0.0), 0.45)
-      _ => AABBShape2D(v(0.4, 0.4), v(0.0, 0.0))
-    }
-    // Drawn in this order on the Odin side.
-    let angle = jitter.next_signed() * 3.0
-    let angular_velocity = jitter.next_signed() * 2.0
-    world.add_body({
-      ..@physics2d.RigidBody2D::new_dynamic(i, position, 1.0, collider),
-      angle,
-      angular_velocity,
-      friction: 0.5,
-    })
-  }
-}
-
-///|
-fn build_bullets(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  add_static_box(world, static_id, v(10.0, 0.0), v(0.05, 40.0))
-  let jitter : Jitter = { state: 0x5EED_2D05, }
-  for i in 0..<count {
-    let y = (i / 2).to_double() * 1.5
-    if i % 2 == 0 {
-      let jx = jitter.next_signed()
-      let jy = jitter.next_signed()
-      world.add_body(
-        @physics2d.RigidBody2D::new_dynamic(
-          i,
-          v(0.0, y),
-          0.2,
-          CircleShape(v(0.0, 0.0), 0.1),
-        )
-        .with_bullet()
-        .apply_impulse(v(40.0 + jx * 10.0, jy)),
-      )
-    } else {
-      world.add_body({
-        ..@physics2d.RigidBody2D::new_dynamic(
-          i,
-          v(6.0, y + (if i % 4 == 1 { 0.0 } else { 0.7 })),
-          2.0,
-          CircleShape(v(0.0, 0.0), 0.3),
-        ),
-        velocity: v(-3.0, 0.0),
-      })
-    }
-  }
-}
-
-///|
-fn build_overlap(world : @physics2d.PhysicsWorld2D, count : Int32) -> Unit {
-  let jitter : Jitter = { state: 0x5EED_2D06, }
-  for pair in 0..<(count / 2) {
-    let id = pair * 2
-    let at = v((pair % 6).to_double() * 6.0, (pair / 6).to_double() * 5.0)
-    let jx = jitter.next_signed()
-    let jy = jitter.next_signed()
-    let near = at.add(v(jx * 0.5, jy * 0.4))
-    let angle = jitter.next_signed() * 3.0
-    let none = v(0.0, 0.0)
-    let make = @physics2d.RigidBody2D::new_dynamic
-    match pair % 4 {
-      0 => {
-        world.add_body(make(id, at, 1.0, AABBShape2D(v(0.8, 0.6), none)))
-        world.add_body(make(id + 1, near, 1.0, CircleShape(none, 0.3)))
-      }
-      1 => {
-        let box = make(id, at, 1.0, OBBShape2D(v(0.8, 0.6), none))
-        world.add_body({ ..box, angle, })
-        world.add_body(make(id + 1, near, 1.0, CircleShape(none, 0.3)))
-      }
-      2 => {
-        let a = make(id, at, 1.0, OBBShape2D(v(1.2, 0.1), none))
-        world.add_body({ ..a, angle, })
-        let b = make(id + 1, near, 1.0, OBBShape2D(v(0.1, 1.2), none))
-        world.add_body({ ..b, angle, })
-      }
-      _ => {
-        let wall = make(id, at, 1.0, AABBShape2D(v(0.1, 1.0), none))
-        world.add_body({ ..wall, velocity: v(-20.0, 0.0), })
-        let bullet = make(
-          id + 1,
-          near.sub(v(2.2, 0.0)),
-          0.2,
-          CircleShape(none, 0.1),
-        )
-        world.add_body({ ..bullet, velocity: v(40.0, 0.0), is_bullet: true, })
-      }
-    }
-  }
 }

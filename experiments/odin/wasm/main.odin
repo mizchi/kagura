@@ -2,7 +2,6 @@
 // `cos` from its own `Math`, as the MoonBit JS target does.
 package main
 
-import "../physics2d"
 import "../scenes"
 import "base:runtime"
 
@@ -10,8 +9,8 @@ FINGERPRINT := scenes.FINGERPRINT_SCENES
 BENCH := scenes.BENCH_SCENES
 
 scene: scenes.Scene
-world: physics2d.World
-start: [dynamic]physics2d.Rigid_Body
+world: scenes.World
+snapshot: scenes.Snapshot
 frame: i32
 
 main :: proc() {}
@@ -40,8 +39,8 @@ scene_frames :: proc "c" () -> i32 {
 load_scene :: proc "c" (bench: bool, index: i32) {
 	context = runtime.default_context()
 	scene = BENCH[index] if bench else FINGERPRINT[index]
-	physics2d.destroy_world(&world)
-	scenes.build(&world, scene.kind, scene.count)
+	scenes.destroy(&world)
+	world = scenes.build(scene.kind, scene.count)
 	frame = 0
 }
 
@@ -49,15 +48,14 @@ load_scene :: proc "c" (bench: bool, index: i32) {
 @(export)
 advance :: proc "c" () {
 	context = runtime.default_context()
-	scenes.drive(&world, scene.kind, frame)
-	physics2d.step(&world, scenes.DT)
+	scenes.advance(&world, scene.kind, frame)
 	frame += 1
 }
 
 @(export)
 contact_count :: proc "c" () -> i32 {
 	context = runtime.default_context()
-	return i32(physics2d.contact_count(&world))
+	return i32(scenes.contact_count(&world))
 }
 
 @(export)
@@ -69,22 +67,20 @@ sleeping_count :: proc "c" () -> i32 {
 @(export)
 state_hash :: proc "c" () -> u64 {
 	context = runtime.default_context()
-	return scenes.hash_world(&world)
+	return scenes.state_hash(&world)
 }
 
 // Keep the current bodies as the state every benchmark iteration starts from.
 @(export)
 capture :: proc "c" () {
 	context = runtime.default_context()
-	clear(&start)
-	append(&start, ..world.bodies[:])
+	scenes.capture(&snapshot, &world)
 }
 
 @(export)
 reset_and_step :: proc "c" (iterations: i32) {
 	context = runtime.default_context()
 	for _ in 0 ..< iterations {
-		copy(world.bodies[:], start[:])
-		physics2d.step(&world, scenes.DT)
+		scenes.reset_and_step(&world, &snapshot)
 	}
 }

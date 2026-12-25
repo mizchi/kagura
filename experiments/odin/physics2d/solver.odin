@@ -1,7 +1,7 @@
 package physics2d
 
+import common "../physics_common"
 import "../vector"
-import "core:math"
 
 @(private)
 SLOP :: 0.005
@@ -22,33 +22,10 @@ Contact_Constraint :: struct {
 	r_a, r_b:         Vec2,
 	normal_mass:      f64,
 	tangent_mass:     f64,
-	soft:             Softness,
+	soft:             common.Softness,
 	restitution_bias: f64,
 	normal_impulse:   f64, // accumulated; 0 or less, pushing A back along the normal
 	tangent_impulse:  f64,
-}
-
-// A spring and damper folded into a constraint row (TGS Soft).
-@(private)
-Softness :: struct {
-	gamma: f64,
-	beta:  f64,
-}
-
-@(private)
-make_softness :: proc(hertz, damping_ratio, sub_dt: f64) -> Softness {
-	if hertz == 0.0 {
-		return {} // no spring: a rigid row that leaves the position error alone
-	}
-	omega := 2.0 * math.PI * hertz
-	gamma := 1.0 / (sub_dt * (2.0 * damping_ratio * omega + sub_dt * omega * omega))
-	return {gamma, sub_dt * omega * omega * gamma}
-}
-
-// 1 / k, or 0 for a row nothing can move.
-@(private)
-inverse_or_zero :: #force_inline proc "contextless" (k: f64) -> f64 {
-	return 1.0 / k if k > 1.0e-12 else 0.0
 }
 
 @(private)
@@ -79,7 +56,7 @@ make_contact_constraint :: proc(
 	a, b: ^Rigid_Body,
 	index_a, index_b: i32,
 	contact: Contact,
-	soft: Softness,
+	soft: common.Softness,
 ) -> Contact_Constraint {
 	r_a := contact.point - a.position
 	r_b := contact.point - b.position
@@ -94,8 +71,8 @@ make_contact_constraint :: proc(
 		penetration = contact.penetration,
 		r_a = r_a,
 		r_b = r_b,
-		normal_mass = inverse_or_zero(inverse_effective_mass(a, b, r_a, r_b, n) + soft.gamma),
-		tangent_mass = inverse_or_zero(inverse_effective_mass(a, b, r_a, r_b, vector.perpendicular(n))),
+		normal_mass = common.inverse_or_zero(inverse_effective_mass(a, b, r_a, r_b, n) + soft.gamma),
+		tangent_mass = common.inverse_or_zero(inverse_effective_mass(a, b, r_a, r_b, vector.perpendicular(n))),
 		soft = soft,
 		restitution_bias = restitution * closing if closing > RESTITUTION_VELOCITY_THRESHOLD else 0.0,
 	}
@@ -130,7 +107,7 @@ solve_contact :: proc "contextless" (c: ^Contact_Constraint, bodies: []Rigid_Bod
 		bias := -c.soft.beta * (separation + SLOP) if separation + SLOP < 0.0 else 0.0
 		lambda = -(v_n + c.restitution_bias + bias + c.soft.gamma * c.normal_impulse) * c.normal_mass
 	} else {
-		lambda = -v_n * inverse_or_zero(inverse_effective_mass(a, b, c.r_a, c.r_b, n))
+		lambda = -v_n * common.inverse_or_zero(inverse_effective_mass(a, b, c.r_a, c.r_b, n))
 	}
 	// Contacts only push.
 	normal_impulse := c.normal_impulse + lambda

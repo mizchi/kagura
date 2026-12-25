@@ -1,6 +1,7 @@
 package tests
 
 import "../physics2d"
+import common "../physics_common"
 import "../vector"
 import "core:math"
 import "core:testing"
@@ -96,12 +97,12 @@ the_grid_finds_what_a_box_covers :: proc(t: ^testing.T) {
 
 @(test)
 cells_round_down_and_saturate :: proc(t: ^testing.T) {
-	testing.expect_value(t, physics2d.floor_to_i32(-0.5), -1)
-	testing.expect_value(t, physics2d.floor_to_i32(-2.0), -2)
-	testing.expect_value(t, physics2d.floor_to_i32(2.9), 2)
-	testing.expect_value(t, physics2d.floor_to_i32(1.0e300), max(i32))
-	testing.expect_value(t, physics2d.floor_to_i32(-1.0e300), min(i32))
-	testing.expect_value(t, physics2d.floor_to_i32(math.nan_f64()), 0)
+	testing.expect_value(t, common.floor_to_i32(-0.5), -1)
+	testing.expect_value(t, common.floor_to_i32(-2.0), -2)
+	testing.expect_value(t, common.floor_to_i32(2.9), 2)
+	testing.expect_value(t, common.floor_to_i32(1.0e300), max(i32))
+	testing.expect_value(t, common.floor_to_i32(-1.0e300), min(i32))
+	testing.expect_value(t, common.floor_to_i32(math.nan_f64()), 0)
 }
 
 @(test)

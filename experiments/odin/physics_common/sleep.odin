@@ -1,19 +1,10 @@
-package physics2d
-
-import "../vector"
-
-@(private)
-SLEEP_VELOCITY_THRESHOLD :: 0.5
-
-@(private)
-SLEEP_ANGULAR_THRESHOLD :: 0.2
+package physics_common
 
 // Seconds at rest before a body may sleep.
 @(private)
 SLEEP_TIME_THRESHOLD :: 0.5
 
 // Bodies joined by contacts, as a union-find forest over body indices.
-@(private)
 Island_Node :: struct {
 	parent, rank: i32,
 	can_sleep:    bool, // meaningful on a root
@@ -21,16 +12,22 @@ Island_Node :: struct {
 
 // Bodies sleep and wake as whole islands: an island sleeps once every dynamic body in it
 // has been at rest long enough, and one that has not keeps the rest awake.
-@(private)
-update_sleep :: proc(w: ^World, dt: f64) {
+//
+// `islands` is scratch. Each contact has the indices of its two bodies as `a` and `b`.
+update_sleep :: proc(
+	bodies: []$Body,
+	contacts: []$Contact,
+	islands: ^[dynamic]Island_Node,
+	dt: f64,
+	$is_at_rest: proc(body: ^Body) -> bool,
+) {
 	any_asleep, any_candidate: bool
-	for &body in w.bodies {
+	for &body in bodies {
 		if body.type != .Dynamic {
 			continue
 		}
 		any_asleep ||= body.is_sleeping
-		if vector.length(body.velocity) < SLEEP_VELOCITY_THRESHOLD &&
-		   abs(body.angular_velocity) < SLEEP_ANGULAR_THRESHOLD {
+		if is_at_rest(&body) {
 			body.sleep_timer += dt
 			any_candidate ||= body.sleep_timer >= SLEEP_TIME_THRESHOLD
 		} else {
@@ -42,41 +39,40 @@ update_sleep :: proc(w: ^World, dt: f64) {
 		return
 	}
 
-	resize(&w.islands, len(w.bodies))
-	for &node, i in w.islands {
+	resize(islands, len(bodies))
+	for &node, i in islands {
 		node = {i32(i), 0, true}
 	}
-	for &c in w.contacts {
-		island_union(w.islands[:], c.a, c.b)
+	for &c in contacts {
+		island_union(islands[:], c.a, c.b)
 	}
-	for &body, i in w.bodies {
+	for &body, i in bodies {
 		if body.type == .Dynamic && !(body.sleep_timer >= SLEEP_TIME_THRESHOLD) {
-			w.islands[island_find(w.islands[:], i32(i))].can_sleep = false
+			islands[island_find(islands[:], i32(i))].can_sleep = false
 		}
 	}
-	for &body, i in w.bodies {
+	for &body, i in bodies {
 		if body.type != .Dynamic {
 			continue
 		}
-		if !w.islands[island_find(w.islands[:], i32(i))].can_sleep {
+		if !islands[island_find(islands[:], i32(i))].can_sleep {
 			if body.is_sleeping {
 				wake(&body)
 			}
 		} else if !body.is_sleeping {
 			body.is_sleeping = true
 			body.velocity = {}
-			body.angular_velocity = 0.0
+			body.angular_velocity = {}
 		}
 	}
 }
 
-@(private = "file")
-wake :: proc(body: ^Rigid_Body) {
+wake :: proc(body: ^$Body) {
 	body.is_sleeping = false
 	body.sleep_timer = 0.0
 }
 
-@(private = "file")
+@(private)
 island_find :: proc(nodes: []Island_Node, i: i32) -> i32 {
 	x := i
 	for nodes[x].parent != x {
@@ -86,7 +82,7 @@ island_find :: proc(nodes: []Island_Node, i: i32) -> i32 {
 	return x
 }
 
-@(private = "file")
+@(private)
 island_union :: proc(nodes: []Island_Node, a, b: i32) {
 	ra, rb := island_find(nodes, a), island_find(nodes, b)
 	if ra == rb {

@@ -44,7 +44,7 @@ Overlapping requests keep the longest hold by default. Use `request(ticks, repla
 when the latest reaction determines the hold.
 
 `avatar3d/` plays a rigged model from `just character` and picks its motion from the
-velocity. See [avatar3d](avatar3d/README.md).
+velocity. Props without bones, such as a gate, take a part in the same way. See [avatar3d](avatar3d/README.md).
 
 `character3d/` provides a force-driven movement motor and spherical ground probes.
 It controls acceleration toward a desired speed while keeping collision momentum

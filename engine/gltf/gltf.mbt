@@ -86,6 +86,10 @@ pub fn skinned_scene_from_gltf(
   // Use the first skin
   let skeleton = skeleton_from_gltf(doc, 0, buffers)
   let skin_data = skin_data_from_gltf(doc, 0, buffers)
-  let clips = animations_from_gltf(doc, 0, buffers)
+  let clips = animations_from_gltf(
+    doc,
+    skeleton_nodes(doc, doc.skins[0]),
+    buffers,
+  )
   (graph, Some(skeleton), clips, skin_data)
 }

@@ -15,23 +15,24 @@ pub(all) enum Playback {
 }
 
 ///|
-/// A character from `just character`: a skinned model that picks its motion from
-/// how it moves. Physics stays with the game, which passes the velocity in.
-/// The mesh is posed on the CPU, so the bone count has no shader limit.
+/// A model that plays a part: a character with bones, which picks its motion from
+/// how it moves, or a thing without, such as a chest whose lid is a node of its
+/// own. Physics stays with the game, which passes the velocity in. The mesh is
+/// posed on the CPU, so the bone count has no shader limit.
 struct Avatar {
   skeleton : @skeleton3d.Skeleton
-  asset : @scene3d.SkinnedMeshAsset
+  parts : Array[Part]
   clips : Map[Motion, @animation3d.AnimationClip]
   paces : Map[Motion, Double]
   repertoire : Repertoire
   upper : Array[Bool]
-  material : @scene3d.Material
   height : Double
   scale : Double
   origin : @math3d.Vec3
   root : Int32
   head : Double // share of the height
   stand_in : Bool
+  needs_idle : Bool // to stand still takes a motion, as someone who breathes
   missing : Array[String]
   apex : Double?
   mut player : @animation3d.AnimationPlayer?
@@ -43,12 +44,22 @@ struct Avatar {
   mut action : @animation3d.AnimationPlayer?
   mut air_time : Double
   mut heading : Double
+  mut shown : Array[@transform3d.Transform3D] // the pose the meshes have now
   mut revision : Int32
 }
 
 ///|
+/// The meshes of one material.
+priv struct Part {
+  asset : @scene3d.SkinnedMeshAsset
+  material : @scene3d.Material
+}
+
+///|
 /// `image_id` is the source image the platform decodes the texture into. `library`
-/// provides the motions the model does not have, and `color` tints the model.
+/// provides the motions the model does not have, and `color` paints the model.
+/// Without a skin, each node of the model is a bone, so that its own clips move
+/// it all the same.
 pub fn Avatar::from_glb(
   data : Bytes,
   spec : AvatarSpec,
@@ -56,27 +67,29 @@ pub fn Avatar::from_glb(
   library? : MotionLibrary,
   color? : @math3d.Vec4,
 ) -> Avatar raise AvatarError {
-  let (graph, skeleton, clips, skin) = try {
+  let { skeleton, clips, parts, skinned, } = try {
     let (source, buffers) = @gltf.parse_glb(data)
-    @gltf.skinned_scene_from_gltf(source, buffers)
+    @gltf.jointed_model_from_gltf(source, buffers)
   } catch {
     _ => raise AvatarError("\{spec.id}: the model could not be read")
   }
-  guard (skeleton, skin) is (Some(skeleton), Some(skin)) else {
-    raise AvatarError("\{spec.id}: the model has no bones")
+  guard !parts.is_empty() else {
+    raise AvatarError("\{spec.id}: the model has no mesh")
   }
-  let mut mesh = None
-  let mut painted = @math3d.Vec4::new(1.0, 1.0, 1.0, 1.0)
-  for _, node in graph.nodes {
-    if node.mesh is Some(candidate) &&
-      candidate.vertex_count() == skin.vertex_count {
-      mesh = Some(candidate)
-      painted = node.color
-      break
+  if !skinned {
+    // A thing may be modelled anywhere in its scene. With the scene moved, its
+    // node in the game is where it stands, like that of the block before it.
+    let (low, high) = resting_corners(
+      skeleton,
+      parts.map(part => @scene3d.SkinnedMeshAsset::new(part.mesh, part.skin)),
+    )
+    let middle = low.lerp(high, 0.5)
+    skeleton.bones[0] = {
+      ..skeleton.bones[0],
+      local_transform: @transform3d.Transform3D::from_position(
+        @math3d.Vec3::new(-middle.x, -low.y, -middle.z),
+      ),
     }
-  }
-  guard mesh is Some(mesh) else {
-    raise AvatarError("\{spec.id}: the skin has no mesh")
   }
   let repertoire = Repertoire::new(skeleton, clips, library)
   let motions = winged_motions(skeleton)
@@ -94,34 +107,36 @@ pub fn Avatar::from_glb(
   }
   Avatar::new(
     skeleton,
-    @scene3d.SkinnedMeshAsset::new(mesh, skin),
+    parts.map(part => {
+      asset: @scene3d.SkinnedMeshAsset::new(part.mesh, part.skin),
+      material: @scene3d.Material::new(
+        color=color.unwrap_or(part.color),
+        src_image_id=if part.textured { image_id } else { -1 },
+      ),
+    }),
     motions,
     height=spec.height,
     paces~,
     repertoire~,
     stand_in=spec.stand_in,
-    material=@scene3d.Material::new(
-      color=color.unwrap_or(painted),
-      src_image_id=image_id,
-    ),
+    needs_idle=skinned,
   )
 }
 
 ///|
 fn Avatar::new(
   skeleton : @skeleton3d.Skeleton,
-  asset : @scene3d.SkinnedMeshAsset,
+  parts : Array[Part],
   clips : Map[Motion, @animation3d.AnimationClip],
   height~ : Double,
   paces~ : Map[Motion, Double] = Map([]),
   repertoire~ : Repertoire = Repertoire::new(skeleton, [], None),
-  material~ : @scene3d.Material = @scene3d.Material::new(),
   stand_in~ : Bool = false,
+  needs_idle~ : Bool = true,
 ) -> Avatar raise AvatarError {
   let rest = skeleton.bones.map(bone => bone.local_transform)
-  // The joints place a skinned mesh, so measure it in its rest pose.
-  let bounds = asset.skinned_mesh(0, skinning(skeleton, rest)).bounds()
-  let extent = bounds.max_y - bounds.min_y
+  let (low, high) = resting_corners(skeleton, parts.map(part => part.asset))
+  let extent = high.y - low.y
   guard extent > 0.0 else { raise AvatarError("the model has no height") }
   let paces = paces.copy()
   for motion in ([Walk, Run] : Array[Motion]) {
@@ -134,28 +149,34 @@ fn Avatar::new(
     }
   }
   let winged = is_winged(skeleton)
+  let waist = if winged { "Neck" } else { "Spine" }
   let root = bone_index(skeleton, "Hips").unwrap_or(0)
   let avatar = {
     skeleton,
-    asset,
+    parts,
     clips,
     paces,
     repertoire,
-    upper: bones_below(skeleton, if winged { "Neck" } else { "Spine" }),
-    material,
+    // A body without a waist acts with all of it.
+    upper: if bone_index(skeleton, waist) is None {
+      Array::make(skeleton.bone_count(), true)
+    } else {
+      bones_below(skeleton, waist)
+    },
     height,
     scale: height / extent,
     origin: @math3d.Vec3::new(
-      (bounds.min_x + bounds.max_x) / 2.0,
-      bounds.min_y,
-      (bounds.min_z + bounds.max_z) / 2.0,
+      (low.x + high.x) / 2.0,
+      low.y,
+      (low.z + high.z) / 2.0,
     ),
     root,
     head: match bone_index(skeleton, "Head") {
-      Some(head) => (joint_height(skeleton, rest, head) - bounds.min_y) / extent
+      Some(head) => (joint_height(skeleton, rest, head) - low.y) / extent
       None => 0.85
     },
     stand_in,
+    needs_idle,
     missing: [],
     // Wings keep beating in the air; a recorded jump has one highest point.
     apex: if winged {
@@ -172,6 +193,7 @@ fn Avatar::new(
     action: None,
     air_time: 0.0,
     heading: 0.0,
+    shown: [],
     revision: 0,
   }
   avatar.enter(Idle)
@@ -186,16 +208,21 @@ fn Avatar::new(
 pub fn Avatar::variant(
   self : Avatar,
   height~ : Double = self.height,
-  color~ : @math3d.Vec4 = self.material.color,
+  color? : @math3d.Vec4,
 ) -> Avatar {
   let rest = self.skeleton.bones.map(bone => bone.local_transform)
   let avatar = {
     ..self,
-    asset: @scene3d.SkinnedMeshAsset::new(
-      self.asset.bind_mesh,
-      self.asset.skin_data,
-    ),
-    material: { ..self.material, color, },
+    parts: self.parts.map(part => {
+      asset: @scene3d.SkinnedMeshAsset::new(
+        part.asset.bind_mesh,
+        part.asset.skin_data,
+      ),
+      material: {
+        ..part.material,
+        color: color.unwrap_or(part.material.color),
+      },
+    }),
     height,
     scale: self.scale * height / self.height,
     missing: [],
@@ -206,6 +233,7 @@ pub fn Avatar::variant(
     action: None,
     air_time: 0.0,
     heading: 0.0,
+    shown: [],
     revision: 0,
   }
   avatar.enter(Idle)
@@ -220,6 +248,35 @@ fn skinning(
   pose : Array[@transform3d.Transform3D],
 ) -> Array[@math3d.Mat4] {
   skeleton.compute_skinning_matrices(skeleton.compute_world_transforms(pose))
+}
+
+///|
+/// The lowest and the highest corner of the box around a model at rest. The
+/// joints place its meshes, so they are measured in that pose.
+fn resting_corners(
+  skeleton : @skeleton3d.Skeleton,
+  assets : Array[@scene3d.SkinnedMeshAsset],
+) -> (@math3d.Vec3, @math3d.Vec3) {
+  let rest = skinning(
+    skeleton,
+    skeleton.bones.map(bone => bone.local_transform),
+  )
+  let mut low = @math3d.Vec3::one().scale(1.0e30)
+  let mut high = low.negate()
+  for asset in assets {
+    let box = asset.skinned_mesh(0, rest).bounds()
+    low = @math3d.Vec3::new(
+      low.x.min(box.min_x),
+      low.y.min(box.min_y),
+      low.z.min(box.min_z),
+    )
+    high = @math3d.Vec3::new(
+      high.x.max(box.max_x),
+      high.y.max(box.max_y),
+      high.z.max(box.max_z),
+    )
+  }
+  (low, high)
 }
 
 ///|
@@ -419,8 +476,13 @@ fn Avatar::start(self : Avatar, player : @animation3d.AnimationPlayer?) -> Unit 
 fn Avatar::enter(self : Avatar, motion : Motion) -> Unit {
   self.motion = motion
   self.played = None
+  let own = if motion is Idle && !self.needs_idle {
+    self.clips.get(Idle)
+  } else {
+    self.clip_of(motion)
+  }
   self.start(
-    match self.clip_of(motion) {
+    match own {
       Some(clip) => Some(@animation3d.AnimationPlayer::new(clip))
       // A model without this motion keeps standing.
       None => self.clips.get(Idle).map(@animation3d.AnimationPlayer::new)
@@ -550,8 +612,32 @@ fn Avatar::apply(self : Avatar) -> Unit {
       }
     }
   }
+  // Most things stand still most of the time, and moving their vertices is all
+  // that costs time here.
+  if same_pose(shown, self.shown) {
+    return
+  }
+  self.shown = shown
   self.revision += 1
-  ignore(self.asset.skinned_mesh(self.revision, skinning(self.skeleton, shown)))
+  let matrices = skinning(self.skeleton, shown)
+  for part in self.parts {
+    ignore(part.asset.skinned_mesh(self.revision, matrices))
+  }
+}
+
+///|
+fn same_pose(
+  a : Array[@transform3d.Transform3D],
+  b : Array[@transform3d.Transform3D],
+) -> Bool {
+  a.length() == b.length() &&
+  a
+  .iter()
+  .zip(b.iter())
+  .all(pair => {
+    let (a, b) = pair
+    a.position == b.position && a.rotation == b.rotation && a.scale == b.scale
+  })
 }
 
 ///|
@@ -562,14 +648,25 @@ pub fn Avatar::view(
   position~ : @math3d.Vec3,
 ) -> @scene3d.View {
   let rotation = @math3d.Quaternion::from_axis_angle(axis_y, self.heading)
+  // The pose of this revision is cached, so no matrices are needed.
+  let mesh = (part : Part) => part.asset.skinned_mesh(self.revision, [])
+  let first = self.parts[0]
   @scene3d.mesh(
     key~,
-    // The pose of this revision is cached, so no matrices are needed.
-    mesh=self.asset.skinned_mesh(self.revision, []),
+    mesh=mesh(first),
     position=position.sub(rotation.rotate_vec3(self.origin.scale(self.scale))),
     rotation~,
     scale=@math3d.Vec3::one().scale(self.scale),
-    color=self.material.color,
-    material=Some(self.material),
+    color=first.material.color,
+    material=Some(first.material),
+    children=Array::makei(self.parts.length() - 1, i => {
+      let part = self.parts[i + 1]
+      @scene3d.mesh(
+        key="part\{i + 2}",
+        mesh=mesh(part),
+        color=part.material.color,
+        material=Some(part.material),
+      )
+    }),
   )
 }

@@ -130,15 +130,23 @@ pub fn Avatar::block(
   let nose = depth * 0.15
   let body = @mesh3d.Mesh3D::box(width, height, depth - nose)
   let mark = @mesh3d.Mesh3D::box(width * 0.5, height * 0.08, nose)
-  let vertices = body.vertex_data.copy()
-  for i, value in mark.vertex_data {
-    vertices.push(
-      match i % 8 {
-        1 => value + height * 0.81
-        2 => value + depth / 2.0
-        _ => value
-      },
-    )
+  let vertices : Array[Double] = []
+  // Standing on the origin, so that its node in the game is where it stands.
+  for
+    piece in [
+      (body, 0.0, -nose / 2.0),
+      (mark, height * 0.81, (depth - nose) / 2.0),
+    ] {
+    let (mesh, up, ahead) = piece
+    for i, value in mesh.vertex_data {
+      vertices.push(
+        match i % 8 {
+          1 => value + up
+          2 => value + ahead
+          _ => value
+        },
+      )
+    }
   }
   let first = body.vertex_count()
   let indices = [..body.indices, ..mark.indices.map(index => index + first)]
@@ -152,14 +160,27 @@ pub fn Avatar::block(
   }
   Avatar::new(
     @skeleton3d.Skeleton::new([bone], [@math3d.Mat4::identity()]),
-    @scene3d.SkinnedMeshAsset::new(@mesh3d.Mesh3D::new(vertices, indices), {
-      vertex_count: count,
-      joint_indices: Array::make(count * 4, 0),
-      weights: Array::makei(count * 4, i => if i % 4 == 0 { 1.0 } else { 0.0 }),
-    }),
+    [
+      {
+        asset: @scene3d.SkinnedMeshAsset::new(
+          @mesh3d.Mesh3D::new(vertices, indices),
+          {
+            vertex_count: count,
+            joint_indices: Array::make(count * 4, 0),
+            weights: Array::makei(count * 4, i => {
+              if i % 4 == 0 {
+                1.0
+              } else {
+                0.0
+              }
+            }),
+          },
+        ),
+        material: @scene3d.Material::new(color~),
+      },
+    ],
     Map([]),
     height~,
-    material=@scene3d.Material::new(color~),
     stand_in=true,
   )
 }

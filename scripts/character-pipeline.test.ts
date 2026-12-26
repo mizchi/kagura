@@ -11,13 +11,14 @@ import { turnToFront } from "./character-facing.ts";
 import type { Triangle, Vec3 } from "./character-facing.ts";
 import { replaceFile, submitOnce, withLock, writeJson } from "./character-files.ts";
 import type { JobRecord, QueuedJob } from "./character-files.ts";
-import { finishRigged, prepareForRigging } from "./character-mesh.ts";
+import { finishModel, prepareModel } from "./character-mesh.ts";
 import {
   CHARACTER_KINDS,
   castCharacter,
   characterPaths,
+  describeFit,
   parseCharacterArgs,
-  riggedProblems,
+  modelProblems,
   riggingInput,
   upsertCharacter,
 } from "./character-pipeline-utils.ts";
@@ -103,7 +104,7 @@ async function glb(triangles: Triangle[]) {
 }
 
 test("the mesh for the rigging service faces +Z and has small JPEG textures", async () => {
-  const result = await prepareForRigging(await glb(turned(person, 90)), {
+  const result = await prepareModel(await glb(turned(person, 90)), {
     kind: "human",
     maxFaces: 1000,
     textureSize: 32,
@@ -119,14 +120,14 @@ test("the mesh for the rigging service faces +Z and has small JPEG textures", as
     assert.equal(texture.getMimeType(), "image/jpeg");
     assert.deepEqual(texture.getSize(), [32, 32]);
   }
-  const byHand = await prepareForRigging(await glb(person), {
+  const byHand = await prepareModel(await glb(person), {
     kind: "human", maxFaces: 1000, textureSize: 32, yaw: 45,
   });
   assert.equal(byHand.turn, 45);
 });
 
 test("the finished model keeps only the texture Kagura draws", async () => {
-  const result = await finishRigged(await glb(person));
+  const result = await finishModel(await glb(person));
   const document = await new NodeIO().readBinary(result.bytes);
   assert.deepEqual(document.getRoot().listTextures().map((texture) => texture.getName()), ["color"]);
   assert.ok(Math.abs(result.extent[1] - 1.8) < 1e-6);
@@ -138,6 +139,7 @@ test("options are checked before anything is paid for", () => {
   assert.equal(options.kind, "human");
   assert.equal(options.yaw, -90);
   assert.equal(options.height, CHARACTER_KINDS.human.height);
+  assert.equal(parseCharacterArgs(["gate", "--glb", "g.glb", "--kind", "prop"]).height, 1);
   for (const [argv, message] of [
     [["--image", "k.png"], /needs a name/],
     [["../up", "--image", "k.png"], /needs a name/],
@@ -172,9 +174,9 @@ test("the rig request avoids the stretching default and asks for in-place motion
 test("an unusable rig is reported", () => {
   const { requiredJoints, motions } = CHARACTER_KINDS.human;
   const good = { joints: requiredJoints, clips: Object.values(motions), extent: [1, 2, 1] };
-  assert.deepEqual(riggedProblems("human", good), []);
-  assert.match(riggedProblems("human", { ...good, joints: ["Hips"] })[0], /missing bones: Spine/);
-  assert.match(riggedProblems("human", { ...good, clips: [] })[0], /missing motions/);
+  assert.deepEqual(modelProblems("human", good), []);
+  assert.match(modelProblems("human", { ...good, joints: ["Hips"] })[0], /missing bones: Spine/);
+  assert.match(modelProblems("human", { ...good, clips: [] })[0], /missing motions/);
 });
 
 test("registering again replaces the entry in place", () => {
@@ -207,13 +209,84 @@ test("two nodes that share a mesh keep their own places", async () => {
   node.setTranslation([-1, 0, 0]);
   const twin = document.createNode("twin").setMesh(node.getMesh()).setTranslation([1, 0, 0]);
   document.getRoot().listScenes()[0].addChild(twin);
-  const result = await prepareForRigging(await io.writeBinary(document), {
+  const result = await prepareModel(await io.writeBinary(document), {
     kind: "human", maxFaces: 1000, textureSize: 32, yaw: 0,
   });
   const sides = (await io.readBinary(result.bytes)).getRoot().listMeshes().map(
     (mesh) => Math.round(mesh.listPrimitives()[0].getAttribute("POSITION")!.getMin([])[0]),
   );
   assert.deepEqual(sides.sort((a, b) => a - b), [-1, 1]);
+});
+
+/** A box and, on a hinge of its own, a lid that a clip opens. */
+async function chest() {
+  const io = new NodeIO();
+  const document = await io.readBinary(await glb(box([-0.5, 0, -0.3], [0.5, 1, 0.3])));
+  const [buffer] = document.getRoot().listBuffers();
+  const [body] = document.getRoot().listNodes();
+  const hinge = document.createNode("hinge").setTranslation([0, 1, -0.3]);
+  hinge.addChild(document.createNode("lid").setMesh(body.getMesh()).setScale([1, 0.2, 1]).setTranslation([0, 0, 0.3]));
+  document.getRoot().listScenes()[0].addChild(hinge);
+  const accessor = (type: "SCALAR" | "VEC4", values: number[]) =>
+    document.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buffer);
+  const sampler = document.createAnimationSampler()
+    .setInput(accessor("SCALAR", [0, 1]))
+    .setOutput(accessor("VEC4", [0, 0, 0, 1, -Math.SQRT1_2, 0, 0, Math.SQRT1_2]));
+  const channel = document.createAnimationChannel().setSampler(sampler).setTargetNode(hinge).setTargetPath("rotation");
+  document.createAnimation("open").addSampler(sampler).addChannel(channel);
+  return io.writeBinary(document);
+}
+
+test("a prop keeps its nodes, its clips and, without --yaw, its direction", async () => {
+  const options = { kind: "prop", maxFaces: 1000, textureSize: 32 } as const;
+  const straight = await prepareModel(await chest(), { ...options, yaw: null });
+  assert.deepEqual([straight.turn, straight.certain, straight.after], [0, false, 24]);
+  const result = await finishModel(straight.bytes);
+  assert.deepEqual([result.joints, result.clips, result.triangles], [[], ["open"], 24]);
+  assert.deepEqual(result.extent.map((value) => Number(value.toFixed(4))), [1, 1.2, 0.6]);
+  assert.deepEqual(modelProblems("prop", result), []);
+  const root = (await new NodeIO().readBinary(result.bytes)).getRoot();
+  assert.equal(root.listAnimations()[0].listChannels()[0].getTargetNode()!.getName(), "hinge");
+  assert.deepEqual(root.listTextures().map((texture) => texture.getSize()), [[32, 32]]);
+  // Turned as a whole, so that the clip still opens the lid to the back.
+  const turned = await finishModel((await prepareModel(await chest(), { ...options, yaw: 90 })).bytes);
+  assert.deepEqual(turned.extent.map((value) => Number(value.toFixed(4))), [0.6, 1.2, 1]);
+});
+
+test("only the glass of a prop keeps a texture that can be seen through", async () => {
+  const io = new NodeIO();
+  const document = await io.readBinary(await chest());
+  const root = document.getRoot();
+  const clear = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 255, alpha: 0.5 } } })
+    .png().toBuffer();
+  const [body] = root.listMeshes()[0].listPrimitives();
+  body.getMaterial()!.getBaseColorTexture()!.setImage(clear);
+  const glass = document.createMaterial("glass").setAlphaMode("BLEND")
+    .setBaseColorTexture(document.createTexture("pane").setImage(clear).setMimeType("image/png"));
+  root.listMeshes()[0].addPrimitive(body.clone().setMaterial(glass));
+  const source = await io.writeBinary(document);
+  for (const [kind, pane] of [["prop", "image/png"], ["human", "image/jpeg"]] as const) {
+    const result = await prepareModel(source, { kind, maxFaces: 1000, textureSize: 32, yaw: 0 });
+    const textures = (await io.readBinary(result.bytes)).getRoot().listMaterials()
+      .map((material) => material.getBaseColorTexture()!);
+    assert.deepEqual(textures.map((texture) => texture.getMimeType()), ["image/jpeg", pane]);
+    const { hasAlpha, width } = await sharp(Buffer.from(textures[1].getImage()!)).metadata();
+    assert.deepEqual([hasAlpha, width], [kind === "prop", 32]);
+  }
+});
+
+test("a prop is compared with the block it takes the place of", () => {
+  assert.equal(
+    describeFit({ height: 2.4, width: 3, depth: 0.5 }, 1, [1, 1.2, 0.6]),
+    "2.00 x 2.40 x 1.20 wide, high and deep; the block is 3.00 x 2.40 x 0.50",
+  );
+  // The sizes that `Role` has for a part that leaves them out.
+  assert.match(describeFit({ height: 2 }, 1, [1, 1, 1]), /the block is 0\.70 x 2\.00 x 0\.70$/);
+  // Without a height, the part is as high as its character.
+  assert.equal(
+    describeFit({}, 1, [4, 2, 2]),
+    "2.00 x 1.00 x 1.00 wide, high and deep; the block is 0.35 x 1.00 x 0.35",
+  );
 });
 
 async function workspace(run: (directory: string) => Promise<void>) {

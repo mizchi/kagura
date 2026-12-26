@@ -1,6 +1,8 @@
-// Picture -> textured mesh -> rig -> playable character in a game.
+// Picture -> textured mesh -> rig -> playable character in a game. A prop goes
+// into the game without the rig.
 //
 //   just character knight "--image knight.png"
+//   just character chest "--image chest.png --kind prop --role treasure"
 //
 // Every step leaves its result in output/characters/<name>/, and a re-run
 // continues from there. Submitted jobs are recorded before polling, so a lost
@@ -20,16 +22,18 @@ import {
 } from "../examples/experimental/fal_trellis_demo/scripts/fal_trellis_asset_utils.mjs";
 import { replaceFile, submitOnce, withLock, writeJson } from "./character-files.ts";
 import type { JobRecord, RequestError } from "./character-files.ts";
-import { finishRigged, prepareForRigging } from "./character-mesh.ts";
+import { finishModel, prepareModel } from "./character-mesh.ts";
 import {
-  CHARACTER_KINDS,
   RIGGING_ENDPOINT,
   USAGE,
   characterPaths,
+  isRigged,
+  kindDefaults,
   parseCharacterArgs,
-  riggedProblems,
+  modelProblems,
   riggingInput,
   castCharacter,
+  describeFit,
   upsertCharacter,
 } from "./character-pipeline-utils.ts";
 import type { CharacterEntry, CharacterIndex } from "./character-pipeline-utils.ts";
@@ -146,7 +150,8 @@ async function main() {
   const prepareKey = digest(
     `${generateKey} ${options.kind} ${options.faces} ${options.textureSize} ${options.yaw}`,
   );
-  const rigKey = digest(`${prepareKey} ${JSON.stringify(riggingInput(options.kind, ""))}`);
+  const { kind } = options;
+  const rigKey = isRigged(kind) ? digest(`${prepareKey} ${JSON.stringify(riggingInput(kind, ""))}`) : "";
   const statePath = resolve(paths.work, "state.json");
   const state: Record<string, string> = !options.fresh && existsSync(statePath) ? await readJson(statePath) : {};
   const done = (step: string, key: string, path: string) => state[step] === key && existsSync(path);
@@ -162,7 +167,7 @@ async function main() {
   const record = (step: string, key: string) => resolve(paths.work, `job-${step}-${key}.json`);
   if (options.fresh) {
     await rm(record("generate", generateKey), { force: true });
-    await rm(record("rig", rigKey), { force: true });
+    if (rigKey) await rm(record("rig", rigKey), { force: true });
   }
 
   if (done("generate", generateKey, paths.generated)) {
@@ -187,7 +192,7 @@ async function main() {
   if (done("prepare", prepareKey, paths.prepared)) {
     log("prepare", "already done");
   } else {
-    const prepared = await prepareForRigging(await readFile(paths.generated), {
+    const prepared = await prepareModel(await readFile(paths.generated), {
       kind: options.kind,
       maxFaces: options.faces,
       textureSize: options.textureSize,
@@ -200,32 +205,39 @@ async function main() {
       log("prepare", `could not get down to ${options.faces} triangles without breaking the shape`);
     }
     if (!prepared.certain) {
-      log("prepare", "could not tell the front from the back; if it walks backwards, pass --yaw");
+      log("prepare", isRigged(kind)
+        ? "could not tell the front from the back; if it walks backwards, pass --yaw"
+        : "a prop keeps its direction; if its front is not where the block had its mark, pass --yaw");
     }
     await finish("prepare", prepareKey);
   }
 
-  if (done("rig", rigKey, paths.rigged)) {
+  if (!isRigged(kind)) {
+    log("rig", "a prop needs no bones");
+  } else if (done("rig", rigKey, paths.rigged)) {
     log("rig", "already done");
   } else {
     const result = await runJob("rig", RIGGING_ENDPOINT, record("rig", rigKey), async () =>
-      riggingInput(options.kind, await upload(paths.prepared)),
+      riggingInput(kind, await upload(paths.prepared)),
     );
     await begin("rig");
     await download(result, paths.rigged);
     await finish("rig", rigKey);
   }
 
-  const finished = await finishRigged(await readFile(paths.rigged));
-  const problems = riggedProblems(options.kind, finished);
-  if (problems.length > 0) throw new Error(`the rig is not usable: ${problems.join("; ")}`);
+  const finished = await finishModel(await readFile(isRigged(kind) ? paths.rigged : paths.prepared));
+  const problems = modelProblems(kind, finished);
+  if (problems.length > 0) {
+    throw new Error(`the ${isRigged(kind) ? "rig" : "model"} is not usable: ${problems.join("; ")}`);
+  }
   await mkdir(dirname(paths.model), { recursive: true });
   const entry: CharacterEntry = {
     id: options.name,
     model: `./assets/characters/${options.name}.glb`,
     height: options.height,
-    motions: CHARACTER_KINDS[options.kind].motions,
+    motions: kindDefaults(kind).motions,
   };
+  let part: Record<string, unknown> | undefined;
   await withLock(paths.index, async () => {
     const added = upsertCharacter(await readIndex(), entry);
     // Before the model is replaced: the part may have gone meanwhile.
@@ -233,14 +245,20 @@ async function main() {
     // Inside the lock, because "just motion" adds to the same model.
     await replaceFile(paths.model, finished.bytes);
     await writeJson(paths.index, index);
+    part = index.cast?.[options.role];
   });
   log(
     "register",
     `${relative(process.cwd(), paths.model)}: ${finished.triangles} triangles, ${finished.joints.length} bones, ${finished.clips.length} motions, ${(finished.bytes.length / 1e6).toFixed(1)} MB`,
   );
+  if (part && !isRigged(kind)) log("register", `as ${options.role}: ${describeFit(part, entry.height, finished.extent)}`);
   // A project of `kagura new --3d` keeps its assets in public/.
   const game = basename(resolve(options.game));
   const start = game === "public" ? `kagura dev ${dirname(resolve(options.game))}` : `just dev ${game}`;
+  if (!isRigged(kind) && !options.role) {
+    log("play", `give it a part: "character": "${options.name}" in the cast of ${relative(process.cwd(), paths.index)}`);
+    return;
+  }
   log("play", `${start}, then open http://127.0.0.1:8080/${options.role ? "" : `?character=${options.name}`}`);
 }
 

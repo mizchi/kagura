@@ -1,7 +1,7 @@
 # avatar3d
 
-Plays a rigged model made by `just character`. The game keeps its own physics and
-input; it passes the velocity in and gets a posed mesh back.
+Plays a rigged model made by `just character`, or a prop such as a gate or a chest. The
+game keeps its own physics and input; it passes the velocity in and gets a posed mesh back.
 
 ```moonbit nocheck
 let specs = @avatar3d.parse_character_list(index_json)
@@ -56,6 +56,7 @@ let rival = avatar.variant(height=2.0, color=red)
 - The hips move in proportion to the legs. The position is still the game's: a roll
   does not carry the character forward by itself.
 - Bones the library does not have, such as those of a cape, keep their rest pose.
+- A model without the bone `Hips` has no use for the library: its clips count as missing.
 
 ## Parts and stand-ins
 
@@ -80,18 +81,36 @@ for role in @avatar3d.parse_cast(index_json) {
   is drawn like a model. `"stand_in": true` marks a model that is only there for now.
 - `is_stand_in` tells both from a finished model. `color` paints only stand-ins.
 - `missing` lists the motions the game asked for in vain: what the finished model has to
-  bring, or a name with a typing error.
+  bring, or a name with a typing error. Every block lacks `idle`; a model without bones
+  does not, as it needs no motion to stand still.
 - Aim cameras at `head()` and keep their distance in proportion to `height()`. Then a
   scene still works when someone taller takes over.
 
 The whole way of working is in
 [docs/design/stand-ins.md](../../docs/design/stand-ins.md) (Japanese).
 
+## Props
+
+A GLB without a skin takes over a part in the same way. Each of its nodes is a bone, so
+the clips in the file move them: a lid, the wings of a gate.
+
+```moonbit nocheck
+let gate = role.dress(@avatar3d.Avatar::from_glb(gate_bytes, spec, image_id=701))
+gate.play("open", playback=Hold) // the clip `open` of the GLB, then stays open
+```
+
+- It gets the height of the part and keeps its proportions. Take the size for collisions
+  from `role.width` and `role.depth`, which stay as they are when the model changes.
+- Each material keeps its colour. One texture is read; a part with another one shows the
+  colour of its material alone.
+- `act` moves all of a model without the bone `Spine`.
+- While the pose stays the same, as in a shut or an opened gate, no vertex is computed.
+
 ## The model
 
-The model must face +Z and use the bone names of the rigging service; the pipeline
-takes care of both. `position` is where the feet stand, and `height` in the character
-list sets the size.
+A character must face +Z and use the bone names of the rigging service; the pipeline
+takes care of both. A prop must face +Z as well. `position` is where the feet stand, and
+`height` in the character list sets the size.
 
 The texture is decoded by the platform. Pass the result of `@gltf.base_color_image`
 to `web_runtime_hooks.load_source_image` with the same `image_id`.

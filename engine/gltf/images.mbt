@@ -20,28 +20,7 @@ pub fn base_color_image(
     return None
   }
   for material in materials {
-    guard material
-      is {
-        "pbrMetallicRoughness": {
-          "baseColorTexture": { "index": Number(texture, ..), .. },
-          ..
-        },
-        ..
-      } &&
-      textures.get(texture.to_int()) is Some(texture) else {
-      continue
-    }
-    let image = match texture {
-      {
-        "extensions": {
-          "EXT_texture_webp": { "source": Number(image, ..), .. },
-          ..
-        },
-        ..
-      } => image.to_int()
-      { "source": Number(image, ..), .. } => image.to_int()
-      _ => return None
-    }
+    guard color_image_index(material, textures) is Some(image) else { continue }
     guard images.get(image)
       is Some({ "bufferView": Number(view, ..), "mimeType": String(mime), .. }) &&
       views.get(view.to_int())
@@ -69,4 +48,32 @@ pub fn base_color_image(
     return Some((bytes[start:end].to_owned(), mime))
   }
   None
+}
+
+///|
+/// The image a material takes its base color from: -1 when it is in a format this
+/// loader does not know, `None` when the material has no such texture.
+fn color_image_index(material : Json, textures : Array[Json]) -> Int32? {
+  guard material
+    is {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": { "index": Number(texture, ..), .. },
+        ..
+      },
+      ..
+    } &&
+    textures.get(texture.to_int()) is Some(texture) else {
+    return None
+  }
+  match texture {
+    {
+      "extensions": {
+        "EXT_texture_webp": { "source": Number(image, ..), .. },
+        ..
+      },
+      ..
+    } => Some(image.to_int())
+    { "source": Number(image, ..), .. } => Some(image.to_int())
+    _ => Some(-1)
+  }
 }

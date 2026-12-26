@@ -82,18 +82,27 @@ fn skeleton_from_gltf(
       }
   }
   let nodes = skeleton_nodes(doc, skin)
+  while ibms.length() < nodes.length() {
+    ibms.push(@math3d.Mat4::identity())
+  }
+  @skeleton3d.Skeleton::new(bones_from_nodes(doc, nodes), ibms)
+}
+
+///|
+/// Bone `i` is node `nodes[i]`, in its rest pose. A node whose parent is not in
+/// the list becomes a root.
+fn bones_from_nodes(
+  doc : GltfDocument,
+  nodes : Array[Int32],
+) -> Array[@skeleton3d.Bone] {
   let parents = parent_nodes(doc)
   let node_to_bone : Map[Int32, Int32] = Map([])
   for i, node in nodes {
     node_to_bone[node] = i
   }
-  let bones : Array[@skeleton3d.Bone] = []
-  for i, node_idx in nodes {
+  nodes.mapi((i, node_idx) => {
     let node = doc.nodes[node_idx]
-    if i >= joint_count {
-      ibms.push(@math3d.Mat4::identity())
-    }
-    bones.push({
+    {
       name: if node.name == "" {
         "joint_" + i.to_string()
       } else {
@@ -108,9 +117,8 @@ fn skeleton_from_gltf(
         node.rotation,
         node.scale,
       ),
-    })
-  }
-  @skeleton3d.Skeleton::new(bones, ibms)
+    }
+  })
 }
 
 ///|
@@ -204,15 +212,15 @@ fn skin_data_from_gltf(
 }
 
 ///|
-/// Build AnimationClips from all glTF animations.
+/// Build AnimationClips from all glTF animations. Bone `i` is node `nodes[i]`;
+/// what moves other nodes is left out.
 fn animations_from_gltf(
   doc : GltfDocument,
-  skin_index : Int32,
+  nodes : Array[Int32],
   buffers : Array[Bytes],
 ) -> Array[@animation3d.AnimationClip] raise GltfError {
-  let skin = doc.skins[skin_index]
   let node_to_bone : Map[Int32, Int32] = Map([])
-  for i, node in skeleton_nodes(doc, skin) {
+  for i, node in nodes {
     node_to_bone[node] = i
   }
   let clips : Array[@animation3d.AnimationClip] = []
@@ -227,7 +235,12 @@ fn animations_from_gltf(
       }
       let sampler = anim.samplers[gltf_channel.sampler]
       let times = read_accessor_floats(doc, sampler.input, buffers)
-      let values = read_accessor_floats(doc, sampler.output, buffers)
+      let output = read_accessor_floats(doc, sampler.output, buffers)
+      let values = if sampler.interpolation == "CUBICSPLINE" {
+        without_tangents(output, times.length())
+      } else {
+        output
+      }
       // Update duration
       for t in times {
         if t > duration {
@@ -262,4 +275,14 @@ fn animations_from_gltf(
     }
   }
   clips
+}
+
+///|
+/// A cubic spline stores a tangent before and after each value. The values alone
+/// are played as straight lines between the keys.
+fn without_tangents(output : Array[Double], keys : Int32) -> Array[Double] {
+  let width = if keys == 0 { 0 } else { output.length() / keys / 3 }
+  Array::makei(keys * width, i => {
+    output[i / width * width * 3 + width + i % width]
+  })
 }

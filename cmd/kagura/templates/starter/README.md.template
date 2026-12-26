@@ -116,6 +116,20 @@ just character knight "--image knight.png --role rival --game /path/to/__PROJECT
 Without its own clip for a motion, a model uses the shared one, so `"motions": {}` is
 enough for any other rigged human model you add by hand. It must face +Z.
 
+A chest or a gate needs no bones. Add its GLB to `characters` in the same way and name it
+in the part. It gets the height of the part, and the clips in the file play by name:
+
+```moonbit nocheck
+self.chest.play("open", Hold)   // a block has no `open`: `state chest.missing` lists it
+```
+
+From a checkout, `--kind prop` shrinks such a model and enters it. With `--glb` in place
+of `--image`, no paid service is used.
+
+```sh
+just character oak-chest "--glb oak-chest.glb --kind prop --role chest --game /path/to/__PROJECT_NAME__/public"
+```
+
 ## Licences
 
 The mannequin and the motions are by [Quaternius](https://quaternius.com) and in the

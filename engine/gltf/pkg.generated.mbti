@@ -4,12 +4,15 @@ package "mizchi/kagura_engine/gltf"
 import {
   "mizchi/anim3d/animation3d",
   "mizchi/anim3d/skeleton3d",
+  "mizchi/geom/math3d",
   "mizchi/kagura_engine/scene3d",
   "mizchi/mesh3d",
 }
 
 // Values
 pub fn base_color_image(String, Array[Bytes]) -> (Bytes, String)? raise GltfError
+
+pub fn jointed_model_from_gltf(String, Array[Bytes], scene_index? : Int32) -> JointedModel raise GltfError
 
 pub fn mesh_from_gltf(String, Array[Bytes]) -> @mesh3d.Mesh3D raise GltfError
 
@@ -25,6 +28,19 @@ pub fn skinned_scene_from_gltf(String, Array[Bytes], scene_index? : Int32) -> (@
 type GltfError
 
 // Types and methods
+pub struct JointedModel {
+  skeleton : @skeleton3d.Skeleton
+  clips : Array[@animation3d.AnimationClip]
+  parts : Array[ModelPart]
+  skinned : Bool
+}
+
+pub struct ModelPart {
+  mesh : @mesh3d.Mesh3D
+  skin : @skeleton3d.SkinData
+  color : @math3d.Vec4
+  textured : Bool
+}
 
 // Type aliases
 

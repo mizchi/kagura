@@ -218,3 +218,24 @@ test "a skin brings all of its meshes and materials, and leaves the others out" 
   assert_eq(model.parts.map(part => part.skin.vertex_count), [6, 3])
   assert_eq(model.parts.map(part => part.color.x), [1.0, 0.0])
 }
+
+///|
+test "a mesh of another scene is left out, though it has the same skin" {
+  let skinned = "{\"POSITION\":0,\"NORMAL\":1,\"JOINTS_0\":2,\"WEIGHTS_0\":3}"
+  let model = triangle_model(
+    (
+      $|"nodes":[{"children":[2,3]},{"mesh":0,"skin":0},{"name":"Hips"},
+      $| {"mesh":1,"skin":0}],
+      $|"skins":[{"joints":[2]}],
+      $|"meshes":[{"primitives":[{"attributes":\{skinned},"material":0}]},
+      $| {"primitives":[{"attributes":\{skinned},"material":1}]}],
+      $|"materials":[{},{"pbrMetallicRoughness":{"baseColorFactor":[0,1,0,1]}}],
+      $|"accessors":[\{triangle_accessors},
+      $| {"bufferView":2,"componentType":5121,"count":3,"type":"VEC4"},
+      $| {"bufferView":2,"componentType":5126,"count":3,"type":"VEC4"}]
+    ),
+    more=Array::make(12, 0.0),
+  )
+  assert_true(model.skinned)
+  assert_eq(model.parts.map(part => part.color.x), [0.0])
+}

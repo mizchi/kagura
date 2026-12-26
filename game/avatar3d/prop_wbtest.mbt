@@ -34,7 +34,8 @@ fn glb(source : String, binary : Array[Byte]) -> Bytes {
 ///|
 /// A chest without a skin, 1 wide, 0.6 high and 0.6 deep: a red box and a blue
 /// lid, whose hinge is a node at the back. The clip `open` puts the lid upright.
-fn chest_glb() -> Bytes {
+/// `hidden` is a node below the chest that is only there when a clip shows it.
+fn chest_glb(hidden~ : Bool = false) -> Bytes {
   let binary : Array[Byte] = []
   let push_floats = (values : Array[Double]) => {
     for value in values {
@@ -56,6 +57,13 @@ fn chest_glb() -> Bytes {
     ] {
     push_number(binary, corner, 2)
   }
+  let (glows, glow) = if hidden {
+    (
+      ",4", ",{\"name\":\"glow\",\"mesh\":1,\"translation\":[0,0.3,0],\"scale\":[0,0,0]}",
+    )
+  } else {
+    ("", "")
+  }
   let source =
     $|{"asset":{"version":"2.0"},"buffers":[{"byteLength":\{binary.length()}}],
     $| "bufferViews":[{"buffer":0,"byteLength":96},
@@ -70,10 +78,10 @@ fn chest_glb() -> Bytes {
     $| "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":3,"material":0}]},
     $|  {"primitives":[{"attributes":{"POSITION":0},"indices":3,"material":1}]}],
     $| "scenes":[{"nodes":[0]}],
-    $| "nodes":[{"name":"chest","translation":[5,0,0],"children":[1,2]},
+    $| "nodes":[{"name":"chest","translation":[5,0,0],"children":[1,2\{glows}]},
     $|  {"name":"box","mesh":0,"translation":[0,0.25,0],"scale":[1,0.5,0.6]},
     $|  {"name":"hinge","translation":[0,0.5,-0.3],"children":[3]},
-    $|  {"name":"lid","mesh":1,"translation":[0,0.05,0.3],"scale":[1,0.1,0.6]}],
+    $|  {"name":"lid","mesh":1,"translation":[0,0.05,0.3],"scale":[1,0.1,0.6]}\{glow}],
     $| "animations":[{"name":"open","samplers":[{"input":1,"output":2}],
     $|  "channels":[{"sampler":0,"target":{"node":2,"path":"rotation"}}]}]}
   glb(source, binary)
@@ -86,9 +94,17 @@ let prop_list : String =
   #| "cast":{"treasure":{"character":"chest","height":1.2,"width":2.0,"depth":1.2,"color":"#808080"}}}
 
 ///|
-fn treasure(library? : MotionLibrary) -> (Role, Avatar) raise {
+fn treasure(
+  library? : MotionLibrary,
+  hidden~ : Bool = false,
+) -> (Role, Avatar) raise {
   let (specs, cast) = (parse_character_list(prop_list), parse_cast(prop_list))
-  let model = Avatar::from_glb(chest_glb(), specs[0], library?, image_id=7)
+  let model = Avatar::from_glb(
+    chest_glb(hidden~),
+    specs[0],
+    library?,
+    image_id=7,
+  )
   (cast[0], cast[0].dress(model))
 }
 
@@ -136,8 +152,9 @@ test "a model without bones takes over a part in its size, place and own colours
   let (role, chest) = treasure()
   assert_false(chest.is_stand_in())
   let place = @math3d.Vec3::new(3.0, 1.0, -2.0)
-  // The block that stood there before fills the same box.
-  for body in [role.block(), chest] {
+  // The block that stood there before fills the same box. What is hidden at
+  // first does not count.
+  for body in [role.block(), chest, treasure(hidden=true).1] {
     guard body.view(key="treasure", position=place) is Element(_, _, node, _) else {
       fail("no node")
     }

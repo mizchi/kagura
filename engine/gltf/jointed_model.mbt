@@ -23,8 +23,8 @@ pub struct ModelPart {
 }
 
 ///|
-/// Load the meshes that share the skin of the first one with a skin, or the whole
-/// scene when none has. A model without meshes has no parts.
+/// Load the meshes of a scene that share the skin of the first one with a skin, or
+/// the whole scene when none has. A model without meshes has no parts.
 pub fn jointed_model_from_gltf(
   source : String,
   buffers : Array[Bytes],
@@ -35,12 +35,15 @@ pub fn jointed_model_from_gltf(
   }
   let (doc, buffers) = decompress_buffer_views(parse_document(root), buffers)
   let parts = PartList::new(root, doc)
-  let bound = doc.nodes
+  let nodes = scene_nodes(doc, scene_index.unwrap_or(doc.default_scene))
+  let bound = nodes
     .iter()
+    .map(node => doc.nodes[node])
     .find_first(node => node.skin is Some(_) && node.mesh is Some(_))
   if bound is Some({ skin: Some(skin), .. }) && doc.skins.get(skin) is Some(_) {
     let drawn : Map[Int32, Bool] = Map([])
-    for node in doc.nodes {
+    for node in nodes {
+      let node = doc.nodes[node]
       guard node.skin == Some(skin) &&
         node.mesh is Some(index) &&
         !drawn.contains(index) else {
@@ -62,7 +65,6 @@ pub fn jointed_model_from_gltf(
       skinned: true,
     }
   }
-  let nodes = scene_nodes(doc, scene_index.unwrap_or(doc.default_scene))
   let bones : Array[@skeleton3d.Bone] = [
     {
       name: "scene",

@@ -251,7 +251,7 @@ async function main() {
     "register",
     `${relative(process.cwd(), paths.model)}: ${finished.triangles} triangles, ${finished.joints.length} bones, ${finished.clips.length} motions, ${(finished.bytes.length / 1e6).toFixed(1)} MB`,
   );
-  if (part && !isRigged(kind)) log("register", `as ${options.role}: ${describeFit(part, finished.extent)}`);
+  if (part && !isRigged(kind)) log("register", `as ${options.role}: ${describeFit(part, entry.height, finished.extent)}`);
   // A project of `kagura new --3d` keeps its assets in public/.
   const game = basename(resolve(options.game));
   const start = game === "public" ? `kagura dev ${dirname(resolve(options.game))}` : `just dev ${game}`;

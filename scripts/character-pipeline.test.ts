@@ -253,13 +253,40 @@ test("a prop keeps its nodes, its clips and, without --yaw, its direction", asyn
   assert.deepEqual(turned.extent.map((value) => Number(value.toFixed(4))), [0.6, 1.2, 1]);
 });
 
+test("only the glass of a prop keeps a texture that can be seen through", async () => {
+  const io = new NodeIO();
+  const document = await io.readBinary(await chest());
+  const root = document.getRoot();
+  const clear = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 255, alpha: 0.5 } } })
+    .png().toBuffer();
+  const [body] = root.listMeshes()[0].listPrimitives();
+  body.getMaterial()!.getBaseColorTexture()!.setImage(clear);
+  const glass = document.createMaterial("glass").setAlphaMode("BLEND")
+    .setBaseColorTexture(document.createTexture("pane").setImage(clear).setMimeType("image/png"));
+  root.listMeshes()[0].addPrimitive(body.clone().setMaterial(glass));
+  const source = await io.writeBinary(document);
+  for (const [kind, pane] of [["prop", "image/png"], ["human", "image/jpeg"]] as const) {
+    const result = await prepareModel(source, { kind, maxFaces: 1000, textureSize: 32, yaw: 0 });
+    const textures = (await io.readBinary(result.bytes)).getRoot().listMaterials()
+      .map((material) => material.getBaseColorTexture()!);
+    assert.deepEqual(textures.map((texture) => texture.getMimeType()), ["image/jpeg", pane]);
+    const { hasAlpha, width } = await sharp(Buffer.from(textures[1].getImage()!)).metadata();
+    assert.deepEqual([hasAlpha, width], [kind === "prop", 32]);
+  }
+});
+
 test("a prop is compared with the block it takes the place of", () => {
   assert.equal(
-    describeFit({ height: 2.4, width: 3, depth: 0.5 }, [1, 1.2, 0.6]),
+    describeFit({ height: 2.4, width: 3, depth: 0.5 }, 1, [1, 1.2, 0.6]),
     "2.00 x 2.40 x 1.20 wide, high and deep; the block is 3.00 x 2.40 x 0.50",
   );
   // The sizes that `Role` has for a part that leaves them out.
-  assert.match(describeFit({ height: 2 }, [1, 1, 1]), /the block is 0\.70 x 2\.00 x 0\.70$/);
+  assert.match(describeFit({ height: 2 }, 1, [1, 1, 1]), /the block is 0\.70 x 2\.00 x 0\.70$/);
+  // Without a height, the part is as high as its character.
+  assert.equal(
+    describeFit({}, 1, [4, 2, 2]),
+    "2.00 x 1.00 x 1.00 wide, high and deep; the block is 0.35 x 1.00 x 0.35",
+  );
 });
 
 async function workspace(run: (directory: string) => Promise<void>) {

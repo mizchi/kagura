@@ -238,11 +238,12 @@ export function castCharacter<Entry extends { id: string }>(
 
 /**
  * How a prop fills the place of its block. Only the height is taken from the
- * part; a gate that is narrower than the block leaves a gap.
+ * part, or from the character when the part has none; a gate that is narrower
+ * than the block leaves a gap.
  */
-export function describeFit(part: Record<string, unknown>, extent: number[]) {
+export function describeFit(part: Record<string, unknown>, characterHeight: number, extent: number[]) {
   const size = (field: string, otherwise: number) => (typeof part[field] === "number" ? part[field] : otherwise);
-  const height = size("height", extent[1]);
+  const height = size("height", characterHeight);
   const width = size("width", height * 0.35);
   const depth = size("depth", width);
   const [w, h, d] = extent.map((value) => (value * height) / extent[1]);

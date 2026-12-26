@@ -1,7 +1,7 @@
 // Prepare a generated mesh for auto-rigging or for use as a prop, and shrink the
 // result.
 import { Logger, NodeIO, getBounds } from "@gltf-transform/core";
-import type { Document, Node, mat4 } from "@gltf-transform/core";
+import type { Document, Node, Texture, mat4 } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import {
   clearNodeTransform,
@@ -76,13 +76,15 @@ function turnMatrix(degrees: number): mat4 {
   return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1];
 }
 
-async function shrinkTextures(document: Document, size: number) {
+/** JPEG has no transparency, so a texture in `clear` becomes a PNG. */
+async function shrinkTextures(document: Document, size: number, clear = new Set<Texture | null>()) {
   for (const texture of document.getRoot().listTextures()) {
-    const image = await sharp(Buffer.from(texture.getImage()!))
-      .resize(size, size, { fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 90 })
-      .toBuffer();
-    texture.setImage(image).setMimeType("image/jpeg").setURI("");
+    const image = sharp(Buffer.from(texture.getImage()!))
+      .resize(size, size, { fit: "inside", withoutEnlargement: true });
+    const [data, type] = clear.has(texture)
+      ? [await image.png().toBuffer(), "image/png"]
+      : [await image.jpeg({ quality: 90 }).toBuffer(), "image/jpeg"];
+    texture.setImage(data).setMimeType(type).setURI("");
   }
   // The files stay readable by the rigging service and by Kagura's loader.
   for (const extension of document.getRoot().listExtensionsUsed()) {
@@ -162,7 +164,11 @@ export async function prepareModel(bytes: Uint8Array, { kind, maxFaces, textureS
       }
     }
   }
-  await shrinkTextures(document, textureSize);
+  // The rigging service takes JPEG; a prop may be a window or a fence.
+  const clear = isRigged(kind) ? [] : document.getRoot().listMaterials()
+    .filter((material) => material.getAlphaMode() !== "OPAQUE")
+    .map((material) => material.getBaseColorTexture());
+  await shrinkTextures(document, textureSize, new Set(clear));
   await document.transform(prune({ keepSolidTextures: true, keepLeaves: !isRigged(kind) }));
   return {
     bytes: await io.writeBinary(document),

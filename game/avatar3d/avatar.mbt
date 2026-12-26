@@ -79,7 +79,10 @@ pub fn Avatar::from_glb(
   if !skinned {
     // A thing may be modelled anywhere in its scene. With the scene moved, its
     // node in the game is where it stands, like that of the block before it.
-    let (low, high) = corners(parts.map(part => part.mesh))
+    let (low, high) = resting_corners(
+      skeleton,
+      parts.map(part => @scene3d.SkinnedMeshAsset::new(part.mesh, part.skin)),
+    )
     let middle = low.lerp(high, 0.5)
     skeleton.bones[0] = {
       ..skeleton.bones[0],
@@ -132,11 +135,7 @@ fn Avatar::new(
   needs_idle~ : Bool = true,
 ) -> Avatar raise AvatarError {
   let rest = skeleton.bones.map(bone => bone.local_transform)
-  // The joints place a skinned mesh, so measure it in its rest pose.
-  let resting = skinning(skeleton, rest)
-  let (low, high) = corners(
-    parts.map(part => part.asset.skinned_mesh(0, resting)),
-  )
+  let (low, high) = resting_corners(skeleton, parts.map(part => part.asset))
   let extent = high.y - low.y
   guard extent > 0.0 else { raise AvatarError("the model has no height") }
   let paces = paces.copy()
@@ -252,12 +251,20 @@ fn skinning(
 }
 
 ///|
-/// The lowest and the highest corner of the box around the meshes.
-fn corners(meshes : Array[@mesh3d.Mesh3D]) -> (@math3d.Vec3, @math3d.Vec3) {
+/// The lowest and the highest corner of the box around a model at rest. The
+/// joints place its meshes, so they are measured in that pose.
+fn resting_corners(
+  skeleton : @skeleton3d.Skeleton,
+  assets : Array[@scene3d.SkinnedMeshAsset],
+) -> (@math3d.Vec3, @math3d.Vec3) {
+  let rest = skinning(
+    skeleton,
+    skeleton.bones.map(bone => bone.local_transform),
+  )
   let mut low = @math3d.Vec3::one().scale(1.0e30)
   let mut high = low.negate()
-  for mesh in meshes {
-    let box = mesh.bounds()
+  for asset in assets {
+    let box = asset.skinned_mesh(0, rest).bounds()
     low = @math3d.Vec3::new(
       low.x.min(box.min_x),
       low.y.min(box.min_y),

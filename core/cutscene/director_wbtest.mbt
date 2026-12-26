@@ -560,7 +560,29 @@ test "a timed line stays for as long as its recording takes" {
   debug_inspect(ticks(voice(90)), content="(96, [\"a\"])")
   debug_inspect(ticks(voice(10)), content="(16, [\"a\"])")
   // The words need seven ticks to appear.
-  debug_inspect(ticks(voice(2)), content="(13, [\"a\"])")
+  debug_inspect(ticks(voice(2)), content="(14, [\"a\"])")
+}
+
+///|
+test "all the words of a timed line are seen, however short its voice" {
+  for letters in [0.3, 0.5, 0.7, 1.0, 3.0] {
+    for length in 1..<120 {
+      let director : Director[At] = Director::new(letters~, voices=_ => {
+        Some({ ticks: 1, stand_in: false, })
+      })
+      director.play(
+        scene("s")..line("a".repeat(length), ticks=1, voice="a")..wait(1),
+      )
+      let mut shown = 0
+      while director.is_playing() {
+        director.step()
+        if director.line() is Some(line) {
+          shown = line.visible().length()
+        }
+      }
+      assert_eq((letters, shown), (letters, length))
+    }
+  }
 }
 
 ///|

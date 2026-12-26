@@ -79,3 +79,32 @@ test "the page shows each panel, and what differs from the earlier one" {
   assert_eq(storyboard_page("{}", ""), "")
   assert_eq(storyboard_page(now, "[]"), "")
 }
+
+///|
+test "a draft that was only worded anew is not finished" {
+  let of = (text : String, draft : Bool) => {
+    let names : Array[String] = if draft { ["gate: \{text}"] } else { [] }
+    let line = panel(1, text, "data:a")
+    let line = if draft {
+      line
+    } else {
+      match line {
+        Object(fields) => {
+          let fields = fields.copy()
+          fields["stand_ins"] = []
+          Json::object(fields)
+        }
+        _ => line
+      }
+    }
+    ({ "stand_ins": names, "panels": [line] } : Json).stringify()
+  }
+  let first = of("Go in.", true)
+  let done = "前は仮だったもの: <span class=\"tag\">gate: Go in.<"
+  assert_true(storyboard_page(of("Come in.", false), first).contains(done))
+  let still = storyboard_page(of("Come in.", true), first)
+  assert_true(still.contains("前は仮だったもの: なし"))
+  assert_true(
+    still.contains("まだ仮のもの: <span class=\"tag\">gate: Come in.<"),
+  )
+}

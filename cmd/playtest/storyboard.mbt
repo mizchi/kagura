@@ -109,6 +109,11 @@ fn reading(name : String) -> String {
 }
 
 ///|
+fn Panel::is_draft(self : Panel) -> Bool {
+  self.stand_ins.unwrap_or([]).contains("line")
+}
+
+///|
 /// What in the line of a panel is still to be finished.
 fn Panel::unfinished(self : Panel) -> String {
   self.stand_ins
@@ -228,7 +233,16 @@ fn page_of(board : String, before : String) -> String raise {
     None if now.stand_ins.is_empty() => ""
     None => left
     Some(old) => {
-      let done = old.stand_ins.filter(name => !now.stand_ins.contains(name))
+      // A line that was only worded anew is as much of a draft as before.
+      let reworded = rows.filter_map(row => {
+        guard row is { before: Some(before), now: Some(now), } && now.is_draft() else {
+          return None
+        }
+        Some("\{before.scene}: \{before.text}")
+      })
+      let done = old.stand_ins.filter(name => {
+        !now.stand_ins.contains(name) && !reworded.contains(name)
+      })
       "\{left}<br>前は仮だったもの: \{stand_in_text(done)}"
     }
   }

@@ -202,13 +202,14 @@ fn[V] Director::shown(self : Director[V], page : Page) -> Int32 {
   if self.revealed {
     page.length
   } else {
-    (self.waited.to_double() * self.letters).to_int().min(page.length)
+    // 90 ticks of 0.7 letters are a little less than 63.
+    (self.waited.to_double() * self.letters + 1.0e-6).to_int().min(page.length)
   }
 }
 
 ///|
-/// For how long the line stays, or None when the player turns the page. The words
-/// have time to appear, however short the recording is.
+/// For how long the line stays, or None when the player turns the page. All the
+/// words are seen, however short the recording is.
 fn[V] Director::stays(
   self : Director[V],
   page : Page,
@@ -216,7 +217,7 @@ fn[V] Director::stays(
 ) -> Int32? {
   guard (page.ticks, voice) is (Some(_), Some(voice)) else { return page.ticks }
   let appears = if self.letters > 0.0 {
-    (page.length.to_double() / self.letters).ceil().to_int()
+    (page.length.to_double() / self.letters).ceil().to_int() + 1
   } else {
     0
   }

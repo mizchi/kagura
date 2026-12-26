@@ -58,24 +58,46 @@ fn wav_seconds(file : Bytes) -> Double? {
 }
 
 ///|
-/// The last page tells how many samples there are up to its end.
+/// The last numbered page of a stream tells how many samples there are up to its
+/// end. Joined files are several streams, one after another.
 fn ogg_seconds(file : Bytes) -> Double? {
-  let head = 27 + byte(file, 26)
-  let (rate, before) = if tagged(file, head, "\u{1}vorbis") {
-    (little(file, head + 12, 4), 0.0)
-  } else if tagged(file, head, "OpusHead") {
-    (48000.0, little(file, head + 10, 2))
-  } else {
-    return None
-  }
-  guard rate > 0.0 else { return None }
-  for at = file.length() - 27; at >= 0; at = at - 1 {
+  let mut earlier = 0.0
+  let mut seconds = 0.0
+  let mut rate = 0.0
+  let mut before = 0.0
+  let mut at = 0
+  while tagged(file, at, "OggS") {
+    let parts = byte(file, at + 26)
+    let packet = at + 27 + parts
+    if (byte(file, at + 5) & 2) != 0 {
+      // The first page of a stream.
+      earlier += seconds
+      seconds = 0.0
+      if tagged(file, packet, "\u{1}vorbis") {
+        rate = little(file, packet + 12, 4)
+        before = 0.0
+      } else if tagged(file, packet, "OpusHead") {
+        rate = 48000.0
+        before = little(file, packet + 10, 2)
+      } else {
+        return None
+      }
+    }
+    guard rate > 0.0 else { return None }
     // A page in which no packet ends has no number but -1.
-    if tagged(file, at, "OggS") && byte(file, at + 13) < 128 {
-      return Some((little(file, at + 6, 8) - before).max(0.0) / rate)
+    if byte(file, at + 13) < 128 {
+      seconds = (little(file, at + 6, 8) - before).max(0.0) / rate
+    }
+    at = packet
+    for i in 0..<parts {
+      at += byte(file, packet - parts + i)
     }
   }
-  None
+  if rate > 0.0 {
+    Some(earlier + seconds)
+  } else {
+    None
+  }
 }
 
 ///|

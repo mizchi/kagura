@@ -46,9 +46,15 @@ test "a WAV file is as long as its sound chunk" {
 
 ///|
 /// One packet in a page that ends at sample `number`.
-fn page(file : Array[Byte], number : Int32, packet : Array[Byte]) -> Unit {
+fn page(
+  file : Array[Byte],
+  number : Int32,
+  packet : Array[Byte],
+  first~ : Bool = false,
+) -> Unit {
   let sign = if number < 0 { 255 } else { 0 }
-  put(file, "OggS", [0, 0, ..words(number), sign, sign, sign, sign])
+  let kind = if first { 2 } else { 0 }
+  put(file, "OggS", [0, kind, ..words(number), sign, sign, sign, sign])
   put(file, "", [..Array::make(12, 0), 1, packet.length()])
   file.append(packet)
 }
@@ -58,7 +64,7 @@ test "an Ogg file ends where its last numbered page does" {
   let vorbis : Array[Byte] = []
   put(vorbis, "\u{1}vorbis", [0, 0, 0, 0, 1, ..words(22050)])
   let file : Array[Byte] = []
-  page(file, 0, vorbis)
+  page(file, 0, vorbis, first=true)
   page(file, 11025, [1, 2, 3])
   page(file, 33075, [1, 2, 3])
   page(file, -1, [1, 2, 3])
@@ -67,11 +73,20 @@ test "an Ogg file ends where its last numbered page does" {
   let opus : Array[Byte] = []
   put(opus, "OpusHead", [1, 1, 64, 1, ..words(16000)])
   let file : Array[Byte] = []
-  page(file, 0, opus)
+  page(file, 0, opus, first=true)
   page(file, 96320, [1, 2, 3])
   debug_inspect(seconds_of(file), content="Some(2)")
+  // Joined to another one, whose samples are counted anew.
+  page(file, 0, vorbis, first=true)
+  page(file, 11025, [1, 2, 3])
+  debug_inspect(seconds_of(file), content="Some(2.5)")
+  // What looks like a page inside of a packet is none.
+  let fake : Array[Byte] = []
+  page(fake, 999999, Array::make(20, 0))
+  page(file, 22050, fake)
+  debug_inspect(seconds_of(file), content="Some(3)")
   let other : Array[Byte] = []
-  page(other, 9, [1, 2, 3])
+  page(other, 9, [1, 2, 3], first=true)
   debug_inspect(seconds_of(other), content="None")
 }
 

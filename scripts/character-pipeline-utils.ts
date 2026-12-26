@@ -11,9 +11,12 @@ import type { FinishedModel } from "./character-mesh.ts";
 export const RIGGING_ENDPOINT = "hyper3d/rigging";
 export const DEFAULT_GAME = "examples/games/arena3d";
 
-export type CharacterKind = "human" | "dragon";
+/** Kinds that get bones. */
+export type RiggedKind = "human" | "dragon";
+/** A prop is used as it is: no bones, and only the clips it came with. */
+export type CharacterKind = RiggedKind | "prop";
 
-export interface CharacterKindSpec {
+export interface RiggedKindSpec {
   template: string;
   height: number;
   motions: Record<string, string>;
@@ -56,7 +59,7 @@ export interface CharacterIndex<Entry = CharacterEntry> {
  * `motions` maps what the game asks for to a preset of the rigging service.
  * It has no preset for dragons, so `game/avatar3d` moves their bones itself.
  */
-export const CHARACTER_KINDS: Record<CharacterKind, CharacterKindSpec> = {
+export const CHARACTER_KINDS: Record<RiggedKind, RiggedKindSpec> = {
   human: {
     template: "human",
     height: 1.7,
@@ -77,11 +80,20 @@ export const CHARACTER_KINDS: Record<CharacterKind, CharacterKindSpec> = {
   },
 };
 
+export const isRigged = (kind: CharacterKind): kind is RiggedKind => Object.hasOwn(CHARACTER_KINDS, kind);
+
+/** What the list says about a new model, unless `--height` does. */
+export const kindDefaults = (kind: CharacterKind): { height: number; motions: Record<string, string> } =>
+  isRigged(kind) ? CHARACTER_KINDS[kind] : { height: 1, motions: {} };
+
+const KINDS = [...Object.keys(CHARACTER_KINDS), "prop"];
+
 export const USAGE = `usage: just character <name> "<options>"
 
   --image <path>       picture to turn into a character
   --glb <path>         start from an existing model instead of generating one
-  --kind <kind>        ${Object.keys(CHARACTER_KINDS).join(" | ")} (default: human; use it for robots too)
+  --kind <kind>        ${KINDS.join(" | ")} (default: human; use it for robots too).
+                       A prop, such as a chest or a gate, gets no bones
   --model <model>      image-to-3D service (default: ${DEFAULT_MODEL})
   --faces <count>      triangle limit (default: 12000)
   --texture-size <px>  texture limit (default: 1024)
@@ -147,14 +159,14 @@ export function parseCharacterArgs(argv: string[]) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(options.name)) {
     throw new Error("the character needs a name made of a-z, 0-9 and -");
   }
-  if (!Object.hasOwn(CHARACTER_KINDS, options.kind)) {
-    throw new Error(`unknown kind: ${options.kind} (expected ${Object.keys(CHARACTER_KINDS).join(", ")})`);
+  if (!KINDS.includes(options.kind)) {
+    throw new Error(`unknown kind: ${options.kind} (expected ${KINDS.join(", ")})`);
   }
   if (Boolean(options.image) === Boolean(options.glb)) {
     throw new Error("pass either --image or --glb");
   }
   resolveImageTo3dModel(options.model);
-  options.height ??= CHARACTER_KINDS[options.kind].height;
+  options.height ??= kindDefaults(options.kind).height;
   return options as CharacterOptions;
 }
 
@@ -172,7 +184,7 @@ export function characterPaths(options: Pick<CharacterOptions, "name" | "game">,
 }
 
 /** `skinning_method` is set because the default stretches hands to the hips. */
-export function riggingInput(kind: CharacterKind, modelUrl: string) {
+export function riggingInput(kind: RiggedKind, modelUrl: string) {
   const { template, motions } = CHARACTER_KINDS[kind];
   const presets = [...new Set(Object.values(motions))];
   return {
@@ -184,12 +196,12 @@ export function riggingInput(kind: CharacterKind, modelUrl: string) {
   };
 }
 
-/** Problems that would leave the character unusable in the game. */
-export function riggedProblems(
+/** Problems that would leave the model unusable in the game. */
+export function modelProblems(
   kind: CharacterKind,
   { joints, clips, extent }: Pick<FinishedModel, "joints" | "clips" | "extent">,
 ) {
-  const { motions, requiredJoints } = CHARACTER_KINDS[kind];
+  const { motions, requiredJoints } = isRigged(kind) ? CHARACTER_KINDS[kind] : { motions: {}, requiredJoints: [] };
   const problems = [];
   const missingJoints = requiredJoints.filter((joint) => !joints.includes(joint));
   if (missingJoints.length > 0) problems.push(`missing bones: ${missingJoints.join(", ")}`);
@@ -222,4 +234,18 @@ export function castCharacter<Entry extends { id: string }>(
     throw new Error(`the game's cast has no part ${role} (there is: ${Object.keys(cast).join(", ") || "none"})`);
   }
   return { ...index, cast: { ...cast, [role]: { ...cast[role], character: id } } };
+}
+
+/**
+ * How a prop fills the place of its block. Only the height is taken from the
+ * part; a gate that is narrower than the block leaves a gap.
+ */
+export function describeFit(part: Record<string, unknown>, extent: number[]) {
+  const size = (field: string, otherwise: number) => (typeof part[field] === "number" ? part[field] : otherwise);
+  const height = size("height", extent[1]);
+  const width = size("width", height * 0.35);
+  const depth = size("depth", width);
+  const [w, h, d] = extent.map((value) => (value * height) / extent[1]);
+  const text = (values: number[]) => values.map((value) => value.toFixed(2)).join(" x ");
+  return `${text([w, h, d])} wide, high and deep; the block is ${text([width, height, depth])}`;
 }

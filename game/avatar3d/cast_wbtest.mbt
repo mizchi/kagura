@@ -57,7 +57,7 @@ test "a broken cast is refused and says which part" {
 
 ///|
 fn size_of(avatar : Avatar) -> (Double, Double, Double) {
-  let bounds = avatar.asset.skinned_mesh(avatar.revision, []).bounds()
+  let bounds = avatar.parts[0].asset.skinned_mesh(avatar.revision, []).bounds()
   (
     (bounds.max_x - bounds.min_x) * avatar.scale,
     (bounds.max_y - bounds.min_y) * avatar.scale,
@@ -89,13 +89,16 @@ test "a finished model takes the size of the part but keeps its colours" {
   let knight = guard_.dress(model)
   assert_false(knight.is_stand_in())
   assert_eq(knight.height(), 2.0)
-  assert_eq((knight.material.color.x, knight.material.color.y), (1.0, 1.0))
+  assert_eq(
+    (knight.parts[0].material.color.x, knight.parts[0].material.color.y),
+    (1.0, 1.0),
+  )
   assert_true(knight.play("wave"))
   assert_false(knight.missing().contains("wave"))
   let dummy = clerk.dress(Avatar::block(height=1.0))
   assert_true(dummy.is_stand_in())
   assert_eq(dummy.height(), 1.8)
-  assert_eq(dummy.material.color.x, clerk.color.x)
+  assert_eq(dummy.parts[0].material.color.x, clerk.color.x)
 }
 
 ///|

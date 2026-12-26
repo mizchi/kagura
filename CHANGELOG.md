@@ -41,6 +41,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `kagura_game/avatar3d`: a model without bones can take over a part, so that a gate or a
+  chest starts as a block and is replaced like a character. Its nodes move by the clips in
+  the GLB (`avatar.play("open", playback=Hold)`), and every material keeps its colour.
+  `just character <name> "--glb <model> --kind prop --role <part>"` shrinks a model and
+  registers it. See `docs/design/stand-ins.md`.
+- `kagura_engine/gltf.jointed_model_from_gltf`: a GLB as a skeleton, clips and one mesh
+  for each material, with or without a skin.
 - `kagura play ... "storyboard <folder>"`: plays the next scene to its end and puts a
   picture of every line, and of every shot without one, on a page with the times and the
   words. `beside <older folder>` shows an earlier storyboard next to it, to compare a scene
@@ -237,6 +244,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `kagura_engine/gltf` plays clips with `CUBICSPLINE` keys. It took their tangents for
+  values, which threw the bones about. The keys are joined by straight lines.
 - `physics2d` and `physics3d`: round bodies roll at the right speed. Warm starting
   pushed a body without turning it, so a ball on a slope gained 80% of the speed it
   should, a disc 44%, and a floor made of tiles slowed a ball further. Rolling scenes

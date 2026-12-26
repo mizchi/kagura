@@ -1,5 +1,6 @@
-// Prepare a generated mesh for auto-rigging, and shrink the rigged result.
-import { Logger, NodeIO } from "@gltf-transform/core";
+// Prepare a generated mesh for auto-rigging or for use as a prop, and shrink the
+// result.
+import { Logger, NodeIO, getBounds } from "@gltf-transform/core";
 import type { Document, Node, mat4 } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import {
@@ -16,7 +17,8 @@ import sharp from "sharp";
 
 import { turnToFront } from "./character-facing.ts";
 import type { Triangle, Vec3 } from "./character-facing.ts";
-import type { CharacterKind } from "./character-pipeline-utils.ts";
+import { isRigged } from "./character-pipeline-utils.ts";
+import type { CharacterKind, RiggedKind } from "./character-pipeline-utils.ts";
 
 export interface PrepareOptions {
   kind: CharacterKind;
@@ -25,7 +27,7 @@ export interface PrepareOptions {
   yaw: number | null;
 }
 
-/** The rigged model as the game gets it, and what its skin contains. */
+/** The model as the game gets it, and what its skin contains. */
 export interface FinishedModel {
   bytes: Uint8Array;
   /** Bone names. */
@@ -42,13 +44,16 @@ const createIo = () => new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN))
 const meshPrimitives = (document: Document) =>
   document.getRoot().listMeshes().flatMap((mesh) => mesh.listPrimitives());
 
+/** As they are drawn: a mesh that several nodes use counts for each of them. */
 export function triangleCount(document: Document) {
-  return meshPrimitives(document).reduce(
-    (sum, primitive) =>
-      sum +
-      (primitive.getIndices() ?? primitive.getAttribute("POSITION")!).getCount() / 3,
-    0,
-  );
+  return document.getRoot().listNodes()
+    .flatMap((node) => node.getMesh()?.listPrimitives() ?? [])
+    .reduce(
+      (sum, primitive) =>
+        sum +
+        (primitive.getIndices() ?? primitive.getAttribute("POSITION")!).getCount() / 3,
+      0,
+    );
 }
 
 /** `[a, b, c]` corner positions of every triangle. */
@@ -111,22 +116,40 @@ async function readFlat(io: NodeIO, bytes: Uint8Array) {
   return document;
 }
 
+/** Turn everything in the scene, below a node of its own. */
+function turnScene(document: Document, degrees: number) {
+  const root = document.getRoot();
+  const scene = root.getDefaultScene() ?? root.listScenes()[0];
+  if (!scene || degrees === 0) return;
+  const half = (degrees * Math.PI) / 360;
+  const turned = document.createNode("turned").setRotation([0, Math.sin(half), 0, Math.cos(half)]);
+  for (const child of scene.listChildren()) turned.addChild(child);
+  scene.addChild(turned);
+}
+
 /** `turnToFront` for a GLB. */
-export async function detectTurn(bytes: Uint8Array, kind: CharacterKind) {
+export async function detectTurn(bytes: Uint8Array, kind: RiggedKind) {
   return turnToFront(triangles(await readFlat(createIo(), bytes)), kind);
 }
 
 /**
  * Face +Z, stay within `maxFaces`, and use small JPEG textures. The rigging
  * service does not correct the direction, and Kagura skins on the CPU.
- * `yaw` in degrees overrides the detected turn.
+ * `yaw` in degrees overrides the detected turn. Nothing tells the front of a
+ * prop, so without `yaw` it keeps its direction.
  */
-export async function prepareForRigging(bytes: Uint8Array, { kind, maxFaces, textureSize, yaw }: PrepareOptions) {
+export async function prepareModel(bytes: Uint8Array, { kind, maxFaces, textureSize, yaw }: PrepareOptions) {
   const io = createIo();
-  const document = await readFlat(io, bytes);
-  const { turn, certain } =
-    yaw == null ? turnToFront(triangles(document), kind) : { turn: yaw, certain: true };
-  for (const mesh of document.getRoot().listMeshes()) transformMesh(mesh, turnMatrix(turn));
+  const document = isRigged(kind) ? await readFlat(io, bytes) : await io.readBinary(new Uint8Array(bytes));
+  let [turn, certain] = [yaw ?? 0, yaw != null];
+  if (isRigged(kind)) {
+    if (yaw == null) ({ turn, certain } = turnToFront(triangles(document), kind));
+    for (const mesh of document.getRoot().listMeshes()) transformMesh(mesh, turnMatrix(turn));
+  } else {
+    // The clips of a prop move its nodes, so these stay as they are.
+    await document.transform(dequantize());
+    turnScene(document, turn);
+  }
   const before = triangleCount(document);
   if (before > maxFaces) {
     await MeshoptSimplifier.ready;
@@ -140,7 +163,7 @@ export async function prepareForRigging(bytes: Uint8Array, { kind, maxFaces, tex
     }
   }
   await shrinkTextures(document, textureSize);
-  await document.transform(prune({ keepSolidTextures: true }));
+  await document.transform(prune({ keepSolidTextures: true, keepLeaves: !isRigged(kind) }));
   return {
     bytes: await io.writeBinary(document),
     turn,
@@ -151,7 +174,7 @@ export async function prepareForRigging(bytes: Uint8Array, { kind, maxFaces, tex
 }
 
 /** Drop the textures Kagura does not draw and report what the skin contains. */
-export async function finishRigged(bytes: Uint8Array): Promise<FinishedModel> {
+export async function finishModel(bytes: Uint8Array): Promise<FinishedModel> {
   const io = createIo();
   const document = await io.readBinary(new Uint8Array(bytes));
   const root = document.getRoot();
@@ -163,16 +186,13 @@ export async function finishRigged(bytes: Uint8Array): Promise<FinishedModel> {
       .setEmissiveTexture(null);
   }
   await document.transform(prune({ keepLeaves: true, keepAttributes: true, keepSolidTextures: true }));
-  const points = triangles(document).flat();
-  const extent = [0, 1, 2].map((axis) => {
-    const values = points.map((point) => point[axis]);
-    return values.reduce((a, b) => Math.max(a, b)) - values.reduce((a, b) => Math.min(a, b));
-  });
+  const scene = root.getDefaultScene() ?? root.listScenes()[0];
+  const { min, max } = scene ? getBounds(scene) : { min: [0, 0, 0], max: [0, 0, 0] };
   return {
     bytes: await io.writeBinary(document),
     joints: root.listSkins()[0]?.listJoints().map((joint) => joint.getName()) ?? [],
     clips: root.listAnimations().map((animation) => animation.getName()),
     triangles: Math.round(triangleCount(document)),
-    extent,
+    extent: max.map((value, axis) => value - min[axis]),
   };
 }

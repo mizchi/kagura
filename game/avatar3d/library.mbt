@@ -52,9 +52,11 @@ fn Repertoire::new(
   {
     own,
     library,
-    retarget: library.map(library => {
-      @retarget3d.Retarget::new(library.skeleton, skeleton)
-    }),
+    // Without hips in common there is no body to carry a motion over to. The
+    // clips would play and nothing would move.
+    retarget: library
+    .map(library => @retarget3d.Retarget::new(library.skeleton, skeleton))
+    .filter(retarget => retarget.hips is Some(_)),
   }
 }
 

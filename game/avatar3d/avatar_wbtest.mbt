@@ -46,17 +46,28 @@ fn box_avatar(
   )
   Avatar::new(
     skeleton,
-    @scene3d.SkinnedMeshAsset::new(mesh, {
-      vertex_count: count,
-      joint_indices: Array::makei(count * 4, i => {
-        if i % 4 == 0 && mesh.vertex_data[i / 4 * 8 + 1] > 0.0 {
-          1
-        } else {
-          0
-        }
-      }),
-      weights: Array::makei(count * 4, i => if i % 4 == 0 { 1.0 } else { 0.0 }),
-    }),
+    [
+      {
+        material: @scene3d.Material::new(),
+        asset: @scene3d.SkinnedMeshAsset::new(mesh, {
+          vertex_count: count,
+          joint_indices: Array::makei(count * 4, i => {
+            if i % 4 == 0 && mesh.vertex_data[i / 4 * 8 + 1] > 0.0 {
+              1
+            } else {
+              0
+            }
+          }),
+          weights: Array::makei(count * 4, i => {
+            if i % 4 == 0 {
+              1.0
+            } else {
+              0.0
+            }
+          }),
+        }),
+      },
+    ],
     clips,
     height=4.0,
     paces~,
@@ -157,7 +168,9 @@ test "an action moves the upper body only, then ends" {
     ],
   }
   let avatar = box_avatar(Map([(Action, both)]))
-  let max_x = () => avatar.asset.skinned_mesh(avatar.revision, []).bounds()
+  let max_x = () => {
+    avatar.parts[0].asset.skinned_mesh(avatar.revision, []).bounds()
+  }
   avatar.act(@math3d.Vec3::new(0.0, 0.0, 1.0))
   run_for(avatar, 30, @math3d.Vec3::zero(), true)
   assert_true(avatar.is_acting())
@@ -178,7 +191,7 @@ test "a recorded jump does not lift the body on top of the physics" {
   assert_true((avatar.apex.unwrap() - 0.5).abs() < 0.03)
   run_for(avatar, 60, @math3d.Vec3::zero(), false)
   assert_eq(avatar.motion(), Jump)
-  let bounds = avatar.asset.skinned_mesh(avatar.revision, []).bounds()
+  let bounds = avatar.parts[0].asset.skinned_mesh(avatar.revision, []).bounds()
   assert_true((bounds.max_y - 1.0).abs() < 1.0e-6)
   // It holds the top of the jump instead of landing in the air.
   assert_true(avatar.player.unwrap().current_time() <= avatar.apex.unwrap())
@@ -220,7 +233,7 @@ test "a played clip ends, stays or repeats as asked" {
   run_for(avatar, 20, still, true)
   assert_eq(avatar.playing(), None)
   let reach = () => {
-    avatar.asset.skinned_mesh(avatar.revision, []).bounds().max_x
+    avatar.parts[0].asset.skinned_mesh(avatar.revision, []).bounds().max_x
   }
   ignore(avatar.play("wave", playback=Hold))
   run_for(avatar, 90, still, true)
@@ -254,12 +267,15 @@ test "a variant has its own pose, size and colour" {
   let second = first.variant(height=2.0, color=red)
   assert_eq(second.height(), 2.0)
   assert_eq(second.scale, first.scale / 2.0)
-  assert_eq((second.material.color.x, second.material.color.y), (1.0, 0.0))
+  assert_eq(
+    (second.parts[0].material.color.x, second.parts[0].material.color.y),
+    (1.0, 0.0),
+  )
   ignore(second.play("wave", playback=Hold))
   run_for(second, 60, @math3d.Vec3::zero(), true)
   run_for(first, 60, @math3d.Vec3::zero(), true)
   let reach = (avatar : Avatar) => {
-    avatar.asset.skinned_mesh(avatar.revision, []).bounds().max_x
+    avatar.parts[0].asset.skinned_mesh(avatar.revision, []).bounds().max_x
   }
   assert_true((reach(first) - 1.0).abs() < 1.0e-6)
   assert_true((reach(second) - 2.0).abs() < 1.0e-6)

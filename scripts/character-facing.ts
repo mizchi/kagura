@@ -1,6 +1,6 @@
 // Find which way a generated character faces. Image-to-3D services choose the
 // direction themselves, and some choose a different one for each subject.
-import type { CharacterKind } from "./character-pipeline-utils.ts";
+import type { RiggedKind } from "./character-pipeline-utils.ts";
 
 export type Vec3 = [number, number, number];
 /** Corner positions. */
@@ -102,7 +102,7 @@ function symmetryTurn(points: Vec3[], cell: number) {
 }
 
 /** How clearly the model faces +Z, as a share of its height. Negative means -Z. */
-function frontSign(points: Vec3[], center: number, kind: CharacterKind) {
+function frontSign(points: Vec3[], center: number, kind: RiggedKind) {
   const [low, high] = range(points.map((point) => point[1]));
   const height = high - low;
   if (kind === "dragon") {
@@ -128,7 +128,7 @@ function frontSign(points: Vec3[], center: number, kind: CharacterKind) {
  * Degrees around +Y that turn the model to face +Z, and whether the front could
  * be told from the back.
  */
-export function turnToFront(triangles: Triangle[], kind: CharacterKind) {
+export function turnToFront(triangles: Triangle[], kind: RiggedKind) {
   const points = sampleSurface(triangles);
   if (points.length === 0) return { turn: 0, certain: false };
   const extents = [0, 1, 2].map((axis) => {

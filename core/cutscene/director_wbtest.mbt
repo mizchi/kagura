@@ -586,6 +586,43 @@ test "all the words of a timed line are seen, however short its voice" {
 }
 
 ///|
+test "a line does not end before its voice does, also where the game runs too fast" {
+  let mut left = 0
+  let heard : Array[String] = []
+  let director : Director[At] = Director::new(
+    voices=_ => Some({ ticks: 3, stand_in: false, }),
+    says=name => {
+      heard.push(name)
+      left = 12
+    },
+    speaks=() => left > 0,
+  )
+  let run = (advance : Bool) => {
+    director.step(advance~)
+    left -= 1
+  }
+  director.play(scene("s")..line("a", ticks=3, voice="a")..wait(5))
+  let mut ticks = 0
+  while director.line() is Some(_) || ticks == 0 {
+    run(false)
+    ticks += 1
+  }
+  // It has come to its end, so nothing stops it.
+  assert_eq((ticks, heard), (13, ["a"]))
+  while director.is_playing() {
+    run(false)
+  }
+  // The player does not have to wait for it.
+  director.play(scene("s")..line("a", voice="b")..wait(5))
+  for _ in 0..<6 {
+    run(false)
+  }
+  run(true)
+  assert_true(director.line() is None)
+  assert_eq(heard, ["a", "b", ""])
+}
+
+///|
 test "turning the page or skipping stops the voice" {
   let voices : Map[String, Voice] = Map([("a", { ticks: 50, stand_in: false, })])
   let (director, heard) = dubbed(voices)

@@ -137,16 +137,16 @@ extern "js" fn host_sounds() -> Bool =
 extern "js" fn host_record(
   file : Int32,
   bytes : Bytes,
-  done : (Bool) -> Unit,
+  done : (Double) -> Unit,
 ) -> Unit =
   #| (file, bytes, done) => {
   #|   const Context = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
   #|   // Without ears only its length matters.
-  #|   if (globalThis.__kaguraHeadless || !Context) { done(true); return; }
+  #|   if (globalThis.__kaguraHeadless || !Context) { done(0); return; }
   #|   new Context(1, 1, 48000).decodeAudioData(bytes.slice().buffer).then(sound => {
   #|     (globalThis.__playkitRecordings ??= new Map()).set(file, sound);
-  #|     done(true);
-  #|   }, () => done(false));
+  #|     done(sound.duration);
+  #|   }, () => done(-1));
   #| }
 
 ///|

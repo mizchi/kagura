@@ -22,12 +22,16 @@ struct Sounds {
   mut awaited : Int32
   /// The notes of the voice that speaks.
   mut voice : Array[Int32]
+  /// When its recording is over, on the clock of the page.
+  mut speaks_until : Double
 }
 
 ///|
 priv struct Recording {
   id : Int32
   ticks : Int32
+  /// For how long it is heard: not at all where nobody listens.
+  heard_ms : Double
   volume : Double
   stand_in : Bool
 }
@@ -43,7 +47,15 @@ pub fn Sounds::new(
   stand_ins : Map[String, () -> Unit],
   list~ : String = "assets/sounds/index.json",
 ) -> Sounds {
-  { list, stand_ins, files: Map([]), unknown: [], awaited: 0, voice: [], }
+  {
+    list,
+    stand_ins,
+    files: Map([]),
+    unknown: [],
+    awaited: 0,
+    voice: [],
+    speaks_until: 0.0,
+  }
 }
 
 ///|
@@ -101,12 +113,13 @@ fn Sounds::fetch(self : Sounds, name : String, entry : Entry) -> Unit {
     }
     let id = next_recording.val
     next_recording.val += 1
-    host_record(id, bytes, done => {
-      if done {
+    host_record(id, bytes, heard => {
+      if heard >= 0.0 {
         self.awaited -= 1
         self.files[name] = {
           id,
           ticks: (seconds * 60.0 - 0.001).ceil().to_int().max(1),
+          heard_ms: heard * 1000.0,
           volume: entry.volume.unwrap_or(1.0),
           stand_in: entry.stand_in.unwrap_or(false),
         }
@@ -153,6 +166,7 @@ fn Sounds::start(self : Sounds, name : String) -> Bool {
 /// Speak a line, for the `says` of a director: "" stops the voice. One without a
 /// recording says nothing, unless it has a stand-in.
 pub fn Sounds::say(self : Sounds, name : String) -> Unit {
+  self.speaks_until = 0.0
   if name == "" {
     host_hush(FixedArray::from_array(self.voice))
     self.voice = []
@@ -161,6 +175,17 @@ pub fn Sounds::say(self : Sounds, name : String) -> Unit {
   let since = notes.val
   self.start(name) |> ignore
   self.voice = Array::makei(notes.val - since, i => since + 1 + i)
+  // A tool that plays the page does not wait for the sound.
+  if self.files.get(name) is Some(file) && !waits_for_script() {
+    self.speaks_until = @runtime.clock_now_ms() + file.heard_ms
+  }
+}
+
+///|
+/// Whether the recording that `say` began can still be heard, for the `speaks` of a
+/// director. Never where nobody listens, as in `kagura play`.
+pub fn Sounds::speaks(self : Sounds) -> Bool {
+  @runtime.clock_now_ms() < self.speaks_until
 }
 
 ///|

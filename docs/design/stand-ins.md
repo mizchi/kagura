@@ -125,14 +125,14 @@ scene
 | 音 | `Sounds::new` の名前に、ファイルが無いか `"stand_in": true` が付いている | ファイルを一覧に足し、`"stand_in": true` があれば消す |
 
 - 声が無いうちは、台詞の文だけが出る。自分で読んだ仮の声を入れるときは、`"stand_in": true` を付けておく。
-- `ticks` を付けた台詞は、声があれば、その長さだけ出ている。`ticks` は声が無い間の長さになる。声がどれだけ短くても、文字が出そろうまでは消えない。
+- `ticks` を付けた台詞は、声があれば、その長さだけ出ている。`ticks` は声が無い間の長さになる。声がどれだけ短くても、文字が出そろうまでは消えない。声がまだ聞こえている間も、台詞は残る。画面の更新が速くてゲームが声を追い越しても、声は途中で次の台詞に重ならない。
 - 送り待ちの台詞は、声があっても自動では進まない。送るか飛ばすと、声は止まる。最後まで聞いた声は切らない。
 - 使えるのは WAV、Ogg（Vorbis と Opus）、MP3。長さはファイルの見出しから読む。音の出ない `kagura play` やテストでも、シーンは同じ長さになる。
 - 読めないファイルがあると、仮の音のまま動き、コンソールに理由が出る。`play` に知らない名前を渡したときも出る。
 - `kagura play` に出る音の名前は、仮の音でもファイルでも同じ `gate` になる。差し替えても、テストは変わらない。
 - 音が出るのはブラウザだけで、デスクトップ版の playkit は音を出さない。シーンの長さは同じになる。
 
-`@kit.run` で動くゲームは、`@kit.run(…, sounds~)` と `@kit.Cutscenes::new(sounds~)` に渡す。自分で `Director` を進めるゲームは `sounds.load()` を呼び、`Director::new(voices=name => sounds.voice(name), says=name => sounds.say(name))` でつなぐ。
+`@kit.run` で動くゲームは、`@kit.run(…, sounds~)` と `@kit.Cutscenes::new(sounds~)` に渡す。自分で `Director` を進めるゲームは `sounds.load()` を呼び、`Director::new(voices=name => sounds.voice(name), says=name => sounds.say(name), speaks=() => sounds.speaks())` でつなぐ。
 
 ## 残っている仮のもの
 

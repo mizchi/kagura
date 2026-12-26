@@ -59,12 +59,14 @@ fn wav_seconds(file : Bytes) -> Double? {
 
 ///|
 /// The last numbered page of a stream tells how many samples there are up to its
-/// end. Joined files are several streams, one after another.
+/// end. Joined files are several streams, one after another. Opus that was cut from
+/// something longer may go on counting from there.
 fn ogg_seconds(file : Bytes) -> Double? {
   let mut earlier = 0.0
   let mut seconds = 0.0
   let mut rate = 0.0
   let mut before = 0.0
+  let mut opening : Opening? = None
   let mut at = 0
   while tagged(file, at, "OggS") {
     let parts = byte(file, at + 26)
@@ -76,21 +78,36 @@ fn ogg_seconds(file : Bytes) -> Double? {
       if tagged(file, packet, "\u{1}vorbis") {
         rate = little(file, packet + 12, 4)
         before = 0.0
+        opening = None
       } else if tagged(file, packet, "OpusHead") {
         rate = 48000.0
         before = little(file, packet + 10, 2)
+        opening = Some({ packets: 0, samples: 0.0, begun: None, })
       } else {
         return None
       }
     }
     guard rate > 0.0 else { return None }
     // A page in which no packet ends has no number but -1.
-    if byte(file, at + 13) < 128 {
-      seconds = (little(file, at + 6, 8) - before).max(0.0) / rate
+    let number = if byte(file, at + 13) < 128 {
+      Some(little(file, at + 6, 8))
+    } else {
+      None
     }
     at = packet
     for i in 0..<parts {
-      at += byte(file, packet - parts + i)
+      let size = byte(file, packet - parts + i)
+      if opening is Some(opening) {
+        opening.take(file, at, size)
+      }
+      at += size
+    }
+    if number is Some(number) {
+      if opening is Some({ samples, .. }) && samples > 0.0 {
+        before += (number - samples).max(0.0)
+        opening = None
+      }
+      seconds = (number - before).max(0.0) / rate
     }
   }
   if rate > 0.0 {
@@ -98,6 +115,57 @@ fn ogg_seconds(file : Bytes) -> Double? {
   } else {
     None
   }
+}
+
+///|
+/// The packets of Opus up to the first page that tells how many samples there are.
+priv struct Opening {
+  mut packets : Int32
+  mut samples : Double
+  /// The samples of a packet whose end is still to come.
+  mut begun : Double?
+}
+
+///|
+/// The next part of a packet; one of less than 255 bytes is its last. The first two
+/// packets are about the file, and have no sound.
+fn Opening::take(
+  self : Opening,
+  file : Bytes,
+  at : Int32,
+  size : Int32,
+) -> Unit {
+  let samples = self.begun.unwrap_or(opus_samples(file, at))
+  if size == 255 {
+    self.begun = Some(samples)
+    return
+  }
+  self.begun = None
+  self.packets += 1
+  if self.packets > 2 {
+    self.samples += samples
+  }
+}
+
+///|
+/// The first byte of a packet tells how long its frames are and how many, or that
+/// the second byte does (RFC 6716, section 3.1).
+fn opus_samples(file : Bytes, at : Int32) -> Double {
+  let first = byte(file, at)
+  let kind = first >> 3
+  let frame = if kind < 12 {
+    [480, 960, 1920, 2880][kind & 3]
+  } else if kind < 16 {
+    [480, 960][kind & 1]
+  } else {
+    [120, 240, 480, 960][kind & 3]
+  }
+  let frames = match first & 3 {
+    0 => 1
+    3 => byte(file, at + 1) & 63
+    _ => 2
+  }
+  (frame * frames).to_double()
 }
 
 ///|

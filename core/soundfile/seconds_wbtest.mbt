@@ -60,6 +60,30 @@ fn page(
 }
 
 ///|
+/// These packets in a page that ends at sample `number`. One of 255 bytes goes on in
+/// the next page.
+fn pages(
+  file : Array[Byte],
+  number : Int32,
+  packets : Array[Array[Byte]],
+) -> Unit {
+  let sign = if number < 0 { 255 } else { 0 }
+  put(file, "OggS", [0, 0, ..words(number), sign, sign, sign, sign])
+  put(
+    file,
+    "",
+    [
+      ..Array::make(12, 0),
+      packets.length(),
+      ..packets.map(packet => packet.length()),
+    ],
+  )
+  for packet in packets {
+    file.append(packet)
+  }
+}
+
+///|
 test "an Ogg file ends where its last numbered page does" {
   let vorbis : Array[Byte] = []
   put(vorbis, "\u{1}vorbis", [0, 0, 0, 0, 1, ..words(22050)])
@@ -88,6 +112,38 @@ test "an Ogg file ends where its last numbered page does" {
   let other : Array[Byte] = []
   page(other, 9, [1, 2, 3], first=true)
   debug_inspect(seconds_of(other), content="None")
+}
+
+///|
+test "Opus that was cut from something longer goes on counting" {
+  let opus : Array[Byte] = []
+  put(opus, "OpusHead", [1, 1, 0, 0, ..words(48000)])
+  // Packets of 2 x 20 ms, 3 x 10 ms (the second byte tells), 60 ms and 2.5 ms.
+  let packets : Array[Array[Byte]] = [
+    [0xf9, 0],
+    [0x73, 3],
+    [0x18, 0],
+    [0x80, 0],
+  ]
+  let samples = 1920 + 1440 + 2880 + 120
+  // `tags` is so long that it goes on in a second page.
+  let cut = (from : Int32) => {
+    let file : Array[Byte] = []
+    page(file, 0, opus, first=true)
+    pages(file, -1, [Array::make(255, 1)])
+    pages(file, 0, [Array::make(9, 1)])
+    pages(file, from + samples, packets)
+    pages(file, from + 48000, [[0xf8, 0]])
+    seconds_of(file)
+  }
+  debug_inspect(cut(0), content="Some(1)")
+  debug_inspect(cut(2880000), content="Some(1)")
+  // Its only page ends before its packets do: what is too much at the end is cut.
+  let file : Array[Byte] = []
+  page(file, 0, opus, first=true)
+  page(file, 0, [1])
+  pages(file, 4800, packets)
+  debug_inspect(seconds_of(file), content="Some(0.1)")
 }
 
 ///|

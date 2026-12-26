@@ -112,9 +112,11 @@ fn Game::new() -> Game {
     held: [],
     view: View::new(),
     // The voices of the lines are in the same list.
-    director: @cutscene.Director::new(voices=name => sounds.voice(name), says=name => {
-      sounds.say(name)
-    }),
+    director: @cutscene.Director::new(
+      speaks=() => sounds.speaks(),
+      voices=name => sounds.voice(name),
+      says=name => sounds.say(name),
+    ),
     sounds,
     muting: false,
     gate: @inputstate.InputGate::new(carry=walk_keys),

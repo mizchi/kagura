@@ -57,6 +57,7 @@ struct Director[V] {
   skipped : () -> Unit
   voices : (String) -> Voice?
   says : (String) -> Unit
+  speaks : () -> Bool
 }
 
 ///|
@@ -72,7 +73,9 @@ let bars_ticks : Int32 = 20
 ///
 /// `voices` tells what is known of the recording that a line names, or None while
 /// there is none. `says` is called with that name when the line begins, and with ""
-/// when it is over before its recording is: then, stop it.
+/// when it is over before its recording is: then, stop it. `speaks` tells whether
+/// that voice can still be heard. A line with `ticks` does not end before, also where
+/// the game runs faster than the sound.
 pub fn[V] Director::new(
   skip_ticks~ : Int32 = 36,
   letters~ : Double = 0.5,
@@ -80,6 +83,7 @@ pub fn[V] Director::new(
   skipped~ : () -> Unit = () => (),
   voices~ : (String) -> Voice? = _ => None,
   says~ : (String) -> Unit = _ => (),
+  speaks~ : () -> Bool = () => false,
 ) -> Director[V] {
   {
     skip_ticks: skip_ticks.max(1),
@@ -105,6 +109,7 @@ pub fn[V] Director::new(
     skipped,
     voices,
     says,
+    speaks,
   }
 }
 
@@ -246,7 +251,7 @@ fn[V] Director::call(self : Director[V], page : Page) -> Unit {
 
 ///|
 fn[V] Director::is_speaking(self : Director[V]) -> Bool {
-  self.voice is Some(voice) && self.waited < voice.ticks
+  self.voice is Some(voice) && (self.waited < voice.ticks || (self.speaks)())
 }
 
 ///|
@@ -482,7 +487,7 @@ pub fn[V] Director::step(
       Say(page) => {
         self.call(page)
         match self.stays(page, self.voice) {
-          Some(ticks) => self.waited >= ticks
+          Some(ticks) => self.waited >= ticks && !self.is_speaking()
           None => {
             let turned = turns && self.shown(page) == page.length
             self.revealed = self.revealed || turns

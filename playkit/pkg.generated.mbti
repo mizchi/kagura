@@ -322,6 +322,7 @@ pub fn Sounds::new(Map[String, () -> Unit], list? : String) -> Self
 pub fn Sounds::play(Self, String) -> Unit
 pub fn Sounds::say(Self, String) -> Unit
 pub fn Sounds::settled(Self) -> Bool
+pub fn Sounds::speaks(Self) -> Bool
 pub fn Sounds::stand_ins(Self) -> Array[String]
 pub fn Sounds::voice(Self, String) -> @cutscene.Voice?
 

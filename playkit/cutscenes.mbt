@@ -51,6 +51,7 @@ pub fn[V] Cutscenes::new(
       skipped=() => noise.stop(),
       voices=name => sounds.voice(name),
       says=name => sounds.say(name),
+      speaks=() => sounds.speaks(),
     ),
     look,
     walk: [..look, ..walk],

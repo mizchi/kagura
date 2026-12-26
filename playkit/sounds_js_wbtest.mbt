@@ -96,3 +96,26 @@ test "muting stops what sounds" {
   assert_eq(heard(), "left hello, cut hello")
   stop_listening()
 }
+
+///|
+test "a voice speaks for as long as it is heard, not for as many steps" {
+  let mut now = 5000.0
+  @runtime.set_runtime_clock_provider(() => now)
+  let sounds = recorded({ "a": "hello" })
+  sounds.say("a")
+  // Nobody listens: only the steps count.
+  assert_false(sounds.speaks())
+  if sounds.files.get("a") is Some(file) {
+    sounds.files["a"] = { ..file, heard_ms: 1000.0, }
+  }
+  sounds.say("a")
+  now += 999.0
+  assert_true(sounds.speaks())
+  now += 1.0
+  assert_false(sounds.speaks())
+  sounds.say("a")
+  assert_true(sounds.speaks())
+  sounds.say("")
+  assert_false(sounds.speaks())
+  @runtime.reset_runtime_clock_provider()
+}

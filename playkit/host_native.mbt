@@ -84,8 +84,8 @@ fn host_tone(
 }
 
 ///|
-fn host_record(_file : Int32, _bytes : Bytes, done : (Bool) -> Unit) -> Unit {
-  done(true)
+fn host_record(_file : Int32, _bytes : Bytes, done : (Double) -> Unit) -> Unit {
+  done(0.0)
 }
 
 ///|

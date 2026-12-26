@@ -1,4 +1,6 @@
 ///|
+/// Show the scene that `view` describes. `updates_per_second` is as for
+/// `@engine.run`: give it if `update` moves by the same amount each time.
 pub fn run(
   view~ : () -> SceneNode,
   update~ : (@core.InputSnapshot) -> Unit,
@@ -12,6 +14,7 @@ pub fn run(
   snapshot_state? : () -> String,
   apply_viewport? : (Int32, Int32) -> Unit,
   audio_ctx? : @audio.MixerAudioContext,
+  updates_per_second? : Int32,
   width~ : Int32 = 320,
   height~ : Int32 = 240,
   title~ : String = "kagura",
@@ -51,6 +54,7 @@ pub fn run(
       cmds
     },
     audio_ctx?,
+    updates_per_second?,
     width~,
     height~,
     title~,

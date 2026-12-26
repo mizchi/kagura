@@ -14,6 +14,7 @@ fn main {
   state.register_inspection()
   @scene.run_game(
     state,
+    updates_per_second=60,
     width=320,
     height=240,
     title="Survivor",

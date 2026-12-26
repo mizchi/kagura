@@ -48,6 +48,8 @@ Studio の一覧は [catalog.json](catalog.json) に集約する。各 example �
 
 MoonBit は `moon.mod` と同じ階層をソースルートにし、`src/` を置かない。`moon.pkg` が直下にあればビルド入口は `.`、`app/` などに分ける場合はプロジェクト設定で明示する。シーンは `scenes/`、ゲーム固有の編集拡張は `editor/`、ゲーム固有の素材はそのプロジェクトの `assets/` に置く。Rust / Zig / TypeScript の独立プロジェクトはそれぞれの言語・ツールの配置を使う。
 
+`update` が毎回同じ量だけ進める example は、起動時に `updates_per_second=60` を渡す。渡さないと、画面の更新が速いほどゲームも速く進む。自分で経過時間を測る example には渡さない。[進む速さ](../docs/architecture/runtime-sessions.md#進む速さ)を参照。
+
 リポジトリ共通の配布物はルートの [assets/](../assets/README.md) にまとめる。個別ゲームの素材を共通フォルダへ移すのは、複数のプロジェクトから実際に利用するときに限る。
 
 ## 今回の統合

@@ -14,6 +14,7 @@ fn main {
   let state = DemoState::new()
   @engine.run_game(
     state,
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="Machinations Demo",

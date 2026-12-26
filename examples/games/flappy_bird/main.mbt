@@ -17,6 +17,7 @@ fn main {
   game.load_editor_scene()
   @scene.run_game(
     game,
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="Flappy Bird",

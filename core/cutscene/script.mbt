@@ -50,6 +50,17 @@ priv struct Page {
   text : String
   length : Int32
   ticks : Int32?
+  voice : String
+  draft : Bool
+}
+
+///|
+/// The recording of a line, as the game knows it by the name in the line.
+pub(all) struct Voice {
+  /// How long it takes.
+  ticks : Int32
+  /// It will be recorded again.
+  stand_in : Bool
 }
 
 ///|
@@ -84,13 +95,20 @@ pub fn[V] Cutscene::wait(self : Cutscene[V], ticks : Int32) -> Unit {
 
 ///|
 /// Without `ticks` the line stays until the player turns the page.
+///
+/// `voice` names a recording, which may not exist yet. Once it does, a line with
+/// `ticks` stays for as long as the recording takes instead. `draft` marks words
+/// that are still to be decided. `Director::stand_ins` lists both.
 pub fn[V] Cutscene::line(
   self : Cutscene[V],
   text : String,
   by~ : String = "",
   ticks? : Int32,
+  voice~ : String = "",
+  draft~ : Bool = false,
 ) -> Unit {
-  self.steps.push(Say({ by, text, length: text.char_length(), ticks, }))
+  let length = text.char_length()
+  self.steps.push(Say({ by, text, length, ticks, voice, draft, }))
 }
 
 ///|

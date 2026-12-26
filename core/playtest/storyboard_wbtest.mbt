@@ -14,7 +14,13 @@ priv struct Theater {
 ///|
 fn Theater::new(starts~ : Int32 = 5, page_key~ : Double = 13.0) -> Theater {
   {
-    director: @cutscene.Director::new(),
+    director: @cutscene.Director::new(voices=name => {
+      if name == "gate_1" {
+        Some({ ticks: 60, stand_in: true, })
+      } else {
+        None
+      }
+    }),
     starts,
     page_key,
     tick: 0,
@@ -30,8 +36,8 @@ fn gate() -> @cutscene.Cutscene[Unit] {
   ..shot(blend=10, (_, _) => ())
   ..wait(30)
   ..shot((_, _) => ())
-  ..line("開いた。", by="門番")
-  ..line("Go in.")
+  ..line("開いた。", by="門番", voice="gate_1")
+  ..line("Go in.", voice="gate_2", draft=true)
   ..line("...", ticks=20)
   ..wait(5)
 }
@@ -89,8 +95,8 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
       #|[
       #|  "out/01.png at 15",
       #|  "out/02.png at 43",
-      #|  "out/03.png at 56",
-      #|  "out/04.png at 63",
+      #|  "out/03.png at 108",
+      #|  "out/04.png at 115",
       #|]
     ),
   )
@@ -101,7 +107,7 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
     "folder": "out",
     "beside": "before",
     "complete": true,
-    "stand_ins": ["guard"],
+    "stand_ins": ["guard", "voice gate_1", "gate: Go in.", "voice gate_2"],
     "panels": [
       {
         "picture": "out/01.png",
@@ -109,6 +115,7 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
         "shot": 1,
         "by": "",
         "text": "",
+        "stand_ins": [],
         "ticks": 10,
       },
       {
@@ -117,6 +124,7 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
         "shot": 2,
         "by": "門番",
         "text": "開いた。",
+        "stand_ins": ["voice gate_1"],
         "ticks": 38,
       },
       {
@@ -125,7 +133,8 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
         "shot": 2,
         "by": "",
         "text": "Go in.",
-        "ticks": 51,
+        "stand_ins": ["line", "voice gate_2"],
+        "ticks": 103,
       },
       {
         "picture": "out/04.png",
@@ -133,7 +142,8 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
         "shot": 2,
         "by": "",
         "text": "...",
-        "ticks": 58,
+        "stand_ins": [],
+        "ticks": 110,
       },
     ],
   })
@@ -142,9 +152,9 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
     content=(
       #|storyboard in out, 4 pictures:
       #|  out/01.png: gate shot 1, 0.2 s
-      #|  out/02.png: gate shot 2, 0.6 s, 門番: 開いた。
-      #|  out/03.png: gate shot 2, 0.9 s, Go in.
-      #|  out/04.png: gate shot 2, 1 s, ...
+      #|  out/02.png: gate shot 2, 0.6 s, 門番: 開いた。 (stand-in: voice gate_1)
+      #|  out/03.png: gate shot 2, 1.7 s, Go in. (stand-in: line, voice gate_2)
+      #|  out/04.png: gate shot 2, 1.8 s, ...
     ),
   )
 }
@@ -159,7 +169,7 @@ test "a replay turns the same pages without pictures" {
     content=(
       #|[
       #|  "wait 1",
-      #|  "wait 42",
+      #|  "wait 94",
       #|  "key enter",
       #|  "wait 11",
       #|  "key enter",

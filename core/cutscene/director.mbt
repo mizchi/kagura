@@ -38,6 +38,9 @@ struct Director[V] {
   mut at : Int32
   mut waited : Int32
   mut revealed : Bool
+  /// The line that is going on has called its voice, and that is what it got.
+  mut called : Bool
+  mut voice : Voice?
   mut control : Control
   /// The last step was a part of a scene, also when it ended there.
   mut ruled : Bool
@@ -52,6 +55,9 @@ struct Director[V] {
   mut leaving : Bool
   begins : () -> Unit
   skipped : () -> Unit
+  voices : (String) -> Voice?
+  says : (String) -> Unit
+  speaks : () -> Bool
 }
 
 ///|
@@ -64,11 +70,20 @@ let bars_ticks : Int32 = 20
 /// `begins` is called before the first step of every scene, and `skipped` when one
 /// is left, before its remaining facts happen: there, stop what the scene started
 /// that goes on by itself, such as a long sound.
+///
+/// `voices` tells what is known of the recording that a line names, or None while
+/// there is none. `says` is called with that name when the line begins, and with ""
+/// when it is over before its recording is: then, stop it. `speaks` tells whether
+/// that voice can still be heard. A line with `ticks` does not end before, also where
+/// the game runs faster than the sound.
 pub fn[V] Director::new(
   skip_ticks~ : Int32 = 36,
   letters~ : Double = 0.5,
   begins~ : () -> Unit = () => (),
   skipped~ : () -> Unit = () => (),
+  voices~ : (String) -> Voice? = _ => None,
+  says~ : (String) -> Unit = _ => (),
+  speaks~ : () -> Bool = () => false,
 ) -> Director[V] {
   {
     skip_ticks: skip_ticks.max(1),
@@ -79,6 +94,8 @@ pub fn[V] Director::new(
     at: 0,
     waited: 0,
     revealed: false,
+    called: false,
+    voice: None,
     control: Locked,
     ruled: false,
     spans: [],
@@ -90,6 +107,9 @@ pub fn[V] Director::new(
     leaving: false,
     begins,
     skipped,
+    voices,
+    says,
+    speaks,
   }
 }
 
@@ -187,8 +207,102 @@ fn[V] Director::shown(self : Director[V], page : Page) -> Int32 {
   if self.revealed {
     page.length
   } else {
-    (self.waited.to_double() * self.letters).to_int().min(page.length)
+    // 90 ticks of 0.7 letters are a little less than 63.
+    (self.waited.to_double() * self.letters + 1.0e-6).to_int().min(page.length)
   }
+}
+
+///|
+/// For how long the line stays, or None when the player turns the page. All the
+/// words are seen, however short the recording is.
+fn[V] Director::stays(
+  self : Director[V],
+  page : Page,
+  voice : Voice?,
+) -> Int32? {
+  guard (page.ticks, voice) is (Some(_), Some(voice)) else { return page.ticks }
+  let appears = if self.letters > 0.0 {
+    (page.length.to_double() / self.letters).ceil().to_int() + 1
+  } else {
+    0
+  }
+  Some(voice.ticks.max(appears))
+}
+
+///|
+fn[V] Director::recording(self : Director[V], page : Page) -> Voice? {
+  if page.voice == "" {
+    None
+  } else {
+    (self.voices)(page.voice)
+  }
+}
+
+///|
+/// The line that is going on calls its voice, once.
+fn[V] Director::call(self : Director[V], page : Page) -> Unit {
+  if self.called || page.voice == "" {
+    return
+  }
+  self.called = true
+  self.voice = self.recording(page)
+  (self.says)(page.voice)
+}
+
+///|
+fn[V] Director::is_speaking(self : Director[V]) -> Bool {
+  self.voice is Some(voice) && (self.waited < voice.ticks || (self.speaks)())
+}
+
+///|
+/// The line is over. A recording that has come to its end rings out.
+fn[V] Director::hush(self : Director[V]) -> Unit {
+  let cut = self.called && (self.voice is None || self.is_speaking())
+  self.called = false
+  self.voice = None
+  if cut {
+    (self.says)("")
+  }
+}
+
+///|
+/// What in this line waits for its finished version.
+fn[V] Director::unfinished(self : Director[V], page : Page) -> Array[String] {
+  let found = []
+  if page.draft {
+    found.push("line")
+  }
+  if page.voice != "" &&
+    self.recording(page).map_or(true, voice => voice.stand_in) {
+    found.push("voice \{page.voice}")
+  }
+  found
+}
+
+///|
+/// What in `scene` waits for its finished version: "scene: the words" for every
+/// `draft`, and "voice name" for every voice without a recording, or with one that
+/// will be made again. For the `stand_ins` in the state of a game.
+pub fn[V] Director::stand_ins(
+  self : Director[V],
+  scene : Cutscene[V],
+) -> Array[String] {
+  let found : Array[String] = []
+  for step in scene.steps {
+    if step is Say(page) {
+      for what in self.unfinished(page) {
+        let name = if what == "line" {
+          "\{scene.id}: \{page.text}"
+        } else {
+          what
+        }
+        if !found.contains(name) {
+          found.push(name)
+        }
+      }
+    }
+  }
+  found
 }
 
 ///|
@@ -220,7 +334,8 @@ priv enum Moment {
 /// There is one picture for every line, and one for every shot in which nobody
 /// speaks. It is taken when all has come to rest: the line has appeared, the
 /// camera has arrived, and no `during` is going on. What moves on before that is
-/// taken in its last tick. Nobody knows the last tick of an `until`.
+/// taken in its last tick. Nobody knows the last tick of an `until`, or of a line
+/// whose voice is slower than the game.
 ///
 /// It can be `Still` for many ticks on end; the first one is meant.
 fn[V] Director::moment(self : Director[V]) -> Moment {
@@ -250,10 +365,13 @@ fn[V] Director::moment(self : Director[V]) -> Moment {
   let when = (still : Bool) => if still { Still } else { Moving }
   let ends = (ticks : Int32) => self.waited >= ticks - 1
   if step is Say(page) {
-    return when(
-      (quiet && self.shown(page) == page.length) ||
-      (page.ticks is Some(ticks) && ends(ticks)),
-    )
+    if quiet && self.shown(page) == page.length {
+      return Still
+    }
+    guard self.stays(page, self.voice) is Some(ticks) && ends(ticks) else {
+      return Moving
+    }
+    return if self.voice is Some(_) && (self.speaks)() { MayEnd } else { Still }
   }
   let speaks = (step : Step[V]) => step is Say(_)
   if scene.steps[from:self.at].iter().any(speaks) || rest.iter().any(speaks) {
@@ -273,7 +391,9 @@ fn[V] Director::moment(self : Director[V]) -> Moment {
 /// draw its storyboard. `shot` counts from 1, and is 0 before the first one.
 /// `waits` says that the line stays until the player turns the page. `still` says
 /// that this is the moment to show for the line or the shot, and `may_end` that
-/// the shot may be over before there is one.
+/// the shot may be over before there is one. `stand_ins` tells what in the line is
+/// not finished, "line" for its words and "voice name", and `speaking` that its
+/// recording is not over.
 pub fn[V] Director::report(self : Director[V]) -> Json {
   let playing = self.is_playing()
   let control = if playing { self.control() } else { Free }
@@ -297,6 +417,15 @@ pub fn[V] Director::report(self : Director[V]) -> Json {
     }
     if line.waits {
       report["waits"] = true
+    }
+  }
+  if self.current() is Some(Say(page)) {
+    let unfinished = self.unfinished(page)
+    if !unfinished.is_empty() {
+      report["stand_ins"] = Json(unfinished)
+    }
+    if self.is_speaking() {
+      report["speaking"] = true
     }
   }
   match self.moment() {
@@ -358,12 +487,18 @@ pub fn[V] Director::step(
   self.run_spans()
   while self.current() is Some(step) {
     let ended = match step {
-      Wait(ticks) | Say({ ticks: Some(ticks), .. }) => self.waited >= ticks
+      Wait(ticks) => self.waited >= ticks
       Say(page) => {
-        let turned = turns && self.shown(page) == page.length
-        self.revealed = self.revealed || turns
-        turns = false
-        turned
+        self.call(page)
+        match self.stays(page, self.voice) {
+          Some(ticks) => self.waited >= ticks && !self.is_speaking()
+          None => {
+            let turned = turns && self.shown(page) == page.length
+            self.revealed = self.revealed || turns
+            turns = false
+            turned
+          }
+        }
       }
       Until(what, done, limit) => done() || self.runs_out(what, limit)
       _ => true
@@ -371,6 +506,7 @@ pub fn[V] Director::step(
     if !ended {
       return
     }
+    self.hush()
     self.at += 1
     self.waited = 0
     self.revealed = false
@@ -497,17 +633,25 @@ fn[V] Director::leave(self : Director[V]) -> Unit {
   }
   let rest = scene.steps[self.at:].to_owned()
   let mut waited = self.waited
+  let begun = if self.called { Some(self.voice) } else { None }
   // From here on the scene is over, also for a fact that asks or skips again.
   self.now = None
   self.spans = []
   self.layers = []
   self.skip_held = 0
+  self.hush()
   (self.skipped)()
   let mut clock = 0
-  for step in rest {
+  for i, step in rest {
     match step {
-      Wait(ticks) | Say({ ticks: Some(ticks), .. }) =>
-        clock += (ticks - waited).max(0)
+      Wait(ticks) => clock += (ticks - waited).max(0)
+      Say(page) => {
+        let voice = match begun {
+          Some(voice) if i == 0 => voice
+          _ => self.recording(page)
+        }
+        clock += (self.stays(page, voice).unwrap_or(waited) - waited).max(0)
+      }
       During(ticks, run) => ends.push((clock + ticks, run))
       Fact(run) => {
         end_until(ends, clock)

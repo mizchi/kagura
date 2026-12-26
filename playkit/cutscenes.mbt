@@ -13,7 +13,7 @@ pub struct Cutscenes[V] {
   /// Went down during a scene, so the game must not see them until they go up.
   priv mut kept : Array[Key]
   priv mut grip : Grip
-  priv sounds : SceneSounds
+  priv noise : SceneSounds
 }
 
 ///|
@@ -28,7 +28,8 @@ priv enum Grip {
 
 ///|
 /// `look` and `walk` are the keys that a scene leaves to the player after
-/// `allow(Look)` and `allow(Move)`. Walking also takes those of `look`.
+/// `allow(Look)` and `allow(Move)`. Walking also takes those of `look`. `sounds`
+/// has the voices that the lines name.
 pub fn[V] Cutscenes::new(
   look~ : Array[Key] = [],
   walk~ : Array[Key] = [
@@ -41,17 +42,22 @@ pub fn[V] Cutscenes::new(
     Char('W'),
     Char('S'),
   ],
+  sounds~ : Sounds = Sounds::new(Map([])),
 ) -> Cutscenes[V] {
-  let sounds : SceneSounds = { notes: [], since: None, }
+  let noise : SceneSounds = { notes: [], since: None, }
   {
-    director: @cutscene.Director::new(begins=() => sounds.begin(), skipped=() => {
-      sounds.stop()
-    }),
+    director: @cutscene.Director::new(
+      begins=() => noise.begin(),
+      skipped=() => noise.stop(),
+      voices=name => sounds.voice(name),
+      says=name => sounds.say(name),
+      speaks=() => sounds.speaks(),
+    ),
     look,
     walk: [..look, ..walk],
     kept: [],
     grip: Playing,
-    sounds,
+    noise,
   }
 }
 
@@ -68,6 +74,16 @@ pub fn[V] Cutscenes::play(
 /// The game decides what stands still meanwhile, such as enemies and clocks.
 pub fn[V] Cutscenes::is_playing(self : Cutscenes[V]) -> Bool {
   self.director.is_playing()
+}
+
+///|
+/// The words and voices of `scene` that are not finished: "scene: the words" and
+/// "voice name". For the `stand_ins` in the state of a game.
+pub fn[V] Cutscenes::stand_ins(
+  self : Cutscenes[V],
+  scene : @cutscene.Cutscene[V],
+) -> Array[String] {
+  self.director.stand_ins(scene)
 }
 
 ///|
@@ -104,13 +120,13 @@ pub fn[V] Cutscenes::step(self : Cutscenes[V], frame : Frame) -> Frame {
   } else {
     [Escape]
   }
-  self.sounds.listen()
+  self.noise.listen()
   director.step(
     advance=down(Space) || down(Enter) || (self.grip is TurningPage && pointing),
     skip=down(Escape) ||
       (self.grip is Skipping && pointing && frame.hover == "skip"),
   )
-  self.sounds.rest()
+  self.noise.rest()
   let control = director.control()
   if control is Locked && pointing && self.grip is Playing {
     self.grip = Kept

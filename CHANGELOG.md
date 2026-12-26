@@ -54,6 +54,14 @@ All notable changes to this project will be documented in this file.
   before and after a stand-in got its model. A playkit game needs nothing for it; another
   game publishes `Director::report` as `cutscene` in its state. See
   `docs/design/stand-ins.md`.
+- Lines, voices and sounds can have stand-ins too. `Cutscene::line` takes `draft=true` for
+  words that are not final and `voice` for the name of a recording. `kagura_playkit.Sounds`
+  plays a sound by name: a synthesized one until `assets/sounds/index.json` lists a WAV, Ogg
+  or MP3 file for it. A line with `ticks` stays for as long as its recording takes, also
+  where nothing can be heard, and turning the page or skipping stops the voice.
+  `Director::stand_ins` and `Sounds::stand_ins` list what is left, and the storyboard marks
+  it. `kagura_core/soundfile.seconds` tells the length of such a file. See
+  `docs/design/stand-ins.md`.
 - `kagura_core/cutscene.Director::report` also has `shot`, `by`, `waits`, and `still`, which
   is true when a line or shot has come to rest and can be pictured. `may_end` says before
   that that the shot may be over at any moment, as its end depends on the game.

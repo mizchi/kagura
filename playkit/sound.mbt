@@ -85,9 +85,21 @@ fn SceneSounds::stop(self : SceneSounds) -> Unit {
 }
 
 ///|
+/// False while a named sound plays its stand-in: tools hear only the name, which
+/// stays when a file takes its place.
+let unnamed : Ref[Bool] = Ref(true)
+
+///|
+fn name_sound(name : String) -> Unit {
+  if unnamed.val {
+    host_heard(name)
+  }
+}
+
+///|
 /// Play a cue. `pitch` scales its frequency, for telling similar events apart.
 pub fn play(sound : Sound, pitch~ : Double = 1.0) -> Unit {
-  host_heard(@debug.to_string(sound))
+  name_sound(@debug.to_string(sound))
   fn note(
     wave : String,
     from : Double,
@@ -148,6 +160,6 @@ pub fn tone(
   delay~ : Double = 0.0,
   volume~ : Double = 0.1,
 ) -> Unit {
-  host_heard("tone")
+  name_sound("tone")
   sound_note(wave, from, to, delay, length, volume)
 }

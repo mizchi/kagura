@@ -1,6 +1,6 @@
 # 仮モデルで組み、あとで差し替える
 
-モデルがまだ無いうちに、仮のモデルを置いてシーンと遊びを作り、モデルができた役から1つずつ差し替える仕組み。差し替えはデータの1行で済み、シーンのコードは変えない。中核は [`game/avatar3d`](../../game/avatar3d/) の `Role`、実例は [`character_starter`](../../examples/demos-3d/character_starter/)（`kagura new --3d` の雛形にも入る）。
+モデルがまだ無いうちに、仮のモデルを置いてシーンと遊びを作り、モデルができた役から1つずつ差し替える仕組み。台詞、声、音も同じように、仮のまま入れておける。差し替えはデータの1行で済み、シーンのコードは変えない。中核は [`game/avatar3d`](../../game/avatar3d/) の `Role`、実例は [`character_starter`](../../examples/demos-3d/character_starter/)（`kagura new --3d` の雛形にも入る）。
 
 映画の準備で使うプリビズに当たる。簡単なモデルでカメラ、動き、長さを先に決め、そこから必要なものを割り出し、仕上がったものから置き換えていく（[プリビズから仕上げまでの段階](https://www.unrealengine.com/explainers/virtual-production/what-is-virtual-production?lang=en-US)）。
 
@@ -16,7 +16,8 @@
 2. **シーンを組む。** コードは役を名前で扱う。カメラは、役の身長と頭の高さから置く。
 3. **足りないものを見る。** `kagura play . "wait 600" --observe state` で、仮のままの役と、足りない動きがわかる。
 4. **差し替える。** `just character knight "--image knight.png --role rival --game ../my-game/public"`。手元のモデルなら、`characters` に足して、役の `character` を書き換える。門や宝箱は[道具を差し替える](#道具を差し替える)を参照。
-5. **確かめる。** 同じテストと `kagura play` の操作を、そのまま使う。[絵コンテ](#絵コンテで見比べる)で、差し替えの前後を並べて見る。
+5. **台詞と音を決める。** [台詞と音を差し替える](#台詞と音を差し替える)を参照。順番は、モデルより先でも後でもよい。
+6. **確かめる。** 同じテストと `kagura play` の操作を、そのまま使う。[絵コンテ](#絵コンテで見比べる)で、差し替えの前後を並べて見る。
 
 ## 配役
 
@@ -93,12 +94,58 @@ just character oak-gate "--glb oak-gate.glb --kind prop --role gate --game ../my
 
 `character_starter` の `lesson_wbtest.mbt` は、身長 1〜4 の役で同じシーンを流し、話している相手の顔が画面の帯の内側に入り、ほかの人に隠れないことを調べる。高さを数字で書いていたときは、相手を 1 にすると失敗した。
 
+## 台詞と音を差し替える
+
+台詞は文が決まる前に、声は録音する前に、音はファイルができる前に、置く場所と名前だけを決めておける。
+
+```moonbit
+let sounds = @kit.Sounds::new({
+  // 名前と、ファイルができるまで鳴らすもの
+  "gate": () => @kit.tone(90.0, 60.0, 900.0),
+})
+
+scene
+..cue(() => sounds.play("gate"))
+..line("（断る理由）", by="門番", voice="gate_1", draft=true)
+```
+
+ファイルができたら `assets/sounds/index.json` に足す。コードは変えない。
+
+```json
+{"version": 1, "sounds": {
+  "gate": {"file": "./assets/sounds/gate.ogg", "volume": 0.6},
+  "gate_1": {"file": "./assets/sounds/gate_1.wav", "stand_in": true}
+}}
+```
+
+| 仮のもの | 印 | 仕上げるには |
+|---|---|---|
+| 台詞の文 | `draft=true` | 文を直して、`draft=true` を消す |
+| 声 | `voice` の名前に、ファイルが無いか `"stand_in": true` が付いている | 録音を一覧に足し、`"stand_in": true` があれば消す |
+| 音 | `Sounds::new` の名前に、ファイルが無いか `"stand_in": true` が付いている | ファイルを一覧に足し、`"stand_in": true` があれば消す |
+
+- 声が無いうちは、台詞の文だけが出る。自分で読んだ仮の声を入れるときは、`"stand_in": true` を付けておく。
+- `ticks` を付けた台詞は、声があれば、その長さだけ出ている。`ticks` は声が無い間の長さになる。声がどれだけ短くても、文字が出そろうまでは消えない。声がまだ聞こえている間も、台詞は残る。画面の更新が速くてゲームが声を追い越しても、声は途中で次の台詞に重ならない。
+- 送り待ちの台詞は、声があっても自動では進まない。送るか飛ばすと、声は止まる。最後まで聞いた声は切らない。
+- 使えるのは WAV、Ogg（Vorbis と Opus）、MP3。長さはファイルの見出しから読む。音の出ない `kagura play` やテストでも、シーンは同じ長さになる。
+- 読めないファイルがあると、仮の音のまま動き、コンソールに理由が出る。`play` に知らない名前を渡したときも出る。
+- `kagura play` に出る音の名前は、仮の音でもファイルでも同じ `gate` になる。差し替えても、テストは変わらない。
+- 音が出るのはブラウザだけで、デスクトップ版の playkit は音を出さない。シーンの長さは同じになる。
+
+`@kit.run` で動くゲームは、`@kit.run(…, sounds~)` と `@kit.Cutscenes::new(sounds~)` に渡す。自分で `Director` を進めるゲームは `sounds.load()` を呼び、`Director::new(voices=name => sounds.voice(name), says=name => sounds.say(name), speaks=() => sounds.speaks())` でつなぐ。
+
 ## 残っている仮のもの
 
 `character_starter` の状態には次の2つが出る。
 
-- `stand_ins`: まだ仮のモデルが演じている役。
+- `stand_ins`: まだ仮のままのもの。仮のモデルが演じている役は `player`、決まっていない台詞は `lesson: 台詞の文`、声は `voice lesson_1`、音は `sound hit` の形で並ぶ。
 - 役ごとの `missing`: 求められたのに、いまのモデルが持っていない動き。ブロックなら、本番のモデルに必要な動きの一覧になる。書き間違えた名前もここに出る。`idle`（立っている間の動き）はどのブロックにも出るが、道具には要らず、骨の無いモデルに替えると消える。
+
+一覧はゲームが作る。台詞と声は、シーンごとに `director.stand_ins(scene)`（playkit では `cutscenes.stand_ins(scene)`）、音は `sounds.stand_ins()` で得る。
+
+```moonbit
+"stand_ins": [..parts, ..self.director.stand_ins(self.lesson()), ..self.sounds.stand_ins()]
+```
 
 公開前の確認では、次の行をテストに加える。1つでも残っていれば失敗する。
 
@@ -122,16 +169,16 @@ kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/after 
 
 | ファイル | 内容 |
 |---|---|
-| `index.html` | 絵、カットの番号、始まりからの秒数、話し手、台詞を並べたページ。絵も中に入っているので、このファイルだけを人に渡せる |
+| `index.html` | 絵、カットの番号、始まりからの秒数、話し手、台詞を並べたページ。決まっていない台詞には「仮の台詞」、録音の要る声には「仮の声」と名前が付く。絵も中に入っているので、このファイルだけを人に渡せる |
 | `01.png`、`02.png` … | 1枚ずつの絵 |
 | `storyboard.json` | それぞれの絵が何を写しているか。あとで `beside` に指定したときに読む |
 
 - 撮るのは、台詞ごとに1枚と、台詞の無いカットごとに1枚。カメラが着き、台詞が出そろい、人物の動きが終わった時点を選ぶ。
-- 台詞は出そろったらすぐに Enter で送る。秒数はそのときの長さなので、読む時間は入らない。
+- 台詞は、出そろって声が終わったら、すぐに Enter で送る。声を入れたシーンでは、聞き終えるまでの時間が秒数に入る。声が無い台詞では、読む時間は入らない。
 - `beside` を付けると、シーン、カット、その中の順番が同じものを左右に並べる。台詞を直しても場所が同じなら並び、増えた場面と無くなった場面には印が付く。絵が同じなら、そう表示する。
 - `beside` に同じフォルダを書くと、前回のものと比べてから置き換える。
 - シーンの途中で止まったときは書かず、前回のものを残す。
-- ページの先頭に、前と今のそれぞれで仮のままの役を書く。状態の `stand_ins` から読む。
+- ページの先頭に、まだ仮のものを並べる。状態の `stand_ins` と、写した台詞から集める。`beside` を付けると、前は仮で、今は仮でないものも並べる。
 - ゲームに要るのは、進行役の様子が読めること。playkit の `Cutscenes` か `canvas.cutscene` で描いていれば、ほかにすることは無い。自分で描くゲームは、`director.report()` を状態の `cutscene` に入れる。
 
 写らないものがあれば、注意が出る。CPU が描けるのは、2D、playkit の `stage`、`@draw3d` の基本の陰影（`shader3d_lit*`）で、PBR、影、GPU で動かす骨、インスタンス描画は写らない。playkit のゲームなら、`--browser` を付けると WebGPU の絵で作れる。
@@ -152,11 +199,14 @@ kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/after 
 | `--role`、`--kind prop` | `scripts/character-pipeline.ts` | モデルを作って登録するコマンド |
 | どの時点を撮るか | `core/cutscene` の `Director::report` | 台本の進み方を知っている |
 | シーンを流して撮る順番、ページ | `core/playtest` と `cmd/playtest` | `kagura play` の操作と同じ |
+| 台詞の仮の印、声の長さに合わせた待ち時間 | `core/cutscene` | 台本の進み方を知っている |
+| 音声ファイルの長さ | `core/soundfile` | ファイルの中身だけから計算でき、音の出ない環境でも同じ値になる |
+| 名前の付いた音、一覧の読み取り、再生 | `playkit` の `Sounds` | 合成音と、シーンを飛ばしたときに止める仕組みがここにある |
 | 役と役者の対応、読み込みの順 | ゲーム（`load.mbt`） | 役ごとに持つ状態が、ゲームによって違う |
 
 ## まだ無いもの
 
 必要になった順に足す。
 
-- **仮の台詞と仮の音。** 台詞にも仮の印を付け、`stand_ins` と同じように数える。声を入れると、待ち時間は声の長さで決まる。
 - **背景。** 床や建物は、まだコードの箱で置いている。
+- **口の動き。** 声に合わせて口を動かすことはしない。

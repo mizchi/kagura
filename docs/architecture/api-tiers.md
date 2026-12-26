@@ -57,6 +57,7 @@ package ごとの安定性レベル。利用者が依存判断できるよう ti
 | `sprite_packer` | スプライトシートパッキング |
 | `scene_manager` | シーン遷移管理 |
 | `cutscene` | カットシーンの台本と進行 |
+| `soundfile` | WAV・Ogg・MP3 の長さ |
 | `postfx` | ポストプロセス (Bloom, Tonemap, FXAA) |
 | `ik3d` | Inverse Kinematics |
 | `gltf` | glTF ローダー |

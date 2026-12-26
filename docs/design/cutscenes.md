@@ -34,7 +34,7 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[Camera3D] {
 | 手順 | 動き | 飛ばしたとき |
 |---|---|---|
 | `wait(ticks)` | 待つ | 待たない |
-| `line(text, by?, ticks?)` | 台詞を出す。`ticks` がなければ、送るキーまで待つ | 出さない |
+| `line(text, by?, ticks?, voice?, draft?)` | 台詞を出す。`ticks` がなければ、送るキーまで待つ。`voice` は録音の名前、`draft` は決まっていない文の印（[台詞と音を差し替える](./stand-ins.md#台詞と音を差し替える)） | 出さない |
 | `until(名前, 条件, limit~)` | ゲームの状態を待つ。`limit` を過ぎたら進み、名前を記録する | 待たない |
 | `shot((camera, t) => …, blend?, over?)` | カメラを替える。次の `shot` まで続く。`blend=0` はカット | 映さない |
 | `during(ticks, t => …)` | 0 から 1 まで毎 tick 呼ぶ。手順は先へ進む | 1 だけ呼ぶ |
@@ -119,7 +119,7 @@ assert_eq(uneven, [])
 
 playkit のゲームでは `@testing.watch(…, game => game.cutscenes)` の1行で済む。台詞の文字が描けることも調べる。
 
-鳴っている音は状態ではないので、別に止める。playkit では、シーンの手順が `@kit.play` と `@kit.tone` で鳴らした音を、飛ばしたときに短く絞って止める。ゲームが鳴らした音と、飛ばすときに実行する `fact` の音は止めない。最後まで見たシーンの音は、鳴り終わるまで残す。playkit を使わないゲームは、`Director::new(skipped=…)` に渡した関数で、自分で鳴らした音を止める。
+鳴っている音は状態ではないので、別に止める。台詞の声は、送ったときと飛ばしたときに `Director::new(says=…)` へ `""` を渡して止める。`speaks=…` には、その声がまだ聞こえているかを答える関数を渡す。`ticks` を付けた台詞は、聞こえなくなるまで残る。playkit では、シーンの手順が `@kit.play` と `@kit.tone` で鳴らした音を、飛ばしたときに短く絞って止める。ゲームが鳴らした音と、飛ばすときに実行する `fact` の音は止めない。最後まで見たシーンの音は、鳴り終わるまで残す。`Director` を自分で進めるゲームは、`Director::new(skipped=…)` に渡した関数で、シーンが鳴らした音を止める。名前で鳴らした音は `sounds.stop("gate")` で止まる。
 
 `during` に渡す関数は、値を足さずに置く。歩く速さなど、途中だけの値は 1 のときに戻す。
 

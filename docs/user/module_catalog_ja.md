@@ -108,6 +108,7 @@ import {
 | パッケージ | 使いどころ | 作例・資料 |
 | --- | --- | --- |
 | [`mizchi/kagura_core/cutscene`](../../core/cutscene/) | 実験API。台詞、カメラの切り替え、人物の動きを手順として並べ、ゲームの途中で再生する。操作の限定とスキップを扱う。 | [解説](../design/cutscenes.md) · [character_starter](../../examples/demos-3d/character_starter/) |
+| [`mizchi/kagura_core/soundfile`](../../core/soundfile/) | 実験API。WAV、Ogg、MP3 の長さを、復号せずに読む。台詞を声の長さだけ出しておくのに使う。 | [解説](../design/stand-ins.md) |
 
 ## 地形と物理
 

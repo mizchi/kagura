@@ -13,8 +13,8 @@ const STARTER_SOURCES = ['main.mbt', 'game.mbt', 'game_wbtest.mbt', 'lesson.mbt'
 
 /** Models and motions of the 3D starter, by their path in the new project. */
 export function starterAssets(): Record<string, Buffer> {
-  return Object.fromEntries(readdirSync(join(starter, 'assets/characters')).sort()
-    .map(name => [`public/assets/characters/${name}`, readFileSync(join(starter, 'assets/characters', name))]));
+  return Object.fromEntries(['characters', 'sounds'].flatMap(folder => readdirSync(join(starter, 'assets', folder)).sort()
+    .map(name => [`public/assets/${folder}/${name}`, readFileSync(join(starter, 'assets', folder, name))])));
 }
 
 function compress(source: string | Buffer) {

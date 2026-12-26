@@ -523,3 +523,224 @@ test "a game is told when a scene begins, and when it is skipped before its fact
   director.skip()
   assert_eq(since(), ["skipped", "c fact"])
 }
+
+///|
+/// A director that writes down what is said, and knows these recordings.
+fn dubbed(
+  voices : Map[String, Voice],
+  skip_ticks~ : Int32 = 5,
+) -> (Director[At], Array[String]) {
+  let heard : Array[String] = []
+  let director : Director[At] = Director::new(
+    skip_ticks~,
+    letters=1.0,
+    voices=name => voices.get(name),
+    says=name => heard.push(name),
+  )
+  (director, heard)
+}
+
+///|
+test "a timed line stays for as long as its recording takes" {
+  let ticks = (voices : Map[String, Voice]) => {
+    let (director, heard) = dubbed(voices)
+    director.play(scene("s")..line("one two", ticks=20, voice="a")..wait(5))
+    let mut ticks = 0
+    while director.is_playing() {
+      director.step()
+      ticks += 1
+    }
+    (ticks, heard)
+  }
+  debug_inspect(ticks(Map([])), content="(26, [\"a\", \"\"])")
+  let voice = (ticks : Int32) => {
+    Map([("a", ({ ticks, stand_in: false, } : Voice))])
+  }
+  // It ends by itself, so nothing cuts it off.
+  debug_inspect(ticks(voice(90)), content="(96, [\"a\"])")
+  debug_inspect(ticks(voice(10)), content="(16, [\"a\"])")
+  // The words need seven ticks to appear.
+  debug_inspect(ticks(voice(2)), content="(14, [\"a\"])")
+}
+
+///|
+test "all the words of a timed line are seen, however short its voice" {
+  for letters in [0.3, 0.5, 0.7, 1.0, 3.0] {
+    for length in 1..<120 {
+      let director : Director[At] = Director::new(letters~, voices=_ => {
+        Some({ ticks: 1, stand_in: false, })
+      })
+      director.play(
+        scene("s")..line("a".repeat(length), ticks=1, voice="a")..wait(1),
+      )
+      let mut shown = 0
+      while director.is_playing() {
+        director.step()
+        if director.line() is Some(line) {
+          shown = line.visible().length()
+        }
+      }
+      assert_eq((letters, shown), (letters, length))
+    }
+  }
+}
+
+///|
+test "a line does not end before its voice does, also where the game runs too fast" {
+  let mut left = 0
+  let heard : Array[String] = []
+  let director : Director[At] = Director::new(
+    voices=_ => Some({ ticks: 3, stand_in: false, }),
+    says=name => {
+      heard.push(name)
+      left = 12
+    },
+    speaks=() => left > 0,
+  )
+  let run = (advance : Bool) => {
+    director.step(advance~)
+    left -= 1
+  }
+  director.play(scene("s")..line("a", ticks=3, voice="a")..wait(5))
+  let mut ticks = 0
+  while director.line() is Some(_) || ticks == 0 {
+    run(false)
+    ticks += 1
+  }
+  // It has come to its end, so nothing stops it.
+  assert_eq((ticks, heard), (13, ["a"]))
+  while director.is_playing() {
+    run(false)
+  }
+  // The player does not have to wait for it.
+  director.play(scene("s")..line("a", voice="b")..wait(5))
+  for _ in 0..<6 {
+    run(false)
+  }
+  run(true)
+  assert_true(director.line() is None)
+  assert_eq(heard, ["a", "b", ""])
+}
+
+///|
+test "a voice that goes on leaves time for a better picture of its line" {
+  let mut left = 0
+  let director : Director[At] = Director::new(
+    letters=1.0,
+    voices=_ => Some({ ticks: 3, stand_in: false, }),
+    says=_ => left = 14,
+    speaks=() => left > 0,
+  )
+  director.play(
+    scene("s")..shot(over=10, (at, _) => at)..line("a", ticks=3, voice="a"),
+  )
+  let moments : Array[String] = []
+  while director.is_playing() || moments.is_empty() {
+    director.step()
+    left -= 1
+    moments.push(
+      match director.moment() {
+        Still => "still"
+        MayEnd => "may end"
+        Moving => "-"
+      },
+    )
+  }
+  // The camera has arrived in the first `still`.
+  assert_eq(moments.search("may end"), Some(2))
+  assert_eq(moments.search("still"), Some(10))
+}
+
+///|
+test "turning the page or skipping stops the voice" {
+  let voices : Map[String, Voice] = Map([("a", { ticks: 50, stand_in: false, })])
+  let (director, heard) = dubbed(voices)
+  director.play(scene("s")..line("one", voice="a")..line("two", voice="a"))
+  director.run_for(10)
+  assert_eq(heard, ["a"])
+  director.step(advance=true)
+  assert_eq(heard, ["a", "", "a"])
+  // Read after it was heard to its end.
+  director.run_for(60)
+  assert_eq(heard, ["a", "", "a"])
+  director.step(advance=true)
+  assert_eq(heard, ["a", "", "a"])
+  director.play(scene("s")..line("one", voice="a")..line("two", voice="a"))
+  director.run_for(3)
+  director.skip()
+  assert_eq(heard, ["a", "", "a", "a", ""])
+}
+
+///|
+test "a scene with recordings ends alike when it is skipped" {
+  let voices : Map[String, Voice] = Map([("a", { ticks: 40, stand_in: true, })])
+  let uneven = uneven_skips(
+    () => {
+      let log : Array[String] = []
+      let (director, _) = dubbed(voices)
+      director.play(
+        scene("s")
+        ..during(30, t => if t == 1.0 { log.push("during") })
+        ..line("one", ticks=10, voice="a")
+        ..fact(() => log.push("after a"))
+        ..during(20, t => if t == 1.0 { log.push("again") })
+        ..line("two", ticks=10, voice="b")
+        ..fact(() => log.push("after b")),
+      )
+      (director, log)
+    },
+    director=game => game.0,
+    step=(game, _) => game.0.step(),
+    state=game => game.1.join(", "),
+  )
+  assert_eq(uneven, [])
+}
+
+///|
+test "what is not finished is listed, and told with its line" {
+  let (director, _) = dubbed(
+    Map([
+      ("a", { ticks: 9, stand_in: false, }),
+      ("b", { ticks: 9, stand_in: true, }),
+    ]),
+  )
+  let scene = scene("s")
+    ..line("one", voice="a")
+    ..line("two", voice="b", draft=true)
+    ..line("three", voice="c")
+    ..line("three", voice="c")
+    ..line("four")
+  assert_eq(director.stand_ins(scene), ["s: two", "voice b", "voice c"])
+  director.play(scene)
+  let told = () => {
+    guard director.report() is Object(report) else { return "" }
+    let pick = (key : String) => report.get(key).unwrap_or(null).stringify()
+    "\{pick("line")} \{pick("stand_ins")} \{pick("speaking")}"
+  }
+  let lines = []
+  for _ in 0..<5 {
+    director.run_for(8)
+    lines.push(told())
+    director.run_for(4)
+    lines.push(told())
+    director.step(advance=true)
+    director.step()
+  }
+  debug_inspect(
+    lines,
+    content=(
+      #|[
+      #|  "\"one\" null true",
+      #|  "\"one\" null null",
+      #|  "\"two\" [\"line\",\"voice b\"] null",
+      #|  "\"two\" [\"line\",\"voice b\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"four\" null null",
+      #|  "\"four\" null null",
+      #|]
+    ),
+  )
+}

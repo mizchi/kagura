@@ -69,7 +69,7 @@ pub fn result_card(Canvas, won~ : Bool, title~ : String, lines~ : Array[String],
 
 pub let royal : Theme
 
-pub fn[G : Game] run(G, title~ : String, width? : Int32, height? : Int32, sheets? : Array[Sheet]) -> Unit
+pub fn[G : Game] run(G, title~ : String, width? : Int32, height? : Int32, sheets? : Array[Sheet], sounds? : Sounds) -> Unit
 
 pub fn save(String, String) -> Unit
 
@@ -92,6 +92,8 @@ pub let terminal : Theme
 pub fn text_width(String, size? : Double) -> Double
 
 pub fn title_card(Canvas, title~ : String, goal~ : String, steps~ : Array[Step], controls~ : String, start? : String) -> Unit
+
+pub fn toggle_mute() -> Unit
 
 pub fn tone(Double, Double, Double, wave? : String, delay? : Double, volume? : Double) -> Unit
 
@@ -194,8 +196,9 @@ pub struct Cutscenes[V] {
 }
 pub fn[V] Cutscenes::draw(Self[V], Canvas, skip? : String) -> Unit
 pub fn[V] Cutscenes::is_playing(Self[V]) -> Bool
-pub fn[V] Cutscenes::new(look? : Array[Key], walk? : Array[Key]) -> Self[V]
+pub fn[V] Cutscenes::new(look? : Array[Key], walk? : Array[Key], sounds? : Sounds) -> Self[V]
 pub fn[V] Cutscenes::play(Self[V], @cutscene.Cutscene[V]) -> Unit
+pub fn[V] Cutscenes::stand_ins(Self[V], @cutscene.Cutscene[V]) -> Array[String]
 pub fn[V] Cutscenes::step(Self[V], Frame) -> Frame
 pub fn[V : @cutscene.Blend] Cutscenes::view(Self[V], V) -> V
 
@@ -312,6 +315,17 @@ pub(all) enum Sound {
   Win
   Lose
 }
+
+type Sounds
+pub fn Sounds::load(Self) -> Unit
+pub fn Sounds::new(Map[String, () -> Unit], list? : String) -> Self
+pub fn Sounds::play(Self, String) -> Unit
+pub fn Sounds::say(Self, String) -> Unit
+pub fn Sounds::settled(Self) -> Bool
+pub fn Sounds::speaks(Self) -> Bool
+pub fn Sounds::stand_ins(Self) -> Array[String]
+pub fn Sounds::stop(Self, String) -> Unit
+pub fn Sounds::voice(Self, String) -> @cutscene.Voice?
 
 #derive(@debug.Debug)
 pub(all) struct Spot {

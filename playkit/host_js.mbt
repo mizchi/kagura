@@ -28,7 +28,7 @@ extern "js" fn publish_probe(
   #|   const state = () => JSON.parse(snapshot());
   #|   globalThis.playkit = {
   #|     width, height, state, spots: () => JSON.parse(spots()), tick,
-  #|     /** Whether the game's pictures have arrived, or will not. */
+  #|     /** Whether the game's pictures and sounds have arrived, or will not. */
   #|     ready,
   #|     /** JSON text of what a playtest reads; see `core/playtest`. */
   #|     read,
@@ -46,6 +46,11 @@ extern "js" fn publish_probe(
 /// Whether a tool opened the page to play a script, so that no time passes before.
 extern "js" fn waits_for_script() -> Bool =
   #| () => globalThis.__playkitWaits === true
+
+///|
+/// From here on time passes only as a script says.
+extern "js" fn wait_for_script() -> Unit =
+  #| () => { globalThis.__playkitWaits = true; }
 
 ///|
 /// Remember which sounds the game asked for, so a tool can tell without ears.
@@ -119,9 +124,74 @@ pub fn update(key : String, change : (String) -> String) -> Bool {
 }
 
 ///|
-/// One enveloped oscillator note through the page's shared AudioContext, which
-/// browsers only start after a gesture.
-extern "js" fn host_tone(
+/// Whether anybody can hear something. If so, the page's shared AudioContext is
+/// there, which browsers only start after a gesture.
+extern "js" fn host_sounds() -> Bool =
+  #| () => {
+  #|   if (globalThis.__kaguraHeadless || globalThis.__playkitMuted) return false;
+  #|   const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+  #|   if (!Context || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
+  #|   const audio = (globalThis.__playkitAudio ??= new Context());
+  #|   if (audio.state === "suspended") audio.resume();
+  #|   globalThis.__playkitNotes ??= new Map();
+  #|   return true;
+  #| }
+
+///|
+/// Decode a sound file, which needs no click yet.
+extern "js" fn host_record(
+  file : Int32,
+  bytes : Bytes,
+  done : (Double) -> Unit,
+) -> Unit =
+  #| (file, bytes, done) => {
+  #|   const Context = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
+  #|   // Without ears only its length matters.
+  #|   if (globalThis.__kaguraHeadless || !Context) { done(0); return; }
+  #|   new Context(1, 1, 48000).decodeAudioData(bytes.slice().buffer).then(sound => {
+  #|     (globalThis.__playkitRecordings ??= new Map()).set(file, sound);
+  #|     done(sound.duration);
+  #|   }, () => done(-1));
+  #| }
+
+///|
+fn host_recording(id : Int32, file : Int32, gain : Double) -> Unit {
+  if host_sounds() {
+    start_recording(id, file, gain)
+  }
+}
+
+///|
+extern "js" fn start_recording(id : Int32, file : Int32, gain : Double) -> Unit =
+  #| (id, file, gain) => {
+  #|   const audio = globalThis.__playkitAudio, notes = globalThis.__playkitNotes;
+  #|   const note = audio.createBufferSource(), volume = audio.createGain(), fade = audio.createGain();
+  #|   note.buffer = globalThis.__playkitRecordings.get(file);
+  #|   volume.gain.setValueAtTime(gain, audio.currentTime);
+  #|   note.connect(volume).connect(fade).connect(audio.destination);
+  #|   note.start();
+  #|   notes.set(id, { note, fade });
+  #|   note.onended = () => notes.delete(id);
+  #| }
+
+///|
+/// One enveloped oscillator note.
+fn host_tone(
+  id : Int32,
+  wave : String,
+  from : Double,
+  to : Double,
+  delay_ms : Double,
+  length_ms : Double,
+  gain : Double,
+) -> Unit {
+  if host_sounds() {
+    start_tone(id, wave, from, to, delay_ms, length_ms, gain)
+  }
+}
+
+///|
+extern "js" fn start_tone(
   id : Int32,
   wave : String,
   from : Double,
@@ -131,11 +201,7 @@ extern "js" fn host_tone(
   gain : Double,
 ) -> Unit =
   #| (id, wave, from, to, delay, length, gain) => {
-  #|   if (globalThis.__kaguraHeadless || globalThis.__playkitMuted) return;
-  #|   const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-  #|   if (!Context || globalThis.navigator?.userActivation?.hasBeenActive === false) return;
-  #|   const audio = (globalThis.__playkitAudio ??= new Context());
-  #|   if (audio.state === "suspended") audio.resume();
+  #|   const audio = globalThis.__playkitAudio, notes = globalThis.__playkitNotes;
   #|   const start = audio.currentTime + delay / 1000, end = start + length / 1000;
   #|   const note = audio.createOscillator(), volume = audio.createGain(), fade = audio.createGain();
   #|   note.type = wave;
@@ -146,10 +212,14 @@ extern "js" fn host_tone(
   #|   note.connect(volume).connect(fade).connect(audio.destination);
   #|   note.start(start);
   #|   note.stop(end);
-  #|   const notes = (globalThis.__playkitNotes ??= new Map());
   #|   notes.set(id, { note, fade });
   #|   note.onended = () => notes.delete(id);
   #| }
+
+///|
+/// Whether this note sounds, or is still to come.
+extern "js" fn host_sounding(id : Int32) -> Bool =
+  #| id => globalThis.__playkitNotes?.has(id) === true
 
 ///|
 /// Stop these notes, whether they sound or are still to come. They fade out over a
@@ -165,8 +235,19 @@ extern "js" fn host_hush(ids : FixedArray[Int32]) -> Unit =
   #| }
 
 ///|
-extern "js" fn toggle_mute() -> Unit =
-  #| () => { globalThis.__playkitMuted = !globalThis.__playkitMuted; }
+/// Turn all sounds off or on again; `run` does it for the M key. A recording can
+/// be long, so what sounds already stops as well.
+pub fn toggle_mute() -> Unit {
+  host_hush(flip_mute())
+}
+
+///|
+/// The notes to stop.
+extern "js" fn flip_mute() -> FixedArray[Int32] =
+  #| () => {
+  #|   globalThis.__playkitMuted = !globalThis.__playkitMuted;
+  #|   return globalThis.__playkitMuted ? [...(globalThis.__playkitNotes?.keys() ?? [])] : [];
+  #| }
 
 ///|
 fn publish_ui(build : () -> @ui.UISnapshot) -> Unit {

@@ -39,6 +39,7 @@ fn main { @kit.run({ count: 0 }, title="数える") }
 | `input.mbt` | `Frame`。クリックした部品と、押せないのに押された部品の id、ドラッグの終点、キーとその繰り返し |
 | `numbers.mbt` | 「12.5」「1:05」の表記、部品の id に入れた番号の読み取り、値の間を取る・少しずつ近づける計算 |
 | `fx.mbt` / `sound.mbt` | 浮き文字・破片・画面の揺れ、短い合成音(M で消音) |
+| `sounds.mbt` | 名前で鳴らす音と台詞の声。ファイルができるまでは合成音で代わりをする |
 | `trails.mbt` | 弾の軌跡のように、起きたあと少しの間だけ残る表示 |
 | `cutscenes.mbt` | ゲームの途中に入れるシーン。操作の限定、帯、日本語の台詞、飛ばす操作 |
 | `reel.mbt` | 1手で起きたことを順番に見せる列。規則は先に全部進め、画面があとから追う |
@@ -147,6 +148,26 @@ impl @kit.Game for Game with fn draw(self, canvas) {
 - 実例は [峠の砦](../examples/games/tower_defense/scene.mbt)、[遠い港まで](../examples/games/ship/scene.mbt)、[地の底の灯](../examples/games/roguelike/scene.mbt) です。後半の場面は `--initial-state` で始められるようにしておくと、そこまで遊ばずにシーンを確かめられます。
 
 - `@kit.run` を使わず、エンジンで自分の画面を描くゲームでも、`canvas.cutscene(director)` で同じ表示を描けます。`canvas.present(ctx, title="play")` が返す描画命令を、自分の命令の後ろに足してください。押されている場所は `canvas.held_spot(input)` でわかり、台詞の枠なら `"line"`、飛ばす表示なら `"skip"` です。日本語の文字だけを使いたいときも同じです。実例は [character_starter](../examples/demos-3d/character_starter/view.mbt) です。
+
+## 音をファイルに差し替える
+
+`@kit.play` と `@kit.tone` の合成音のほかに、WAV、Ogg、MP3 を鳴らせます。`Sounds` に名前と、ファイルができるまでの代わりの音を渡し、名前で鳴らします。
+
+```mbt nocheck
+let sounds : @kit.Sounds = @kit.Sounds::new({ "gate": () => @kit.tone(90.0, 60.0, 900.0) })
+
+sounds.play("gate")
+@kit.run(game, title="…", sounds~)
+let cutscenes : @kit.Cutscenes[@kit.Camera] = @kit.Cutscenes::new(sounds~) // 台詞の声も使うとき
+```
+
+どの名前がどのファイルかは `assets/sounds/index.json` に書きます。足しても、コードは変わりません。
+
+```json
+{"version": 1, "sounds": {"gate": {"file": "./assets/sounds/gate.ogg", "volume": 0.6}}}
+```
+
+まだファイルの無い名前は `sounds.stand_ins()` でわかります。声の入れ方と、仮のものの数え方は [台詞と音を差し替える](../docs/design/stand-ins.md#台詞と音を差し替える) にあります。`@kit.run` を使わないゲームは、`sounds.load()` で読み込み、M キーで `@kit.toggle_mute()` を呼びます。
 
 ## 保存
 

@@ -14,6 +14,8 @@ priv struct Panel {
   shot : Int32
   by : String
   text : String
+  /// Missing in a storyboard from before lines had any.
+  stand_ins : Array[String]?
   ticks : Int32
   src : String
 }
@@ -91,6 +93,38 @@ fn Panel::said(self : Panel) -> String {
 }
 
 ///|
+fn tag(text : String) -> String {
+  "<span class=\"tag\">\{escape(text)}</span>"
+}
+
+///|
+/// A name in `stand_ins` for a reader of the page.
+fn reading(name : String) -> String {
+  for word in [("voice ", "声"), ("sound ", "音")] {
+    if name.strip_prefix(word.0) is Some(rest) {
+      return "\{word.1} \{rest}"
+    }
+  }
+  name
+}
+
+///|
+fn Panel::is_draft(self : Panel) -> Bool {
+  self.stand_ins.unwrap_or([]).contains("line")
+}
+
+///|
+/// What in the line of a panel is still to be finished.
+fn Panel::unfinished(self : Panel) -> String {
+  self.stand_ins
+  .unwrap_or([])
+  .map(name => {
+    tag("仮の" + (if name == "line" { "台詞" } else { reading(name) }))
+  })
+  .join("")
+}
+
+///|
 fn figure(panel : Panel?, label : String) -> String {
   let tag = if label == "" { "" } else { "<figcaption>\{label}</figcaption>" }
   match panel {
@@ -119,18 +153,14 @@ fn Row::to_html(self : Row, number : Int32, compared : Bool) -> String {
       } else {
         "<div class=\"old\">前の台詞: \{before.said()}</div>"
       }
-      let same = if before.src == now.src {
-        "<span class=\"tag\">絵は同じ</span>"
-      } else {
-        ""
-      }
+      let same = if before.src == now.src { tag("絵は同じ") } else { "" }
       same + words
     }
-    (None, _) => "<span class=\"tag\">追加</span>"
-    (_, None) => "<span class=\"tag\">今はない</span>"
+    (None, _) => tag("追加")
+    (_, None) => tag("今はない")
   }
   let place = "カット\{panel.shot} ・ \{seconds(panel.ticks)}"
-  "<li>\{pictures}<div class=\"words\"><h3>\{number} <small>\{place}</small></h3>\{panel.said()}\{notes}</div></li>"
+  "<li>\{pictures}<div class=\"words\"><h3>\{number} <small>\{place}</small></h3>\{panel.said()}\{panel.unfinished()}\{notes}</div></li>"
 }
 
 ///|
@@ -141,7 +171,7 @@ let page_style : String =
   #|body{margin:0 auto;max-width:1500px;padding:24px;background:var(--ground);color:var(--ink);font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
   #|h1{font-size:24px;margin:0}
   #|h2{font-size:18px;margin:32px 0 12px}
-  #|.about{margin-bottom:20px}
+  #|.about{margin-bottom:12px}
   #|h3{font-size:18px;margin:0;font-variant-numeric:tabular-nums}
   #|small,.about,.none,.old,figcaption{color:var(--soft);font-size:14px;font-weight:normal}
   #|p{margin:4px 0 0;overflow-wrap:anywhere}
@@ -155,7 +185,7 @@ let page_style : String =
   #|img,.gap{display:block;width:100%}
   #|.gap{display:grid;place-items:center;height:calc(100% - 32px);min-height:80px;color:var(--soft);background:var(--ground)}
   #|.words{padding:10px 14px 14px;grid-column:1/-1}
-  #|.tag{display:inline-block;margin-top:6px;padding:0 8px;border:1px solid var(--line);border-radius:4px;font-size:13px}
+  #|.tag{display:inline-block;margin:6px 6px 0 0;padding:0 8px;border:1px solid var(--line);border-radius:4px;font-size:13px}
   #|.old p{display:inline}
   #|@media(max-width:600px){.two li{grid-template-columns:1fr}.gap{height:80px}}
   #|@media print{body{padding:0;max-width:none}ol{grid-template-columns:1fr 1fr}}
@@ -165,7 +195,7 @@ fn stand_in_text(names : Array[String]) -> String {
   if names.is_empty() {
     "なし"
   } else {
-    escape(names.join("、"))
+    names.map(name => tag(reading(name))).join("")
   }
 }
 
@@ -198,11 +228,23 @@ fn page_of(board : String, before : String) -> String raise {
     let items = sections.get_or_init(scene, () => [])
     items.push(row.to_html(i + 1, old is Some(_)))
   }
+  let left = "まだ仮のもの: \{stand_in_text(now.stand_ins)}"
   let stand_ins = match old {
     None if now.stand_ins.is_empty() => ""
-    None => "仮モデルは \{stand_in_text(now.stand_ins)}。"
-    Some(old) =>
-      "仮モデルは、前が \{stand_in_text(old.stand_ins)}、今が \{stand_in_text(now.stand_ins)}。"
+    None => left
+    Some(old) => {
+      // A line that was only worded anew is as much of a draft as before.
+      let reworded = rows.filter_map(row => {
+        guard row is { before: Some(before), now: Some(now), } && now.is_draft() else {
+          return None
+        }
+        Some("\{before.scene}: \{before.text}")
+      })
+      let done = old.stand_ins.filter(name => {
+        !now.stand_ins.contains(name) && !reworded.contains(name)
+      })
+      "\{left}<br>前は仮だったもの: \{stand_in_text(done)}"
+    }
   }
   let kind = if old is Some(_) { " class=\"two\"" } else { "" }
   let body = sections
@@ -232,7 +274,8 @@ fn page_of(board : String, before : String) -> String raise {
     $|</head>
     $|<body>
     $|<h1>\{title}</h1>
-    $|<p class="about">\{stand_ins}秒数は、台詞が出そろったらすぐに次へ送ったときの、シーンの始まりからの時間です。</p>
+    $|<p class="about">\{stand_ins}</p>
+    $|<p class="about">秒数は、シーンの始まりからの時間です。台詞は、出そろって声が終わったら、すぐに次へ送っています。</p>
     $|\{body}
     $|</body>
     $|</html>

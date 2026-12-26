@@ -66,9 +66,12 @@ test "the game plays its characters with the shared motions" {
     fail("no avatar")
   }
   // The mannequin holds everyone's place, and can do all that is asked of it.
-  assert_true(
-    game.report() is { "stand_ins": ["player", "rival", "coach"], .. },
-  )
+  guard game.report() is { "stand_ins": stand_ins, .. } else { fail("no list") }
+  json_inspect(stand_ins, content=[
+    "player", "rival", "coach", "lesson: ほら、相手が来た。", "voice lesson_1",
+    "lesson: 三回当てれば倒せる。やってみよう。", "voice lesson_2",
+    "sound swing", "sound hit", "sound fall",
+  ])
   game.run_for(30, ['W', key_shift])
   assert_eq(player.motion(), Walk)
   game.run_for(30, ['W'])

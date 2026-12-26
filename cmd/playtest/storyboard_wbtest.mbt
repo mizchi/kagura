@@ -5,6 +5,11 @@ fn panel(shot : Int32, text : String, src : String) -> Json {
     "shot": shot,
     "by": "",
     "text": text,
+    "stand_ins": if text == "" {
+      []
+    } else {
+      ["line", "voice <a>"]
+    },
     "ticks": 90,
     "src": src,
   }
@@ -52,17 +57,54 @@ test "the page shows each panel, and what differs from the earlier one" {
   assert_false(alone.contains("<門>"))
   assert_true(alone.contains("カット2 ・ 1.5秒"))
   assert_true(alone.contains("台詞なし"))
-  assert_true(alone.contains("仮モデルは guard。"))
+  assert_true(alone.contains("まだ仮のもの: <span class=\"tag\">guard<"))
+  assert_true(alone.contains(">仮の台詞</span>"))
+  assert_true(alone.contains(">仮の声 &lt;a&gt;</span>"))
   assert_false(alone.contains("この場面はありません"))
+  // From before lines had stand-ins.
   let before = board([panel(1, "門", "data:a"), panel(3, "", "data:c")])
+    .replace(
+      old="\"stand_ins\":[\"guard\"]",
+      new="\"stand_ins\":[\"guard\",\"sound gate\"]",
+    )
+    .replace(old="\"stand_ins\":[\"line\",\"voice <a>\"],", new="")
   let compared = storyboard_page(now, before)
   for
     part in [
       "絵は同じ", "前の台詞: <p>門</p>", "追加", "今はない", "この場面はありません",
-      "src=\"data:c\"", "仮モデルは、前が guard、今が guard。",
+      "src=\"data:c\"", "まだ仮のもの: <span class=\"tag\">guard<", "前は仮だったもの: <span class=\"tag\">音 gate<",
     ] {
     assert_eq((part, compared.contains(part)), (part, true))
   }
   assert_eq(storyboard_page("{}", ""), "")
   assert_eq(storyboard_page(now, "[]"), "")
+}
+
+///|
+test "a draft that was only worded anew is not finished" {
+  let of = (text : String, draft : Bool) => {
+    let names : Array[String] = if draft { ["gate: \{text}"] } else { [] }
+    let line = panel(1, text, "data:a")
+    let line = if draft {
+      line
+    } else {
+      match line {
+        Object(fields) => {
+          let fields = fields.copy()
+          fields["stand_ins"] = []
+          Json::object(fields)
+        }
+        _ => line
+      }
+    }
+    ({ "stand_ins": names, "panels": [line] } : Json).stringify()
+  }
+  let first = of("Go in.", true)
+  let done = "前は仮だったもの: <span class=\"tag\">gate: Go in.<"
+  assert_true(storyboard_page(of("Come in.", false), first).contains(done))
+  let still = storyboard_page(of("Come in.", true), first)
+  assert_true(still.contains("前は仮だったもの: なし"))
+  assert_true(
+    still.contains("まだ仮のもの: <span class=\"tag\">gate: Come in.<"),
+  )
 }

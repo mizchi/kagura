@@ -1,13 +1,14 @@
 ///|
 /// The storyboard of a scene: what `storyboard` in a script plays and pictures.
-/// It turns the pages like a player who has just read them, and takes a picture
-/// whenever `Director::report` of `kagura_core/cutscene` says `still`.
+/// It turns the pages like a player who has just read them and has heard their
+/// voices to the end, and takes a picture whenever `Director::report` of
+/// `kagura_core/cutscene` says `still`.
 priv struct Board {
   folder : String
   /// Another storyboard to show next to this one, or "".
   beside : String
   panels : Array[Panel]
-  /// The parts that wait for their finished model, as the state lists them.
+  /// What waits for its finished version, as the state lists it.
   mut stand_ins : Array[String]
   /// The same in lines for a replay, which needs no pictures.
   lines : Array[String]
@@ -34,6 +35,8 @@ priv struct Panel {
   /// Who says what, or "".
   by : String
   text : String
+  /// What in the line is not finished: "line", "voice name".
+  stand_ins : Array[String]
   /// Where the line stands in the scene, or -1.
   step : Double
   ticks : Int32
@@ -155,12 +158,18 @@ fn Board::take(self : Board, world : World, shoot : (String) -> String) -> Take 
       shot,
       by: text_field(scene, "by"),
       text,
+      stand_ins: match scene {
+        { "stand_ins": Array(names), .. } => names.map(plain)
+        _ => []
+      },
       step,
       ticks: self.ticks,
       still,
     })
   }
-  self.turning = still && flag_field(scene, "waits", false)
+  self.turning = still &&
+    flag_field(scene, "waits", false) &&
+    !flag_field(scene, "speaking", false)
   if self.turning && self.presses >= page_turns {
     return Failed("Enter does not turn the page \"\{text}\"")
   }
@@ -211,15 +220,30 @@ fn Board::to_json(self : Board) -> Json {
       "shot": panel.shot,
       "by": panel.by,
       "text": panel.text,
+      "stand_ins": panel.stand_ins,
       "ticks": panel.ticks,
     }
     json
   })
+  // A game need not list its lines itself.
+  let stand_ins = self.stand_ins.copy()
+  for panel in self.panels {
+    for name in panel.stand_ins {
+      let name = if name == "line" {
+        "\{panel.scene}: \{panel.text}"
+      } else {
+        name
+      }
+      if !stand_ins.contains(name) {
+        stand_ins.push(name)
+      }
+    }
+  }
   {
     "folder": self.folder,
     "beside": self.beside,
     "complete": self.complete,
-    "stand_ins": self.stand_ins,
+    "stand_ins": stand_ins,
     "panels": panels,
   }
 }
@@ -248,8 +272,13 @@ fn board_lines(board : Json) -> Array[String] {
       ("", text) => ", \{text}"
       (by, text) => ", \{by}: \{text}"
     }
+    let unfinished = match panel {
+      { "stand_ins": Array([_, ..] as names), .. } =>
+        " (stand-in: \{names.map(plain).join(", ")})"
+      _ => ""
+    }
     lines.push(
-      "  \{text_field(panel, "picture")}: \{text_field(panel, "scene")} shot \{number_field(panel, "shot")}, \{seconds} s\{said}",
+      "  \{text_field(panel, "picture")}: \{text_field(panel, "scene")} shot \{number_field(panel, "shot")}, \{seconds} s\{said}\{unfinished}",
     )
   }
   lines

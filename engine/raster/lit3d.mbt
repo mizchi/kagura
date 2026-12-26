@@ -3,7 +3,9 @@
 /// `@draw3d`, which light a mesh by one direction and an ambient color. Every
 /// other 3D shader is skipped, as this cannot run it and would draw something
 /// else. Like the web backend, it hides what is behind by depth and leaves out
-/// faces turned away.
+/// faces turned away. A game can change both for a shader of its own through its
+/// platform's `set_shader_raster_state`; no command says so, and this does not see
+/// it.
 priv struct Lit {
   mvp : FixedArray[Double]
   /// Three columns of three.
@@ -13,6 +15,8 @@ priv struct Lit {
   light : FixedArray[Double]
   ambient : FixedArray[Double]
   base : FixedArray[Double]
+  /// The other two take no notice of a texture that a command brings.
+  textured : Bool
 }
 
 ///|
@@ -51,6 +55,7 @@ fn lit_of(cmd : @gfx.DrawTrianglesCommand) -> Lit? {
     toward,
     light: read(48, 3),
     ambient: read(52, 3),
+    textured: cmd.shader.source == @draw3d.shader3d_lit_wgsl(),
     base: if dwords.length() == 60 {
       read(56, 4)
     } else {
@@ -245,7 +250,7 @@ fn RasterTarget::draw_lit_triangle(
         ) /
         length3(nx, ny, nz)
       let facing = facing.max(0.0)
-      let (tr, tg, tb, ta) = if texture is Some(_) {
+      let (tr, tg, tb, ta) = if lit.textured && texture is Some(_) {
         sample_texture(texture, mix(7), mix(8))
       } else {
         (1.0, 1.0, 1.0, 1.0)

@@ -466,6 +466,8 @@ pub extend RasterTarget with @gfx.GraphicsDriver::{
 
 ///|
 pub impl @gfx.GraphicsDriver for RasterTarget with fn begin(self, pass) {
+  // Colors may stay from frame to frame, but nothing is behind the last frame.
+  self.depth = []
   if pass.clear_enabled {
     self.clear(pass.clear_color)
   }

@@ -33,6 +33,7 @@ fn RasterTarget::draw_box(
   color : @math3d.Vec4,
   sun? : Double,
   turned~ : Bool = false,
+  images~ : Array[Int32] = [],
 ) -> Unit {
   let box = @mesh3d.Mesh3D::cube(1.0)
   let mesh = if turned {
@@ -55,7 +56,7 @@ fn RasterTarget::draw_box(
     lit_view(self.width, self.height),
     lit_light(sun?),
     color,
-    [],
+    images,
   )
   self.draw_command(cmd) |> ignore
 }
@@ -110,6 +111,26 @@ test "clearing the frame forgets how near the last one was" {
   target.clear(@gfx.new_color(0.0, 0.0, 1.0, 1.0))
   target.draw_box(@math3d.Mat4::translation(0.0, 0.0, -0.5), green)
   assert_eq(pixel_at(target, 8, 8), (0, 128, 0, 255))
+}
+
+///|
+test "a frame that keeps the colors of the last one forgets the same" {
+  let target = lit_target()
+  target.draw_box(@math3d.Mat4::translation(0.0, 0.0, 0.5), red)
+  target.begin(
+    @gfx.new_render_pass_desc(@gfx.new_color(0.0, 0.0, 0.0, 1.0), false),
+  )
+  assert_eq(pixel_at(target, 8, 8), (128, 0, 0, 255))
+  target.draw_box(@math3d.Mat4::translation(0.0, 0.0, -0.5), green)
+  assert_eq(pixel_at(target, 8, 8), (0, 128, 0, 255))
+}
+
+///|
+test "a shader without a texture takes no notice of one" {
+  let target = lit_target()
+  target.register_texture(5, 1, 1, [0, 255, 0, 0])
+  target.draw_box(@math3d.Mat4::identity(), red, images=[5])
+  assert_eq(pixel_at(target, 8, 8), (128, 0, 0, 255))
 }
 
 ///|

@@ -71,6 +71,7 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 
 - CPU ラスタライザが描く 3D は **`@draw3d` の基本の陰影（`shader3d_lit*` の 3 つ）だけ**。
   PBR・影・skinning・instancing・自作のシェーダーは描かず、`skipped_commands` に数える。
+  `set_shader_raster_state` で変えた面の向きや深度の設定は命令に入らないので、反映も警告もしない。
   `just render` はその数を warning で出す。それらの目視は実ブラウザか native の `--backend gpu` で行う
 - **アトラスのテクスチャは載る。** `@gfx.GraphicsDriver` に upload が無く、実バックエンドは
   `web_runtime_hooks` から直接 GPU に送っているので、headless の間だけ hooks が
@@ -145,7 +146,7 @@ just ui-capture ui_demo idle standard "--backend gpu"
 
 `just capture` は `scripts/stage-capture-config.ts` で config を置き、native で 1 回走らせる。
 `@engine.run` がこれを読む。`backend=cpu`（既定）は CPU ラスタライザ、`backend=gpu` は
-実 wgpu。3D があると CPU は summary を書かずに失敗し、GPU は 3D も描く。
+実 wgpu。CPU は描けない 3D があると summary を書かずに失敗し、GPU はどの 3D も描く。
 GPU の `skipped_commands` は、頂点の不整合やシェーダーのエラーで描けなかった件数。
 example は `mizchi/native_runtime_hooks` を import している必要がある（gpu の readback）。
 
@@ -541,7 +542,7 @@ i18n ストレスを回す。i18n が gating なのは ui_demo だけ。scene �
 
 出力は `output/ui-matrix/<example>/<state>.<viewport>/` のPNG、snapshot、elements、
 integrityレポート、diff JSONと全体の `report.json`。
-baselineは `e2e/ui-matrix-snapshots/<example>/`。3Dコマンドを含む描画、snapshot欠落、
+baselineは `e2e/ui-matrix-snapshots/<example>/`。描けない3Dコマンドを含む描画、snapshot欠落、
 要求した画像サイズとUI座標の不一致は失敗し、次のセルの検査は続ける。
 
 ### 9.1 native CPU capture
@@ -586,7 +587,7 @@ GPU エントリは `examples/games/hacknslash_3d/native/` で、ゲーム本体
 UIデモのPNGだけでなくクリック後のsnapshot全体、sprite_animのテクスチャ描画、日本語パス、
 設定エラー時の終了をintegration scriptで確認する。描画中に更新されたテクスチャも最終draw後に取得する。
 これは**nativeコンパイルしたゲームをCPUラスタライズする経路**であり、Metal/WebGPUの反射・シェーダー・3D描画の一致を保証する検査ではない。
-3Dコマンドや未登録テクスチャは欠けた画像を成功扱いせず失敗する。
+描けない3Dコマンドや未登録テクスチャは欠けた画像を成功扱いせず失敗する。
 
 ### 9.2 MoonBitの名前付き初期状態
 

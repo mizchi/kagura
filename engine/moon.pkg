@@ -20,6 +20,7 @@ options(
     "game_api.mbt": [ "js", "native", "wasm", "wasm-gc" ],
     "game_api_wbtest.mbt": [ "js", "native" ],
     "run_js.mbt": [ "js" ],
+    "pace_js_wbtest.mbt": [ "js" ],
     "headless_js.mbt": [ "js" ],
     "headless_session.mbt": [ "js" ],
     "headless_session_wbtest.mbt": [ "js" ],

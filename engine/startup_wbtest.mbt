@@ -146,6 +146,7 @@ test "pending GPU startup never calls game callbacks and failed GPU reports once
     None,
     None,
     735,
+    None,
   )
   session.step()
   assert_eq(calls.val, 0)
@@ -211,6 +212,7 @@ test "session closes audio output only when it acquired it" {
       None,
       Some(@audio.MixerAudioContext::new(44100)),
       735,
+      None,
     )
     session.step()
     session.stop()

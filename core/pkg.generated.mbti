@@ -34,6 +34,8 @@ pub fn new_touch_point_ex_full(Int32, Double, Double, TouchPhase, Double, Double
 
 pub fn new_touch_point_with_source(Int32, Double, Double, TouchSource) -> TouchPoint
 
+pub fn pace_updates(FixedStepState, Double, FixedStepConfig) -> StepResult
+
 pub fn step_fixed_timestep(FixedStepState, Double, FixedStepConfig) -> StepResult
 
 pub fn touch_phase_from_int(Int32) -> TouchPhase

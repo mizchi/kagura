@@ -23,12 +23,14 @@ fn[T : EngineGame] engine_game_draw(
 }
 
 ///|
+/// Run a game. `updates_per_second` is as for `start`.
 pub fn[T : EngineGame] run_game(
   game : T,
   on_frame? : () -> Unit,
   after_render? : (Double, Double) -> Unit,
   audio_ctx? : @audio.MixerAudioContext,
   audio_frames_per_tick~ : Int32 = 735,
+  updates_per_second? : Int32,
   width~ : Int32 = 320,
   height~ : Int32 = 240,
   title~ : String = "kagura",
@@ -42,6 +44,7 @@ pub fn[T : EngineGame] run_game(
     after_render?,
     audio_ctx?,
     audio_frames_per_tick~,
+    updates_per_second?,
     width~,
     height~,
     title~,
@@ -57,6 +60,7 @@ pub fn[T : EngineGame] start_game(
   after_render? : (Double, Double) -> Unit,
   audio_ctx? : @audio.MixerAudioContext,
   audio_frames_per_tick~ : Int32 = 735,
+  updates_per_second? : Int32,
   width~ : Int32 = 320,
   height~ : Int32 = 240,
   title~ : String = "kagura",
@@ -70,6 +74,7 @@ pub fn[T : EngineGame] start_game(
     after_render?,
     audio_ctx?,
     audio_frames_per_tick~,
+    updates_per_second?,
     width~,
     height~,
     title~,

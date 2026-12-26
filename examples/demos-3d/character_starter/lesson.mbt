@@ -37,16 +37,13 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
     coach.look_at(player)
   })
   ..shot(blend=40, (camera, _) => over_shoulder(camera, player, coach))
-  ..line("HERE COMES YOUR RIVAL", by="COACH")
+  ..line("ほら、相手が来た。", by="コーチ")
   // After a fight it may still be on the ground.
   ..until("the rival is up", () => rival.health > 0, limit=300)
   ..shot(over=ticks + 60, (camera, t) => {
     let from = ahead.scale(0.8).add(aside.scale(0.6)).scale(3.6 - 1.3 * t)
-    camera.framing(
-      rival.position.add(from).add(height(1.5)),
-      rival.position.add(height(1.4)),
-      fov_y_rad=0.7,
-    )
+    let at = rival.head()
+    camera.framing(at.add(from.scale(rival.size())), at, fov_y_rad=0.7)
   })
   ..during(ticks, t => {
     rival.position = start.lerp(mark, t)
@@ -54,13 +51,8 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
   })
   ..wait(ticks + 20)
   ..cue(() => if rival.avatar is Some(avatar) { avatar.act(ahead) })
-  ..line("THREE HITS BRING IT DOWN", by="COACH")
+  ..line("三回当てれば倒せる。やってみよう。", by="コーチ")
   ..fact(() => rival.stand_up())
-}
-
-///|
-fn height(y : Double) -> @math3d.Vec3 {
-  @math3d.Vec3::new(0.0, y, 0.0)
 }
 
 ///|
@@ -70,11 +62,21 @@ fn over_shoulder(
   actor : Actor,
   other : Actor,
 ) -> @camera3d.Camera3D {
-  let back = actor.position.sub(other.position).normalize()
+  let apart = actor.position.sub(other.position)
+  let back = apart.normalize()
   let aside = @math3d.Vec3::unit_y().cross(back)
+  let size = actor.size()
+  // Far enough to the side to see past a body of this size.
+  let half = 0.32 * size
+  let past = half / (apart.length() - half).max(0.1)
+  let side = size.max(1.1 * past * (1.3 * size + apart.length()))
+  let from = back
+    .scale(1.3 * size)
+    .add(aside.scale(side))
+    .add(@math3d.Vec3::unit_y().scale(0.2 * size))
   camera.framing(
-    actor.position.add(back.scale(1.3)).add(aside.scale(0.7)).add(height(1.7)),
-    other.position.add(aside.scale(0.2)).add(height(1.4)),
+    actor.head().add(from),
+    other.head().add(aside.scale(0.2)),
     fov_y_rad=0.7,
   )
 }

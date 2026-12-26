@@ -168,33 +168,42 @@ pub fn[V] Cutscenes::step(self : Cutscenes[V], frame : Frame) -> Frame {
 pub fn[V] Cutscenes::draw(
   self : Cutscenes[V],
   canvas : Canvas,
+  skip? : String,
+) -> Unit {
+  canvas.cutscene(self.director, skip?)
+}
+
+///|
+/// The same for a game that steps its `director` itself.
+pub fn[V] Canvas::cutscene(
+  self : Canvas,
+  director : @cutscene.Director[V],
   skip~ : String = "長押しで飛ばす",
 ) -> Unit {
-  let director = self.director
-  let bar = (canvas.height * 0.1).round()
+  let bar = (self.height * 0.1).round()
   let bars = (bar * director.bars()).round()
-  canvas.rect(0.0, 0.0, canvas.width, bars, 0x000000)
-  canvas.rect(0.0, canvas.height - bars, canvas.width, bars, 0x000000)
+  self.rect(0.0, 0.0, self.width, bars, 0x000000)
+  self.rect(0.0, self.height - bars, self.width, bars, 0x000000)
   guard director.is_playing() else { return }
   let control = director.control()
   if !(control is Free) {
-    canvas.silence()
+    self.silence()
   }
   if director.line() is Some(line) {
-    let (x, y, w, h) = canvas.speech(line, canvas.height - 14.0)
+    let (x, y, w, h) = self.speech(line, self.height - 14.0)
     if control is Locked {
-      canvas.area("line", 0.0, 0.0, canvas.width, canvas.height) |> ignore
+      self.area("line", 0.0, 0.0, self.width, self.height) |> ignore
     } else {
-      canvas.area("line", x, y, w, h) |> ignore
+      self.area("line", x, y, w, h) |> ignore
     }
   }
   let text = skip + " [Esc]"
   let w = text_width(text)
-  let (x, y) = (canvas.width - w - 24.0, (bar - 16.0) / 2.0)
-  canvas.rect(x - 10.0, y - 7.0, w + 20.0, 30.0, 0x000000, alpha=0.8)
-  canvas.text(x, y, text, color=dim)
-  canvas.rect(x, y + 19.0, w * director.skipping(), 2.0, ink)
-  canvas.area("skip", x - 10.0, y - 7.0, w + 20.0, 30.0) |> ignore
+  let (x, y) = (self.width - w - 24.0, (bar - 16.0) / 2.0)
+  self.rect(x - 10.0, y - 7.0, w + 20.0, 30.0, 0x000000, alpha=0.8)
+  self.text(x, y, text, color=dim)
+  self.rect(x, y + 19.0, w * director.skipping(), 2.0, ink)
+  self.area("skip", x - 10.0, y - 7.0, w + 20.0, 30.0) |> ignore
 }
 
 ///|

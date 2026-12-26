@@ -16,7 +16,7 @@
     "expect state player.x < -2.9",
     "expect state player.grounded == true",
     "expect state rival.motion == walk",
-    "until state cutscene.line == \"THREE HITS BRING IT DOWN\" within 300",
+    "until state cutscene.line == \"三回当てれば倒せる。やってみよう。\" within 300",
     "expect state rival.acting == true",
     "wait 60",
     "hold space 60",
@@ -35,6 +35,6 @@
   ],
   "end": {
     "tick": 438,
-    "digest": "sha256:d1229edc7f51b94d51b82908cbafbf9bdcb550eaf9068988ead9e695880ab15a"
+    "digest": "sha256:2936fd598071ba309541b7a4af75c9293a44397de99798e030aae6db4562243b"
   }
 }

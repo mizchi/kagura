@@ -30,6 +30,9 @@ struct Avatar {
   scale : Double
   origin : @math3d.Vec3
   root : Int32
+  head : Double // share of the height
+  stand_in : Bool
+  missing : Array[String]
   apex : Double?
   mut player : @animation3d.AnimationPlayer?
   mut motion : Motion
@@ -96,6 +99,7 @@ pub fn Avatar::from_glb(
     height=spec.height,
     paces~,
     repertoire~,
+    stand_in=spec.stand_in,
     material=@scene3d.Material::new(
       color=color.unwrap_or(painted),
       src_image_id=image_id,
@@ -112,6 +116,7 @@ fn Avatar::new(
   paces~ : Map[Motion, Double] = Map([]),
   repertoire~ : Repertoire = Repertoire::new(skeleton, [], None),
   material~ : @scene3d.Material = @scene3d.Material::new(),
+  stand_in~ : Bool = false,
 ) -> Avatar raise AvatarError {
   let rest = skeleton.bones.map(bone => bone.local_transform)
   // The joints place a skinned mesh, so measure it in its rest pose.
@@ -146,6 +151,12 @@ fn Avatar::new(
       (bounds.min_z + bounds.max_z) / 2.0,
     ),
     root,
+    head: match bone_index(skeleton, "Head") {
+      Some(head) => (joint_height(skeleton, rest, head) - bounds.min_y) / extent
+      None => 0.85
+    },
+    stand_in,
+    missing: [],
     // Wings keep beating in the air; a recorded jump has one highest point.
     apex: if winged {
       None
@@ -187,6 +198,7 @@ pub fn Avatar::variant(
     material: { ..self.material, color, },
     height,
     scale: self.scale * height / self.height,
+    missing: [],
     player: None,
     previous: rest,
     pose: rest,
@@ -223,12 +235,12 @@ fn bones_below(skeleton : @skeleton3d.Skeleton, name : String) -> Array[Bool] {
 }
 
 ///|
-fn root_height(
+fn joint_height(
   skeleton : @skeleton3d.Skeleton,
   pose : Array[@transform3d.Transform3D],
-  root : Int32,
+  joint : Int32,
 ) -> Double {
-  skeleton.compute_world_transforms(pose)[root].mul_vec4(
+  skeleton.compute_world_transforms(pose)[joint].mul_vec4(
     @math3d.Vec4::new(0.0, 0.0, 0.0, 1.0),
   ).y
 }
@@ -248,7 +260,7 @@ fn highest_moment(
     player.set_time(time)
     let pose = skeleton.bones.map(bone => bone.local_transform)
     @animation3d.apply_node_poses(pose, player.sample())
-    let height = root_height(skeleton, pose, root)
+    let height = joint_height(skeleton, pose, root)
     low = low.min(height)
     if height > top {
       top = height
@@ -274,9 +286,60 @@ pub fn Avatar::height(self : Avatar) -> Double {
 }
 
 ///|
+/// How high the head is above the feet while standing. A camera that aims there
+/// still finds the face after another model took over.
+pub fn Avatar::head(self : Avatar) -> Double {
+  self.height * self.head
+}
+
+///|
+/// A block, or a model whose entry in the character list says `stand_in`.
+pub fn Avatar::is_stand_in(self : Avatar) -> Bool {
+  self.stand_in
+}
+
+///|
+/// Motions the game asked for that this character does not have, each once. For
+/// a stand-in this is what the finished model has to bring.
+pub fn Avatar::missing(self : Avatar) -> Array[String] {
+  self.missing.copy()
+}
+
+///|
+fn Avatar::clip(self : Avatar, name : String) -> @animation3d.AnimationClip? {
+  self.noted(name, self.repertoire.get(name))
+}
+
+///|
+fn Avatar::clip_of(
+  self : Avatar,
+  motion : Motion,
+) -> @animation3d.AnimationClip? {
+  self.noted(motion.name(), self.clips.get(motion))
+}
+
+///|
+fn Avatar::noted(
+  self : Avatar,
+  name : String,
+  clip : @animation3d.AnimationClip?,
+) -> @animation3d.AnimationClip? {
+  if clip is None && !self.missing.contains(name) {
+    self.missing.push(name)
+  }
+  clip
+}
+
+///|
 /// Radians around +Y; 0 faces +Z.
 pub fn Avatar::heading(self : Avatar) -> Double {
   self.heading
+}
+
+///|
+/// Where it looks, as a direction of length 1.
+pub fn Avatar::facing(self : Avatar) -> @math3d.Vec3 {
+  @math3d.Vec3::new(@math.sin(self.heading), 0.0, @math.cos(self.heading))
 }
 
 ///|
@@ -302,8 +365,8 @@ pub fn Avatar::act(
 ) -> Unit {
   self.face(direction)
   let clip = match motion {
-    Some(name) => self.repertoire.get(name)
-    None => self.clips.get(Action)
+    Some(name) => self.clip(name)
+    None => self.clip_of(Action)
   }
   if clip is Some(clip) {
     let player = @animation3d.AnimationPlayer::new(clip)
@@ -315,13 +378,13 @@ pub fn Avatar::act(
 ///|
 /// Play a clip with the whole body instead of standing, walking or jumping. The
 /// game decides whether the character may move meanwhile. Returns false when
-/// neither the model nor the library has the clip.
+/// neither the model nor the library has the clip; `missing` then lists it.
 pub fn Avatar::play(
   self : Avatar,
   name : String,
   playback~ : Playback = Once,
 ) -> Bool {
-  guard self.repertoire.get(name) is Some(clip) else { return false }
+  guard self.clip(name) is Some(clip) else { return false }
   let player = @animation3d.AnimationPlayer::new(clip)
   player.set_looping(playback is Loop)
   self.played = Some((name, playback))
@@ -357,7 +420,7 @@ fn Avatar::enter(self : Avatar, motion : Motion) -> Unit {
   self.motion = motion
   self.played = None
   self.start(
-    match self.clips.get(motion) {
+    match self.clip_of(motion) {
       Some(clip) => Some(@animation3d.AnimationPlayer::new(clip))
       // A model without this motion keeps standing.
       None => self.clips.get(Idle).map(@animation3d.AnimationPlayer::new)

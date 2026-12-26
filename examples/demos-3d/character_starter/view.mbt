@@ -44,8 +44,14 @@ fn Game::draw(
     screen_w=ctx.screen_w,
     screen_h=ctx.screen_h,
   )
-  let (width, height) = (ctx.screen_w.to_double(), ctx.screen_h.to_double())
-  fill(commands, frame, 0.0, 0.0, width, height, 0x9FC3D9)
+  let sky = @renderer2d.RectFill2D::new(
+    x=0.0,
+    y=0.0,
+    w=ctx.screen_w.to_double(),
+    h=ctx.screen_h.to_double(),
+    color=@renderer2d.color_from_hex(0x9FC3D9),
+  )
+  @renderer2d.append_rect_fill(commands, frame, sky)
   commands.append(
     @renderer3d.render_scene3d_graph_to_dst(
       root.graph(),
@@ -65,95 +71,39 @@ fn Game::draw(
       shader3d_textured=Some(self.view.shader_textured),
     ),
   )
-  self.draw_words(commands, frame, width, height)
+  commands.append(self.words().present(ctx, title="play"))
   commands
 }
 
 ///|
-/// A scene has black bars, with what is said in the lower one.
-fn Game::draw_words(
-  self : Game,
-  commands : Array[@gfx.DrawTrianglesCommand],
-  frame : @renderer2d.RenderFrame2D,
-  width : Double,
-  height : Double,
-) -> Unit {
-  let director = self.director
-  let bar = height * 0.12 * director.bars()
-  if bar > 0.0 {
-    fill(commands, frame, 0.0, 0.0, width, bar, 0x000000)
-    fill(commands, frame, 0.0, height - bar, width, bar, 0x000000)
+/// Bars and speech while a scene plays, else what the player can do here.
+fn Game::words(self : Game) -> @kit.Canvas {
+  let canvas = @kit.Canvas::new(width=960.0, height=600.0)
+  if !self.director.is_playing() && self.near_coach() {
+    canvas.text(
+      480.0,
+      548.0,
+      "F: 話す",
+      color=0x1B2A38,
+      size=2.0,
+      align=Center,
+    )
   }
-  if director.line() is Some(line) {
-    let hint = "SPACE: NEXT   HOLD ESC: SKIP"
-    write(commands, frame, hint, width / 2.0, bar / 2.0, 0x8899A6, 1.0)
-    let text = "\{line.by}: \{line.text}"
-    let left = (width - text_width(text)) / 2.0
-    let said = "\{line.by}: \{line.visible()}"
-    let at = left + text_width(said) / 2.0
-    write(commands, frame, said, at, height - bar / 2.0, 0xFFFFFF, 1.5)
-  } else if !director.is_playing() && self.near_coach() {
-    write(commands, frame, "F: TALK", width / 2.0, height - 36.0, 0x1B2A38, 1.5)
-  }
-  let skipping = director.skipping()
-  if skipping > 0.0 {
-    fill(commands, frame, 0.0, bar, width * skipping, 3.0, 0xFFFFFF)
-  }
-}
-
-///|
-fn fill(
-  commands : Array[@gfx.DrawTrianglesCommand],
-  frame : @renderer2d.RenderFrame2D,
-  x : Double,
-  y : Double,
-  w : Double,
-  h : Double,
-  color : Int32,
-) -> Unit {
-  let color = @renderer2d.color_from_hex(color)
-  @renderer2d.append_rect_fill(
-    commands,
-    frame,
-    @renderer2d.RectFill2D::new(x~, y~, w~, h~, color~),
-  )
-}
-
-///|
-/// Dots for capital letters, digits and a few signs, around the point `cx, cy`.
-fn write(
-  commands : Array[@gfx.DrawTrianglesCommand],
-  frame : @renderer2d.RenderFrame2D,
-  text : String,
-  cx : Double,
-  cy : Double,
-  color : Int32,
-  scale : Double,
-) -> Unit {
-  let chars = text.to_array().map(letter => letter.to_int())
-  let color = @renderer2d.color_from_hex(color)
-  @renderer2d.append_dot_text(
-    commands,
-    frame,
-    @renderer2d.DotText2D::new(chars~, cx~, cy~, color~, scale~),
-  )
-}
-
-///|
-fn text_width(text : String) -> Double {
-  @renderer2d.dot_text_size(text.length(), scale=1.5).0
+  canvas.cutscene(self.director, skip="次へ [Space]  長押しで飛ばす")
+  canvas
 }
 
 ///|
 /// Behind and above the player.
 fn Game::camera(self : Game, aspect : Double) -> @camera3d.Camera3D {
-  let target = self.player.position.add(@math3d.Vec3::new(0.0, 1.1, 0.0))
+  let size = self.player.size()
+  let target = self.player.position.add(@math3d.Vec3::new(0.0, 1.1 * size, 0.0))
   let eye = target.add(
     @math3d.Vec3::new(
       @math.sin(self.camera_yaw) * 4.2,
       1.3,
       @math.cos(self.camera_yaw) * 4.2,
-    ),
+    ).scale(size),
   )
   @camera3d.Camera3D::new_perspective(
     eye,
@@ -196,15 +146,9 @@ fn Game::scene(self : Game) -> @scene3d.View {
       ),
     )
   }
-  for
-    pair in [
-      ("player", self.player),
-      ("rival", self.rival),
-      ("coach", self.coach),
-    ] {
-    let (key, actor) = pair
+  for actor in self.actors() {
     if actor.avatar is Some(avatar) {
-      parts.push(avatar.view(key~, position=actor.position))
+      parts.push(avatar.view(key=actor.name, position=actor.position))
     }
   }
   @scene3d.fragment(parts)

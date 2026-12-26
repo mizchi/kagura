@@ -680,6 +680,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 ## 新しいゲームを始める
 
 - 入口は `kagura new <dir> --web [--template 2d|3d]`。素体のキャラクターから始めるときは `--3d`（原本は `examples/demos-3d/character_starter`）。雛形は遊べる小さなゲームで、`AGENTS.md` に作業手順、playkit の早見表、「やりたいこと→パッケージ」の表がある。
+- モデルが無いうちは、`index.json` の `cast` で役にブロックか素体を当てて作り、あとで差し替える（`docs/design/stand-ins.md`）。シーンのカメラは数字ではなく、役の `head()` と身長から置く。
 - 公開前のエンジンで試すときは `--link <このチェックアウト>`。`moon.work` に必要な module を並べる（`scripts/link-project.ts`）。
 - 動作の確認は `kagura play "click start" "hold right 40" "shot a.png"`。ブラウザも GPU も使わず、3D（`playkit/stage`）も描く。`--browser` で同じ操作を WebGPU で行う。
 - 雛形の原本は `cmd/kagura/templates/{web,kit,game2d,game3d,bare}`。`bare` は `--factory` 用。変えたら `just cli-build`。`AGENTS.md` に書いた関数名とパッケージ名が実在するかは `scripts/kagura-scaffold.test.ts` が確かめる。

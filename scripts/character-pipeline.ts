@@ -29,6 +29,7 @@ import {
   parseCharacterArgs,
   riggedProblems,
   riggingInput,
+  castCharacter,
   upsertCharacter,
 } from "./character-pipeline-utils.ts";
 import type { CharacterEntry, CharacterIndex } from "./character-pipeline-utils.ts";
@@ -133,6 +134,9 @@ async function main() {
   const options = parseCharacterArgs(process.argv.slice(2));
   const paths = characterPaths(options);
   const source = await readFile(options.image || options.glb);
+  const readIndex = async () => (existsSync(paths.index) ? await readJson<CharacterIndex>(paths.index) : null);
+  // A part that does not exist is noticed before anything is paid for.
+  if (options.role) castCharacter(await readIndex(), options.role, options.name);
   await mkdir(paths.work, { recursive: true });
 
   // A step is reused only while everything it was made from is the same.
@@ -223,10 +227,12 @@ async function main() {
     motions: CHARACTER_KINDS[options.kind].motions,
   };
   await withLock(paths.index, async () => {
-    const index = existsSync(paths.index) ? await readJson<CharacterIndex>(paths.index) : null;
+    const added = upsertCharacter(await readIndex(), entry);
+    // Before the model is replaced: the part may have gone meanwhile.
+    const index = options.role ? castCharacter(added, options.role, options.name) : added;
     // Inside the lock, because "just motion" adds to the same model.
     await replaceFile(paths.model, finished.bytes);
-    await writeJson(paths.index, upsertCharacter(index, entry));
+    await writeJson(paths.index, index);
   });
   log(
     "register",
@@ -235,7 +241,7 @@ async function main() {
   // A project of `kagura new --3d` keeps its assets in public/.
   const game = basename(resolve(options.game));
   const start = game === "public" ? `kagura dev ${dirname(resolve(options.game))}` : `just dev ${game}`;
-  log("play", `${start}, then open http://127.0.0.1:8080/?character=${options.name}`);
+  log("play", `${start}, then open http://127.0.0.1:8080/${options.role ? "" : `?character=${options.name}`}`);
 }
 
 main().catch((error) => {

@@ -14,6 +14,7 @@ import type { JobRecord, QueuedJob } from "./character-files.ts";
 import { finishRigged, prepareForRigging } from "./character-mesh.ts";
 import {
   CHARACTER_KINDS,
+  castCharacter,
   characterPaths,
   parseCharacterArgs,
   riggedProblems,
@@ -147,6 +148,7 @@ test("options are checked before anything is paid for", () => {
     [["knight", "--image", "k.png", "--faces", "0"], /invalid value/],
     [["knight", "--image", "k.png", "--texture-size", "1.5"], /invalid value/],
     [["knight", "--image"], /needs a value/],
+    [["knight", "--image", "k.png", "--role", ""], /needs a value/],
     [["knight", "--image", "k.png", "--typo", "1"], /unknown option/],
   ] satisfies [string[], RegExp][]) {
     assert.throws(() => parseCharacterArgs(argv), message);
@@ -182,6 +184,20 @@ test("registering again replaces the entry in place", () => {
     version: 1,
     characters: [{ id: "a", height: 2 }, { id: "b", height: 1 }],
   });
+});
+
+test("a new model takes over a part, and the rest of the cast stays", () => {
+  const cast = { rival: { character: "mannequin", height: 2, color: "#ff7366" }, gate: { height: 3 } };
+  const index = upsertCharacter({ version: 1, characters: [{ id: "mannequin" }], cast }, { id: "knight" });
+  assert.deepEqual(index.cast, cast);
+  assert.deepEqual(castCharacter(index, "rival", "knight"), {
+    version: 1,
+    characters: [{ id: "mannequin" }, { id: "knight" }],
+    cast: { ...cast, rival: { character: "knight", height: 2, color: "#ff7366" } },
+  });
+  assert.deepEqual(castCharacter(index, "gate", "knight").cast!.gate, { height: 3, character: "knight" });
+  assert.throws(() => castCharacter(index, "coach", "knight"), /no part coach \(there is: rival, gate\)/);
+  assert.throws(() => castCharacter(null, "coach", "knight"), /there is: none/);
 });
 
 test("two nodes that share a mesh keep their own places", async () => {

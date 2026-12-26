@@ -82,7 +82,9 @@ just dev arena3d
 just character knight "--image knight.png --game ../my-game/public"
 ```
 
-ブラウザで `?character=knight` を付けて開くと、素体の代わりに騎士が動く。常に使う場合は、`public/assets/characters/index.json` の先頭に移す。待機・歩行・走り・ジャンプ・攻撃は登録時に付いた動きになり、しゃがみ・転がる・倒れるなどは共通モーションのまま動く。登録したモデルの `motions` を `{}` にすると、すべて共通モーションになる。`act` に動きの名前を渡さない攻撃も同じ規則で決まる。
+ブラウザで `?character=knight` を付けて開くと、プレイヤーが騎士になる。ほかの人や、常に使う場合は、`--role rival` のように役を指定して作る。作ったあとなら、`public/assets/characters/index.json` の `cast` で、その役の `character` を `knight` にする。シーンのコードは変えなくてよい（[仮モデルで組み、あとで差し替える](../design/stand-ins.md)）。
+
+待機・歩行・走り・ジャンプ・攻撃は登録時に付いた動きになり、しゃがみ・転がる・倒れるなどは共通モーションのまま動く。登録したモデルの `motions` を `{}` にすると、すべて共通モーションになる。`act` に動きの名前を渡さない攻撃も同じ規則で決まる。
 
 共通モーションは人型用で、ドラゴンには使えない。共通モーションと素体は Quaternius の [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)（CC0）から `scripts/build-mannequin.ts` で作った。
 

@@ -19,6 +19,7 @@ import {
   "mizchi/kagura_engine@0.8.0",
   "mizchi/gfx@0.1.1",
   "mizchi/geom@0.8.0",
+  "mizchi/mesh3d@0.8.0",
   "mizchi/anim3d@0.8.0",
 }
 

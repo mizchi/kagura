@@ -294,6 +294,9 @@ jobs:
       # Studio is already installed and built here, so its unit tests only add
       # the headless scene builds they import.
       - name: Studio unit tests
+        # Takes seconds. A test file whose process does not end, such as one that
+        # leaves a shell open, would otherwise hold the runner for six hours.
+        timeout-minutes: 10
         run: just studio-headless-test
 
   native-linux:

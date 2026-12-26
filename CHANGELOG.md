@@ -14,6 +14,8 @@ All notable changes to this project will be documented in this file.
   `factory/run.ts`, and the steps of the guard kit are `.ts` too. The CLI's host is
   TypeScript as well: from a checkout run `node cmd/kagura/main.ts`. The tools in
   `scripts/` have the extension `.ts` instead of `.mjs`; Node.js 24 runs them directly.
+- `kagura_game/avatar3d.AvatarSpec` has a new field, `stand_in`. Code that writes such a
+  struct out has to set it; `parse_character_list` does.
 - Remove `-lwgpu_native` and the `KAGURA_NATIVE_WGPU_*` variables from the
   `cc-link-flags` of native executables. Those variables are gone, and wgpu-native
   v27 cannot be linked next to v29. An executable that imports
@@ -118,6 +120,17 @@ All notable changes to this project will be documented in this file.
   look through a `@stage.View`, in 2D through a `@kit.Camera`. `@testing.watch` plays a
   scene and skips it at every step. A skip also stops the sounds that the scene started;
   without playkit, `Director::new(skipped=…)` tells when to.
+- `kagura_playkit`: `Canvas::cutscene`, `Canvas::present` and `Canvas::held_spot` give a
+  game that draws with the engine itself the same speech box, Japanese letters and
+  clicks. The coach of the `--3d` starter speaks Japanese with them.
+- `kagura_game/avatar3d`: build a game before its models exist. `cast` in the character
+  list says who plays each part; `Role::block` puts a block there, and `Role::dress` the
+  model once there is one, in the same size. `head`, `facing`, `is_stand_in` and
+  `missing` help to write scenes that outlast the change and to see what is still to
+  do. `just character` takes `--role`. The `--3d` starter works this way.
+- `kagura_game/avatar3d.AvatarError` prints its message, for example which part of the
+  cast names a character that does not exist, and no longer only its own name.
+- `kagura play`: `expect state <path> == []` holds for an empty list.
 - `kagura_playkit.Camera` and `Canvas::through`: draw a map larger than the screen, or a
   part of it enlarged. Buttons and areas on it are pressed where they appear.
 - Three games have a scene: the general in `tower_defense`, the flagship in `ship` and

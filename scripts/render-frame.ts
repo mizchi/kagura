@@ -224,8 +224,8 @@ async function main(argv: string[]) {
     // a reviewer must not read it as the whole frame.
     process.stderr.write(
       `warning: ${meta.skipped_commands} draw command(s) were skipped -- ` +
-        "the CPU rasterizer only draws 2D geometry, so any 3D content is missing " +
-        "from this frame\n",
+        "the CPU rasterizer draws 2D and plain lit 3D only, so other 3D content is " +
+        "missing from this frame\n",
     );
   }
   return 0;

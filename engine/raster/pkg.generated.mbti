@@ -19,6 +19,7 @@ pub struct RasterTarget {
   mut drawn_triangles : Int32
   mut next_image_id : Int32
   mut next_shader_id : Int32
+  // private fields
 }
 pub fn RasterTarget::begin(Self, @gfx.RenderPassDesc) -> Unit raise
 pub fn RasterTarget::clear(Self, @gfx.Color) -> Unit

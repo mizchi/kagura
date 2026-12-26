@@ -13,9 +13,10 @@
 ///
 /// Scope: the 2D command shape kagura's `@renderer2d` emits -- vertices are
 /// `[x_ndc, y_ndc, u, v]`, the uniform is an RGBA dword quad, and the shader
-/// samples one texture. 3D commands (`vertex_stride_hint` 8 or 16) carry a
-/// depth buffer and a projection this backend does not model; they are
-/// counted in `skipped_commands` rather than drawn wrong.
+/// samples one texture -- and the 3D commands of the plain lit shaders of
+/// `@draw3d` (`lit3d.mbt`). A command with any other shader for 3D (PBR,
+/// skinning, instances, or the game's own) is counted in `skipped_commands`
+/// rather than drawn wrong.
 
 ///|
 /// A source image the rasterizer can sample. Ids match
@@ -40,6 +41,8 @@ pub struct RasterTarget {
   mut height : Int32
   mut pixels : Array[Int32]
   textures : Array[RasterTexture]
+  /// The nearest solid so far, 0 to 1. Empty until a frame has one.
+  priv mut depth : FixedArray[Double]
   /// Commands the backend refused to draw rather than draw incorrectly.
   mut skipped_commands : Int32
   /// Triangles actually rasterized, across every command since the last clear.
@@ -57,6 +60,7 @@ pub fn RasterTarget::new(width : Int32, height : Int32) -> RasterTarget {
     height: h,
     pixels: Array::make(w * h * 4, 0),
     textures: [],
+    depth: [],
     skipped_commands: 0,
     drawn_triangles: 0,
     next_image_id: 1,
@@ -79,6 +83,7 @@ pub fn RasterTarget::clear(self : RasterTarget, color : @gfx.Color) -> Unit {
     self.pixels[base + 2] = b
     self.pixels[base + 3] = a
   }
+  self.depth = []
   self.skipped_commands = 0
   self.drawn_triangles = 0
 }
@@ -99,6 +104,7 @@ pub fn RasterTarget::resize_target(
   self.width = w
   self.height = h
   self.pixels = Array::make(w * h * 4, 0)
+  self.depth = []
 }
 
 ///|
@@ -205,35 +211,38 @@ pub fn RasterTarget::draw_command(
   self : RasterTarget,
   cmd : @gfx.DrawTrianglesCommand,
 ) -> Int32 {
-  let stride = resolve_vertex_stride(cmd)
-  if stride != 4 {
+  let lit = lit_of(cmd)
+  if (lit is None && resolve_vertex_stride(cmd) != 4) ||
+    cmd.vertex_data.length() < 12 ||
+    cmd.indices.length() < 3 {
     self.skipped_commands = self.skipped_commands + 1
     return 0
   }
-  if cmd.vertex_data.length() < 12 || cmd.indices.length() < 3 {
-    self.skipped_commands = self.skipped_commands + 1
-    return 0
-  }
-  let color = decode_uniform_color(cmd.uniform_dwords)
   let texture = if cmd.src_image_ids.length() > 0 {
     self.find_texture(cmd.src_image_ids[0])
   } else {
     None
   }
   let equation = cmd.blend.to_equation()
+  let draw : (Int32, Int32, Scissor) -> Int32 = match lit {
+    Some(lit) =>
+      (start, count, scissor) => {
+        self.draw_lit_range(cmd, start, count, scissor, lit, texture, equation)
+      }
+    None => {
+      let color = decode_uniform_color(cmd.uniform_dwords)
+      (start, count, scissor) => {
+        self.draw_index_range(
+          cmd, start, count, scissor, color, texture, equation,
+        )
+      }
+    }
+  }
   let mut drawn = 0
   if cmd.dst_regions.length() == 0 {
     let scissor = self.clip_scissor(0, 0, self.width, self.height)
     drawn = drawn +
-      self.draw_index_range(
-        cmd,
-        cmd.index_offset,
-        cmd.indices.length() - cmd.index_offset,
-        scissor,
-        color,
-        texture,
-        equation,
-      )
+      draw(cmd.index_offset, cmd.indices.length() - cmd.index_offset, scissor)
   } else {
     let mut cursor = cmd.index_offset
     for region in cmd.dst_regions {
@@ -243,16 +252,7 @@ pub fn RasterTarget::draw_command(
         region.width,
         region.height,
       )
-      drawn = drawn +
-        self.draw_index_range(
-          cmd,
-          cursor,
-          region.index_count,
-          scissor,
-          color,
-          texture,
-          equation,
-        )
+      drawn = drawn + draw(cursor, region.index_count, scissor)
       cursor = cursor + region.index_count
     }
   }

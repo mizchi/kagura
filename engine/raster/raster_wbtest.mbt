@@ -449,7 +449,7 @@ test "an unregistered texture id samples as white, like an unbound GPU slot" {
 }
 
 ///|
-test "3D commands are counted as skipped rather than drawn as garbage" {
+test "3D commands of an unknown shader are counted as skipped rather than drawn as garbage" {
   let target = RasterTarget::new(4, 4)
   target.clear(@gfx.new_color(0.0, 0.0, 0.0, 1.0))
   let base = quad_command(

@@ -61,7 +61,7 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 
 | 部品 | 役割 |
 |---|---|
-| `engine/raster/` | `@gfx.GraphicsDriver` の CPU 実装。NDC 三角形・scissor・uniform 色・テクスチャ・blend equation |
+| `engine/raster/` | `@gfx.GraphicsDriver` の CPU 実装。NDC 三角形・scissor・uniform 色・テクスチャ・blend equation と、基本の陰影の 3D |
 | `engine/headless.mbt` | N tick 進めて 1 フレーム描く（全ターゲット） |
 | `engine/headless_js.mbt` | `__kaguraHeadless` の読み取りと PNG の publish（js のみ） |
 | `assets/web/kagura-headless-frame.js` | Node 側ホスト。viewport スタブと module 再実行 |
@@ -69,9 +69,9 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 
 **限界（黙って嘘をつかないための約束）:**
 
-- CPU ラスタライザが描くのは **2D コマンドだけ**。3D（`vertex_stride_hint` 8 / 16）は
-  深度もプロジェクションも持たないので描かず、`skipped_commands` に数える。
-  `just render` はその数を warning で出す。3D の目視は実ブラウザか native の `--backend gpu` で行う
+- CPU ラスタライザが描く 3D は **`@draw3d` の基本の陰影（`shader3d_lit*` の 3 つ）だけ**。
+  PBR・影・skinning・instancing・自作のシェーダーは描かず、`skipped_commands` に数える。
+  `just render` はその数を warning で出す。それらの目視は実ブラウザか native の `--backend gpu` で行う
 - **アトラスのテクスチャは載る。** `@gfx.GraphicsDriver` に upload が無く、実バックエンドは
   `web_runtime_hooks` から直接 GPU に送っているので、headless の間だけ hooks が
   source image を `globalThis.__kaguraSourceImages` に出し、engine が拾って
@@ -342,7 +342,7 @@ baseline と並べて見て、意図した変更なら `just frame-vrt-update`�
 
 | 拒否 | 理由 |
 |---|---|
-| `skipped_commands > 0`（3D を含む） | シーンの欠落を焼き付けて永久に通る |
+| `skipped_commands > 0`（描けない 3D を含む） | シーンの欠落を焼き付けて永久に通る |
 | ほぼ単色のフレーム | 落ちない baseline はカバレッジではない。意図的なら entry に `allowUniform` で理由を書く |
 
 `allowUniform` の唯一の使用例が `sprite_anim` の 4 エントリ。アトラスの 1 セルを
@@ -561,9 +561,9 @@ example だけ回す。対象は各パッケージの supported_targets から�
 レポートは `output/ui-matrix-native/<example>/` に出る。macOS CIは `--all` で回す。
 
 3D ゲームの HUD は `just ui-matrix hacknslash_3d --backend gpu` で見る。
-native wgpu の readback。3D は描かれず、その数をレポートの `skippedCommands` に残す。ピクセル baseline は貼らない（機械で揺れる）。integrity と
+native wgpu の readback。ピクセル baseline は貼らない（機械で揺れる）。integrity と
 blank 拒否と snapshot state で見る。JS CI には入れない。playing は HUD を `ctx.dst`
-に載せる。3D ジオメトリは native renderer が未対応。
+に載せる。
 GPU エントリは `examples/games/hacknslash_3d/native/` で、ゲーム本体は
 `app/` library。`native_runtime_hooks` は js+native の main パッケージから import できない。
 
@@ -649,7 +649,7 @@ releaseへの検証用状態の指定が拒否されることも確認する。
 | やりたいこと | 状況 |
 |---|---|
 | 2D フレームの自動キャプチャ | **できる**（1.5）。native 経路 `just capture` は実 GPU の 2D 用 |
-| 3D フレームの browser 抜きキャプチャ | **未対応**。native renderer は 2D だけを描き、3D は `skipped_commands` に数える |
+| 3D フレームの browser 抜きキャプチャ | **できる**。native の `--backend gpu` は全部、CPU ラスタライザは基本の陰影だけを描き、残りは `skipped_commands` に数える |
 | VRT の gating 化 | **2D は完了**（5.5、CI が `just frame-vrt` を回している）。3D と実 GPU 経路は [#8](https://github.com/mizchi/kagura/issues/8) のまま |
 | 状態 × 解像度マトリクス | **2D入力レシピの全走査を実装**（9）。JS は `just ui-matrix --all`。native は js-only を除いて `--all --backend native`。MoonBit初期状態APIも実装済み（9.2、[#13](https://github.com/mizchi/kagura/issues/13)） |
 | i18n ストレス | **実装済み**（`just ui-i18n-stress` / `just ui-matrix-gates --i18n`）。既定は DE 風の単語膨張。scene label は矩形=文字幅なのでゲームは advisory。`--profiles all` で全角・RTL・絵文字・桁溢れと missing glyph |

@@ -267,7 +267,7 @@ $ vlmkit diff png frame-base.png frame-cur.png --elements-json ui-elements.json
 > **実装済み（別解）**: native への一般化ではなく、**CPU ラスタライザ**で解決した。
 > `@gfx.GraphicsDriver` を CPU で実装すれば、game が GPU に送るのと同じコマンド列を
 > そのまま `Array[Int]` に描ける。GPU も window も wgpu-native も要らないので、
-> native capture の一般化より移植性が高い。制約は 2D 限定（3D は深度とプロジェクションが要る）。
+> native capture の一般化より移植性が高い。3D は `@draw3d` の基本の陰影だけを描く。
 > アトラスのテクスチャも載る（hooks が headless の間だけ source image を global に
 > 出し、engine が rasterizer に登録する）。詳細は `ui-verification-runbook.md` の 1.5。
 

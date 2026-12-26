@@ -50,7 +50,7 @@ pub(all) struct HeadlessFrame {
   frames : Int32
   /// RGBA8, `width * height * 4` entries.
   pixels : Array[Int32]
-  /// Draw commands the CPU rasterizer declined (3D geometry). A non-zero
+  /// Draw commands the CPU rasterizer declined (most 3D shaders). A non-zero
   /// count means the PNG is missing part of the scene, so callers must
   /// surface it rather than treat the frame as complete.
   skipped_commands : Int32

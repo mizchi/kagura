@@ -1,5 +1,14 @@
 import {
   "mizchi/gfx",
+  "mizchi/kagura_engine/draw3d",
 }
+
+import {
+  "moonbitlang/core/math",
+  "mizchi/geom/camera3d",
+  "mizchi/geom/math3d",
+  "mizchi/kagura_engine/light3d",
+  "mizchi/mesh3d",
+} for "wbtest"
 
 warnings = "-6-29-53-68"

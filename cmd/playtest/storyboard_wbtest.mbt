@@ -5,6 +5,11 @@ fn panel(shot : Int32, text : String, src : String) -> Json {
     "shot": shot,
     "by": "",
     "text": text,
+    "stand_ins": if text == "" {
+      []
+    } else {
+      ["line", "voice <a>"]
+    },
     "ticks": 90,
     "src": src,
   }
@@ -52,14 +57,22 @@ test "the page shows each panel, and what differs from the earlier one" {
   assert_false(alone.contains("<門>"))
   assert_true(alone.contains("カット2 ・ 1.5秒"))
   assert_true(alone.contains("台詞なし"))
-  assert_true(alone.contains("仮モデルは guard。"))
+  assert_true(alone.contains("まだ仮のもの: <span class=\"tag\">guard<"))
+  assert_true(alone.contains(">仮の台詞</span>"))
+  assert_true(alone.contains(">仮の声 &lt;a&gt;</span>"))
   assert_false(alone.contains("この場面はありません"))
+  // From before lines had stand-ins.
   let before = board([panel(1, "門", "data:a"), panel(3, "", "data:c")])
+    .replace(
+      old="\"stand_ins\":[\"guard\"]",
+      new="\"stand_ins\":[\"guard\",\"sound gate\"]",
+    )
+    .replace(old="\"stand_ins\":[\"line\",\"voice <a>\"],", new="")
   let compared = storyboard_page(now, before)
   for
     part in [
       "絵は同じ", "前の台詞: <p>門</p>", "追加", "今はない", "この場面はありません",
-      "src=\"data:c\"", "仮モデルは、前が guard、今が guard。",
+      "src=\"data:c\"", "まだ仮のもの: <span class=\"tag\">guard<", "前は仮だったもの: <span class=\"tag\">音 gate<",
     ] {
     assert_eq((part, compared.contains(part)), (part, true))
   }

@@ -1,5 +1,7 @@
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
   "mizchi/atlas",
   "mizchi/geom/vector",
   "mizchi/gfx",
@@ -7,6 +9,7 @@ import {
   "mizchi/kagura_core/cutscene",
   "mizchi/kagura_core/playtest",
   "mizchi/kagura_core/random",
+  "mizchi/kagura_core/soundfile",
   "mizchi/kagura_engine" @engine,
   "mizchi/kagura_engine/runtime",
   "mizchi/kagura_platform/fetch",
@@ -25,5 +28,6 @@ options(
     "host_js.mbt": [ "js" ],
     "host_native.mbt": [ "native" ],
     "sound_wbtest.mbt": [ "js" ],
+    "sounds_js_wbtest.mbt": [ "js" ],
   },
 )

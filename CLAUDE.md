@@ -683,7 +683,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 ## 新しいゲームを始める
 
 - 入口は `kagura new <dir> --web [--template 2d|3d]`。素体のキャラクターから始めるときは `--3d`（原本は `examples/demos-3d/character_starter`）。雛形は遊べる小さなゲームで、`AGENTS.md` に作業手順、playkit の早見表、「やりたいこと→パッケージ」の表がある。
-- モデルが無いうちは、`index.json` の `cast` で役にブロックか素体を当てて作り、あとで差し替える（`docs/design/stand-ins.md`）。シーンのカメラは数字ではなく、役の `head()` と身長から置く。
+- モデルが無いうちは、`index.json` の `cast` で役にブロックか素体を当てて作り、あとで差し替える（`docs/design/stand-ins.md`）。台詞は `draft=true` と `voice` の名前、音は `@kit.Sounds` の名前で置いておき、`assets/sounds/index.json` にファイルを足す。シーンのカメラは数字ではなく、役の `head()` と身長から置く。
 - 公開前のエンジンで試すときは `--link <このチェックアウト>`。`moon.work` に必要な module を並べる（`scripts/link-project.ts`）。
 - 動作の確認は `kagura play "click start" "hold right 40" "shot a.png"`。ブラウザも GPU も使わず、3D（`playkit/stage`）も描く。`--browser` で同じ操作を WebGPU で行う。
 - 雛形の原本は `cmd/kagura/templates/{web,kit,game2d,game3d,bare}`。`bare` は `--factory` 用。変えたら `just cli-build`。`AGENTS.md` に書いた関数名とパッケージ名が実在するかは `scripts/kagura-scaffold.test.ts` が確かめる。
@@ -695,7 +695,7 @@ FFI で `FixedArray` を渡す方法自体は動く（`#unsafe_skip_stub_check` 
 - native の保存は、ウィンドウを開く `mizchi/native_runtime_hooks` だけが登録する。`services.install()` に移さないこと。ゲームの native テストも通るので、手元の保存を書き換えてしまう。
 - native の `platform_native/services` は GPU を必要とせず、起動 hook が早期に登録する。キャプチャ設定はウィンドウ初期化前に読まれる。
 - engine の runtime / capture / atlas はこの契約を使う。OS ファイル操作・時計・fetch を engine に戻さない。
-- 再生時間は `core/anim3d/playback`（独立 anim3d module の循環依存を避ける配置）、粒子の運動は `core/particle3d`、矩形配置は `core/packing2d`、統計は `core/statistics`、ゲームの規則に使う乱数は `core/random`、マスの盤と経路の探索は `core/grid2d`、カットシーンの台本と進行は `core/cutscene`（使い方は `docs/design/cutscenes.md`）。
+- 再生時間は `core/anim3d/playback`（独立 anim3d module の循環依存を避ける配置）、粒子の運動は `core/particle3d`、矩形配置は `core/packing2d`、統計は `core/statistics`、ゲームの規則に使う乱数は `core/random`、マスの盤と経路の探索は `core/grid2d`、カットシーンの台本と進行は `core/cutscene`（使い方は `docs/design/cutscenes.md`）、音声ファイルの長さは `core/soundfile`。
 - 手書き Web ホストの原本は `platform_web/host`。`assets/web` を直接編集せず `just web-runtime-build` で同期する。型宣言の原本は各 ESM package の `exports.d.ts`。
 - `benchmarks` と `experiments` は非公開の利用側。ライブラリから依存しない。
 - `cmd/` も非公開の利用側。CLI は既存の dev/build/Studio 処理を呼び、引数の方針を手書き JS に複製しない。検証は `just cli-test` / `just cli-e2e`。

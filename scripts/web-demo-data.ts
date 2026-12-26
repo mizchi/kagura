@@ -435,7 +435,7 @@ const RAW_DEMO_PAGES: RawDemoPage[] = [
       "WASD / arrow keys: run (Shift: walk)",
       "Space: jump, F: punch, R: roll, C: crouch",
       "F near the yellow one: talk (Space: next, hold Esc: skip)",
-      "Drag or Q/E: look around",
+      "Drag or Q/E: look around, M: mute",
     ],
     tags: ["Animation", "3D"],
     sourcePath: "examples/demos-3d/character_starter/game.mbt",

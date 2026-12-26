@@ -84,12 +84,23 @@ fn host_tone(
 }
 
 ///|
+fn host_record(_file : Int32, _bytes : Bytes, done : (Bool) -> Unit) -> Unit {
+  done(true)
+}
+
+///|
+fn host_recording(_id : Int32, _file : Int32, _gain : Double) -> Unit {
+  ()
+}
+
+///|
 fn host_hush(_ids : FixedArray[Int32]) -> Unit {
   ()
 }
 
 ///|
-fn toggle_mute() -> Unit {
+/// The desktop build is silent.
+pub fn toggle_mute() -> Unit {
   ()
 }
 

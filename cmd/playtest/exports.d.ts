@@ -59,9 +59,10 @@ export interface Storyboard {
   beside: string;
   /** Whether the scene was played to its end. */
   complete: boolean;
-  /** Parts that wait for their finished model. */
+  /** What waits for its finished version: `stand_ins` of the state, and of the panels. */
   stand_ins: string[];
-  panels: {picture: string; scene: string; shot: number; by: string; text: string; ticks: number}[];
+  /** `stand_ins` of a panel is about its line: "line" for a draft, "voice name" for a voice to be recorded. */
+  panels: {picture: string; scene: string; shot: number; by: string; text: string; stand_ins: string[]; ticks: number}[];
 }
 /**
  * What a script writes, as JSON:

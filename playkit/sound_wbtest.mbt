@@ -20,6 +20,11 @@ extern "js" fn listen() -> Unit =
   #|       heard.push(made);
   #|       return made;
   #|     }
+  #|     createBufferSource() {
+  #|       const made = node({ start: () => { made.from = made.buffer; }, stop(at) { made.end = at; } });
+  #|       heard.push(made);
+  #|       return made;
+  #|     }
   #|   };
   #|   globalThis.__playkitTestHeard = heard;
   #|   delete globalThis.__playkitAudio;
@@ -55,7 +60,7 @@ extern "js" fn remembered() -> Int32 =
 ///|
 extern "js" fn stop_listening() -> Unit =
   #| () => {
-  #|   for (const name of ["AudioContext", "__playkitTestHeard", "__playkitAudio", "__playkitNotes"]) delete globalThis[name];
+  #|   for (const name of ["AudioContext", "__playkitTestHeard", "__playkitAudio", "__playkitNotes", "__playkitMuted"]) delete globalThis[name];
   #| }
 
 ///|

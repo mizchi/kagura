@@ -107,6 +107,10 @@ fx.pop(x, y, "+5", color)   fx.burst(x, y, color, count=20)   fx.shake(10)   fx.
 fx.shaken(canvas, () => { ... })                // what is drawn inside shakes
 @kit.play(Coin, pitch=1.2)  // Tick Place Coin Shoot Hit Hurt Deny Start LevelUp Win Lose
 @kit.tone(440, 880, 120, wave="square", delay=60, volume=0.04)   // Hz, Hz, milliseconds
+let sounds = @kit.Sounds::new({ "gate": () => @kit.tone(90, 60, 900) }) // sounds that will be files: each
+sounds.play("gate")         // with what to hear until then. `public/assets/sounds/index.json` names the files:
+                            // {"version": 1, "sounds": {"gate": {"file": "./assets/sounds/gate.ogg", "volume": 0.6}}}
+                            // WAV, Ogg or MP3. `@kit.run(..., sounds~)` loads them
 
 // screens: buttons are "start" and "retry"; `next="つぎの面"` adds a "next" button
 @kit.title_card(canvas, title~, goal~, steps=[{ icon, color, text }], controls~)
@@ -237,6 +241,8 @@ fn Game::arrival(self : Game) -> @cutscene.Cutscene[@stage.View] {
                             // gets there in 40 steps; without blend it is a cut. Lasts until the next shot
                             // in 2D: (camera, _) => camera.framing(hero.x, hero.y, zoom=3)
   ..line("来たか。", by="門番") // until Space, Enter or a press; with ticks=90 it leaves by itself
+                            // draft=true: the words are not final. voice="gate_1": a recording in the list of
+                            // `sounds`, now or later, for @kit.Cutscenes::new(sounds~); ticks then follow it
   ..during(60, t => self.gate = t) // t from 0 to 1, while the steps go on. Set a value, do not add
   ..wait(60)
   ..cue(() => @kit.play(Hit))      // only to see or hear: left out when skipped, which also stops its sounds
@@ -251,6 +257,9 @@ Test every scene: `@testing.watch(() => { ...a game in which it was just played.
 finds words the font lacks and anything that is different after a skip. If the snapshot has a clock, pass `state=`.
 Look at it: `kagura play "click start" "storyboard storyboards/arrival"` plays the next scene to its end and puts
 a picture of every line and shot on one page. Add `beside <older folder>` to compare before and after a change.
+Draft lines and missing voices are marked there. For a test of what is left, put
+`[..cutscenes.stand_ins(self.arrival()), ..sounds.stand_ins()]` into the snapshot as `stand_ins`, and before a
+release `expect state stand_ins == []`.
 
 ## Which package for what
 

@@ -87,6 +87,7 @@ test('new --3d writes the character starter with its models', t => {
   }
   assert.ok(readFileSync(join(destination, characters, 'motions.glb')).equals(readFileSync(join(example, 'assets/characters/motions.glb'))));
   assert.match(readFileSync(join(destination, characters, 'LICENSE.txt'), 'utf8'), /CC0/);
+  assert.deepEqual(JSON.parse(readFileSync(join(destination, 'public/assets/sounds/index.json'), 'utf8')), {version: 1, sounds: {}});
   assert.equal(JSON.parse(readFileSync(join(destination, 'playtests/knock-down.json'), 'utf8')).project, '..');
 });
 

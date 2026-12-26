@@ -523,3 +523,136 @@ test "a game is told when a scene begins, and when it is skipped before its fact
   director.skip()
   assert_eq(since(), ["skipped", "c fact"])
 }
+
+///|
+/// A director that writes down what is said, and knows these recordings.
+fn dubbed(
+  voices : Map[String, Voice],
+  skip_ticks~ : Int32 = 5,
+) -> (Director[At], Array[String]) {
+  let heard : Array[String] = []
+  let director : Director[At] = Director::new(
+    skip_ticks~,
+    letters=1.0,
+    voices=name => voices.get(name),
+    says=name => heard.push(name),
+  )
+  (director, heard)
+}
+
+///|
+test "a timed line stays for as long as its recording takes" {
+  let ticks = (voices : Map[String, Voice]) => {
+    let (director, heard) = dubbed(voices)
+    director.play(scene("s")..line("one two", ticks=20, voice="a")..wait(5))
+    let mut ticks = 0
+    while director.is_playing() {
+      director.step()
+      ticks += 1
+    }
+    (ticks, heard)
+  }
+  debug_inspect(ticks(Map([])), content="(26, [\"a\", \"\"])")
+  let voice = (ticks : Int32) => {
+    Map([("a", ({ ticks, stand_in: false, } : Voice))])
+  }
+  // It ends by itself, so nothing cuts it off.
+  debug_inspect(ticks(voice(90)), content="(96, [\"a\"])")
+  debug_inspect(ticks(voice(10)), content="(16, [\"a\"])")
+  // The words need seven ticks to appear.
+  debug_inspect(ticks(voice(2)), content="(13, [\"a\"])")
+}
+
+///|
+test "turning the page or skipping stops the voice" {
+  let voices : Map[String, Voice] = Map([("a", { ticks: 50, stand_in: false, })])
+  let (director, heard) = dubbed(voices)
+  director.play(scene("s")..line("one", voice="a")..line("two", voice="a"))
+  director.run_for(10)
+  assert_eq(heard, ["a"])
+  director.step(advance=true)
+  assert_eq(heard, ["a", "", "a"])
+  // Read after it was heard to its end.
+  director.run_for(60)
+  assert_eq(heard, ["a", "", "a"])
+  director.step(advance=true)
+  assert_eq(heard, ["a", "", "a"])
+  director.play(scene("s")..line("one", voice="a")..line("two", voice="a"))
+  director.run_for(3)
+  director.skip()
+  assert_eq(heard, ["a", "", "a", "a", ""])
+}
+
+///|
+test "a scene with recordings ends alike when it is skipped" {
+  let voices : Map[String, Voice] = Map([("a", { ticks: 40, stand_in: true, })])
+  let uneven = uneven_skips(
+    () => {
+      let log : Array[String] = []
+      let (director, _) = dubbed(voices)
+      director.play(
+        scene("s")
+        ..during(30, t => if t == 1.0 { log.push("during") })
+        ..line("one", ticks=10, voice="a")
+        ..fact(() => log.push("after a"))
+        ..during(20, t => if t == 1.0 { log.push("again") })
+        ..line("two", ticks=10, voice="b")
+        ..fact(() => log.push("after b")),
+      )
+      (director, log)
+    },
+    director=game => game.0,
+    step=(game, _) => game.0.step(),
+    state=game => game.1.join(", "),
+  )
+  assert_eq(uneven, [])
+}
+
+///|
+test "what is not finished is listed, and told with its line" {
+  let (director, _) = dubbed(
+    Map([
+      ("a", { ticks: 9, stand_in: false, }),
+      ("b", { ticks: 9, stand_in: true, }),
+    ]),
+  )
+  let scene = scene("s")
+    ..line("one", voice="a")
+    ..line("two", voice="b", draft=true)
+    ..line("three", voice="c")
+    ..line("three", voice="c")
+    ..line("four")
+  assert_eq(director.stand_ins(scene), ["s: two", "voice b", "voice c"])
+  director.play(scene)
+  let told = () => {
+    guard director.report() is Object(report) else { return "" }
+    let pick = (key : String) => report.get(key).unwrap_or(null).stringify()
+    "\{pick("line")} \{pick("stand_ins")} \{pick("speaking")}"
+  }
+  let lines = []
+  for _ in 0..<5 {
+    director.run_for(8)
+    lines.push(told())
+    director.run_for(4)
+    lines.push(told())
+    director.step(advance=true)
+    director.step()
+  }
+  debug_inspect(
+    lines,
+    content=(
+      #|[
+      #|  "\"one\" null true",
+      #|  "\"one\" null null",
+      #|  "\"two\" [\"line\",\"voice b\"] null",
+      #|  "\"two\" [\"line\",\"voice b\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"three\" [\"voice c\"] null",
+      #|  "\"four\" null null",
+      #|  "\"four\" null null",
+      #|]
+    ),
+  )
+}

@@ -256,17 +256,22 @@ fn[G : Game] Runner::step(self : Runner[G]) -> Unit {
 ///|
 /// Run a game in the page's canvas, or in the headless renderer when
 /// `kagura play` or `just render` asked for a frame. The pictures in `sheets`
-/// start loading at once and are drawn as soon as they have arrived.
+/// and the files of `sounds` start loading at once and are used as soon as they
+/// have arrived.
 pub fn[G : Game] run(
   game : G,
   title~ : String,
   width~ : Int32 = 960,
   height~ : Int32 = 540,
   sheets~ : Array[Sheet] = [],
+  sounds? : Sounds,
 ) -> Unit {
   @hooks.install("#app")
   for sheet in sheets {
     sheet.load()
+  }
+  if sounds is Some(sounds) {
+    sounds.load()
   }
   let runner = Runner::new(game, width, height, title~)
   let script = headless_script()
@@ -279,7 +284,10 @@ pub fn[G : Game] run(
     () => runner.game.snapshot(),
     () => spots_json(runner.current().spots()).stringify(),
     () => runner.tick,
-    () => sheets.iter().all(sheet => sheet.settled()),
+    () => {
+      sheets.iter().all(sheet => sheet.settled()) &&
+      sounds.map_or(true, sounds => sounds.settled())
+    },
     source => runner.read(source),
     lines => {
       played = true

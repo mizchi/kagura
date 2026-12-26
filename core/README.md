@@ -9,6 +9,7 @@
 `packing2d` は矩形配置、`particle3d` は粒子の生成・運動・寿命、`statistics` は数値集計を担当します。
 `random` は種から同じ列を返す乱数、`grid2d` は四角いマスの盤（番号と座標の変換、隣のマス、直線、移動費用の広がりと最短の道）です。
 `cutscene` はカットシーンの台本と進行で、許す操作と映すカメラを答えます（[使い方](../docs/design/cutscenes.md)）。
+`soundfile` は WAV・Ogg・MP3 の長さを、復号せずに読みます。台詞の声の長さに使います。
 `meshopt` は meshoptimizer の頂点・index コーデックとフィルタの復号で、`engine/gltf` が `EXT_meshopt_compression` の読み込みに使います。
 再生時間の `Timeline` は独立 module 内の `anim3d/playback` にあり、2D・3D・Web ビューアで共有します。
 

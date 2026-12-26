@@ -5,7 +5,9 @@ fn Game::near_coach(self : Game) -> Bool {
 }
 
 ///|
-/// A scene inside the game: the coach presents the rival, who walks up.
+/// A scene inside the game: the coach presents the rival, who walks up. The words
+/// are a `draft`: write your own. `voice` names their recordings in
+/// `assets/sounds/index.json`; without one, nobody speaks.
 fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
   let (player, rival, coach) = (self.player, self.rival, self.coach)
   let start = rival.position
@@ -37,7 +39,12 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
     coach.look_at(player)
   })
   ..shot(blend=40, (camera, _) => over_shoulder(camera, player, coach))
-  ..line("ほら、相手が来た。", by="コーチ")
+  ..line(
+    "ほら、相手が来た。",
+    by="コーチ",
+    voice="lesson_1",
+    draft=true,
+  )
   // After a fight it may still be on the ground.
   ..until("the rival is up", () => rival.health > 0, limit=300)
   ..shot(over=ticks + 60, (camera, t) => {
@@ -50,8 +57,18 @@ fn Game::lesson(self : Game) -> @cutscene.Cutscene[@camera3d.Camera3D] {
     rival.walk(ahead.scale(if t < 1.0 { walk_speed } else { 0.0 }))
   })
   ..wait(ticks + 20)
-  ..cue(() => if rival.avatar is Some(avatar) { avatar.act(ahead) })
-  ..line("三回当てれば倒せる。やってみよう。", by="コーチ")
+  ..cue(() => {
+    if rival.avatar is Some(avatar) {
+      avatar.act(ahead)
+    }
+    self.sounds.play("swing")
+  })
+  ..line(
+    "三回当てれば倒せる。やってみよう。",
+    by="コーチ",
+    voice="lesson_2",
+    draft=true,
+  )
   ..fact(() => rival.stand_up())
 }
 

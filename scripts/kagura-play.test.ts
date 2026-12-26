@@ -170,7 +170,7 @@ test('a storyboard is written as pictures and a page, and stands beside an earli
   assert.equal(second.status, 0, second.text);
   assert.deepEqual(['01.png', '02.png', '03.png', 'mine.png'].map(name => existsSync(join(project, 'boards/after', name))), [true, true, false, true]);
   const page = readFileSync(join(project, 'boards/after/index.html'), 'utf8');
-  assert.match(page, /前が guard、今が なし/);
+  assert.match(page, /まだ仮のもの: なし<br>前は仮だったもの: <span class="tag">guard</);
   assert.equal(page.match(/<img src="data:image\/png;base64,/g)?.length, 4);
 
   // One that cannot be read leaves what is there alone, and so does one that would delete another file.
@@ -194,7 +194,7 @@ test('a storyboard is written as pictures and a page, and stands beside an earli
   // Beside itself, however it is written: what was there before.
   const again = play('key f', 'storyboard boards/before beside ./boards//before/');
   assert.equal(again.status, 0, again.text);
-  assert.match(readFileSync(join(project, 'boards/before/index.html'), 'utf8'), /前が guard、今が なし/);
+  assert.match(readFileSync(join(project, 'boards/before/index.html'), 'utf8'), /前は仮だったもの: <span class="tag">guard</);
 
   const alone = play('key f', 'storyboard boards/alone beside boards/none');
   assert.equal(alone.status, 0, alone.text);

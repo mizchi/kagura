@@ -24,6 +24,7 @@ fn fetch_file(url : String, done : (Bytes) -> Unit raise) -> Unit {
 /// The cast, the shared motions and then the models. Everyone is a block until
 /// their model is there, and stays one when it cannot be read.
 fn Game::load(self : Game) -> Unit {
+  self.sounds.load()
   fetch_file("./assets/characters/index.json", fn(list) raise {
     let list = @utf8.decode(list)
     let characters = @avatar3d.parse_character_list(list)

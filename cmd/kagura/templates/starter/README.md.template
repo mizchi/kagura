@@ -20,6 +20,7 @@ kagura build                # dist/
 | R | roll in the direction of movement |
 | C | crouch, also while moving |
 | drag, Q, E | look around |
+| M | mute |
 | Space; hold Esc | in a scene: next line; skip it |
 
 ## Check it without a browser
@@ -32,8 +33,8 @@ kagura play --file playtests/lesson.json
 
 The characters load and move as in the browser, and `"shot a.png"` shows them. For a check
 read them instead: `state player.motion`, `state rival.health`, `scene player position`.
-`Game::report` in `game.mbt` decides what `state` holds. `stand_ins` in it are the parts
-without a finished model.
+`Game::report` in `game.mbt` decides what `state` holds. `stand_ins` in it is all that waits
+for its finished version: models, words, voices and sounds.
 
 ## Where to change what
 
@@ -43,6 +44,7 @@ without a finished model.
 - `public/assets/characters/index.json`: who plays which part, and how tall. For now a
   mannequin plays everyone.
 - `load.mbt`: reads that list and the models. Until a model is there, a block stands in.
+- `public/assets/sounds/index.json`: which file is which sound or voice. Empty for now.
 
 ## Motions
 
@@ -98,7 +100,7 @@ stay as they are when a model takes over; `lesson_wbtest.mbt` tries this with pa
 
 ```sh
 kagura play . "wait 60" --observe state             # stand_ins, and motions that are missing
-kagura play . "expect state stand_ins == []"        # fails while a part has a stand-in
+kagura play . "expect state stand_ins == []"        # fails while anything has a stand-in
 
 # The scene as a page of pictures. After a change, put the older one beside it.
 kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/before"
@@ -129,6 +131,30 @@ of `--image`, no paid service is used.
 ```sh
 just character oak-chest "--glb oak-chest.glb --kind prop --role chest --game /path/to/__PROJECT_NAME__/public"
 ```
+
+## Words, voices and sounds
+
+A line can be there before its words are decided, and a voice before it is recorded:
+
+```moonbit nocheck
+..line("（断る理由）", by="門番", voice="gate_1", draft=true)
+```
+
+Take `draft=true` away when the words are final. The code plays a sound by name, and
+`Sounds::new` in `game.mbt` says what to hear until it has a file. For a file, put it in
+`public/assets/sounds` and enter it in `index.json` there. No code changes:
+
+```json
+{"version": 1, "sounds": {
+  "hit": {"file": "./assets/sounds/hit.ogg", "volume": 0.6},
+  "gate_1": {"file": "./assets/sounds/gate_1.wav", "stand_in": true}
+}}
+```
+
+WAV, Ogg and MP3 work. `"stand_in": true` marks a file that you will make again, such as
+your own voice in place of the actor's. A line with `ticks` stays for as long as its
+recording takes; turning the page or skipping stops the voice. The storyboard marks the
+draft lines and the voices that are missing, and gives every voice its time.
 
 ## Licences
 

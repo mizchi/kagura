@@ -1,0 +1,13 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_core/soundfile"
+
+// Values
+pub fn seconds(Bytes) -> Double?
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -10,6 +10,8 @@ struct Game {
   mut held : Array[Int32]
   view : View
   director : @cutscene.Director[@camera3d.Camera3D]
+  sounds : @kit.Sounds
+  mut muting : Bool
   gate : @inputstate.InputGate
 }
 
@@ -95,6 +97,12 @@ fn Actor::new(
 ///|
 fn Game::new() -> Game {
   let towards = @math3d.Vec3::unit_z()
+  // What to hear until `assets/sounds/index.json` has a file of that name.
+  let sounds = @kit.Sounds::new({
+    "swing": () => @kit.tone(260.0, 90.0, 110.0, volume=0.05),
+    "hit": () => @kit.play(Hit),
+    "fall": () => @kit.tone(130.0, 40.0, 420.0, volume=0.2),
+  })
   {
     player: Actor::new("player", 0.0, 3.0, towards.negate()),
     rival: Actor::new("rival", 0.0, -1.5, towards),
@@ -103,7 +111,12 @@ fn Game::new() -> Game {
     cursor: None,
     held: [],
     view: View::new(),
-    director: @cutscene.Director::new(),
+    // The voices of the lines are in the same list.
+    director: @cutscene.Director::new(voices=name => sounds.voice(name), says=name => {
+      sounds.say(name)
+    }),
+    sounds,
+    muting: false,
     gate: @inputstate.InputGate::new(carry=walk_keys),
   }
 }
@@ -114,19 +127,26 @@ fn Game::actors(self : Game) -> Array[Actor] {
 }
 
 ///|
-/// What `kagura play` and Studio read under `state`. `stand_ins` are the parts
-/// that still wait for their finished model.
+/// What `kagura play` and Studio read under `state`. `stand_ins` is all that
+/// still waits for its finished version: the parts without a model, the draft
+/// lines and the voices of the lesson, and the sounds without a file.
 fn Game::report(self : Game) -> Json {
+  let parts = self
+    .actors()
+    .filter(actor => actor.avatar.map_or(true, avatar => avatar.is_stand_in()))
+    .map(actor => actor.name)
+  let stand_ins : Array[String] = [
+    ..parts,
+    ..self.director.stand_ins(self.lesson()),
+    ..self.sounds.stand_ins(),
+  ]
   {
     "player": self.player.report(),
     "rival": self.rival.report(),
     "coach": self.coach.report(),
     "camera_yaw": self.camera_yaw,
     "cutscene": self.director.report(),
-    "stand_ins": self
-    .actors()
-    .filter(actor => actor.avatar.map_or(true, avatar => avatar.is_stand_in()))
-    .map(actor => actor.name),
+    "stand_ins": stand_ins,
   }
 }
 
@@ -169,9 +189,16 @@ let walk_keys : Array[Int32] = ['W', 'A', 'S', 'D', 37, 38, 39, 40, key_shift]
 let look_keys : Array[Int32] = ['Q', 'E']
 
 ///|
+let key_mute : Int32 = 'M'
+
+///|
 /// What the player can do depends on the scene that plays, if there is one.
 fn Game::update(self : Game, input : @core.InputSnapshot) -> Unit {
   let down = fn(key : Int32) { input.pressed_keys.contains(key) }
+  if down(key_mute) && !self.muting {
+    @kit.toggle_mute()
+  }
+  self.muting = down(key_mute)
   let spot = if self.director.is_playing() {
     self.words().held_spot(input)
   } else {
@@ -292,6 +319,9 @@ fn Game::punch(self : Game) -> Unit {
   avatar.act(if near { to_rival } else { avatar.facing() })
   if near {
     self.rival.take_hit(to_rival.negate())
+    self.sounds.play(if self.rival.health > 0 { "hit" } else { "fall" })
+  } else {
+    self.sounds.play("swing")
   }
 }
 

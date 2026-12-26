@@ -115,6 +115,10 @@ pub fn runtime_source_image_size(Int32) -> (Int32, Int32)?
 
 pub fn runtime_surface_is_srgb() -> Bool
 
+pub fn runtime_take_key_presses() -> Array[Int32]
+
+pub fn runtime_take_mouse_presses() -> Array[Int32]
+
 pub fn runtime_take_wheel_x() -> Double
 
 pub fn runtime_take_wheel_y() -> Double

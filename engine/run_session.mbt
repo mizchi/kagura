@@ -84,6 +84,8 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
         Ready =>
           if session.state is Starting {
             session.ready()
+            // What was pressed while the game was loading is not meant for it.
+            let _ = platform.capture_input(tick.val)
             previous.val = session.now_ms()
             // The first frame shows the first update.
             if updates_per_second is Some(rate) {
@@ -132,8 +134,8 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
       }
       updated.val = update_start
       let mut advance = true
-      // A frame without an update leaves the input alone: a turn of the wheel would
-      // be lost.
+      // A frame without an update leaves the input alone: a turn of the wheel or a
+      // short press would be lost.
       for _ in 0..<turns {
         // Devtools pause here, so every game can be frozen and stepped while the
         // frame keeps being drawn. Audio waits with the simulation.

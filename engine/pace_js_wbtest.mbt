@@ -10,6 +10,7 @@ extern "js" fn devtools(pause : Bool, steps : Int32) -> Unit =
 priv struct Display {
   session : RunSession
   mut now : Double
+  mut loading : Bool
   /// What the loop did since the last look.
   mut updates : Int32
   mut draws : Int32
@@ -27,6 +28,7 @@ fn Display::new(updates_per_second? : Int32) -> Display {
   let screen : Display = {
     session,
     now: 0.0,
+    loading: false,
     updates: 0,
     draws: 0,
     wheel: 0.0,
@@ -72,7 +74,7 @@ fn Display::new(updates_per_second? : Int32) -> Display {
       screen_w: 32,
       screen_h: 24,
     },
-    () => Ready,
+    () => if screen.loading { Pending } else { Ready },
     input => {
       screen.updates += 1
       screen.turned += input.wheel_y
@@ -131,6 +133,19 @@ test "the first frame shows the first update, and no turn of the wheel is lost" 
     display.show(240.0, 1.0 / 240.0) |> ignore
   }
   assert_eq(display.turned + display.wheel, 40.0)
+  display.session.stop()
+  @platform.reset_web_canvas_hooks()
+}
+
+///|
+test "input from before the game was ready does not reach it" {
+  let display = Display::new(updates_per_second=60)
+  display.loading = true
+  display.wheel = 3.0
+  assert_eq(display.show(60.0, 0.1), (0, 0))
+  display.loading = false
+  assert_eq(display.show(60.0, 0.1), (6, 6))
+  assert_eq(display.turned, 0.0)
   display.session.stop()
   @platform.reset_web_canvas_hooks()
 }

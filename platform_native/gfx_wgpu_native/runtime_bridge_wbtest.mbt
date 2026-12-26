@@ -280,6 +280,42 @@ test "runtime render size is clamped to positive values" {
 }
 
 ///|
+#borrow(window)
+extern "C" fn note_key(
+  window : FixedArray[Byte],
+  key : Int32,
+  scancode : Int32,
+  action : Int32,
+  mods : Int32,
+) = "kagura_note_key"
+
+///|
+#borrow(window)
+extern "C" fn note_button(
+  window : FixedArray[Byte],
+  button : Int32,
+  action : Int32,
+  mods : Int32,
+) = "kagura_note_button"
+
+///|
+test "what went down is told once, also when it is up again" {
+  // GLFW calls these with 1 for down, 0 for up and 2 for a repeat.
+  let window : FixedArray[Byte] = [0]
+  note_key(window, 65, 0, 1, 0)
+  note_key(window, 65, 0, 0, 0)
+  note_key(window, 32, 0, 1, 0)
+  note_key(window, 66, 0, 2, 0)
+  note_key(window, -1, 0, 1, 0)
+  note_button(window, 1, 1, 0)
+  note_button(window, 1, 0, 0)
+  assert_eq(runtime_take_key_presses(), [32, 65])
+  assert_eq(runtime_take_key_presses(), [])
+  assert_eq(runtime_take_mouse_presses(), [1])
+  assert_eq(runtime_take_mouse_presses(), [])
+}
+
+///|
 test "runtime input getters return neutral values without context" {
   assert_eq(runtime_cursor_x().to_int(), 0)
   assert_eq(runtime_cursor_y().to_int(), 0)

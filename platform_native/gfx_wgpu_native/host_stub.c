@@ -52,6 +52,59 @@ int32_t kagura_index_owners(void *object) { return kagura_owners(object); }
 void *kagura_float_bytes(void *data) { return data; }
 void *kagura_int_bytes(void *data) { return data; }
 
+// Which keys and buttons went down since they were last taken. glfwGetKey tells
+// only what is down now.
+static unsigned char pressed_keys[GLFW_KEY_LAST + 1];
+static unsigned char pressed_buttons[GLFW_MOUSE_BUTTON_LAST + 1];
+static GLFWkeyfun previous_key_callback;
+static GLFWmousebuttonfun previous_button_callback;
+
+void kagura_note_key(GLFWwindow *window, int key, int scancode, int action,
+                     int mods) {
+  if (action == GLFW_PRESS && key >= 0 && key <= GLFW_KEY_LAST) {
+    pressed_keys[key] = 1;
+  }
+  if (previous_key_callback != NULL) {
+    previous_key_callback(window, key, scancode, action, mods);
+  }
+}
+
+void kagura_note_button(GLFWwindow *window, int button, int action, int mods) {
+  if (action == GLFW_PRESS && button >= 0 && button <= GLFW_MOUSE_BUTTON_LAST) {
+    pressed_buttons[button] = 1;
+  }
+  if (previous_button_callback != NULL) {
+    previous_button_callback(window, button, action, mods);
+  }
+}
+
+void kagura_watch_presses(GLFWwindow *window) {
+  memset(pressed_keys, 0, sizeof pressed_keys);
+  memset(pressed_buttons, 0, sizeof pressed_buttons);
+  previous_key_callback = glfwSetKeyCallback(window, kagura_note_key);
+  previous_button_callback =
+      glfwSetMouseButtonCallback(window, kagura_note_button);
+}
+
+// The next one from `first` on, or -1. It is taken out.
+static int32_t take_press(unsigned char *pressed, int32_t count, int32_t first) {
+  for (int32_t i = first; i < count; i++) {
+    if (pressed[i]) {
+      pressed[i] = 0;
+      return i;
+    }
+  }
+  return -1;
+}
+
+int32_t kagura_take_key(int32_t first) {
+  return take_press(pressed_keys, GLFW_KEY_LAST + 1, first);
+}
+
+int32_t kagura_take_button(int32_t first) {
+  return take_press(pressed_buttons, GLFW_MOUSE_BUTTON_LAST + 1, first);
+}
+
 int32_t kagura_window_is_missing(GLFWwindow *window) { return window == NULL; }
 
 void *kagura_window_display(void) {

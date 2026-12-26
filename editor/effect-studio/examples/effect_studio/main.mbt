@@ -100,6 +100,7 @@ fn main {
       )
     },
     draw=fn(ctx) { state.draw(ctx) },
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="Effect Studio",

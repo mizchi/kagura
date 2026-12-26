@@ -127,6 +127,12 @@ fn bridge_desktop_outside_size(
 }
 
 ///|
+let key_latch : @inputstate.PressLatch = @inputstate.PressLatch::new()
+
+///|
+let mouse_latch : @inputstate.PressLatch = @inputstate.PressLatch::new()
+
+///|
 fn bridge_desktop_capture_input(
   active : Bool,
   _tick : Int32,
@@ -153,6 +159,14 @@ fn bridge_desktop_capture_input(
         pressed_mouse_buttons.push(button)
       }
     }
+    let pressed_keys = key_latch.take(
+      pressed_keys,
+      @wgpu_native.runtime_take_key_presses(),
+    )
+    let pressed_mouse_buttons = mouse_latch.take(
+      pressed_mouse_buttons,
+      @wgpu_native.runtime_take_mouse_presses(),
+    )
 
     let touches : Array[@core.TouchPoint] = []
     let touch_count = @wgpu_native.runtime_touch_count()

@@ -53,6 +53,68 @@ extern "js" fn js_clear_input_wheel() -> Unit =
   #| }
 
 ///|
+/// Take what the page noted since the last call: `keyPresses` or `mousePresses`.
+extern "js" fn js_take_presses(list : String) -> FixedArray[Int32] =
+  #| (list) => {
+  #|   const state = globalThis.__kaguraWebRuntime;
+  #|   const presses = state?.[list];
+  #|   if (!Array.isArray(presses)) return [];
+  #|   state[list] = [];
+  #|   return presses;
+  #| }
+
+///|
+/// The same for touches: the id and the place of each, one after another.
+extern "js" fn js_take_touch_starts() -> FixedArray[Double] =
+  #| () => {
+  #|   const state = globalThis.__kaguraWebRuntime;
+  #|   if (!Array.isArray(state?.touchStarts)) return [];
+  #|   const starts = state.touchStarts;
+  #|   state.touchStarts = [];
+  #|   return starts.flatMap((touch) => [touch.id, touch.x, touch.y]);
+  #| }
+
+///|
+let key_latch : @inputstate.PressLatch = @inputstate.PressLatch::new()
+
+///|
+let mouse_latch : @inputstate.PressLatch = @inputstate.PressLatch::new()
+
+///|
+let touch_latch : @inputstate.PressLatch = @inputstate.PressLatch::new()
+
+///|
+/// Where the touches began that the game has yet to see.
+let touch_starts : Ref[Array[@core.TouchPoint]] = Ref([])
+
+///|
+/// The touches of this update, with those that are over already.
+fn latch_touches(down : Array[@core.TouchPoint]) -> Array[@core.TouchPoint] {
+  let pressed : Array[Int32] = []
+  let starts = js_take_touch_starts()
+  for i = 0; i + 2 < starts.length(); i = i + 3 {
+    let id = starts[i].to_int()
+    pressed.push(id)
+    touch_starts.val.push(
+      @core.new_touch_point(id, starts[i + 1], starts[i + 2]),
+    )
+  }
+  let shown = touch_latch.take(down.map(touch => touch.id), pressed)
+  let points : Array[@core.TouchPoint] = []
+  for id in shown {
+    // Where it is now, or where it began when it is over.
+    for touch in [..down, ..touch_starts.val.rev()] {
+      if touch.id == id {
+        points.push(touch)
+        break
+      }
+    }
+  }
+  touch_starts.val = touch_starts.val.filter(touch => !shown.contains(touch.id))
+  points
+}
+
+///|
 extern "js" fn js_input_pressed_key_count() -> Int32 =
   #| () => {
   #|   const state = globalThis.__kaguraWebRuntime;
@@ -247,9 +309,15 @@ fn bridge_web_capture_input(
       js_input_cursor_y(),
       js_input_wheel_x(),
       js_input_wheel_y(),
-      pressed_keys,
-      pressed_mouse_buttons,
-      touches,
+      key_latch.take(
+        pressed_keys,
+        Array::from_fixed_array(js_take_presses("keyPresses")),
+      ),
+      mouse_latch.take(
+        pressed_mouse_buttons,
+        Array::from_fixed_array(js_take_presses("mousePresses")),
+      ),
+      latch_touches(touches),
       gamepads,
     )
     js_clear_input_wheel()

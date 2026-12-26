@@ -85,6 +85,7 @@ fn main {
       |> ignore
       commands
     },
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="Sprite Animation Demo",

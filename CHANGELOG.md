@@ -41,11 +41,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- `updates_per_second` for `@engine.run`, `run_game`, `start` and `start_game`: the game
-  is updated that often on every display. Without it `update` still runs once for every
-  frame shown, so that a game that moves by the same amount each time is twice as fast at
-  120 Hz. Projects made by `kagura new --3d` ask for 60. The updates fall evenly on the
-  frames although no clock is exact; `kagura_core.pace_updates` is the rule. See
+- `updates_per_second` for `@engine.run`, `run_game`, `start` and `start_game`, and for
+  `@scene.run` and `run_game`: the game is updated that often on every display. Without it
+  `update` still runs once for every frame shown, so that a game that moves by the same
+  amount each time is twice as fast at 120 Hz. Projects made by `kagura new --3d` and the
+  examples that move that way ask for 60. The updates fall evenly on the frames although
+  no clock is exact; `kagura_core.pace_updates` is the rule. See
   `docs/architecture/runtime-sessions.md`.
 - `kagura_game/avatar3d`: a model without bones can take over a part, so that a gate or a
   chest starts as a block and is replaced like a character. Its nodes move by the clips in
@@ -258,6 +259,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A key, a mouse button or a touch that is let go before the next update still reaches
+  the game, in the browser and in a native window. A press shorter than an update was
+  often lost. The rule is `kagura_core/inputstate.PressLatch`. What is pressed while a
+  game is loading does not reach it, as before. Buttons of a gamepad are read as they are
+  at that moment.
 - `kagura_engine/gltf` plays clips with `CUBICSPLINE` keys. It took their tangents for
   values, which threw the bones about. The keys are joined by straight lines.
 - `physics2d` and `physics3d`: round bodies roll at the right speed. Warm starting

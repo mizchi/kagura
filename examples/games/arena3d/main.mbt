@@ -16,6 +16,7 @@ fn main {
   @engine.run_game(
     state,
     audio_ctx=state.audio_ctx,
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="Arena 3D",

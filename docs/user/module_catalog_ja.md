@@ -61,7 +61,7 @@ import {
 | [`mizchi/kagura_engine/application`](../../engine/application/) | `Game` の更新と描画を実装し、起動オプションを渡して動かす。 | [runtime_smoke](../../examples/smoke/runtime_smoke/) |
 | [`mizchi/kagura`](../../) | 既存のループに固定時間刻みを取り入れ、更新回数と描画補間率を求める。 | [テスト](../../facade_test.mbt) |
 | [`mizchi/kagura_core`](../../core/) | `InputSnapshot` やフレーム予算を作る。描画なしの再現テストにも使える。 | [解説](../../core/README.md) · [scene_demo](../../examples/demos-2d/scene_demo/) |
-| [`mizchi/kagura_core/inputstate`](../../core/inputstate/) | キー、マウス、タッチ、ゲームパッドを押した瞬間・離した瞬間や押下時間を調べる。`InputGate` は、許した入力だけをゲームに渡す。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
+| [`mizchi/kagura_core/inputstate`](../../core/inputstate/) | キー、マウス、タッチ、ゲームパッドを押した瞬間・離した瞬間や押下時間を調べる。`InputGate` は、許した入力だけをゲームに渡す。`PressLatch` は、すぐ離したキーも1回は押したことにする。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/kagura_game/inpututil`](../../game/inpututil/) | WASD や方向キーを移動、複数のボタンを決定としてまとめて扱う。 | [scene_demo](../../examples/demos-2d/scene_demo/) |
 | [`mizchi/kagura_game/ecs`](../../game/ecs/) | 実験API。大量のオブジェクトを部品の組み合わせで検索し、移動や寿命を一括更新する。 | [ecs_demo](../../examples/demos-2d/ecs_demo/) |
 

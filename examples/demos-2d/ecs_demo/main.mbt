@@ -250,6 +250,7 @@ fn main {
   let game = Game::new()
   @scene.run_game(
     game,
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="ECS Demo",

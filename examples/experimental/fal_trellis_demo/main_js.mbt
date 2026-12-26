@@ -51,6 +51,7 @@ fn start_viewer(
   @engine.run(
     update=fn(input) { state.update(input, prev_x, prev_y) },
     draw=fn(ctx) { state.draw(ctx) },
+    updates_per_second=60,
     width=screen_w,
     height=screen_h,
     title="Fal Trellis Demo",

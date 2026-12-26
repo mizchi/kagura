@@ -170,6 +170,10 @@ pub(all) enum Pass {
   Nothing
 }
 
+type PressLatch
+pub fn PressLatch::new() -> Self
+pub fn PressLatch::take(Self, Array[Int32], Array[Int32]) -> Array[Int32]
+
 #derive(@debug.Debug)
 type TouchDurationEntry
 pub fn TouchDurationEntry::output(Self, &Logger) -> Unit

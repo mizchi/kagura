@@ -3,6 +3,7 @@ import {
   "mizchi/atlas",
   "mizchi/kagura_audio" @audio,
   "mizchi/kagura_core" @core,
+  "mizchi/kagura_core/inputstate",
   "mizchi/kagura_engine" @engine,
   "mizchi/gfx",
   "mizchi/native_runtime_hooks/gfx_wgpu_native" @wgpu_native,

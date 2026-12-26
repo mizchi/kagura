@@ -99,6 +99,7 @@ fn start_runtime(
       return false
     }
   }
+  watch_presses(window)
   runtime_context.val = Some({ window, renderer, })
   true
 }
@@ -287,6 +288,37 @@ pub fn runtime_pressed_mouse_button_at(index : Int32) -> Int32 {
       None => -1
     }
   }
+}
+
+///|
+#borrow(window)
+extern "C" fn watch_presses(window : @glfw.GLFWwindow) = "kagura_watch_presses"
+
+///|
+extern "C" fn take_key(first : Int32) -> Int32 = "kagura_take_key"
+
+///|
+extern "C" fn take_button(first : Int32) -> Int32 = "kagura_take_button"
+
+///|
+fn take_all(take : (Int32) -> Int32) -> Array[Int32] {
+  let taken : Array[Int32] = []
+  for code = take(0); code >= 0; code = take(code + 1) {
+    taken.push(code)
+  }
+  taken
+}
+
+///|
+/// The keys that went down since the last call, also those that are up again.
+pub fn runtime_take_key_presses() -> Array[Int32] {
+  take_all(take_key)
+}
+
+///|
+/// The same for the mouse buttons.
+pub fn runtime_take_mouse_presses() -> Array[Int32] {
+  take_all(take_button)
 }
 
 ///|

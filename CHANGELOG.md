@@ -259,6 +259,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A key, a mouse button or a touch that is let go before the next update still reaches
+  the game, in the browser and in a native window. A press shorter than an update was
+  often lost. The rule is `kagura_core/inputstate.PressLatch`. What is pressed while a
+  game is loading does not reach it, as before. Buttons of a gamepad are read as they are
+  at that moment.
 - `kagura_engine/gltf` plays clips with `CUBICSPLINE` keys. It took their tangents for
   values, which threw the bones about. The keys are joined by straight lines.
 - `physics2d` and `physics3d`: round bodies roll at the right speed. Warm starting

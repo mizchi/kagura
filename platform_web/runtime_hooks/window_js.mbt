@@ -267,6 +267,11 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|           return isCanvasFocused(current, documentRef) &&
   #|             (event.key?.length === 1 || key === 32 || key === 33 || key === 34 || key === 35 || key === 36 || key === 37 || key === 38 || key === 39 || key === 40);
   #|         };
+  #|         // What went down since input was last read, also when it is up again.
+  #|         const notePress = (current, list, code) => {
+  #|           if (!Array.isArray(current[list])) current[list] = [];
+  #|           if (!current[list].includes(code)) current[list].push(code);
+  #|         };
   #|         const addPressedKey = (current, key) => {
   #|           if (key <= 0) return;
   #|           if (!Array.isArray(current.pressedKeys)) current.pressedKeys = [];
@@ -274,6 +279,7 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|             if ((Number(current.pressedKeys[i]) | 0) === key) return;
   #|           }
   #|           current.pressedKeys.push(key);
+  #|           notePress(current, "keyPresses", key);
   #|         };
   #|         const removePressedKey = (current, key) => {
   #|           if (key <= 0) return;
@@ -293,13 +299,15 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|           const raw = Number(event.button ?? -1) | 0;
   #|           return raw >= 0 ? raw : -1;
   #|         };
-  #|         const addPressedMouseButton = (current, button) => {
+  #|         const addPressedMouseButton = (current, button, afterTouch) => {
   #|           if (button < 0) return;
   #|           if (!Array.isArray(current.pressedMouseButtons)) current.pressedMouseButtons = [];
   #|           for (let i = 0; i < current.pressedMouseButtons.length; i++) {
   #|             if ((Number(current.pressedMouseButtons[i]) | 0) === button) return;
   #|           }
   #|           current.pressedMouseButtons.push(button);
+  #|           // After a tap the browser sends a click of its own. The touch was read.
+  #|           if (!afterTouch) notePress(current, "mousePresses", button);
   #|         };
   #|         const removePressedMouseButton = (current, button) => {
   #|           if (button < 0) return;
@@ -314,14 +322,9 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|           }
   #|           current.pressedMouseButtons = next;
   #|         };
-  #|         const syncTouches = (current, event) => {
-  #|           if (current == null) return;
-  #|           const list = event?.touches;
-  #|           if (list == null || typeof list.length !== "number") {
-  #|             current.touches = [];
-  #|             return;
-  #|           }
+  #|         const touchPoints = (current, list) => {
   #|           const next = [];
+  #|           if (list == null || typeof list.length !== "number") return next;
   #|           for (let i = 0; i < list.length; i++) {
   #|             const touch = list[i];
   #|             if (touch == null) continue;
@@ -338,7 +341,12 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|               y: Number.isFinite(y) ? y : 0,
   #|             });
   #|           }
-  #|           current.touches = next;
+  #|           return next;
+  #|         };
+  #|         const syncTouches = (current, event) => {
+  #|           if (current == null) return;
+  #|           current.touches = touchPoints(current, event?.touches);
+  #|           current.touchedAt = event.timeStamp;
   #|         };
   #|         const updateCursor = (current, event) => {
   #|           if (current == null || event == null) return;
@@ -364,7 +372,8 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|             focusCanvas(current);
   #|           }
   #|           updateCursor(current, event);
-  #|           addPressedMouseButton(current, normalizeMouseButton(event));
+  #|           const afterTouch = event.timeStamp - (current.touchedAt ?? -Infinity) < 1000;
+  #|           addPressedMouseButton(current, normalizeMouseButton(event), afterTouch);
   #|         });
   #|         doc.addEventListener("mouseup", (event) => {
   #|           const current = root.__kaguraWebRuntime;
@@ -387,6 +396,7 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|             focusCanvas(current);
   #|           }
   #|           syncTouches(current, event);
+  #|           current.touchStarts = [...(current.touchStarts ?? []), ...touchPoints(current, event.changedTouches)];
   #|         }, { passive: true });
   #|         doc.addEventListener("touchmove", (event) => {
   #|           const current = root.__kaguraWebRuntime;
@@ -402,6 +412,8 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|           const current = root.__kaguraWebRuntime;
   #|           if (current == null) return;
   #|           syncTouches(current, event);
+  #|           const cancelled = touchPoints(current, event.changedTouches).map((touch) => touch.id);
+  #|           current.touchStarts = (current.touchStarts ?? []).filter((touch) => !cancelled.includes(touch.id));
   #|         }, { passive: true });
   #|         const targetWindow = typeof window === "undefined" ? null : window;
   #|         if (targetWindow != null && typeof targetWindow.addEventListener === "function") {
@@ -426,6 +438,9 @@ extern "js" fn js_ensure_window_state(selector : String) -> Unit =
   #|             current.pressedKeys = [];
   #|             current.pressedMouseButtons = [];
   #|             current.touches = [];
+  #|             current.keyPresses = [];
+  #|             current.mousePresses = [];
+  #|             current.touchStarts = [];
   #|             current.wheelX = 0;
   #|             current.wheelY = 0;
   #|           });

@@ -100,6 +100,7 @@ test "a storyboard plays the next scene to its end and pictures every shot and l
   json_inspect(board, content={
     "folder": "out",
     "beside": "before",
+    "complete": true,
     "stand_ins": ["guard"],
     "panels": [
       {

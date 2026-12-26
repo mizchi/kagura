@@ -48,7 +48,8 @@ All notable changes to this project will be documented in this file.
   game publishes `Director::report` as `cutscene` in its state. See
   `docs/design/stand-ins.md`.
 - `kagura_core/cutscene.Director::report` also has `shot`, `by`, `waits`, and `still`, which
-  is true in the one tick to picture of a line or shot.
+  is true when a line or shot has come to rest and can be pictured. `may_end` says before
+  that that the shot may be over at any moment, as its end depends on the game.
 - `kagura_engine/raster` draws the meshes of the three plain lit shaders of
   `kagura_engine/draw3d` (`shader3d_lit_untextured_wgsl`, `shader3d_lit_wgsl` and
   `shader3d_lit_colored_wgsl`), so the pictures of `kagura play` and `just render` show

@@ -16,6 +16,8 @@ priv struct Board {
   /// Ticks since the scene began, or while waiting for it.
   mut ticks : Int32
   mut began : Bool
+  /// The scene was played to its end.
+  mut complete : Bool
   /// The page has been read.
   mut turning : Bool
   /// The key that turns it is down.
@@ -50,6 +52,7 @@ fn Board::new(folder : String, beside : String) -> Board {
     waited: 0,
     ticks: 0,
     began: false,
+    complete: false,
     turning: false,
     held: false,
     presses: 0,
@@ -101,7 +104,11 @@ fn Board::take(self : Board, world : World, shoot : (String) -> String) -> Take 
   if !flag_field(scene, "playing", false) {
     if self.began {
       // `key enter` in a replay also lets go of the key.
-      return if self.held { Another } else { Over }
+      if self.held {
+        return Another
+      }
+      self.complete = true
+      return Over
     }
     return if self.ticks > scene_wait {
       Failed("no scene began within \{scene_wait} ticks")
@@ -211,6 +218,7 @@ fn Board::to_json(self : Board) -> Json {
   {
     "folder": self.folder,
     "beside": self.beside,
+    "complete": self.complete,
     "stand_ins": self.stand_ins,
     "panels": panels,
   }
@@ -223,8 +231,14 @@ fn board_lines(board : Json) -> Array[String] {
     { "panels": Array(panels), .. } => panels
     _ => []
   }
+  let folder = text_field(board, "folder")
+  let count = "\{panels.length()} pictures"
   let lines = [
-    "storyboard in \{text_field(board, "folder")}, \{panels.length()} pictures:",
+    if flag_field(board, "complete", false) {
+      "storyboard in \{folder}, \{count}:"
+    } else {
+      "storyboard for \{folder}, stopped after \{count} and not written:"
+    },
   ]
   for panel in panels {
     let (by, text) = (text_field(panel, "by"), text_field(panel, "text"))

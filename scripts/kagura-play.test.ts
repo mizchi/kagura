@@ -3,7 +3,7 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
-import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
@@ -174,12 +174,20 @@ test('a storyboard is written as pictures and a page, and stands beside an earli
   assert.equal(page.match(/<img src="data:image\/png;base64,/g)?.length, 4);
 
   // One that cannot be read leaves what is there alone, and so does one that would delete another file.
-  for (const panels of [[{picture: '01.png'}], [{picture: '../../moon.mod'}]]) {
-    mkdirSync(join(project, 'boards/bad'), {recursive: true});
-    writeFileSync(join(project, 'boards/bad/01.png'), 'old');
-    writeFileSync(join(project, 'boards/bad/storyboard.json'), JSON.stringify({stand_ins: [], panels}));
+  // Nor does the page take in anything but pictures from the folder itself.
+  mkdirSync(join(project, 'boards/bad'));
+  writeFileSync(join(project, 'boards/bad/01.png'), readFileSync(join(project, 'boards/before/01.png')));
+  writeFileSync(join(project, 'boards/bad/02.png'), 'no picture');
+  symlinkSync('../before/01.png', join(project, 'boards/bad/03.png'));
+  const [good] = kept.panels;
+  for (const [panel, message] of [
+    [{picture: '01.png'}, /cannot read the storyboard/], [{...good, picture: '../../moon.mod'}, /names a picture that is not one/],
+    [{...good, picture: '02.png'}, /02\.png is not a picture/], [{...good, picture: '03.png'}, /03\.png is not a picture/],
+  ] as const) {
+    writeFileSync(join(project, 'boards/bad/storyboard.json'), JSON.stringify({stand_ins: [], panels: [panel]}));
     const failed = play('key f', 'storyboard boards/after beside boards/bad');
     assert.equal(failed.status, 1, failed.text);
+    assert.match(failed.text, message);
     assert.equal(readFileSync(join(project, 'boards/after/index.html'), 'utf8'), page);
   }
 
@@ -191,9 +199,21 @@ test('a storyboard is written as pictures and a page, and stands beside an earli
   const alone = play('key f', 'storyboard boards/alone beside boards/none');
   assert.equal(alone.status, 0, alone.text);
   assert.match(alone.text, /boards\/none has no storyboard to show next to it/);
-  const quiet = play('storyboard boards/quiet');
+
+  // One that is not finished leaves the last one as it was.
+  const files = ['01.png', '02.png', 'index.html', 'storyboard.json'];
+  const contents = () => files.map(name => readFileSync(join(project, 'boards/before', name), 'latin1'));
+  const complete = contents();
+  assert.deepEqual(readdirSync(join(project, 'boards/before')).sort(), files);
+  const quiet = play('storyboard boards/before');
   assert.equal(quiet.status, 1);
   assert.match(quiet.text, /no scene began within 600 ticks/);
+  writeFileSync(join(project, 'source.js'), withScene([]).replace('shown === 4', 'shown >= 4').replace('shown > 4 && keys', 'false && keys'));
+  const stuck = play('hold right 9', 'key f', 'storyboard boards/before');
+  assert.equal(stuck.status, 1);
+  assert.match(stuck.text, /Enter does not turn the page/);
+  assert.match(stuck.text, /storyboard for boards\/before, stopped after 1 pictures and not written:/);
+  assert.deepEqual(contents(), complete);
 });
 
 test('a page in a browser gets only the files that the script writes', () => {
@@ -201,7 +221,7 @@ test('a page in a browser gets only the files that the script writes', () => {
   assert.deepEqual(['a.png', 'b.png', 'boards/new/01.png'].map(outputs.isShot), [true, false, false]);
   assert.deepEqual(['boards/new/01.png', 'boards/new/../01.png', 'boards/new/x.png', 'boards/old/01.png', 'a.png'].map(outputs.isPanel),
     [true, false, false, false, false]);
-  const board = (folder: string, beside: string) => outputs.isStoryboard({folder, beside, stand_ins: [], panels: []});
+  const board = (folder: string, beside: string) => outputs.isStoryboard({folder, beside, complete: true, stand_ins: [], panels: []});
   assert.deepEqual([board('boards/new', 'boards/old'), board('boards/new', '/etc'), board('/etc', 'boards/old')], [true, false, false]);
 });
 

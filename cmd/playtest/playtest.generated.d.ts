@@ -57,6 +57,8 @@ export interface Storyboard {
   folder: string;
   /** The folder of an earlier one to show next to it, or "". */
   beside: string;
+  /** Whether the scene was played to its end. */
+  complete: boolean;
   /** Parts that wait for their finished model. */
   stand_ins: string[];
   panels: {picture: string; scene: string; shot: number; by: string; text: string; ticks: number}[];

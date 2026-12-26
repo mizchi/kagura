@@ -68,8 +68,8 @@ async function playPage(url: string, project: string, saves: Record<string, stri
     for (;; part = await page.evaluate(() => globalThis.playkit!.resume())) {
       const tick = await page.evaluate(() => globalThis.playkit!.tick());
       for (const file of part.shots) {
-        if (outputs.isShot(file)) pictures.push(`${await shoot(file)}, tick ${tick}`);
-        else if (outputs.isPanel(file)) panels.push({file, png: await capture()});
+        if (outputs.isPanel(file)) panels.push({file, png: await capture()});
+        else if (outputs.isShot(file)) pictures.push(`${await shoot(file)}, tick ${tick}`);
         else throw new Error(`the page asks for ${file}, which the script does not write`);
       }
       if (part.report) break;

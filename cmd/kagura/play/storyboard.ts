@@ -1,5 +1,5 @@
 // A storyboard on disk: the pictures, what they show as JSON, and a page.
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {basename, join, resolve} from 'node:path';
 import {scriptOutputs, type Storyboard, storyboardPage} from '../../playtest/playtest.generated.js';
 
@@ -19,6 +19,13 @@ function readKept(folder: string): Kept | null {
     if (!PANEL.test(panel?.picture)) throw new Error(`${file} names a picture that is not one of a storyboard`);
   }
   return kept;
+}
+
+/** The page is there to be passed on, so a link to another file, or a file that is no picture, does not get into it. */
+function readPicture(file: string): Uint8Array {
+  const png = lstatSync(file).isFile() ? readFileSync(file) : null;
+  if (png?.toString('latin1', 0, 4) !== '\x89PNG') throw new Error(`${file} is not a picture of a storyboard`);
+  return png;
 }
 
 /** With every picture inside, so that the page is one file to pass on. */
@@ -49,7 +56,8 @@ export function writeStoryboards(boards: Storyboard[], taken: Taken[]): string[]
   // The later one of two in the same folder replaces the other, like its pictures.
   const pictures = new Map(taken.map(({file, png}) => [resolve(file), png]));
   const folders = new Map(boards.map(board => [resolve(board.folder), board]));
-  return [...folders].flatMap(([folder, board]) => writeStoryboard(folder, board, pictures));
+  // One that stopped halfway does not replace the last one, which may be what others are compared with.
+  return [...folders].flatMap(([folder, board]) => board.complete ? writeStoryboard(folder, board, pictures) : []);
 }
 
 function writeStoryboard(folder: string, board: Storyboard, pictures: Map<string, Uint8Array>): string[] {
@@ -65,17 +73,21 @@ function writeStoryboard(folder: string, board: Storyboard, pictures: Map<string
   let before = '';
   if (board.beside) {
     const beside = resolve(board.beside), earlier = readKept(beside);
-    if (earlier) before = embedded(earlier, name => readFileSync(join(beside, name)));
+    if (earlier) before = embedded(earlier, name => readPicture(join(beside, name)));
     else notes.push(`${board.beside} has no storyboard to show next to it`);
   }
   const page = storyboardPage(embedded(now, picture), before);
   if (!page) throw new Error(`cannot read the storyboard in ${board.beside}`);
+  const files = new Map<string, Uint8Array | string>(now.panels.map(panel => [panel.picture, picture(panel.picture)]));
+  files.set('storyboard.json', JSON.stringify(now, null, 2) + '\n').set('index.html', page);
   mkdirSync(folder, {recursive: true});
-  for (const panel of now.panels) writeFileSync(join(folder, panel.picture), picture(panel.picture));
+  // Nothing changes places before all of it is on disk.
+  const fresh = mkdtempSync(join(folder, '.storyboard-'));
+  try {
+    for (const [name, content] of files) writeFileSync(join(fresh, name), content);
+    for (const name of files.keys()) renameSync(join(fresh, name), join(folder, name));
+  } finally { rmSync(fresh, {recursive: true, force: true}); }
   // The last one may have had more pictures.
-  const names = new Set(now.panels.map(panel => panel.picture));
-  for (const panel of last?.panels ?? []) if (!names.has(panel.picture)) rmSync(join(folder, panel.picture), {force: true});
-  writeFileSync(join(folder, 'storyboard.json'), JSON.stringify(now, null, 2) + '\n');
-  writeFileSync(join(folder, 'index.html'), page);
+  for (const panel of last?.panels ?? []) if (!files.has(panel.picture)) rmSync(join(folder, panel.picture), {force: true});
   return [...notes, `saved the storyboard as a page to ${join(board.folder, 'index.html')}`];
 }

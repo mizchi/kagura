@@ -49,11 +49,22 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
   after_render : ((Double, Double) -> Unit)?,
   audio_ctx : @audio.MixerAudioContext?,
   audio_frames_per_tick : Int32,
+  updates_per_second : Int32?,
 ) -> Unit {
   if audio_frames_per_tick <= 0 {
     session.fail(Audio, "audio_frames_per_tick must be positive")
     return
   }
+  if updates_per_second is Some(rate) && rate <= 0 {
+    session.fail(Options, "updates_per_second must be positive")
+    return
+  }
+  // After a long wait at most a tenth of a second is caught up with.
+  let pace = updates_per_second.map(rate => {
+    @core.new_fixed_step_config(rate, (rate / 10).max(1))
+  })
+  let paced = Ref(@core.initial_fixed_step_state())
+  let updated = Ref(session.now_ms())
   let tick = Ref(0)
   let audio_tick_ms = audio_frames_per_tick.to_double() / 44100.0 * 1000.0
   let accumulated = Ref(0.0)
@@ -74,6 +85,10 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
           if session.state is Starting {
             session.ready()
             previous.val = session.now_ms()
+            // The first frame shows the first update.
+            if updates_per_second is Some(rate) {
+              updated.val = previous.val - 1000.0 / rate.to_double()
+            }
             stage = Audio
             match audio_ctx {
               Some(_) =>
@@ -105,21 +120,37 @@ fn[P : @platform.PlatformDriver, G : @gfx.GraphicsDriver] configure_session(
       }
       stage = Update
       let update_start = session.now_ms()
-      // Devtools pause here, so every game can be frozen and stepped while the
-      // frame keeps being drawn. Audio waits with the simulation.
-      let advance = control.begin_update()
-      // Read input even when paused: edges and wheel deltas made meanwhile must
-      // not arrive all at once on resume.
-      let input = platform.capture_input(tick.val)
-      if advance {
-        tick.val += 1
-        update(input)
-        if !session.is_active() {
-          return
+      let turns = match pace {
+        // Devtools step one update per displayed frame, whatever the clock says.
+        Some(config) if !control.paused => {
+          let elapsed = update_start - updated.val
+          let step = @core.pace_updates(paced.val, elapsed, config)
+          paced.val = step.next_state
+          step.updates
         }
-        match on_frame {
-          Some(callback) => callback()
-          None => ()
+        _ => 1
+      }
+      updated.val = update_start
+      let mut advance = true
+      // A frame without an update leaves the input alone: a turn of the wheel would
+      // be lost.
+      for _ in 0..<turns {
+        // Devtools pause here, so every game can be frozen and stepped while the
+        // frame keeps being drawn. Audio waits with the simulation.
+        advance = control.begin_update()
+        // Read input even when paused: edges and wheel deltas made meanwhile must
+        // not arrive all at once on resume.
+        let input = platform.capture_input(tick.val)
+        if advance {
+          tick.val += 1
+          update(input)
+          if !session.is_active() {
+            return
+          }
+          match on_frame {
+            Some(callback) => callback()
+            None => ()
+          }
         }
       }
       if !session.is_active() {

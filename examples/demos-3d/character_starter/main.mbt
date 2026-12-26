@@ -16,6 +16,8 @@ fn main {
   @inspection.publish_state(() => game.report())
   @engine.run_game(
     game,
+    // `tick` is as long as one of them.
+    updates_per_second=60,
     width=960,
     height=600,
     title="Character Starter",

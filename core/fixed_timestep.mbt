@@ -114,6 +114,42 @@ pub fn step_fixed_timestep(
 }
 
 ///|
+/// `step_fixed_timestep` for a loop that runs once for every frame of a display.
+/// The speed is the same, but the updates fall evenly on the frames. No clock is
+/// exact: a display as fast as the game would often get no update in one frame and
+/// two in the next.
+pub fn pace_updates(
+  state : FixedStepState,
+  elapsed_ms : Double,
+  config : FixedStepConfig,
+) -> StepResult {
+  let tick_ms = 1000.0 / safe_tps(config).to_double()
+  let most = safe_max_updates(config)
+  let elapsed = elapsed_ms.max(0.0)
+  let owed = state.accumulator_ms + elapsed
+  // What a frame of this length usually gets. It stays with that until the time
+  // that is left is clearly too much or too little.
+  let usual = (elapsed / tick_ms).round()
+  let left = owed - usual * tick_ms
+  let due = if usual >= 1.0 && left >= -0.25 * tick_ms && left < 1.25 * tick_ms {
+    usual
+  } else {
+    (owed / tick_ms + 0.125).floor().max(0.0)
+  }
+  let (updates, rest) = if due > most.to_double() {
+    // What cannot be caught up with is dropped.
+    (most, 0.0)
+  } else {
+    (due.to_int(), owed - due * tick_ms)
+  }
+  {
+    updates,
+    alpha: (rest / tick_ms).clamp(min=0.0, max=1.0),
+    next_state: { accumulator_ms: rest, tick: state.tick + updates, },
+  }
+}
+
+///|
 pub extend FixedStepConfig with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|

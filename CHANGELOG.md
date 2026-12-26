@@ -41,6 +41,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `updates_per_second` for `@engine.run`, `run_game`, `start` and `start_game`: the game
+  is updated that often on every display. Without it `update` still runs once for every
+  frame shown, so that a game that moves by the same amount each time is twice as fast at
+  120 Hz. Projects made by `kagura new --3d` ask for 60. The updates fall evenly on the
+  frames although no clock is exact; `kagura_core.pace_updates` is the rule. See
+  `docs/architecture/runtime-sessions.md`.
 - `kagura_game/avatar3d`: a model without bones can take over a part, so that a gate or a
   chest starts as a block and is replaced like a character. Its nodes move by the clips in
   the GLB (`avatar.play("open", playback=Hold)`), and every material keeps its colour.

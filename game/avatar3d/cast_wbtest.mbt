@@ -97,3 +97,18 @@ test "a finished model takes the size of the part but keeps its colours" {
   assert_eq(dummy.height(), 1.8)
   assert_eq(dummy.material.color.x, clerk.color.x)
 }
+
+///|
+test "an error that was caught as any error still says what is wrong" {
+  let source =
+    #|{"version": 1, "characters": [], "cast": {"rival": {"character": "knigth"}}}
+  let said = try parse_cast(source) catch {
+    error => {
+      let error : Error = error
+      "\{error}"
+    }
+  } noraise {
+    _ => "nothing"
+  }
+  assert_eq(said, "rival: the list has no character knigth")
+}

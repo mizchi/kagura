@@ -128,6 +128,8 @@ All notable changes to this project will be documented in this file.
   model once there is one, in the same size. `head`, `facing`, `is_stand_in` and
   `missing` help to write scenes that outlast the change and to see what is still to
   do. `just character` takes `--role`. The `--3d` starter works this way.
+- `kagura_game/avatar3d.AvatarError` prints its message, for example which part of the
+  cast names a character that does not exist, and no longer only its own name.
 - `kagura play`: `expect state <path> == []` holds for an empty list.
 - `kagura_playkit.Camera` and `Canvas::through`: draw a map larger than the screen, or a
   part of it enlarged. Buttons and areas on it are pressed where they appear.

@@ -21,6 +21,9 @@ pub fn winged_motions(@skeleton3d.Skeleton) -> Map[Motion, @animation3d.Animatio
 pub(all) suberror AvatarError {
   AvatarError(String)
 }
+pub fn AvatarError::output(Self, &Logger) -> Unit
+pub fn AvatarError::to_string(Self) -> String
+pub impl Show for AvatarError
 
 // Types and methods
 type Avatar

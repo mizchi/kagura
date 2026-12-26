@@ -43,6 +43,16 @@ pub(all) suberror AvatarError {
 }
 
 ///|
+/// Without it, a log would name the type and not say what is wrong.
+pub impl Show for AvatarError with fn output(self, logger) {
+  let AvatarError(text) = self
+  logger.write_string(text)
+}
+
+///|
+pub extend AvatarError with Show::{to_string, output}
+
+///|
 pub fn parse_character_list(
   source : String,
 ) -> Array[AvatarSpec] raise AvatarError {

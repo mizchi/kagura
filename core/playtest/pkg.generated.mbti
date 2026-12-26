@@ -16,6 +16,8 @@ pub let grammar : String
 
 pub fn is_script_line(String) -> Bool
 
+pub fn outputs(Array[String]) -> @json.Json
+
 pub fn quote_word(String) -> String
 
 pub fn report_text(@json.Json) -> String

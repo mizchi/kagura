@@ -9,7 +9,7 @@ import {captureGameFrame, openGamePage} from '../browser.ts';
 import type {PlayRequest} from '../cli.generated.js';
 import {resolveGame} from './build-game.ts';
 import {writePicture} from './play.ts';
-import {panelFiles, writeStoryboard} from './storyboard.ts';
+import {outputsOf, type Taken, writeStoryboards} from './storyboard.ts';
 
 type BrowserReport = ScriptReport & {log: string[]};
 interface Played {report: BrowserReport; notes: string[]; saved: Record<string, string>}
@@ -56,25 +56,30 @@ async function playPage(url: string, project: string, saves: Record<string, stri
     });
     // Without a browser the pictures are there from the start.
     await page.waitForFunction(() => globalThis.playkit!.ready());
-    const shoot = async (file: string) => {
+    const capture = async () => {
       await page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
-      return writePicture(file, await captureGameFrame(page));
+      return captureGameFrame(page);
     };
+    const shoot = async (file: string) => writePicture(file, await capture());
     // The page plays by itself up to each picture, without drawing in between.
-    const taken: {file: string; told: string}[] = [];
+    const pictures: string[] = [], panels: Taken[] = [];
+    const outputs = outputsOf(script);
     let part = await page.evaluate(lines => globalThis.playkit!.play(lines), script);
     for (;; part = await page.evaluate(() => globalThis.playkit!.resume())) {
       const tick = await page.evaluate(() => globalThis.playkit!.tick());
-      for (const file of part.shots) taken.push({file, told: `${await shoot(file)}, tick ${tick}`});
+      for (const file of part.shots) {
+        if (outputs.isShot(file)) pictures.push(`${await shoot(file)}, tick ${tick}`);
+        else if (outputs.isPanel(file)) panels.push({file, png: await capture()});
+        else throw new Error(`the page asks for ${file}, which the script does not write`);
+      }
       if (part.report) break;
     }
     // A page built with an older playkit knows no storyboards.
-    const storyboards = part.report.storyboards ?? [], panels = panelFiles(storyboards);
-    const pictures = taken.filter(({file}) => !panels.has(file)).map(({told}) => told);
+    const storyboards = (part.report.storyboards ?? []).filter(outputs.isStoryboard);
     const report = {...part.report, storyboards, log: problems, pictures};
-    if (!report.ok && taken.length && !screenshot) pictures.push(`${await shoot('output/stopped.png')}, where it stopped`);
+    if (!report.ok && pictures.length + panels.length && !screenshot) pictures.push(`${await shoot('output/stopped.png')}, where it stopped`);
     if (problems.length) report.ok = false;
-    const notes = storyboards.flatMap(writeStoryboard);
+    const notes = writeStoryboards(storyboards, panels);
     if (screenshot) notes.push(`saved the frame to ${await shoot(screenshot)}`);
     return {report, notes, saved: await page.evaluate(() => ({...localStorage}) as Record<string, string>)};
   });

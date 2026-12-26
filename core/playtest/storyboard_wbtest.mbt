@@ -7,11 +7,21 @@ priv struct Theater {
   page_key : Double
   mut tick : Int32
   shots : Array[String]
+  scene : @cutscene.Cutscene[Unit]
+  mut on_tick : (Int32) -> Unit
 }
 
 ///|
 fn Theater::new(starts~ : Int32 = 5, page_key~ : Double = 13.0) -> Theater {
-  { director: @cutscene.Director::new(), starts, page_key, tick: 0, shots: [], }
+  {
+    director: @cutscene.Director::new(),
+    starts,
+    page_key,
+    tick: 0,
+    shots: [],
+    scene: gate(),
+    on_tick: _ => (),
+  }
 }
 
 ///|
@@ -57,11 +67,12 @@ fn Theater::play(
   while playtest.advance(World::new(read), hands) is Some(input) {
     self.tick += 1
     if self.tick == self.starts {
-      self.director.play(gate())
+      self.director.play(self.scene)
     }
     let turns = input.to_json() is { "keys": Array(keys), .. } &&
       keys.contains(Json::number(self.page_key))
     self.director.step(advance=turns)
+    (self.on_tick)(self.tick)
   }
   playtest.report(World::new(read))
 }
@@ -223,5 +234,70 @@ test "a storyboard line names its folder, and another one to compare with" {
       "storyboard <folder> [beside <folder>]",
     ),
   )
-  assert_true(refused("storyboard a beside a").contains("Name another folder"))
+}
+
+///|
+test "a script tells what it writes" {
+  json_inspect(
+    outputs([
+      "shot a.png", "storyboard\tout beside \"old one\"", "wait 5", "nonsense", "storyboard b",
+    ]),
+    content={
+      "shots": ["a.png"],
+      "storyboards": [
+        { "folder": "out", "beside": "old one" },
+        { "folder": "b", "beside": "" },
+      ],
+    },
+  )
+}
+
+///|
+/// A scene in which something can go wrong between two lines.
+fn replayed(
+  scene : @cutscene.Cutscene[Unit],
+  lines : Array[String],
+) -> Array[String] raise {
+  let theater = { ..Theater::new(), scene, }
+  let playtest = Playtest::new(400.0, 300.0)
+  assert_true(theater.play(playtest, lines) is { "ok": true, .. })
+  let again = { ..Theater::new(), scene, }
+  let second = Playtest::new(400.0, 300.0)
+  assert_true(again.play(second, playtest.history()) is { "ok": true, .. })
+  assert_eq((again.tick, again.director.is_playing()), (theater.tick, false))
+  playtest.history()
+}
+
+///|
+test "a replay is as long, also when Enter ends the scene, or it is very long" {
+  let scene : @cutscene.Cutscene[Unit] = @cutscene.Cutscene::new("short")
+  assert_eq(
+    replayed(scene..line("a"), ["storyboard\tout"]).last(),
+    Some("key enter"),
+  )
+  let scene : @cutscene.Cutscene[Unit] = @cutscene.Cutscene::new("long")
+  let history = replayed(scene..wait(max_ticks), ["storyboard out"])
+  assert_eq(history[0], "wait \{max_ticks}")
+  assert_eq(history.length(), 2)
+}
+
+///|
+test "a shot that may end any moment is pictured, and again once it is still" {
+  let open = Ref(false)
+  let theater = {
+    ..Theater::new(),
+    scene: @cutscene.Cutscene::new("door")
+    ..shot(over=20, (_, _) => ())
+    ..until("open", limit=600, () => open.val)
+    ..shot(over=20, (_, _) => ())
+    ..until("shut", limit=600, () => true),
+  }
+  theater.on_tick = tick => open.val = tick >= 40
+  let playtest = Playtest::new(400.0, 300.0)
+  let report = theater.play(playtest, ["storyboard out"])
+  assert_eq(theater.shots, ["out/01.png at 5", "out/01.png at 25"])
+  guard report is { "storyboards": [{ "panels": Array(panels), .. }], .. } else {
+    fail(report.stringify())
+  }
+  assert_eq(panels.length(), 1)
 }

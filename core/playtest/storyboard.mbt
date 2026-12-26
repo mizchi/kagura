@@ -35,6 +35,8 @@ priv struct Panel {
   /// Where the line stands in the scene, or -1.
   step : Double
   ticks : Int32
+  /// Whether nothing moved. Otherwise a better picture may follow.
+  still : Bool
 }
 
 ///|
@@ -98,7 +100,8 @@ fn Board::take(self : Board, world : World, shoot : (String) -> String) -> Take 
   self.turning = false
   if !flag_field(scene, "playing", false) {
     if self.began {
-      return Over
+      // `key enter` in a replay also lets go of the key.
+      return if self.held { Another } else { Over }
     }
     return if self.ticks > scene_wait {
       Failed("no scene began within \{scene_wait} ticks")
@@ -113,7 +116,8 @@ fn Board::take(self : Board, world : World, shoot : (String) -> String) -> Take 
   if self.ticks > max_ticks {
     return Failed("the scene is not over after \{max_ticks} ticks")
   }
-  guard flag_field(scene, "still", false) else { return Another }
+  let still = flag_field(scene, "still", false)
+  guard still || flag_field(scene, "may_end", false) else { return Another }
   let text = text_field(scene, "line")
   let step = if text == "" { -1.0 } else { number_field(scene, "step") }
   let (id, shot) = (text_field(scene, "id"), number_field(scene, "shot"))
@@ -121,7 +125,13 @@ fn Board::take(self : Board, world : World, shoot : (String) -> String) -> Take 
     panel.scene == id &&
     panel.shot == shot &&
     panel.step == step
-  if !shown {
+  let better = shown &&
+    still &&
+    self.panels.last() is Some({ still: false, .. })
+  if better {
+    self.panels.pop() |> ignore
+  }
+  if !shown || better {
     let number = (self.panels.length() + 1).to_string().pad_start(2, '0')
     let picture = "\{self.folder}/\{number}.png"
     let error = shoot(picture)
@@ -140,9 +150,10 @@ fn Board::take(self : Board, world : World, shoot : (String) -> String) -> Take 
       text,
       step,
       ticks: self.ticks,
+      still,
     })
   }
-  self.turning = flag_field(scene, "waits", false)
+  self.turning = still && flag_field(scene, "waits", false)
   if self.turning && self.presses >= page_turns {
     return Failed("Enter does not turn the page \"\{text}\"")
   }
@@ -170,10 +181,11 @@ fn Board::keys(self : Board) -> Array[Int32] {
 
 ///|
 fn Board::write_wait(self : Board) -> Unit {
-  if self.waited > 0 {
-    self.lines.push("wait \{self.waited}")
+  while self.waited > 0 {
+    let ticks = self.waited.min(max_ticks)
+    self.lines.push("wait \{ticks}")
+    self.waited -= ticks
   }
-  self.waited = 0
 }
 
 ///|

@@ -120,8 +120,8 @@ pub fn Playtest::begin(
 /// Whether the current line is not itself for a replay: a picture does nothing to
 /// the game, and what a storyboard did is in the history already.
 fn Playtest::pictures(self : Playtest) -> Bool {
-  let line = self.current_line().trim()
-  line.has_prefix("shot ") || line.has_prefix("storyboard ")
+  let words = split_words(self.current_line()) catch { _ => [] }
+  words is [{ text: "shot" | "storyboard", .. }, ..]
 }
 
 ///|

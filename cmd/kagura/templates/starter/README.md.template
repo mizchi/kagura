@@ -30,8 +30,8 @@ kagura play --file playtests/knock-down.json
 kagura play --file playtests/lesson.json
 ```
 
-The characters load and move as in the browser, but the picture leaves 3D out. Read
-them instead: `state player.motion`, `state rival.health`, `scene player position`.
+The characters load and move as in the browser, and `"shot a.png"` shows them. For a check
+read them instead: `state player.motion`, `state rival.health`, `scene player position`.
 `Game::report` in `game.mbt` decides what `state` holds. `stand_ins` in it are the parts
 without a finished model.
 

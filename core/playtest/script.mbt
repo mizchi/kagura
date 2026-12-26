@@ -272,14 +272,8 @@ fn parse_line(line : String) -> Array[Op] raise ScriptError {
       [Shot(file.text)]
     }
     ("storyboard", [folder]) => [Storyboard(Board::new(folder.text, ""))]
-    ("storyboard", [folder, { text: "beside", .. }, beside]) => {
-      if folder.text == beside.text {
-        raise ScriptError(
-          "the storyboard would replace the one beside it. Name another folder",
-        )
-      }
+    ("storyboard", [folder, { text: "beside", .. }, beside]) =>
       [Storyboard(Board::new(folder.text, beside.text))]
-    }
     (
       "click"
       | "at"
@@ -324,4 +318,24 @@ fn usage_of(verb : String) -> String {
   .map(line => line.to_owned())
   .find_first(line => line.has_prefix(word + " "))
   .unwrap_or("")
+}
+
+///|
+/// The files and folders that a script writes, so that a host which gets its
+/// pictures from elsewhere can tell whether the script asked for them.
+pub fn outputs(lines : Array[String]) -> Json {
+  let shots : Array[Json] = []
+  let boards : Array[Json] = []
+  for line in lines {
+    let ops = parse_line(line) catch { _ => [] }
+    for op in ops {
+      match op {
+        Shot(file) => shots.push(Json(file))
+        Storyboard({ folder, beside, .. }) =>
+          boards.push({ "folder": folder, "beside": beside })
+        _ => ()
+      }
+    }
+  }
+  { "shots": shots, "storyboards": boards }
 }

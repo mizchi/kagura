@@ -145,3 +145,10 @@ pub fn mcp_tool_result(
   let content = @json.parse(content) catch { _ => Json::array([]) }
   server.tool_result(id, modern, content, failed).stringify()
 }
+
+///|
+/// The files and folders that a script writes, as JSON.
+#export_name("scriptOutputs")
+pub fn script_outputs(lines : FixedArray[String]) -> String {
+  @playtest.outputs(Array::from_fixed_array(lines)).stringify()
+}

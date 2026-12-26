@@ -62,6 +62,11 @@ export interface Storyboard {
   panels: {picture: string; scene: string; shot: number; by: string; text: string; ticks: number}[];
 }
 /**
+ * What a script writes, as JSON:
+ * `{"shots": ["a.png"], "storyboards": [{"folder": "b", "beside": ""}]}`.
+ */
+export function scriptOutputs(lines: string[]): string;
+/**
  * A page of a storyboard, both given as JSON whose panels have the picture as a
  * URL in `src`. `before` may be "". The answer is "" when one cannot be read.
  */

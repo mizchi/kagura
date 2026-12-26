@@ -10,7 +10,7 @@ import type {ActReport, Picture} from './game-worker.ts';
 import {serveMcp} from './mcp.ts';
 import {playFile, saveSession} from './playtest-file.ts';
 import {pictureNote, type Session, startSession} from './session.ts';
-import {panelFiles, writeStoryboard} from './storyboard.ts';
+import {panelFiles, writeStoryboards} from './storyboard.ts';
 
 const checkoutOf = (root: string | null) => root && existsSync(join(root, 'scripts/web-project.ts')) ? root : null;
 
@@ -65,18 +65,21 @@ async function play(request: PlayRequest, root: string | null): Promise<number> 
   try {
     const notes: string[] = [];
     const lacking = new Set<string>();
-    const keep = (file: string, picture: Picture) => {
+    const check = (picture: Picture) => {
       const note = pictureNote(picture);
       if (note) lacking.add(note);
+    };
+    const keep = (file: string, picture: Picture) => {
+      check(picture);
       return writePicture(file, picture.png);
     };
     let report: Omit<ActReport, 'shots'> | null = null;
     if (played) {
       const {shots, ...rest} = played;
       const panels = panelFiles(played.storyboards);
-      const pictures = shots.map(shot => ({file: shot.file, told: `${keep(shot.file, shot)}, tick ${shot.tick}`}))
-        .filter(({file}) => !panels.has(file)).map(({told}) => told);
-      notes.push(...played.storyboards.flatMap(writeStoryboard));
+      const pictures = shots.filter(shot => !panels.has(shot.file)).map(shot => `${keep(shot.file, shot)}, tick ${shot.tick}`);
+      shots.forEach(check);
+      notes.push(...writeStoryboards(played.storyboards, shots));
       // Whoever asked for pictures wants to see where the script came to a halt.
       if (!played.ok && shots.length && !request.screenshot) {
         pictures.push(`${keep('output/stopped.png', await session.frame())}, where it stopped`);

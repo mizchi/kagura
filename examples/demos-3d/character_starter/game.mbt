@@ -172,9 +172,14 @@ let look_keys : Array[Int32] = ['Q', 'E']
 /// What the player can do depends on the scene that plays, if there is one.
 fn Game::update(self : Game, input : @core.InputSnapshot) -> Unit {
   let down = fn(key : Int32) { input.pressed_keys.contains(key) }
+  let spot = if self.director.is_playing() {
+    self.words().held_spot(input)
+  } else {
+    ""
+  }
   self.director.step(
-    advance=down(key_space) || down(key_enter) || down('F'),
-    skip=down(key_escape),
+    advance=down(key_space) || down(key_enter) || down('F') || spot == "line",
+    skip=down(key_escape) || spot == "skip",
   )
   let pass : @inputstate.Pass = match self.director.control() {
     Locked => Nothing
@@ -341,6 +346,9 @@ fn Actor::jump(self : Actor) -> Unit {
 fn Actor::wear(self : Actor, avatar : @avatar3d.Avatar) -> Unit {
   avatar.face(self.avatar.map_or(self.ahead, before => before.facing()))
   self.avatar = Some(avatar)
+  if self.health <= 0 {
+    self.play("death", Hold)
+  }
 }
 
 ///|

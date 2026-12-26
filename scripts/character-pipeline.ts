@@ -227,10 +227,12 @@ async function main() {
     motions: CHARACTER_KINDS[options.kind].motions,
   };
   await withLock(paths.index, async () => {
-    const index = upsertCharacter(await readIndex(), entry);
+    const added = upsertCharacter(await readIndex(), entry);
+    // Before the model is replaced: the part may have gone meanwhile.
+    const index = options.role ? castCharacter(added, options.role, options.name) : added;
     // Inside the lock, because "just motion" adds to the same model.
     await replaceFile(paths.model, finished.bytes);
-    await writeJson(paths.index, options.role ? castCharacter(index, options.role, options.name) : index);
+    await writeJson(paths.index, index);
   });
   log(
     "register",

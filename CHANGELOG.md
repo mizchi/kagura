@@ -120,9 +120,9 @@ All notable changes to this project will be documented in this file.
   look through a `@stage.View`, in 2D through a `@kit.Camera`. `@testing.watch` plays a
   scene and skips it at every step. A skip also stops the sounds that the scene started;
   without playkit, `Director::new(skipped=…)` tells when to.
-- `kagura_playkit`: `Canvas::cutscene` and `Canvas::present` give a game that draws with
-  the engine itself the same speech box and Japanese letters. The coach of the `--3d`
-  starter speaks Japanese with them.
+- `kagura_playkit`: `Canvas::cutscene`, `Canvas::present` and `Canvas::held_spot` give a
+  game that draws with the engine itself the same speech box, Japanese letters and
+  clicks. The coach of the `--3d` starter speaks Japanese with them.
 - `kagura_game/avatar3d`: build a game before its models exist. `cast` in the character
   list says who plays each part; `Role::block` puts a block there, and `Role::dress` the
   model once there is one, in the same size. `head`, `facing`, `is_stand_in` and

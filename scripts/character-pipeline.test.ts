@@ -148,6 +148,7 @@ test("options are checked before anything is paid for", () => {
     [["knight", "--image", "k.png", "--faces", "0"], /invalid value/],
     [["knight", "--image", "k.png", "--texture-size", "1.5"], /invalid value/],
     [["knight", "--image"], /needs a value/],
+    [["knight", "--image", "k.png", "--role", ""], /needs a value/],
     [["knight", "--image", "k.png", "--typo", "1"], /unknown option/],
   ] satisfies [string[], RegExp][]) {
     assert.throws(() => parseCharacterArgs(argv), message);

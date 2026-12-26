@@ -128,7 +128,7 @@ export function parseCharacterArgs(argv: string[]) {
       continue;
     }
     const value = argv[(i += 1)];
-    if (value == null || value.startsWith("--")) throw new Error(`${flag} needs a value`);
+    if (!value || value.startsWith("--")) throw new Error(`${flag} needs a value`);
     switch (flag) {
       case "--image": options.image = value; break;
       case "--glb": options.glb = value; break;

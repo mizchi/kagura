@@ -66,6 +66,7 @@ test('a shell that ignores the hang-up is ended all the same', { timeout: 8000, 
   writeFileSync(process.env.SHELL, "#!/bin/sh\ntrap '' HUP\necho \"pid=$$.\"\nwhile read -r line; do :; done\n");
   chmodSync(process.env.SHELL, 0o755);
   const shell = await openShell({ cwd: directory });
+  t.after(() => shell.kill());
   const pid = await new Promise((resolve) => {
     let output = '';
     shell.onData((data) => {
@@ -77,10 +78,12 @@ test('a shell that ignores the hang-up is ended all the same', { timeout: 8000, 
   const running = () => {
     try { return process.kill(pid, 0); } catch { return false; }
   };
-  while (running()) await new Promise((resolve) => setTimeout(resolve, 20));
+  // Should this fail, neither the shell nor the wait may keep the tests from ending.
+  t.after(() => { if (running()) process.kill(pid, 'SIGKILL'); });
+  while (running() && !t.signal.aborted) await new Promise((resolve) => setTimeout(resolve, 20));
 });
 
-test('a shell that opens after its page has left is closed', { timeout: 8000 }, async () => {
+test('a shell that opens after its page has left is closed', { timeout: 8000 }, async (t) => {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   let opening, killed;
@@ -90,16 +93,17 @@ test('a shell that opens after its page has left is closed', { timeout: 8000 }, 
     open: () => new Promise((ready) => opening(() => ready({ onData() {}, write() {}, resize() {}, kill: killed }))),
   });
   const ws = new WebSocket(`ws://127.0.0.1:${server.address().port}/studio-pty`, 'gespenst.v1');
-  const open = new Promise((resolve) => ws.once('open', resolve));
-  try {
-    const [finish] = await Promise.all([asked, open]);
-    const left = new Promise((resolve) => ws.once('close', resolve));
-    ws.close();
-    await left;
-    finish();
-    await closed;
-  } finally {
+  // Also when the test runs out of time, which a `finally` would not notice.
+  t.after(() => {
+    ws.terminate();
     stop();
-    await new Promise((resolve) => server.close(resolve));
-  }
+    return new Promise((resolve) => server.close(resolve));
+  });
+  const open = new Promise((resolve) => ws.once('open', resolve));
+  const [finish] = await Promise.all([asked, open]);
+  const left = new Promise((resolve) => ws.once('close', resolve));
+  ws.close();
+  await left;
+  finish();
+  await closed;
 });

@@ -103,6 +103,33 @@ test "a scene can let the player look, or walk along" {
 }
 
 ///|
+/// One tick with the mouse button down on a place that the canvas declared.
+fn Game::press(self : Game, id : String) -> Unit raise {
+  guard self.words().spots().iter().find_first(spot => spot.id == id)
+    is Some(spot) else {
+    fail("there is no \{id} to press")
+  }
+  let (x, y) = (spot.x + spot.w / 2.0, spot.y + spot.h / 2.0)
+  self.update(@core.new_input_snapshot_full(x, y, 0.0, 0.0, [], [0], [], []))
+}
+
+///|
+test "the mouse turns the page and skips, and turns no camera meanwhile" {
+  let game = talking(-3.0, 1.2)
+  let yaw = game.camera_yaw
+  game.run_for(90, [])
+  game.press("line")
+  assert_true(game.director.line() is None)
+  for _ in 0..<60 {
+    if game.director.is_playing() {
+      game.press("skip")
+    }
+  }
+  assert_false(game.director.is_playing())
+  assert_eq(game.camera_yaw, yaw)
+}
+
+///|
 test "what is said can be drawn and fits the screen" {
   let game = talking(-3.0, 1.2)
   let said : Array[String] = []
@@ -148,9 +175,8 @@ fn Game::expect_face(self : Game, actor : Actor) -> Unit raise {
 
 ///|
 test "the lesson shows the face it is about, whoever plays the parts" {
-  // Children, the usual size, and giants, as blocks. A giant player would hide
-  // the coach, who stands right in front.
-  for player in [1.0, 1.8] {
+  // Children, the usual size, and giants, as blocks.
+  for player in [1.0, 1.8, 4.0] {
     for other in [1.0, 2.0, 4.0] {
       let game = Game::new()
       for actor in game.actors() {

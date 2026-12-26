@@ -62,11 +62,20 @@ fn over_shoulder(
   actor : Actor,
   other : Actor,
 ) -> @camera3d.Camera3D {
-  let back = actor.position.sub(other.position).normalize()
+  let apart = actor.position.sub(other.position)
+  let back = apart.normalize()
   let aside = @math3d.Vec3::unit_y().cross(back)
-  let from = back.scale(1.3).add(aside).add(@math3d.Vec3::unit_y().scale(0.2))
+  let size = actor.size()
+  // Far enough to the side to see past a body of this size.
+  let half = 0.32 * size
+  let past = half / (apart.length() - half).max(0.1)
+  let side = size.max(1.1 * past * (1.3 * size + apart.length()))
+  let from = back
+    .scale(1.3 * size)
+    .add(aside.scale(side))
+    .add(@math3d.Vec3::unit_y().scale(0.2 * size))
   camera.framing(
-    actor.head().add(from.scale(actor.size())),
+    actor.head().add(from),
     other.head().add(aside.scale(0.2)),
     fov_y_rad=0.7,
   )

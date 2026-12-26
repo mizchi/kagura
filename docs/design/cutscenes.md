@@ -92,7 +92,7 @@ self.cutscenes.draw(canvas)                 // draw の最後: 帯、台詞、�
 
 くわしくは [playkit の説明](../../playkit/README.md#カットシーン)。
 
-`@kit.run` を使わず、自分で `Director` を進めるゲームも、同じ帯と台詞の枠を使える。`canvas.cutscene(director)` で描き、`canvas.present(ctx, title="play")` が返す描画命令を、自分の命令の後ろに足す。実例は [`character_starter` の `Game::words`](../../examples/demos-3d/character_starter/view.mbt)。
+`@kit.run` を使わず、自分で `Director` を進めるゲームも、同じ帯と台詞の枠を使える。`canvas.cutscene(director)` で描き、`canvas.present(ctx, title="play")` が返す描画命令を、自分の命令の後ろに足す。マウスやタッチで台詞を送るには、`canvas.held_spot(input)` が `"line"` なら `advance`、`"skip"` なら `skip` を `Director::step` に渡す。実例は [`character_starter` の `Game::words`](../../examples/demos-3d/character_starter/view.mbt)。
 
 ## 飛ばしても、最後まで見たときと同じ状態になる
 

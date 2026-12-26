@@ -160,6 +160,25 @@ pub fn Canvas::spot_at(self : Canvas, x : Double, y : Double) -> Spot? {
 }
 
 ///|
+/// The spot that the mouse or a finger holds down, for a game that reads the
+/// input itself. "" for none.
+pub fn Canvas::held_spot(self : Canvas, input : @core.InputSnapshot) -> String {
+  let (x, y) = match input.touches {
+    [touch, ..] => (touch.x, touch.y)
+    [] if input.pressed_mouse_buttons.is_empty() => return ""
+    [] => (input.cursor_x, input.cursor_y)
+  }
+  let (width, height) = if is_headless() {
+    (self.width, self.height)
+  } else {
+    @hooks.canvas_css_size().unwrap_or((self.width, self.height))
+  }
+  self
+  .spot_at(x * self.width / width, y * self.height / height)
+  .map_or("", spot => spot.id)
+}
+
+///|
 /// Put the canvas on the screen, for a game that draws with the engine itself:
 /// add these commands after its own. `run` does it for the others. `title` is
 /// what tools call this screen.

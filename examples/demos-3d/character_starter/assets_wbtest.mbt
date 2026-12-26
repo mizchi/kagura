@@ -87,6 +87,9 @@ test "the game plays its characters with the shared motions" {
     game.run_for(70, [])
   }
   assert_eq(rival.playing(), Some("death"))
+  // Its model may arrive just then.
+  game.rival.wear(rival.variant())
+  assert_eq(game.rival.playing(), Some("death"))
   game.run_for(1, ['D', 'R'])
   assert_eq(player.playing(), Some("roll"))
   assert_eq(game.coach.playing(), Some("talk"))

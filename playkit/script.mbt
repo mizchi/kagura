@@ -25,11 +25,14 @@ fn[G : Game] Runner::follow(
 
 ///|
 /// Play one line. Returns what went wrong, or "". A press that the game does not
-/// take, such as one on a disabled button, is wrong here: a test means it. A
-/// `shot` does nothing.
+/// take, such as one on a disabled button, is wrong here: a test means it. No
+/// picture is taken, so a `shot` does nothing and a `storyboard` plays its scene.
 fn[G : Game] Runner::obey(self : Runner[G], line : String) -> String {
   self.playtest.begin([line])
   self.proceed() |> ignore
+  while self.waiting is Some(_) {
+    self.proceed() |> ignore
+  }
   match self.playtest.problem() {
     Some(problem) => problem.message
     None => self.playtest.notes().join("; ")
@@ -116,6 +119,7 @@ fn[G : Game] Runner::read(self : Runner[G], source : String) -> String {
     "passing" => Json(self.current().passing).stringify()
     "problems" => Json(self.current().problems()).stringify()
     "sounds" => take_heard()
+    "cutscene" => (self.current().scene)().stringify()
     _ => ""
   }
 }

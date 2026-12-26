@@ -207,7 +207,50 @@ pub fn[V] Director::overdue(self : Director[V]) -> Array[String] {
 }
 
 ///|
-/// For `publish_state`, so that `kagura play` can wait for a scene to end.
+/// Whether the picture of this tick is one for the storyboard. There is one for
+/// every line, and one for every shot in which nobody speaks. It is taken when
+/// all has come to rest: the line has appeared, the camera has arrived, and no
+/// `during` is going on. What moves on before that is taken in its last tick.
+///
+/// It can be true for many ticks on end; the first one is meant.
+fn[V] Director::is_still(self : Director[V]) -> Bool {
+  guard self.now is Some(scene) && self.current() is Some(step) else {
+    return false
+  }
+  let mut from = self.at
+  while from > 0 && !(scene.steps[from - 1] is Shot(_, _, _)) {
+    from -= 1
+  }
+  let rest = scene.steps[self.at + 1:]
+    .iter()
+    .take_while(step => !(step is Shot(_, _, _)))
+    .to_array()
+  let arrived = self.layers.iter().all(layer => layer.age >= layer.blend)
+  let quiet = self.spans.is_empty() &&
+    self.layers.iter().all(layer => layer.age >= layer.blend.max(layer.over))
+  let ends = (ticks : Int32) => self.waited >= ticks - 1
+  if step is Say(page) {
+    return (quiet && self.shown(page) == page.length) ||
+      (page.ticks is Some(ticks) && ends(ticks))
+  }
+  let speaks = (step : Step[V]) => step is Say(_)
+  if scene.steps[from:self.at].iter().any(speaks) || rest.iter().any(speaks) {
+    return false
+  }
+  let last = !rest.iter().any(step => step is (Wait(_) | Until(_, _, _)))
+  match step {
+    Wait(ticks) => quiet || (last && ends(ticks))
+    // Nobody knows when it ends.
+    Until(_, _, _) => quiet || (last && arrived)
+    _ => false
+  }
+}
+
+///|
+/// For `publish_state`, so that `kagura play` can wait for a scene to end and
+/// draw its storyboard. `shot` counts from 1, and is 0 before the first one.
+/// `waits` says that the line stays until the player turns the page. `still` says
+/// that this is the moment to show for the line or the shot.
 pub fn[V] Director::report(self : Director[V]) -> Json {
   let playing = self.is_playing()
   let control = if playing { self.control() } else { Free }
@@ -219,9 +262,22 @@ pub fn[V] Director::report(self : Director[V]) -> Json {
     report["id"] = Json(scene.id)
     report["step"] = Json(self.at)
     report["steps"] = Json(scene.steps.length())
+    let shots = scene.steps[:self.at]
+      .iter()
+      .filter(step => step is Shot(_, _, _))
+    report["shot"] = Json(shots.count())
   }
   if self.line() is Some(line) {
     report["line"] = Json(line.text)
+    if line.by != "" {
+      report["by"] = Json(line.by)
+    }
+    if line.waits {
+      report["waits"] = true
+    }
+  }
+  if self.is_still() {
+    report["still"] = true
   }
   if !self.overdue.is_empty() {
     report["overdue"] = Json(self.overdue)

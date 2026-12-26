@@ -72,7 +72,7 @@ Ctrl+C はサーバーと監視プロセスを停止します。POSIX では孫�
 手順は [画像から操作できるキャラクターを作る](../../docs/tools/character-pipeline.md#試作したゲームのキャラクターを差し替える) を参照してください。
 
 `kagura play` でもキャラクターを読み込みます。位置は `scene player position`、動きと体力は
-`state player.motion` や `state rival.health` で確かめます。画像に 3D は入りません。
+`state player.motion` や `state rival.health` で確かめます。`shot` の画像にもキャラクターが写ります。
 相手を倒すまでの操作を `playtests/knock-down.json` に入れてあります。
 
 生成したプロジェクトは 0.8.0 より新しい Kagura パッケージを必要とします。
@@ -126,6 +126,7 @@ kagura play "click start" "hold right+up 40" "shot shots/play.png"   # 今いる
 | `expect <条件>` | 成り立たなければそこで止める |
 | `set <対象> <フィールド> <数値>` | ゲームが編集を許可したフィールドを変える |
 | `shot <file.png>` | その時点の画面を撮る。途中で止まったときは `output/stopped.png` にも撮る |
+| `storyboard <フォルダ> [beside <前のフォルダ>]` | 次のシーンを最後まで流し、台詞とカットごとに撮って `index.html` に並べる。[絵コンテ](../../docs/design/stand-ins.md#絵コンテで見比べる) |
 
 条件は `ui <id> [項目]`、`state <パス>`、`scene <パス> [項目]`、`field <対象> <名前>`、`screen`（画面の文字全部）、`tick` に
 `exists` / `missing` か、`==` `!=` `<` `<=` `>` `>=` `contains` と値を続けます。一覧が空であることは `== []` と書きます。
@@ -155,7 +156,8 @@ kagura play "click start" "hold right+up 40" "shot shots/play.png"   # 今いる
 
 時計は tick で進み、`Math.random` と `crypto.getRandomValues` は `--seed`（既定 1）に従います。
 保存データは、`--store` が無ければ空から始まります。`fetch` はプロジェクト内のファイルだけを返し、ネットワークには接続しません。
-音は鳴りません。playkit の `stage` 以外の 3D は画面に描かず、描画命令があると警告します。3D の配置は `--observe scene` で読みます。
+音は鳴りません。画像は CPU が描きます。3D は、playkit の `stage` と、`@draw3d` の基本の陰影（`shader3d_lit*`）だけが写ります。
+ほかのシェーダー（PBR、影、インスタンス描画など）の命令は描かず、その数を警告します。3D の配置は `--observe scene` で読みます。
 
 `--save` は同じ操作をもう一度実行し、最後の画面と状態が一致することを確かめてからファイルに書きます。
 `--file <ファイル> --exact` はその画面と状態まで比較します。見た目を変えると一致しなくなるため、
@@ -175,7 +177,7 @@ kagura play "click start" "hold right+up 40" "shot shots/play.png"   # 今いる
 | ツール | 動作 |
 | --- | --- |
 | `play_start` | ビルドして開始し、画面と状態を返す。コンパイルエラーも結果として返す |
-| `play_act` | 行を実行し、変わったことを返す。`shot` の行と `screenshot` の画面も返す |
+| `play_act` | 行を実行し、変わったことを返す。`shot` と `storyboard` の行、`screenshot` の画面も返す（ファイルには書かない） |
 | `play_observe` | UI・状態・3D シーン・フィールドのどれかを詳しく読む |
 | `play_screenshot` | 画面を PNG で返す |
 | `play_reload` | コードの変更後に再ビルドし、同じ操作で同じ場面まで戻る。変更前との違いを返す |

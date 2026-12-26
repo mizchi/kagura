@@ -8,7 +8,7 @@ export interface McpServer { readonly [mcpServer]: true }
 
 /**
  * JSON text of `ui`, `scene`, `state`, `fields`, `tick`, `viewport`, `passing`,
- * `sounds` or `problems`; "" when unpublished.
+ * `sounds`, `problems` or `cutscene`; "" when unpublished.
  */
 export type ReadSource = (source: string) => string;
 /** "" when the field was changed, else why not. */
@@ -46,9 +46,26 @@ export interface ScriptReport {
   sounds: string[];
   /** What the game itself finds wrong with its screen. */
   screen_problems: string[];
+  /** Those that `storyboard` lines made. */
+  storyboards: Storyboard[];
   pictures?: string[];
   log?: string[];
 }
+
+/** The scene from its beginning to its end, one panel for every shot or line. */
+export interface Storyboard {
+  folder: string;
+  /** The folder of an earlier one to show next to it, or "". */
+  beside: string;
+  /** Parts that wait for their finished model. */
+  stand_ins: string[];
+  panels: {picture: string; scene: string; shot: number; by: string; text: string; ticks: number}[];
+}
+/**
+ * A page of a storyboard, both given as JSON whose panels have the picture as a
+ * URL in `src`. `before` may be "". The answer is "" when one cannot be read.
+ */
+export function storyboardPage(board: string, before: string): string;
 
 export function createMcpServer(version: string): McpServer;
 /** JSON of an `McpReaction` for one line of input. */

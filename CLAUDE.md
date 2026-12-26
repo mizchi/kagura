@@ -230,7 +230,7 @@ just vlm-ui-daemon-start ui_demo
 **3D はピクセルより scene3d snapshot を読む。** `SceneRoot` を使う example は
 `@scene3d.publish_scene3d_snapshot_lazy`、使わない example は `@scene3d.DrawnScene` で公開し、`just render` が
 `<example>.scene3d.json`（ワールド座標の位置・回転・向き付きの箱、カメラ）を書く。
-CPU ラスタライザは 3D を描かない。絵は native の `--backend gpu` で見られるが、配置はこれで確かめる。
+CPU ラスタライザが描く 3D は `@draw3d` の基本の陰影（`shader3d_lit*`）だけ。ほかは native の `--backend gpu` で見られるが、配置はこれで確かめる。
 `kagura scene3d check|distance|overlaps|raycast <file>` が判定と問い合わせで、
 同じ処理は `Scene3DSnapshot::check` / `distance` / `raycast` としてゲームのテストからも呼べる。
 形式と規則は `docs/architecture/coordinates.md`。
@@ -247,6 +247,7 @@ just play-tests                                      # examples/*/*/playtests/*.
 
 - 同じ処理を MCP のツールとして `.mcp.json` の `kagura` が公開する。コードを直したあとは `play_reload` で同じ場面に戻れる
 - 毎回同じ結果になる。`--save` で保存した操作はテストになる。`--exact` は見た目の変更でも落ちるので、CI には `expect` を書いたものを置く
+- シーン（`core/cutscene`）は `storyboard <フォルダ>` の行で場面ごとに撮り、1枚のページに並べる。`beside <前のフォルダ>` で差し替えの前後を見比べる（`docs/design/stand-ins.md`）
 - 読めるのはゲームが公開したものだけ。状態は `@inspection.publish_state`、playkit のゲームは `snapshot` がそのまま出る
 - 行の書き方は `cmd/kagura/README.md`
 
@@ -258,7 +259,9 @@ just play-tests                                      # examples/*/*/playtests/*.
 流し、PNG を `__kaguraHeadlessFrame` に置く。example 側の変更は要らない。
 
 - Linux の canvas screenshot が透明で Dawn readback も返らない問題を丸ごと迂回する
-- 描くのは **2D コマンドだけ**。3D は `skipped_commands` に数えて描かない（`just render` が警告する）
+- 描くのは 2D コマンドと、`@draw3d` の基本の陰影 3 つ（`engine/raster/lit3d.mbt`。WGSL の本文が一致するもの）。
+  PBR・影・skinning・instancing などほかの 3D は `skipped_commands` に数えて描かない（`just render` が警告する）。
+  この 3 つの WGSL の計算を変えたら `lit3d.mbt` も直す
 - **テクスチャは載る。** `web_runtime_hooks` が同期した source image を headless の間だけ
   `globalThis.__kaguraSourceImages` に出し、engine が拾って rasterizer に登録する
   （`@gfx.GraphicsDriver` に upload が無く、platform は engine の下なので global を挟む）。
@@ -309,7 +312,7 @@ playkit のゲームは、実際にクリックして進めた中盤を固定す
 
 貼る前に 2 つ拒否する:
 
-- **3D を含むフレーム**（`skipped_commands > 0`）。シーンの欠落を baseline に焼き付けて
+- **描けない 3D を含むフレーム**（`skipped_commands > 0`）。シーンの欠落を baseline に焼き付けて
   永久に通るだけになる
 - **ほぼ単色のフレーム**。落ちない baseline はカバレッジではない — 純黒 18 枚を
   抱えていた過去がその証拠。意図的なら エントリに `allowUniform` で理由を書く。

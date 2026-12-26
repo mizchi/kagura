@@ -32,6 +32,8 @@ pub fn script_report(@mizchi/kagura_core/playtest.Playtest, (String) -> String) 
 
 pub fn stop_script(@mizchi/kagura_core/playtest.Playtest, String) -> Unit
 
+pub fn storyboard_page(String, String) -> String
+
 // Errors
 
 // Types and methods

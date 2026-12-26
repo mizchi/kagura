@@ -30,6 +30,8 @@ priv enum Op {
   Set(String, String, Double)
   /// Hand the picture at this moment to the host, under this file name.
   Shot(String)
+  /// Play the scene to its end, with a picture of every shot and line.
+  Storyboard(Board)
 }
 
 ///|
@@ -51,6 +53,8 @@ pub let grammar : String =
   #|expect <condition>        stop here unless it holds
   #|set <subject> <field> <number>       change a field the game lets tools edit
   #|shot <file.png>           take a picture here
+  #|storyboard <folder> [beside <folder>]  play the scene that begins now or soon to its end, turning its pages,
+  #|                          with a picture of every shot and line; beside shows an earlier storyboard next to it
   #|<target>: a UI node's id or text, or x,y in pixels. Quote text with spaces: click "New game"
   #|<condition>: ui <id> [field] | state <path> | scene <path> [field] | field <subject> <name> | screen | tick
   #|  followed by exists, missing, or == != < <= > >= contains and a value.
@@ -267,6 +271,15 @@ fn parse_line(line : String) -> Array[Op] raise ScriptError {
       }
       [Shot(file.text)]
     }
+    ("storyboard", [folder]) => [Storyboard(Board::new(folder.text, ""))]
+    ("storyboard", [folder, { text: "beside", .. }, beside]) => {
+      if folder.text == beside.text {
+        raise ScriptError(
+          "the storyboard would replace the one beside it. Name another folder",
+        )
+      }
+      [Storyboard(Board::new(folder.text, beside.text))]
+    }
     (
       "click"
       | "at"
@@ -278,7 +291,8 @@ fn parse_line(line : String) -> Array[Op] raise ScriptError {
       | "hold"
       | "wait"
       | "set"
-      | "shot" as name,
+      | "shot"
+      | "storyboard" as name,
       _,
     ) =>
       raise ScriptError(

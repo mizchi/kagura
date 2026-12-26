@@ -9,6 +9,7 @@ import {captureGameFrame, openGamePage} from '../browser.ts';
 import type {PlayRequest} from '../cli.generated.js';
 import {resolveGame} from './build-game.ts';
 import {writePicture} from './play.ts';
+import {panelFiles, writeStoryboard} from './storyboard.ts';
 
 type BrowserReport = ScriptReport & {log: string[]};
 interface Played {report: BrowserReport; notes: string[]; saved: Record<string, string>}
@@ -60,17 +61,21 @@ async function playPage(url: string, project: string, saves: Record<string, stri
       return writePicture(file, await captureGameFrame(page));
     };
     // The page plays by itself up to each picture, without drawing in between.
-    const pictures: string[] = [];
+    const taken: {file: string; told: string}[] = [];
     let part = await page.evaluate(lines => globalThis.playkit!.play(lines), script);
     for (;; part = await page.evaluate(() => globalThis.playkit!.resume())) {
       const tick = await page.evaluate(() => globalThis.playkit!.tick());
-      for (const file of part.shots) pictures.push(`${await shoot(file)}, tick ${tick}`);
+      for (const file of part.shots) taken.push({file, told: `${await shoot(file)}, tick ${tick}`});
       if (part.report) break;
     }
-    const report = {...part.report, log: problems, pictures};
-    if (!report.ok && pictures.length && !screenshot) pictures.push(`${await shoot('output/stopped.png')}, where it stopped`);
+    // A page built with an older playkit knows no storyboards.
+    const storyboards = part.report.storyboards ?? [], panels = panelFiles(storyboards);
+    const pictures = taken.filter(({file}) => !panels.has(file)).map(({told}) => told);
+    const report = {...part.report, storyboards, log: problems, pictures};
+    if (!report.ok && taken.length && !screenshot) pictures.push(`${await shoot('output/stopped.png')}, where it stopped`);
     if (problems.length) report.ok = false;
-    const notes = screenshot ? [`saved the frame to ${await shoot(screenshot)}`] : [];
+    const notes = storyboards.flatMap(writeStoryboard);
+    if (screenshot) notes.push(`saved the frame to ${await shoot(screenshot)}`);
     return {report, notes, saved: await page.evaluate(() => ({...localStorage}) as Record<string, string>)};
   });
 }

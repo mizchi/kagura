@@ -42,7 +42,7 @@ let instructions : String =
   #|Play a Kagura (MoonBit) game without a browser or a GPU. The game is paused between calls and only moves when play_act runs a script, so take your time: nothing happens while you think.
   #|1. play_start builds a project and shows what the game publishes: UI nodes, state, 3D scene, editable fields.
   #|2. play_act runs script lines and answers with what changed. Prefer "until <condition>" to guessing a number of ticks, and "expect <condition>" to check a result.
-  #|3. play_observe reads one source in full. play_screenshot returns the frame. Outside kagura_playkit it draws 2D only, so read source scene for 3D.
+  #|3. play_observe reads one source in full. play_screenshot returns the frame. It draws 2D, kagura_playkit/stage and plain lit 3D, and says when it lacks other 3D: read source scene for that.
   #|4. After editing code, play_reload rebuilds and plays the same script again to the same moment.
   #|5. play_save writes the script as a playtest file. play_run, or `kagura play --file`, runs it as a test.
 
@@ -72,7 +72,7 @@ let tools : Array[Tool] = [
   {
     name: "play_act",
     title: "Play",
-    description: "Run script lines in the game and report the tick, the first problem, what changed and the sounds played. A shot line returns its picture instead of writing the file. Lines:\n" +
+    description: "Run script lines in the game and report the tick, the first problem, what changed and the sounds played. A shot or storyboard line returns its pictures instead of writing files. Lines:\n" +
     @playtest.grammar,
     properties: {
       "session": session_property,
@@ -106,7 +106,7 @@ let tools : Array[Tool] = [
   {
     name: "play_screenshot",
     title: "Take a picture",
-    description: "Return the current frame as a PNG, drawn on the CPU. 3D geometry is left out and the reply says so, except in games on kagura_playkit/stage. Reading play_observe costs less when a question is about values.",
+    description: "Return the current frame as a PNG, drawn on the CPU. Of 3D it draws kagura_playkit/stage and plain lit meshes, and the reply says when others are left out. Reading play_observe costs less when a question is about values.",
     properties: { "session": session_property },
     required: ["session"],
     read_only: true,

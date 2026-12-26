@@ -88,6 +88,8 @@ pub struct Canvas {
   priv notes : Array[Note]
   /// Texts that fly over the screen for a moment, which a script can wait for.
   priv passing : Array[String]
+  /// What the scene that is drawn says of itself, for the same scripts.
+  priv mut scene : () -> Json
   priv mut areas : Int32
   /// What is drawn at x, y shows at x * scale + dx, y * scale + dy.
   priv mut dx : Double
@@ -122,6 +124,7 @@ pub fn Canvas::new(
     spots: [],
     notes: [],
     passing: [],
+    scene: () => null,
     areas: 0,
     dx: 0.0,
     dy: 0.0,

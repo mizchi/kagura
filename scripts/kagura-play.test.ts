@@ -130,6 +130,55 @@ test('a script takes pictures, and one more where it stopped', t => {
   assert.equal(readFileSync(join(project, 'output/stopped.png'))[4], 1);
 });
 
+// The scene of a playkit game or of one that publishes its director.
+const SCENE = `
+const scene = [[1, 1, 'カット1の台詞'], [2, 3, '']];
+let page = -1, shown = 0;
+const cutscene = () => {
+  if (page < 0 || page >= scene.length) return {playing: false};
+  const [shot, step, line] = scene[page];
+  return {playing: true, id: 'gate', shot, step, ...(line ? {by: '門番', line, waits: true} : {}), still: shown === 4};
+};
+const turn = keys => {
+  shown += 1;
+  if (page < 0 ? keys.includes(70) : scene[page]?.[2] ? shown > 4 && keys.includes(13) : shown > 6) { page += 1; shown = 0; }
+};
+`;
+const withScene = (stand_ins: string[]) => SCENE + GAME
+  .replace('({...state,', `({...state, cutscene: cutscene(), stand_ins: ${JSON.stringify(stand_ins)},`)
+  .replace('ticks += 1;', 'ticks += 1; turn(keys);');
+
+test('a storyboard is written as pictures and a page, and stands beside an earlier one', t => {
+  const {project, play} = fixture(t);
+  writeFileSync(join(project, 'source.js'), withScene(['guard']));
+  const first = play('key f', 'storyboard boards/before');
+  assert.equal(first.status, 0, first.text);
+  assert.match(first.text, /storyboard in boards\/before, 2 pictures:\n\s+boards\/before\/01\.png: gate shot 1, .* 門番: カット1の台詞\n/);
+  assert.match(first.text, /saved the storyboard as a page to boards\/before\/index\.html/);
+  assert.doesNotMatch(first.text, /^pictures:/m);
+  const kept = JSON.parse(readFileSync(join(project, 'boards/before/storyboard.json'), 'utf8'));
+  assert.deepEqual(kept.panels.map((panel: {picture: string}) => panel.picture), ['01.png', '02.png']);
+
+  // What is left of a longer storyboard goes, and nothing else.
+  mkdirSync(join(project, 'boards/after'));
+  for (const name of ['03.png', 'mine.png']) writeFileSync(join(project, 'boards/after', name), 'old');
+  writeFileSync(join(project, 'boards/after/storyboard.json'), JSON.stringify({stand_ins: [], panels: [{picture: '../after/03.png'}]}));
+  writeFileSync(join(project, 'source.js'), withScene([]));
+  const second = play('hold right 2', 'key f', 'storyboard boards/after beside boards/before');
+  assert.equal(second.status, 0, second.text);
+  assert.deepEqual(['01.png', '02.png', '03.png', 'mine.png'].map(name => existsSync(join(project, 'boards/after', name))), [true, true, false, true]);
+  const page = readFileSync(join(project, 'boards/after/index.html'), 'utf8');
+  assert.match(page, /前が guard、今が なし/);
+  assert.equal(page.match(/<img src="data:image\/png;base64,/g)?.length, 4);
+
+  const alone = play('key f', 'storyboard boards/alone beside boards/none');
+  assert.equal(alone.status, 0, alone.text);
+  assert.match(alone.text, /boards\/none has no storyboard to show next to it/);
+  const quiet = play('storyboard boards/quiet');
+  assert.equal(quiet.status, 1);
+  assert.match(quiet.text, /no scene began within 600 ticks/);
+});
+
 test('saved data comes from a file and goes back into it', t => {
   const {play, project} = fixture(t);
   writeFileSync(join(project, 'saves.json'), '{"best": "7", "other": "x"}');

@@ -453,6 +453,9 @@ pub fn Playtest::report(self : Playtest, world : World) -> Json {
     "hidden_changes": (changes.length() - shown_changes).max(0),
     "sounds": tally(world.strings("sounds")),
     "screen_problems": world.strings("problems"),
+    "storyboards": self.boards
+    .filter(board => !board.panels.is_empty())
+    .map(board => board.to_json()),
   }
 }
 
@@ -504,6 +507,11 @@ pub fn report_text(report : Json) -> String {
     _ => ()
   }
   list("screen_problems", "problems on the screen:")
+  if report is { "storyboards": Array(boards), .. } {
+    for board in boards {
+      lines.append(board_lines(board))
+    }
+  }
   list("pictures", "pictures:")
   list("log", "log:")
   lines.join("\n")

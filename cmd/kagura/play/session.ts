@@ -69,7 +69,7 @@ export async function startSession({seed = 1, replyLimit = 30, ...options}:
   catch (error) { await worker.terminate(); throw error; }
 }
 
-/** The CPU renderer draws 2D only; a picture that lacks something says so. */
+/** The CPU renderer draws 2D and plain lit solids; a picture that lacks something says so. */
 export function pictureNote(frame: Picture): string {
   return frame.skippedCommands > 0
     ? `${frame.skippedCommands} 3D draw commands are missing from this picture; read source scene for them` : '';

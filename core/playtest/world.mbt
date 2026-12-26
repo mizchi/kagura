@@ -12,7 +12,7 @@ struct World {
 /// or `viewport`. Optional are `passing` (texts that show only for a moment and
 /// are not UI nodes), `sounds` (names heard since the last report) and
 /// `problems` (what the game itself finds wrong with its screen), all lists of
-/// strings.
+/// strings, and `cutscene` (`Director::report` of the scene that plays).
 pub fn World::new(read : (String) -> String) -> World {
   { read, sources: Map([]), }
 }

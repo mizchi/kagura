@@ -172,3 +172,43 @@ test "a line appears letter by letter in the place it will have" {
     }
   }
 }
+
+///|
+test "a storyboard line plays the scene and stops at every picture" {
+  let short = () => {
+    scene()..shot((_, _) => ())..wait(20)..line("一", by="門番")..line("二")
+  }
+  let runner = acting(short())
+  runner.begin(["storyboard out"])
+  assert_true(
+    runner.play_on() is { "shots": [String("out/01.png")], "report": Null, .. },
+  )
+  assert_true(
+    runner.play_on() is { "shots": [String("out/02.png")], "report": Null, .. },
+  )
+  assert_true(
+    runner.play_on()
+    is {
+      "shots": [],
+      "report": {
+        "ok": true,
+        "storyboards": [
+          {
+            "panels": [
+              { "by": String("門番"), "text": String("一"), .. },
+              { "text": String("二"), .. },
+            ],
+            ..
+          },
+        ],
+        ..
+      },
+      ..
+    },
+  )
+  assert_false(runner.game.cutscenes.is_playing())
+  // In a test the same line goes on without pictures.
+  let runner = acting(short())
+  assert_eq(runner.act(["storyboard out"]), [])
+  assert_false(runner.game.cutscenes.is_playing())
+}

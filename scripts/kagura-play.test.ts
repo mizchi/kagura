@@ -3,7 +3,7 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
-import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
@@ -11,6 +11,7 @@ import {readModuleManifest} from './moon-mod-manifest.ts';
 import {webRuntimeSourceHash} from './web-runtime-source.ts';
 import {startSession} from '../cmd/kagura/play/session.ts';
 import {compilerErrors} from '../cmd/kagura/play/build-game.ts';
+import {outputsOf} from '../cmd/kagura/play/storyboard.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const cli = join(root, 'cmd/kagura/main.ts');
@@ -128,6 +129,100 @@ test('a script takes pictures, and one more where it stopped', t => {
   assert.equal(stopped.status, 1);
   assert.match(stopped.text, /output\/stopped\.png, where it stopped/);
   assert.equal(readFileSync(join(project, 'output/stopped.png'))[4], 1);
+});
+
+// The scene of a playkit game or of one that publishes its director.
+const SCENE = `
+const scene = [[1, 1, 'カット1の台詞'], [2, 3, '']];
+let page = -1, shown = 0;
+const cutscene = () => {
+  if (page < 0 || page >= scene.length) return {playing: false};
+  const [shot, step, line] = scene[page];
+  return {playing: true, id: 'gate', shot, step, ...(line ? {by: '門番', line, waits: true} : {}), still: shown === 4};
+};
+const turn = keys => {
+  shown += 1;
+  if (page < 0 ? keys.includes(70) : scene[page]?.[2] ? shown > 4 && keys.includes(13) : shown > 6) { page += 1; shown = 0; }
+};
+`;
+const withScene = (stand_ins: string[]) => SCENE + GAME
+  .replace('({...state,', `({...state, cutscene: cutscene(), stand_ins: ${JSON.stringify(stand_ins)},`)
+  .replace('ticks += 1;', 'ticks += 1; turn(keys);');
+
+test('a storyboard is written as pictures and a page, and stands beside an earlier one', t => {
+  const {project, play} = fixture(t);
+  writeFileSync(join(project, 'source.js'), withScene(['guard']));
+  const first = play('key f', 'storyboard boards/before');
+  assert.equal(first.status, 0, first.text);
+  assert.match(first.text, /storyboard in boards\/before, 2 pictures:\n\s+boards\/before\/01\.png: gate shot 1, .* 門番: カット1の台詞\n/);
+  assert.match(first.text, /saved the storyboard as a page to boards\/before\/index\.html/);
+  assert.doesNotMatch(first.text, /^pictures:/m);
+  const kept = JSON.parse(readFileSync(join(project, 'boards/before/storyboard.json'), 'utf8'));
+  assert.deepEqual(kept.panels.map((panel: {picture: string}) => panel.picture), ['01.png', '02.png']);
+
+  // What is left of a longer storyboard goes, and nothing else.
+  mkdirSync(join(project, 'boards/after'));
+  for (const name of ['03.png', 'mine.png']) writeFileSync(join(project, 'boards/after', name), 'old');
+  const old = JSON.stringify({stand_ins: [], panels: [{picture: '03.png'}]});
+  writeFileSync(join(project, 'boards/after/storyboard.json'), old);
+  writeFileSync(join(project, 'source.js'), withScene([]));
+  const second = play('hold right 2', 'key f', 'storyboard boards/after beside boards/before');
+  assert.equal(second.status, 0, second.text);
+  assert.deepEqual(['01.png', '02.png', '03.png', 'mine.png'].map(name => existsSync(join(project, 'boards/after', name))), [true, true, false, true]);
+  const page = readFileSync(join(project, 'boards/after/index.html'), 'utf8');
+  assert.match(page, /前が guard、今が なし/);
+  assert.equal(page.match(/<img src="data:image\/png;base64,/g)?.length, 4);
+
+  // One that cannot be read leaves what is there alone, and so does one that would delete another file.
+  // Nor does the page take in anything but pictures from the folder itself.
+  mkdirSync(join(project, 'boards/bad'));
+  writeFileSync(join(project, 'boards/bad/01.png'), readFileSync(join(project, 'boards/before/01.png')));
+  writeFileSync(join(project, 'boards/bad/02.png'), 'no picture');
+  symlinkSync('../before/01.png', join(project, 'boards/bad/03.png'));
+  const [good] = kept.panels;
+  for (const [panel, message] of [
+    [{picture: '01.png'}, /cannot read the storyboard/], [{...good, picture: '../../moon.mod'}, /names a picture that is not one/],
+    [{...good, picture: '02.png'}, /02\.png is not a picture/], [{...good, picture: '03.png'}, /03\.png is not a picture/],
+  ] as const) {
+    writeFileSync(join(project, 'boards/bad/storyboard.json'), JSON.stringify({stand_ins: [], panels: [panel]}));
+    const failed = play('key f', 'storyboard boards/after beside boards/bad');
+    assert.equal(failed.status, 1, failed.text);
+    assert.match(failed.text, message);
+    assert.equal(readFileSync(join(project, 'boards/after/index.html'), 'utf8'), page);
+  }
+
+  // Beside itself, however it is written: what was there before.
+  const again = play('key f', 'storyboard boards/before beside ./boards//before/');
+  assert.equal(again.status, 0, again.text);
+  assert.match(readFileSync(join(project, 'boards/before/index.html'), 'utf8'), /前が guard、今が なし/);
+
+  const alone = play('key f', 'storyboard boards/alone beside boards/none');
+  assert.equal(alone.status, 0, alone.text);
+  assert.match(alone.text, /boards\/none has no storyboard to show next to it/);
+
+  // One that is not finished leaves the last one as it was.
+  const files = ['01.png', '02.png', 'index.html', 'storyboard.json'];
+  const contents = () => files.map(name => readFileSync(join(project, 'boards/before', name), 'latin1'));
+  const complete = contents();
+  assert.deepEqual(readdirSync(join(project, 'boards/before')).sort(), files);
+  const quiet = play('storyboard boards/before');
+  assert.equal(quiet.status, 1);
+  assert.match(quiet.text, /no scene began within 600 ticks/);
+  writeFileSync(join(project, 'source.js'), withScene([]).replace('shown === 4', 'shown >= 4').replace('shown > 4 && keys', 'false && keys'));
+  const stuck = play('hold right 9', 'key f', 'storyboard boards/before');
+  assert.equal(stuck.status, 1);
+  assert.match(stuck.text, /Enter does not turn the page/);
+  assert.match(stuck.text, /storyboard for boards\/before, stopped after 1 pictures and not written:/);
+  assert.deepEqual(contents(), complete);
+});
+
+test('a page in a browser gets only the files that the script writes', () => {
+  const outputs = outputsOf(['click start', 'shot a.png', 'storyboard boards/new beside boards/old']);
+  assert.deepEqual(['a.png', 'b.png', 'boards/new/01.png'].map(outputs.isShot), [true, false, false]);
+  assert.deepEqual(['boards/new/01.png', 'boards/new/../01.png', 'boards/new/x.png', 'boards/old/01.png', 'a.png'].map(outputs.isPanel),
+    [true, false, false, false, false]);
+  const board = (folder: string, beside: string) => outputs.isStoryboard({folder, beside, complete: true, stand_ins: [], panels: []});
+  assert.deepEqual([board('boards/new', 'boards/old'), board('boards/new', '/etc'), board('/etc', 'boards/old')], [true, false, false]);
 });
 
 test('saved data comes from a file and goes back into it', t => {

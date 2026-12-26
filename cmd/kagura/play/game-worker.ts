@@ -155,6 +155,7 @@ export async function serveGame(port: MessagePort, options: SessionOptions) {
     passing: () => globalThis.playkit?.read?.('passing') ?? '',
     sounds: () => globalThis.playkit?.read?.('sounds') ?? '',
     problems: () => globalThis.playkit?.read?.('problems') ?? '',
+    cutscene: () => globalThis.playkit?.read?.('cutscene') ?? '',
   };
   function read(name: string): string {
     try { return sources[name]?.() ?? ''; }

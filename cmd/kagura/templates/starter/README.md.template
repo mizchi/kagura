@@ -30,8 +30,8 @@ kagura play --file playtests/knock-down.json
 kagura play --file playtests/lesson.json
 ```
 
-The characters load and move as in the browser, but the picture leaves 3D out. Read
-them instead: `state player.motion`, `state rival.health`, `scene player position`.
+The characters load and move as in the browser, and `"shot a.png"` shows them. For a check
+read them instead: `state player.motion`, `state rival.health`, `scene player position`.
 `Game::report` in `game.mbt` decides what `state` holds. `stand_ins` in it are the parts
 without a finished model.
 
@@ -99,6 +99,10 @@ stay as they are when a model takes over; `lesson_wbtest.mbt` tries this with pa
 ```sh
 kagura play . "wait 60" --observe state             # stand_ins, and motions that are missing
 kagura play . "expect state stand_ins == []"        # fails while a part has a stand-in
+
+# The scene as a page of pictures. After a change, put the older one beside it.
+kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/before"
+kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/after beside storyboards/before"
 ```
 
 A checkout of [Kagura](https://github.com/mizchi/kagura) can make a model from a picture

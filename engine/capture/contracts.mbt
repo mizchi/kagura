@@ -23,7 +23,7 @@ pub let capture_config_filename : String = "kagura_native_capture_config.txt"
 ///|
 /// How a native capture produces pixels.
 ///
-/// `Cpu` is the portable 2D path (no window, no GPU). `Gpu` drives the real
+/// `Cpu` is the portable path (no window, no GPU) for 2D and plain lit 3D. `Gpu` drives the real
 /// wgpu pipeline and can draw 3D commands the CPU rasterizer skips.
 #derive(Eq, Debug)
 pub(all) enum CaptureBackend {

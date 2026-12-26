@@ -128,7 +128,7 @@ async function main(argv: string[]) {
         status: "failed",
         detail:
           `${meta.skipped_commands} draw command(s) skipped -- the CPU rasterizer draws 2D ` +
-          "geometry only, so this example does not belong in the manifest",
+          "and plain lit 3D only, so this example does not belong in the manifest",
       });
       continue;
     }

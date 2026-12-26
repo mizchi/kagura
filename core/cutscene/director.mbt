@@ -207,7 +207,73 @@ pub fn[V] Director::overdue(self : Director[V]) -> Array[String] {
 }
 
 ///|
-/// For `publish_state`, so that `kagura play` can wait for a scene to end.
+/// What a picture of this tick is worth to the storyboard.
+priv enum Moment {
+  /// Something is still on its way.
+  Moving
+  /// The same, but the shot may be over before that. Better than no picture.
+  MayEnd
+  Still
+}
+
+///|
+/// There is one picture for every line, and one for every shot in which nobody
+/// speaks. It is taken when all has come to rest: the line has appeared, the
+/// camera has arrived, and no `during` is going on. What moves on before that is
+/// taken in its last tick. Nobody knows the last tick of an `until`.
+///
+/// It can be `Still` for many ticks on end; the first one is meant.
+fn[V] Director::moment(self : Director[V]) -> Moment {
+  guard self.now is Some(scene) && self.current() is Some(step) else {
+    return Moving
+  }
+  let mut from = self.at
+  while from > 0 && !(scene.steps[from - 1] is Shot(_, _, _)) {
+    from -= 1
+  }
+  let rest = scene.steps[self.at + 1:]
+    .iter()
+    .take_while(step => !(step is Shot(_, _, _)))
+    .to_array()
+  // Below the last one that has arrived, `view` shows nothing.
+  let mut lowest = 0
+  for i, layer in self.layers {
+    if layer.age >= layer.blend {
+      lowest = i
+    }
+  }
+  let seen = self.layers[lowest:]
+  let arrived = seen.iter().all(layer => layer.age >= layer.blend)
+  let quiet = arrived &&
+    self.spans.is_empty() &&
+    seen.iter().all(layer => layer.age >= layer.over)
+  let when = (still : Bool) => if still { Still } else { Moving }
+  let ends = (ticks : Int32) => self.waited >= ticks - 1
+  if step is Say(page) {
+    return when(
+      (quiet && self.shown(page) == page.length) ||
+      (page.ticks is Some(ticks) && ends(ticks)),
+    )
+  }
+  let speaks = (step : Step[V]) => step is Say(_)
+  if scene.steps[from:self.at].iter().any(speaks) || rest.iter().any(speaks) {
+    return Moving
+  }
+  let last = !rest.iter().any(step => step is (Wait(_) | Until(_, _, _)))
+  match step {
+    Wait(ticks) => when(quiet || (last && ends(ticks)))
+    Until(_, _, _) if last && arrived && !quiet => MayEnd
+    Until(_, _, _) => when(quiet)
+    _ => Moving
+  }
+}
+
+///|
+/// For `publish_state`, so that `kagura play` can wait for a scene to end and
+/// draw its storyboard. `shot` counts from 1, and is 0 before the first one.
+/// `waits` says that the line stays until the player turns the page. `still` says
+/// that this is the moment to show for the line or the shot, and `may_end` that
+/// the shot may be over before there is one.
 pub fn[V] Director::report(self : Director[V]) -> Json {
   let playing = self.is_playing()
   let control = if playing { self.control() } else { Free }
@@ -219,9 +285,24 @@ pub fn[V] Director::report(self : Director[V]) -> Json {
     report["id"] = Json(scene.id)
     report["step"] = Json(self.at)
     report["steps"] = Json(scene.steps.length())
+    let shots = scene.steps[:self.at]
+      .iter()
+      .filter(step => step is Shot(_, _, _))
+    report["shot"] = Json(shots.count())
   }
   if self.line() is Some(line) {
     report["line"] = Json(line.text)
+    if line.by != "" {
+      report["by"] = Json(line.by)
+    }
+    if line.waits {
+      report["waits"] = true
+    }
+  }
+  match self.moment() {
+    Still => report["still"] = true
+    MayEnd => report["may_end"] = true
+    Moving => ()
   }
   if !self.overdue.is_empty() {
     report["overdue"] = Json(self.overdue)

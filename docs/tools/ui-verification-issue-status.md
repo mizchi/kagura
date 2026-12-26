@@ -9,7 +9,7 @@ Issue本文は旧ディレクトリ構成・vlmkit 0.9.1時点の調査を含む
 | [#15](https://github.com/mizchi/kagura/issues/15) 操作性 | `just ui-interactions` を実装。入力列で実際の順送り・逆送り・一周・クリック・フォーカス表示を検査 | 他ゲームは入力profileとsnapshotの接続が必要 |
 | [#17](https://github.com/mizchi/kagura/issues/17) flipbook | `just ui-flipbook` を実装。ゲーム内定義から毎tickのPNG・snapshot・diff・停止判定を生成 | 他ゲームの演出は `editor/verification.json` に追加 |
 | [#8](https://github.com/mizchi/kagura/issues/8) VRT | 純黒の旧baselineは追跡対象から削除済み。2Dの17ケースは実際のpixel gate | 3D・実GPU側の非gating Playwright VRTを置換 |
-| [#9](https://github.com/mizchi/kagura/issues/9) native capture | CPU は `engine.run` から 2D PNG+snapshot。GPU は `backend=gpu` で wgpu readback（3D はこれ）。`just capture` / `just ui-capture --backend gpu` | なし |
+| [#9](https://github.com/mizchi/kagura/issues/9) native capture | CPU は `engine.run` から PNG+snapshot（2D と基本の陰影の 3D）。GPU は `backend=gpu` で wgpu readback（ほかの 3D はこれ）。`just capture` / `just ui-capture --backend gpu` | なし |
 | [#10](https://github.com/mizchi/kagura/issues/10) UI introspection | UISnapshot、JS publish、elements変換、native context_path出力を実装。`@scene.run` がラベルを自動 publish。hacknslash_3d は HudContext 用 adapter | 未キーのラベルは `label[n]`。TTF-only の on_frame HUD は scene tree に無い |
 | [#12](https://github.com/mizchi/kagura/issues/12) integrity | 幾何 9 種 + PNG 由来の `low-contrast-text`（WCAG AA）。`ui-vlmkit-check` / matrix / flipbook / interactions がフレームを渡す | なし |
 | [#13](https://github.com/mizchi/kagura/issues/13) 状態×解像度 | ui_demo + flappy / survivor / card_game を 4 viewport で `just ui-matrix --all`。HUD は `apply_viewport`、ワールドは `Camera2D::set_screen`。title/playing/gameover の InitialStates 済み。native は `just ui-matrix --all --backend native` | inventory/pause。3D GPU マトリクス |
@@ -27,7 +27,7 @@ vlmkit側の [#116](https://github.com/mizchi/vlmkit/issues/116) はクローズ
 PNG差分用とは別に、文字実測・clip・z・ゼロサイズを保持するintegrity用elements変換を追加した。
 画像寸法とsnapshot座標が一致することも検査する。
 
-native CPU capture は 2D の決定的フレーム。実 GPU は `backend=gpu` で 3D を描く。
+native CPU capture は 2D と基本の陰影の 3D の決定的フレーム。実 GPU は `backend=gpu` で 3D を描く。
 SceneGame のラベルと hacknslash_3d の HUD/メニューは snapshot に乗る。
 
 ## マトリクスを他ゲームへ広げて分かった不足

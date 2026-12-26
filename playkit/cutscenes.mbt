@@ -180,6 +180,7 @@ pub fn[V] Canvas::cutscene(
   director : @cutscene.Director[V],
   skip~ : String = "長押しで飛ばす",
 ) -> Unit {
+  self.scene = () => director.report()
   let bar = (self.height * 0.1).round()
   let bars = (bar * director.bars()).round()
   self.rect(0.0, 0.0, self.width, bars, 0x000000)

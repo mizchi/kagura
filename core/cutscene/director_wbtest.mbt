@@ -326,13 +326,120 @@ test "the report says what plays" {
     "id": "talk",
     "step": 1,
     "steps": 3,
+    "shot": 0,
     "line": "こんにちは",
+    "waits": true,
   })
   director.skip()
   json_inspect(director.report(), content={
     "playing": false,
     "control": "free",
   })
+}
+
+///|
+/// Play a scene, turn its pages at once, and list the moments for the storyboard:
+/// the tick, the shot, where the camera is, and what is said.
+fn storyboard(scene : Cutscene[At]) -> Array[String] {
+  let director = playing([scene])
+  let panels : Array[String] = []
+  let mut last = (-1.0, -1)
+  for tick = 1; director.is_playing(); tick = tick + 1 {
+    let still = director.moment() is Still
+    director.step(advance=still && tick % 2 == 0)
+    guard director.report() is { "still": true, "shot": Number(shot, ..), .. } else {
+      continue
+    }
+    let line = director.line().map_or("", line => line.text)
+    // A shot without a line may stay still over several waits.
+    let key = (shot, if line == "" { 0 } else { director.at })
+    if key != last {
+      last = key
+      panels.push("\{tick} \{shot} \{director.x()} \{line}")
+    }
+  }
+  panels
+}
+
+///|
+test "every line, and every shot without one, has a moment for the storyboard" {
+  let door = scene("door")
+    ..cue(() => ())
+    // Nobody speaks: once the camera has arrived.
+    ..shot(at(10.0), blend=10)
+    ..wait(15)
+    ..wait(15)
+    // The line waits until the door is open.
+    ..shot(at(20.0))
+    ..during(20, _ => ())
+    ..line("abc")
+    ..line("de")
+    // It moves on before the camera is there: in the last tick.
+    ..shot(at(30.0), blend=10)
+    ..wait(5)
+    ..shot((_, t) => { x: 40.0 + t, }, over=8)
+    ..wait(20)
+  debug_inspect(
+    storyboard(door),
+    content=(
+      #|["11 1 10 ", "51 2 20 abc", "54 2 20 de", "60 3 23.52 ", "69 4 41 "]
+    ),
+  )
+}
+
+///|
+test "a camera that is covered at once does not hold up the storyboard" {
+  let door = scene("door")
+    ..shot((_, t) => { x: t, }, over=120)
+    ..wait(1)
+    ..shot(at(20.0))
+    ..line("ok")
+  debug_inspect(
+    storyboard(door),
+    content=(
+      #|["1 1 0 ", "2 2 20 ok"]
+    ),
+  )
+}
+
+///|
+test "a shot with an until may end before all is still" {
+  let director = playing([
+    scene("door")
+    ..shot(at(1.0), blend=3)
+    ..during(8, _ => ())
+    ..until("open", limit=99, () => false),
+  ])
+  let seen : Array[String] = []
+  for _ in 0..<12 {
+    director.step()
+    seen.push(
+      match director.report() {
+        { "still": true, .. } => "still"
+        { "may_end": true, .. } => "may end"
+        _ => "moving"
+      },
+    )
+  }
+  debug_inspect(
+    seen,
+    content=(
+      #|[
+      #|  "moving",
+      #|  "moving",
+      #|  "moving",
+      #|  "may end",
+      #|  "may end",
+      #|  "may end",
+      #|  "may end",
+      #|  "may end",
+      #|  "still",
+      #|  "still",
+      #|  "still",
+      #|  "still",
+      #|]
+    ),
+  )
 }
 
 ///|

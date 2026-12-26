@@ -339,7 +339,7 @@ export function deterministicVerdict({ meta, gate = null }: {
       kind: "incomplete-frame",
       detail:
         `${meta.skipped_commands} draw command(s) were skipped: the CPU rasterizer ` +
-        "draws 2D geometry only, so any 3D content is missing from this frame",
+        "draws 2D and plain lit 3D only, so other 3D content is missing from this frame",
     });
   }
   if (gate != null) {

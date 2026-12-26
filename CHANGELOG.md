@@ -41,6 +41,19 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `kagura play ... "storyboard <folder>"`: plays the next scene to its end and puts a
+  picture of every line, and of every shot without one, on a page with the times and the
+  words. `beside <older folder>` shows an earlier storyboard next to it, to compare a scene
+  before and after a stand-in got its model. A playkit game needs nothing for it; another
+  game publishes `Director::report` as `cutscene` in its state. See
+  `docs/design/stand-ins.md`.
+- `kagura_core/cutscene.Director::report` also has `shot`, `by`, `waits`, and `still`, which
+  is true when a line or shot has come to rest and can be pictured. `may_end` says before
+  that that the shot may be over at any moment, as its end depends on the game.
+- `kagura_engine/raster` draws the meshes of the three plain lit shaders of
+  `kagura_engine/draw3d` (`shader3d_lit_untextured_wgsl`, `shader3d_lit_wgsl` and
+  `shader3d_lit_colored_wgsl`), so the pictures of `kagura play` and `just render` show
+  them. Other 3D commands are still counted in `skipped_commands`.
 - `mizchi/kagura_playkit`: a base for making a game as one `step` and one `draw`, with
   input, Japanese text, sounds, effects, title and result screens, and screen tests.
   It was private to the examples. New in it: `stage` (3D shapes with light and shadows

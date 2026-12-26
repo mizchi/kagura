@@ -18,6 +18,7 @@ struct Playtest {
   mut line_ticks : Int32
   mut problem : Problem?
   mut notes : Array[String]
+  mut boards : Array[Board]
   mut before : Map[String, String]
 }
 
@@ -79,6 +80,7 @@ pub fn Playtest::new(width : Double, height : Double) -> Playtest {
     line_ticks: 0,
     problem: None,
     notes: [],
+    boards: [],
     before: Map([]),
   }
 }
@@ -98,6 +100,7 @@ pub fn Playtest::begin(
   self.line_ticks = 0
   self.problem = None
   self.notes = []
+  self.boards = []
   self.before = match world {
     Some(world) => flatten(world)
     None => Map([])
@@ -111,6 +114,14 @@ pub fn Playtest::begin(
       }
     }
   }
+}
+
+///|
+/// Whether the current line is not itself for a replay: a picture does nothing to
+/// the game, and what a storyboard did is in the history already.
+fn Playtest::pictures(self : Playtest) -> Bool {
+  let words = split_words(self.current_line()) catch { _ => [] }
+  words is [{ text: "shot" | "storyboard", .. }, ..]
 }
 
 ///|
@@ -128,10 +139,7 @@ pub fn Playtest::advance(
 ) -> Input? {
   for ;; {
     guard self.ops.get(0) is Some(op) else {
-      if self.next_line > 0 &&
-        self.problem is None &&
-        !self.current_line().trim().has_prefix("shot ") {
-        // A picture does nothing to the game, so a replay does without.
+      if self.next_line > 0 && self.problem is None && !self.pictures() {
         self.history.push(self.current_line())
       }
       if self.problem is Some(_) || self.next_line >= self.lines.length() {
@@ -143,6 +151,9 @@ pub fn Playtest::advance(
       self.next_line += 1
       self.line_ticks = 0
       self.ops = parse_line(self.current_line()) catch { _ => [] }
+      if self.ops is [Storyboard(board)] {
+        self.boards.push(board)
+      }
       continue
     }
     match op {
@@ -198,6 +209,19 @@ pub fn Playtest::advance(
           self.stop(error)
         }
       }
+      Storyboard(board) =>
+        match board.take(world, hands.shoot) {
+          Another => {
+            self.keys = board.keys()
+            return Some(self.input())
+          }
+          Over => {
+            self.keys = []
+            self.history.append(board.replay())
+            self.ops.remove(0) |> ignore
+          }
+          Failed(message) => self.stop(message)
+        }
       Shot(file) => {
         let error = (hands.shoot)(file)
         if error == "" {
@@ -216,8 +240,16 @@ pub fn Playtest::advance(
 pub fn Playtest::stop(self : Playtest, message : String) -> Unit {
   let line = self.current_line()
   self.problem = Some({ line: self.next_line, text: line, message, })
+  let op = self.ops.get(0)
   self.ops = []
   guard self.line_ticks > 0 else { return }
+  if op is Some(Storyboard(board)) {
+    self.history.append(board.replay())
+    if board.held {
+      self.ops = [Keys([]), Tick(1)]
+    }
+    return
+  }
   let words = split_words(line) catch { _ => [] }
   match words {
     [{ text: "drag", .. }, from, ..] => {

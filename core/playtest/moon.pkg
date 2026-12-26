@@ -2,3 +2,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/string",
 }
+
+import {
+  "mizchi/kagura_core/cutscene",
+} for "wbtest"

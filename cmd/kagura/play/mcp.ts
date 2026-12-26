@@ -9,6 +9,7 @@ import {buildGame, type Game, resolveGame} from './build-game.ts';
 import type {ActReport, Picture} from './game-worker.ts';
 import {playFile, saveSession} from './playtest-file.ts';
 import {pictureNote, REPLAY_LIMIT, type Session, startSession} from './session.ts';
+import {panelFiles} from './storyboard.ts';
 
 const MAX_SESSIONS = 4;
 type Content = {type: 'text'; text: string} | {type: 'image'; data: string; mimeType: string};
@@ -19,8 +20,11 @@ const messageOf = (error: unknown) => error instanceof Error ? error.message : S
 const text = (...parts: (string | null | false)[]): Content => ({type: 'text', text: parts.filter(Boolean).join('\n')});
 const picture = (frame: Picture): Content => ({type: 'image', data: Buffer.from(frame.png).toString('base64'), mimeType: 'image/png'});
 /** The pictures of a script go with the answer instead of into files. */
-const describe = ({shots, ...report}: ActReport) =>
-  reportText(JSON.stringify({...report, pictures: shots.map(shot => `${shot.file}, tick ${shot.tick}`)}));
+const describe = ({shots, ...report}: ActReport) => {
+  const panels = panelFiles(report.storyboards);
+  return reportText(JSON.stringify({...report,
+    pictures: shots.filter(shot => !panels.has(shot.file)).map(shot => `${shot.file}, tick ${shot.tick}`)}));
+};
 
 /** Files come from the model, so they stay below the directory the server serves. */
 function inside(base: string, path: string): string {

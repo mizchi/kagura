@@ -15,9 +15,9 @@
  *
  * Deliberately absent:
  *
- * - 3D examples. The CPU rasterizer draws 2D commands only and counts the rest
- *   in `skipped_commands`; a baseline missing the whole scene is worse than no
- *   baseline. Those stay with `just capture` (native) or a real browser.
+ * - 3D examples beyond plain lit meshes. The CPU rasterizer counts what it
+ *   cannot draw in `skipped_commands`; a baseline missing the scene is worse than
+ *   no baseline. Those stay with `just capture` (native) or a real browser.
  * - `fetch_image`. It loads its image before starting the engine, so a headless
  *   render publishes no frame at all.
  */

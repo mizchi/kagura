@@ -20,7 +20,8 @@ the rules or the screen. Time and randomness are the same in every run.
   `kagura play --file playtests/<name>.json` runs it. Put `expect` lines in it.
 - `.mcp.json` offers the same as tools (`play_start`, `play_act`, ...). The game
   waits between calls.
-- The frame shows 2D only. Read 3D positions with `--observe scene`.
+- The frame shows 2D and plain lit 3D (`@draw3d.shader3d_lit*_wgsl`). A note says when it lacks
+  other 3D. Read positions with `--observe scene`.
 
 ## Let tools read the game
 

@@ -249,6 +249,8 @@ and WASD to the player, `allow(Free)` everything. In scripts: `key space`, `clic
 A bot or a script that wants to play has to skip first.
 Test every scene: `@testing.watch(() => { ...a game in which it was just played... }, game => game.cutscenes)`
 finds words the font lacks and anything that is different after a skip. If the snapshot has a clock, pass `state=`.
+Look at it: `kagura play "click start" "storyboard storyboards/arrival"` plays the next scene to its end and puts
+a picture of every line and shot on one page. Add `beside <older folder>` to compare before and after a change.
 
 ## Which package for what
 

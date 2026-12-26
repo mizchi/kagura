@@ -16,7 +16,7 @@
 2. **シーンを組む。** コードは役を名前で扱う。カメラは、役の身長と頭の高さから置く。
 3. **足りないものを見る。** `kagura play . "wait 600" --observe state` で、仮のままの役と、足りない動きがわかる。
 4. **差し替える。** `just character knight "--image knight.png --role rival --game ../my-game/public"`。手元のモデルなら、`characters` に足して、役の `character` を書き換える。
-5. **確かめる。** 同じテストと `kagura play` の操作を、そのまま使う。
+5. **確かめる。** 同じテストと `kagura play` の操作を、そのまま使う。[絵コンテ](#絵コンテで見比べる)で、差し替えの前後を並べて見る。
 
 ## 配役
 
@@ -73,6 +73,36 @@
 kagura play . "expect state stand_ins == []" --save playtests/finished.json
 ```
 
+## 絵コンテで見比べる
+
+操作スクリプトの `storyboard` の行は、次に始まるシーンを最後まで流し、場面ごとに1枚ずつ撮って1枚のページに並べる。ブラウザは要らない。
+
+```bash
+# 仮のモデルのまま
+kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/before"
+
+# 役を差し替えたあと。前に撮ったものを横に並べる
+kagura play . "hold left 40" "hold up 20" "key f" "storyboard storyboards/after beside storyboards/before"
+```
+
+指定したフォルダに、次のものを書く。
+
+| ファイル | 内容 |
+|---|---|
+| `index.html` | 絵、カットの番号、始まりからの秒数、話し手、台詞を並べたページ。絵も中に入っているので、このファイルだけを人に渡せる |
+| `01.png`、`02.png` … | 1枚ずつの絵 |
+| `storyboard.json` | それぞれの絵が何を写しているか。あとで `beside` に指定したときに読む |
+
+- 撮るのは、台詞ごとに1枚と、台詞の無いカットごとに1枚。カメラが着き、台詞が出そろい、人物の動きが終わった時点を選ぶ。
+- 台詞は出そろったらすぐに Enter で送る。秒数はそのときの長さなので、読む時間は入らない。
+- `beside` を付けると、シーン、カット、その中の順番が同じものを左右に並べる。台詞を直しても場所が同じなら並び、増えた場面と無くなった場面には印が付く。絵が同じなら、そう表示する。
+- `beside` に同じフォルダを書くと、前回のものと比べてから置き換える。
+- シーンの途中で止まったときは書かず、前回のものを残す。
+- ページの先頭に、前と今のそれぞれで仮のままの役を書く。状態の `stand_ins` から読む。
+- ゲームに要るのは、進行役の様子が読めること。playkit の `Cutscenes` か `canvas.cutscene` で描いていれば、ほかにすることは無い。自分で描くゲームは、`director.report()` を状態の `cutscene` に入れる。
+
+写らないものがあれば、注意が出る。CPU が描けるのは、2D、playkit の `stage`、`@draw3d` の基本の陰影（`shader3d_lit*`）で、PBR、影、GPU で動かす骨、インスタンス描画は写らない。playkit のゲームなら、`--browser` を付けると WebGPU の絵で作れる。
+
 ## ほかのエンジンの方法
 
 - Unreal の Sequencer では、シーンが生成するアクターのクラスを、[トラックを残したまま別のクラスに変えられる](https://dev.epicgames.com/documentation/en-us/unreal-engine/spawn-temporary-actors-in-unreal-engine-cinematics)。
@@ -86,6 +116,8 @@ kagura play . "expect state stand_ins == []" --save playtests/finished.json
 |---|---|---|
 | 配役の読み取り、ブロック、`missing` | `game/avatar3d` | キャラクターの一覧を読む場所と同じ |
 | `--role` | `scripts/character-pipeline.ts` | モデルを作って登録する道具 |
+| どの時点を撮るか | `core/cutscene` の `Director::report` | 台本の進み方を知っている |
+| シーンを流して撮る順番、ページ | `core/playtest` と `cmd/playtest` | `kagura play` の操作と同じ |
 | 役と役者の対応、読み込みの順 | ゲーム（`load.mbt`） | 役ごとに持つ状態が、ゲームによって違う |
 
 ## まだ無いもの
@@ -93,6 +125,5 @@ kagura play . "expect state stand_ins == []" --save playtests/finished.json
 必要になった順に足す。
 
 - **骨の無いモデル。** 門や宝箱のような道具も、役にはブロックで置ける。しかし、差し替えるモデルには今は骨が要る。
-- **絵コンテの書き出し。** シーンの場面ごとに1枚ずつ撮って並べ、差し替えの前後を見比べる。いまは `kagura play --browser` の `shot` で1枚ずつ撮る。
 - **仮の台詞と仮の音。** 台詞にも仮の印を付け、`stand_ins` と同じように数える。声を入れると、待ち時間は声の長さで決まる。
 - **背景。** 床や建物は、まだコードの箱で置いている。

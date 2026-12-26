@@ -77,6 +77,8 @@ until state cutscene.playing == false within 60
 
 飛ばさずに見るときは、`hold escape 40` の代わりに `key space` で台詞を送る。
 
+場面をまとめて見るときは、始める操作のあとに `storyboard <フォルダ>` を書く。シーンを最後まで流し、台詞ごと、台詞の無いカットごとに1枚ずつ撮って、1枚のページに並べる。使い方は [仮モデルで組み、あとで差し替える](./stand-ins.md#絵コンテで見比べる)。
+
 ### playkit のゲーム
 
 `@kit.Cutscenes` が `Director` と入力の限定と表示をまとめて持つので、次の4か所に書くだけで済む。

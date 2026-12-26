@@ -71,7 +71,7 @@ ui_demo [default]: 640x480 after 3 tick(s), 980 triangles
 
 - CPU ラスタライザが描く 3D は **`@draw3d` の基本の陰影（`shader3d_lit*` の 3 つ）だけ**。
   PBR・影・skinning・instancing・自作のシェーダーは描かず、`skipped_commands` に数える。
-  `set_shader_raster_state` で変えた面の向きや深度の設定は命令に入らないので、反映も警告もしない。
+  この3つは `set_shader_raster_state` の設定（描く面、深度の比較と書き込み）にも従う。
   `just render` はその数を warning で出す。それらの目視は実ブラウザか native の `--backend gpu` で行う
 - **アトラスのテクスチャは載る。** `@gfx.GraphicsDriver` に upload が無く、実バックエンドは
   `web_runtime_hooks` から直接 GPU に送っているので、headless の間だけ hooks が

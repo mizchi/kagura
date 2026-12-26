@@ -34,6 +34,7 @@ fn RasterTarget::draw_box(
   sun? : Double,
   turned~ : Bool = false,
   images~ : Array[Int32] = [],
+  shader~ : Int32 = 9,
 ) -> Unit {
   let box = @mesh3d.Mesh3D::cube(1.0)
   let mesh = if turned {
@@ -45,7 +46,7 @@ fn RasterTarget::draw_box(
   }
   let cmd = @draw3d.new_lit_colored_mesh_draw_command(
     @gfx.new_image_handle(1, self.width, self.height),
-    @gfx.new_shader_handle(9, @draw3d.shader3d_lit_colored_wgsl()),
+    @gfx.new_shader_handle(shader, @draw3d.shader3d_lit_colored_wgsl()),
     @gfx.new_dst_region(0, 0, self.width, self.height, mesh.indices.length()),
     0,
     0,
@@ -140,6 +141,50 @@ test "only the faces towards the camera are drawn" {
   // would light the front, does not reach that.
   target.draw_box(@math3d.Mat4::identity(), red, sun=0.25, turned=true)
   assert_eq(pixel_at(target, 8, 8), (128, 0, 0, 255))
+}
+
+///|
+test "a game can change for its shader which faces are drawn" {
+  let shown = (cull : @services.CullMode?) => {
+    @services.set_shader_raster_state(7001, cull?)
+    let target = lit_target()
+    // The sun lights the front, and not the far face seen from within.
+    target.draw_box(@math3d.Mat4::identity(), red, sun=0.25, shader=7001)
+    pixel_at(target, 8, 8).0
+  }
+  // Without culling the nearer face wins, in whatever order they come.
+  assert_eq(
+    [
+      None,
+      Some(@services.CullBack),
+      Some(@services.CullFront),
+      Some(@services.CullNone),
+    ].map(shown),
+    [191, 191, 128, 191],
+  )
+}
+
+///|
+test "a game can change for its shader how depth hides" {
+  let near = @math3d.Mat4::translation(0.0, 0.0, 0.5)
+  let far = @math3d.Mat4::translation(0.0, 0.0, -0.5)
+  let behind = (compare : @services.DepthCompare, model : @math3d.Mat4) => {
+    @services.set_shader_raster_state(7002, depth_compare=compare)
+    let target = lit_target()
+    target.draw_box(near, red)
+    target.draw_box(model, green, shader=7002)
+    pixel_at(target, 8, 8) == (0, 128, 0, 255)
+  }
+  assert_eq([behind(Less, far), behind(LessEqual, far), behind(Always, far)], [
+    false, false, true,
+  ])
+  assert_eq([behind(Less, near), behind(LessEqual, near)], [false, true])
+  // What leaves no depth hides nothing that comes later.
+  @services.set_shader_raster_state(7002, depth_write=false)
+  let target = lit_target()
+  target.draw_box(near, red, shader=7002)
+  target.draw_box(far, green)
+  assert_eq(pixel_at(target, 8, 8), (0, 128, 0, 255))
 }
 
 ///|

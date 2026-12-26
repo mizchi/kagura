@@ -2,10 +2,8 @@
 /// Solids in the picture: the commands of the three plain lit shaders of
 /// `@draw3d`, which light a mesh by one direction and an ambient color. Every
 /// other 3D shader is skipped, as this cannot run it and would draw something
-/// else. Like the web backend, it hides what is behind by depth and leaves out
-/// faces turned away. A game can change both for a shader of its own through its
-/// platform's `set_shader_raster_state`; no command says so, and this does not see
-/// it.
+/// else. Like the GPU backends, it hides what is behind by depth and leaves out
+/// faces turned away, unless `set_shader_raster_state` says otherwise.
 priv struct Lit {
   mvp : FixedArray[Double]
   /// Three columns of three.
@@ -17,6 +15,9 @@ priv struct Lit {
   base : FixedArray[Double]
   /// The other two take no notice of a texture that a command brings.
   textured : Bool
+  cull : @services.CullMode
+  depth_compare : @services.DepthCompare
+  depth_write : Bool
 }
 
 ///|
@@ -48,7 +49,15 @@ fn lit_of(cmd : @gfx.DrawTrianglesCommand) -> Lit? {
   for i in 0..<3 {
     toward[i] = -toward[i] / length
   }
+  let (cull, depth_compare, depth_write) = match
+    @services.shader_raster_state(cmd.shader.id) {
+    Some(set) => (set.cull, set.depth_compare, set.depth_write)
+    None => (None, None, None)
+  }
   Some({
+    cull: cull.unwrap_or(CullBack),
+    depth_compare: depth_compare.unwrap_or(Less),
+    depth_write: depth_write.unwrap_or(true),
     mvp: read(0, 16),
     // Every column is padded to four.
     normal: FixedArray::makei(9, i => number(32 + i / 3 * 4 + i % 3)),
@@ -209,8 +218,19 @@ fn RasterTarget::draw_lit_triangle(
   // The last two corners changed places above, and rows grow downward: what
   // faces the camera, counterclockwise in the mesh, has a positive area here.
   let area = edge_function(ax, ay, bx, by, cx, cy)
-  if !(area > 0.0) {
+  let shown = match lit.cull {
+    CullBack => area > 0.0
+    CullFront => area < 0.0
+    CullNone => area.abs() > 0.0
+  }
+  if !shown {
     return false
+  }
+  // The rest is for a positive area.
+  let (area, b, bx, by, c, cx, cy) = if area < 0.0 {
+    (-area, c, cx, cy, b, bx, by)
+  } else {
+    (area, b, bx, by, c, cx, cy)
   }
   let min_x = max_int(scissor.x0, floor_to_int(min3(ax, bx, cx)))
   let max_x = min_int(scissor.x1 - 1, ceil_to_int(max3(ax, bx, cx)))
@@ -236,10 +256,17 @@ fn RasterTarget::draw_lit_triangle(
       // Depth is linear on the screen; the rest only before the division by w.
       let depth = (w0 * az + w1 * bz + w2 * cz) / area
       let index = py * self.width + px
-      if depth > 1.0 || !(depth < self.depth[index]) {
+      let nearer = match lit.depth_compare {
+        Less => depth < self.depth[index]
+        LessEqual => depth <= self.depth[index]
+        Always => true
+      }
+      if depth > 1.0 || !nearer {
         continue
       }
-      self.depth[index] = depth
+      if lit.depth_write {
+        self.depth[index] = depth
+      }
       covered = true
       let (p, q, r) = (w0 / a[3], w1 / b[3], w2 / c[3])
       let sum = p + q + r

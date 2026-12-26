@@ -34,6 +34,11 @@ fn waits_for_script() -> Bool {
 }
 
 ///|
+fn wait_for_script() -> Unit {
+  ()
+}
+
+///|
 fn host_heard(_ : String) -> Unit {
 
 }
@@ -91,6 +96,11 @@ fn host_record(_file : Int32, _bytes : Bytes, done : (Double) -> Unit) -> Unit {
 ///|
 fn host_recording(_id : Int32, _file : Int32, _gain : Double) -> Unit {
   ()
+}
+
+///|
+fn host_sounding(_id : Int32) -> Bool {
+  false
 }
 
 ///|

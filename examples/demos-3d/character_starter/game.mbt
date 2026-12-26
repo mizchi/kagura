@@ -111,8 +111,10 @@ fn Game::new() -> Game {
     cursor: None,
     held: [],
     view: View::new(),
-    // The voices of the lines are in the same list.
+    // The voices of the lines are in the same list. `skipped` stops the sounds that
+    // the lesson plays.
     director: @cutscene.Director::new(
+      skipped=() => sounds.stop("swing"),
       speaks=() => sounds.speaks(),
       voices=name => sounds.voice(name),
       says=name => sounds.say(name),

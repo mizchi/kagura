@@ -334,7 +334,8 @@ priv enum Moment {
 /// There is one picture for every line, and one for every shot in which nobody
 /// speaks. It is taken when all has come to rest: the line has appeared, the
 /// camera has arrived, and no `during` is going on. What moves on before that is
-/// taken in its last tick. Nobody knows the last tick of an `until`.
+/// taken in its last tick. Nobody knows the last tick of an `until`, or of a line
+/// whose voice is slower than the game.
 ///
 /// It can be `Still` for many ticks on end; the first one is meant.
 fn[V] Director::moment(self : Director[V]) -> Moment {
@@ -364,10 +365,13 @@ fn[V] Director::moment(self : Director[V]) -> Moment {
   let when = (still : Bool) => if still { Still } else { Moving }
   let ends = (ticks : Int32) => self.waited >= ticks - 1
   if step is Say(page) {
-    return when(
-      (quiet && self.shown(page) == page.length) ||
-      (self.stays(page, self.voice) is Some(ticks) && ends(ticks)),
-    )
+    if quiet && self.shown(page) == page.length {
+      return Still
+    }
+    guard self.stays(page, self.voice) is Some(ticks) && ends(ticks) else {
+      return Moving
+    }
+    return if self.voice is Some(_) && (self.speaks)() { MayEnd } else { Still }
   }
   let speaks = (step : Step[V]) => step is Say(_)
   if scene.steps[from:self.at].iter().any(speaks) || rest.iter().any(speaks) {

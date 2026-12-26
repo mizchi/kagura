@@ -15,13 +15,13 @@ extern "js" fn listen() -> Unit =
   #|     createOscillator() {
   #|       const made = node({
   #|         frequency: { setValueAtTime(from) { made.from = from; }, exponentialRampToValueAtTime() {} },
-  #|         start() {}, stop(at) { made.end = at; },
+  #|         start() {}, stop: at => { made.end = at; made.soon = at < this.currentTime + 0.1; },
   #|       });
   #|       heard.push(made);
   #|       return made;
   #|     }
   #|     createBufferSource() {
-  #|       const made = node({ start: () => { made.from = made.buffer; }, stop(at) { made.end = at; } });
+  #|       const made = node({ start: () => { made.from = made.buffer; made.end = this.currentTime + 1; }, stop: at => { made.end = at; made.soon = at < this.currentTime + 0.1; } });
   #|       heard.push(made);
   #|       return made;
   #|     }
@@ -37,7 +37,7 @@ extern "js" fn listen() -> Unit =
 extern "js" fn heard() -> String =
   #| () => {
   #|   const names = cut => globalThis.__playkitTestHeard
-  #|     .filter(note => (note.next.next.target === 0 && note.end < 10.1) === cut)
+  #|     .filter(note => (note.next.next.target === 0 && note.soon === true) === cut)
   #|     .map(note => note.from).join(" ");
   #|   return `left ${names(false)}, cut ${names(true)}`;
   #| }
@@ -60,7 +60,7 @@ extern "js" fn remembered() -> Int32 =
 ///|
 extern "js" fn stop_listening() -> Unit =
   #| () => {
-  #|   for (const name of ["AudioContext", "__playkitTestHeard", "__playkitAudio", "__playkitNotes", "__playkitMuted"]) delete globalThis[name];
+  #|   for (const name of ["AudioContext", "__playkitTestHeard", "__playkitAudio", "__playkitNotes", "__playkitMuted", "__playkitWaits"]) delete globalThis[name];
   #| }
 
 ///|

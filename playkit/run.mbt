@@ -276,8 +276,6 @@ pub fn[G : Game] run(
   let runner = Runner::new(game, width, height, title~)
   let script = headless_script()
   let mut line = 0
-  // A tool that plays the page stops its clock.
-  let mut played = waits_for_script()
   publish_probe(
     width,
     height,
@@ -290,7 +288,7 @@ pub fn[G : Game] run(
     },
     source => runner.read(source),
     lines => {
-      played = true
+      wait_for_script()
       runner.begin(Array::from_fixed_array(lines))
       runner.play_on().stringify()
     },
@@ -307,7 +305,8 @@ pub fn[G : Game] run(
         }
         return
       }
-      if played {
+      // A tool that plays the page stops its clock.
+      if waits_for_script() {
         return
       }
       let (css_width, css_height) = @hooks.canvas_css_size().unwrap_or(

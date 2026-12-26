@@ -623,6 +623,35 @@ test "a line does not end before its voice does, also where the game runs too fa
 }
 
 ///|
+test "a voice that goes on leaves time for a better picture of its line" {
+  let mut left = 0
+  let director : Director[At] = Director::new(
+    letters=1.0,
+    voices=_ => Some({ ticks: 3, stand_in: false, }),
+    says=_ => left = 14,
+    speaks=() => left > 0,
+  )
+  director.play(
+    scene("s")..shot(over=10, (at, _) => at)..line("a", ticks=3, voice="a"),
+  )
+  let moments : Array[String] = []
+  while director.is_playing() || moments.is_empty() {
+    director.step()
+    left -= 1
+    moments.push(
+      match director.moment() {
+        Still => "still"
+        MayEnd => "may end"
+        Moving => "-"
+      },
+    )
+  }
+  // The camera has arrived in the first `still`.
+  assert_eq(moments.search("may end"), Some(2))
+  assert_eq(moments.search("still"), Some(10))
+}
+
+///|
 test "turning the page or skipping stops the voice" {
   let voices : Map[String, Voice] = Map([("a", { ticks: 50, stand_in: false, })])
   let (director, heard) = dubbed(voices)

@@ -48,6 +48,11 @@ extern "js" fn waits_for_script() -> Bool =
   #| () => globalThis.__playkitWaits === true
 
 ///|
+/// From here on time passes only as a script says.
+extern "js" fn wait_for_script() -> Unit =
+  #| () => { globalThis.__playkitWaits = true; }
+
+///|
 /// Remember which sounds the game asked for, so a tool can tell without ears.
 extern "js" fn host_heard(name : String) -> Unit =
   #| name => {
@@ -210,6 +215,11 @@ extern "js" fn start_tone(
   #|   notes.set(id, { note, fade });
   #|   note.onended = () => notes.delete(id);
   #| }
+
+///|
+/// Whether this note sounds, or is still to come.
+extern "js" fn host_sounding(id : Int32) -> Bool =
+  #| id => globalThis.__playkitNotes?.has(id) === true
 
 ///|
 /// Stop these notes, whether they sound or are still to come. They fade out over a

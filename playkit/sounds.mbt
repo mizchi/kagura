@@ -20,9 +20,11 @@ struct Sounds {
   unknown : Array[String]
   /// How many files are on their way.
   mut awaited : Int32
-  /// The notes of the voice that speaks.
-  mut voice : Array[Int32]
-  /// When its recording is over, on the clock of the page.
+  /// The notes of each sound that may still be heard.
+  notes : Map[String, Array[Int32]]
+  /// The voice that speaks.
+  mut voice : String
+  /// When its recording is surely over, on the clock of the page.
   mut speaks_until : Double
 }
 
@@ -53,7 +55,8 @@ pub fn Sounds::new(
     files: Map([]),
     unknown: [],
     awaited: 0,
-    voice: [],
+    notes: Map([]),
+    voice: "",
     speaks_until: 0.0,
   }
 }
@@ -146,19 +149,35 @@ pub fn Sounds::play(self : Sounds, name : String) -> Unit {
 }
 
 ///|
+/// Stop the sound of this name where it is still heard. A game with its own
+/// `Director` does so in `skipped`, for what the scene plays.
+pub fn Sounds::stop(self : Sounds, name : String) -> Unit {
+  if self.notes.get(name) is Some(notes) {
+    host_hush(FixedArray::from_array(notes))
+    notes.clear()
+  }
+}
+
+///|
 fn Sounds::start(self : Sounds, name : String) -> Bool {
+  let since = notes.val
   if self.files.get(name) is Some(file) {
     name_sound(name)
     notes.val += 1
     host_recording(notes.val, file.id, file.volume)
-    return true
+  } else {
+    guard self.stand_ins.get(name) is Some(stand_in) else { return false }
+    name_sound(name)
+    let before = unnamed.val
+    unnamed.val = false
+    stand_in()
+    unnamed.val = before
   }
-  guard self.stand_ins.get(name) is Some(stand_in) else { return false }
-  name_sound(name)
-  let before = unnamed.val
-  unnamed.val = false
-  stand_in()
-  unnamed.val = before
+  let heard = self.notes.get_or_init(name, () => [])
+  heard.retain(host_sounding)
+  for id in since..<notes.val {
+    heard.push(id + 1)
+  }
   true
 }
 
@@ -168,24 +187,27 @@ fn Sounds::start(self : Sounds, name : String) -> Bool {
 pub fn Sounds::say(self : Sounds, name : String) -> Unit {
   self.speaks_until = 0.0
   if name == "" {
-    host_hush(FixedArray::from_array(self.voice))
-    self.voice = []
+    self.stop(self.voice)
+    self.voice = ""
     return
   }
-  let since = notes.val
   self.start(name) |> ignore
-  self.voice = Array::makei(notes.val - since, i => since + 1 + i)
-  // A tool that plays the page does not wait for the sound.
-  if self.files.get(name) is Some(file) && !waits_for_script() {
-    self.speaks_until = @runtime.clock_now_ms() + file.heard_ms
+  self.voice = name
+  // A page may stop its sound without telling, as for a call on a phone.
+  if self.files.get(name) is Some(file) {
+    self.speaks_until = @runtime.clock_now_ms() + file.heard_ms + 500.0
   }
 }
 
 ///|
 /// Whether the recording that `say` began can still be heard, for the `speaks` of a
-/// director. Never where nobody listens, as in `kagura play`.
+/// director. Never where nobody listens, or while a tool plays the page: it does not
+/// wait for the sound.
 pub fn Sounds::speaks(self : Sounds) -> Bool {
-  @runtime.clock_now_ms() < self.speaks_until
+  !waits_for_script() &&
+  @runtime.clock_now_ms() < self.speaks_until &&
+  self.notes.get(self.voice) is Some(notes) &&
+  notes.iter().any(host_sounding)
 }
 
 ///|

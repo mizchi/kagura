@@ -1,0 +1,10 @@
+# __PROJECT_NAME__
+
+Run `pnpm install`, `pnpm factory`, then `pnpm dev`. Use WASD or the arrow keys
+to move the looping effect. Requires Node.js 24+, MoonBit and WebGPU.
+
+Save a project from [FX Builder](https://mizchi.github.io/kagura/fx-builder/)
+as `effect.fx.json` and run `pnpm factory` again. The project pipeline supplies
+the input to the effects pipeline. Its worker writes the runtime recipe under
+`public/factory-assets/`. The game reads its URL from `factory-output.json`,
+then samples it with Kagura's fx2d renderer. Run `pnpm build` for a static site.

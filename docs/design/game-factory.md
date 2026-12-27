@@ -50,6 +50,8 @@ pnpm factory --use motion=factory/pipelines/reduced-motion.json
 
 AI に新しいキットの設計を依頼するときは、「対象プレイヤー」「繰り返してほしい判断」「その判断が機能しない反例」を渡す。たとえば「足音を聴いて霧の中の仲間に近づく探索ゲーム。音量だけに従うと行き止まりに着く場面も欲しい」という依頼なら、候補には音源配置・移動・空間音響・試遊の工程が要る。設計役は各成果物をゲームのどこで読み、どう試遊するかまでをキットに含める。
 
+2D の斬撃や爆発には [FX Builder の組み込み手順](../../editor/asset-pipeline/README.md#他のパイプラインに組み込む) を使える。`just fx-builder-kit` で作ったモジュールは、直前の工程か `needs: ["project"]` から編集データを受け取り、ゲーム用レシピをファイルまたは JSON の値で返す。[キットの作例](../../editor/asset-pipeline/example/builder/factory/recipe.json) では `project` 工程を差し替えても、表示側は同じ URL フィールドを読む。
+
 3D キットを作る際には、既存の [Modeling 3D の GLB 出力](../../editor/modeling3d/README.md)、[Effect Studio のタイムライン](../../editor/effect-studio/README.md)、[モーションの生成・取り込み](../motion-pipeline.md)がワーカーの接続先になる。
 
 キットの `kit.json` は同梱ファイルを列挙する。パスはキット基準で、`.template` で終わるファイルはその拡張子を外し、本文の `__PROJECT_NAME__` を生成先のモジュール名に置き換える。その他のファイルはバイナリも含めてそのままコピーする。元の Web 雛形と同名のファイルはキットが指定した実装を使う。

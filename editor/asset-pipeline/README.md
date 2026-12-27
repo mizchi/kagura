@@ -20,23 +20,86 @@ GitHub Pages では Kagura Playground の「Studio」→「FX Builder」から�
 | ゲーム用レシピ `recipe.json` | 各層を単色の `Flipbook` に変換し、`Presentation` 時計で再生する。ゲームで [fx2d.Recipe](../../engine/fx2d/recipe.mbt) にデコードして `sample` を呼ぶ。座標はアンカー中心から右と下が正。 |
 | 透過 PNG シート | 1コマ96×96 px、左上から右へ最大8列。ファイル名に総コマ数と fps が入る。背景・グリッド・前後のコマは入らない。枠の外はすべての出力で切れる。 |
 
-### 編集データをパイプラインで変換する
+### 他のパイプラインに組み込む
 
-[グラフの例](example/builder/pipeline.json) の `fx2d-builder/1` は `parameters.file` でグラフからの相対パスを受け取る。ブラウザと同じ [MoonBit の変換処理](builder/project.mbt) で `kagura.fx2d.recipe/1` を作る。パイプラインには Pillow が必要。
+[FX Builder](https://mizchi.github.io/kagura/fx-builder/) で「編集データを保存」を押し、`effect.fx.json` を入力にする。入力は [`kagura.fx2d.builder/1`](example/builder/effect.fx.json)、出力は [`fx2d.Recipe`](../../engine/fx2d/recipe.mbt) の JSON。どの経路でも [MoonBit の変換処理](builder/project.mbt) が形式と値域を検証する。
+
+| 呼び出し側 | 使う入口 | 結果 |
+| --- | --- | --- |
+| シェル、Python、CI | `just fx-builder-compile` | 標準出力にレシピ JSON。失敗時は標準エラーと非ゼロ終了 |
+| Node.js、ブラウザのビルド工程 | `compileFx(project)` | レシピオブジェクト。失敗時は例外 |
+| [ゲームのファクトリー](../../docs/design/game-factory.md) | `factory/fx-builder.mjs` の既定エクスポート | `contract` に応じてファイルの URL またはレシピ本体 |
+| `kagura.pipeline/1` | `fx2d-builder/1` | `kagura.fx2d.recipe/1` の `.kasset` |
+
+#### ゲームで試す
+
+リポジトリ直下で実行する。キット作成には MoonBit、Node.js 24 以上、pnpm が必要。作成後のモジュールは変換器を含むので、別のゲームでも Kagura のチェックアウトや Python なしで `pnpm factory` を実行できる。
+
+~~~sh
+pnpm install
+just fx-builder-kit
+node cmd/kagura/main.ts new output/slash-demo --web --factory output/fx-builder-kit
+cd output/slash-demo
+pnpm install
+pnpm factory
+pnpm dev
+~~~
+
+WebGPU 対応ブラウザで交差斬りを表示し、矢印キーか WASD で動かす。ゲーム直下の `effect.fx.json` を置き換え、`pnpm factory` を再実行すると演出が変わる。[作例のレシピ](example/builder/factory/recipe.json) は `project` 工程の出力を [`effects` 工程](example/builder/factory/effects.json) の `needs: ["project"]` で受け取る。ゲームは [web.ts](example/builder/web.ts.template) でレシピを一度読み、[main.mbt](example/builder/main.mbt.template) で経過時間を渡して描画する。
+
+#### 既存のゲームに足す
+
+`just fx-builder-kit` で生成した `output/fx-builder-kit/factory/` から `fx-builder.mjs` と `fx-builder.d.mts` をゲームの `factory/` へコピーする。既存の `factory/recipe.json` の `pipelines` に次の項目を追加する。
+
+~~~json
+{"slash": {"use": "factory/slash.json", "contract": "kagura.fx2d.recipe-file/1"}}
+~~~
+
+`factory/slash.json` でゲーム直下のファイルを読み、直前の工程の値 `previous` として渡す。上流から `inputs.project` を受け取る場合は、作例と同じく `needs` を宣言し、`read` を省く。両方を指定すると失敗する。
+
+~~~json
+{
+  "contract": "kagura.fx2d.recipe-file/1",
+  "steps": [{"read": "effect.fx.json"}, {"module": "factory/fx-builder.mjs"}]
+}
+~~~
+
+- `kagura.fx2d.recipe-file/1` は `factory-output.json` の `artifacts.slash.url` に相対 URL を返す。全工程の成功後に `public/factory-assets/<run>/...` に配置され、`fetch(bundle.artifacts.slash.url)` で読める。再生成に失敗しても、直前の出力と参照先は変わらない。
+- 後続の工程でレイヤーを直接加工するなら、両方の `contract` を `kagura.fx2d.recipe/1` にする。`needs: ["slash"]` を宣言した工程は `inputs.slash.layers` を受け取る。護衛キットの `impact/v1` は色と時間だけを受け取る別の契約なので、新しいスロットを使う。
+
+#### 別のビルドツールから呼ぶ
+
+リポジトリ直下から、標準入力に編集データを1件渡す。別の作業ディレクトリからは `just --justfile /path/to/kagura/justfile fx-builder-compile` でも呼べる。
+
+~~~sh
+just fx-builder-compile < editor/asset-pipeline/example/builder/effect.fx.json > recipe.json
+~~~
+
+Node.js では生成済みモジュールを直接インポートできる。型定義には `FxProject`、`FxLayer`、`FxRecipe` が含まれる。
+
+~~~ts
+import {readFileSync, writeFileSync} from 'node:fs';
+import {compileFx} from './factory/fx-builder.mjs';
+
+const project = JSON.parse(readFileSync('effect.fx.json', 'utf8'));
+writeFileSync('recipe.json', JSON.stringify(compileFx(project)));
+~~~
+
+### アセットパイプラインで音やモーションと合わせる
+
+[グラフの例](example/builder/pipeline.json) の `fx2d-builder/1` は `parameters.file` でグラフからの相対パスを受け取る。パイプラインには Pillow が必要。
 
 ~~~sh
 d=editor/asset-pipeline
 asset=$(python3 "$d/pipeline.py" run "$d/example/builder/pipeline.json" effect --out output/assets)
 python3 "$d/pipeline.py" read "$asset" recipe.json | moon run "$d/sample" --target js > output/effect-trace.json
+pack=$(python3 "$d/pipeline.py" run "$d/example/landing/pipeline.json" landing-fx --out output/assets)
+python3 "$d/pipeline.py" inspect "$pack"
 ~~~
+
+[着地のグラフ](example/landing/pipeline.json) の `landing-fx` は `bind-cues/1` の `effect` に交差斬りを接続する。従来の `landing` と着地マーカー6件、効果音を共有する。別工程がすでに書き出した `recipe.json` を取り込むときは `fx2d-json/1`、生成済みの `.kasset` を再利用するときは [外部アセットの指定](#別のツールから接続する) を使う。
 
 付属の交差斬りは24 fpsで18コマ。60 Hz の描画トレースではフレーム0〜44に表示される。マスクは各行の左右から同じ幅の透明部分を省き、空行は `[]` で残す。各行をアンカーの中央に合わせると位置が復元される。この例のレシピは約369 KiB、圧縮を含む `.kasset` は約33 KiB になる。
-
-音やモーションと合わせるには、[着地のグラフ](example/landing/pipeline.json) の `dust` を次のノードに差し替える。既存の `bind-cues/1` の `effect` 入力と型が合う。画面から書き出したレシピを直接使うときは `fx2d-json/1` で取り込む。
-
-~~~json
-{"factory":"fx2d-builder/1","parameters":{"file":"../builder/effect.fx.json"}}
-~~~
 
 ### 繰り返し表示する場合
 
@@ -59,7 +122,7 @@ player.set_looping(false)
 
 ### ビルドと検証
 
-`just fx-builder-test` で MoonBit、パイプライン、Playwright のテストを実行する。Pages は `just studio-install` で準備し、`just pages` で `_site/fx-builder/` を含む静的サイトを作る。`just pages-gallery-e2e` は Chromium で `/kagura/` からの往復とレシピ出力を検証する。
+`just fx-builder-test` で MoonBit、アセットパイプライン、生成したゲームでの工程の差し替え、Playwright のテストを実行する。Pages は `just studio-install` で準備し、`just pages` で `_site/fx-builder/` を含む静的サイトを作る。`just pages-gallery-e2e` は Chromium で `/kagura/` からの往復とレシピ出力を検証する。
 
 ## 動く例
 

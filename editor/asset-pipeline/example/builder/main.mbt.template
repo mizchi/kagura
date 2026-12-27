@@ -1,0 +1,87 @@
+///|
+extern "js" fn recipe_json() -> String =
+  #| () => globalThis.fxRecipeJSON
+
+///|
+extern "js" fn now_ms() -> Double =
+  #| () => performance.now()
+
+///|
+fn main {
+  let recipe : @fx2d.Recipe = @json.from_json(@json.parse(recipe_json()))
+  let mut end_ms = 0.0
+  for layer in recipe.layers {
+    end_ms = end_ms.max(layer.pulse.onset_ms + layer.pulse.duration_ms)
+  }
+  let mut x = 400.0
+  let mut y = 280.0
+  let mut start = now_ms()
+  @web_hooks.install("#app")
+  @engine.run(
+    update=fn(input) {
+      let keys = input.pressed_keys
+      if keys.contains(65) || keys.contains(37) {
+        x -= 3
+      }
+      if keys.contains(68) || keys.contains(39) {
+        x += 3
+      }
+      if keys.contains(87) || keys.contains(38) {
+        y -= 3
+      }
+      if keys.contains(83) || keys.contains(40) {
+        y += 3
+      }
+      x = x.clamp(min=192, max=608)
+      y = y.clamp(min=192, max=368)
+      let now = now_ms()
+      if now - start >= end_ms + 250 {
+        start = now
+      }
+    },
+    draw=fn(ctx) {
+      let commands : Array[@gfx.DrawTrianglesCommand] = []
+      let frame = @renderer2d.RenderFrame2D::new(
+        dst=ctx.dst,
+        shader=ctx.shader,
+        screen_w=800,
+        screen_h=560,
+      )
+      @renderer2d.append_rect_fill(
+        commands,
+        frame,
+        @renderer2d.RectFill2D::new(
+          x=0,
+          y=0,
+          w=800,
+          h=560,
+          color=@renderer2d.color_from_hex(0x101C2A),
+        ),
+      )
+      let age = now_ms() - start
+      let stamps = recipe.sample(
+        { x: 0, y: 0, width: 0, height: 0, angle: 0, },
+        presentation_ms=age,
+        simulation_ms=age,
+      )
+      for stamp in stamps {
+        @renderer2d.append_rect_fill(
+          commands,
+          frame,
+          @renderer2d.RectFill2D::new(
+            x=x + stamp.x * 4,
+            y=y + stamp.y * 4,
+            w=stamp.w * 4,
+            h=stamp.h * 4,
+            color=@renderer2d.color_from_hex_alpha(stamp.color, stamp.alpha),
+          ),
+        )
+      }
+      commands
+    },
+    width=800,
+    height=560,
+    title="__PROJECT_NAME__",
+    canvas="#app",
+  )
+}

@@ -1,0 +1,4 @@
+{
+  "contract": "kagura.fx2d.builder/1",
+  "steps": [{"read": "effect.fx.json"}]
+}

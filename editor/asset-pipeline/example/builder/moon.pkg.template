@@ -1,0 +1,12 @@
+import {
+  "mizchi/kagura_engine" @engine,
+  "mizchi/kagura_engine/fx2d",
+  "mizchi/renderer2d",
+  "mizchi/gfx",
+  "mizchi/web_runtime_hooks" @web_hooks,
+  "moonbitlang/core/json",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "executable")

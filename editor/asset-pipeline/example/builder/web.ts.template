@@ -1,0 +1,20 @@
+import {initWebGPU, setupGlobalState, showStartupError} from './runtime/kagura-init.js';
+import {installAudioHelpers} from './runtime/kagura-audio.js';
+import {installGfxHelpers} from './runtime/kagura-gfx.js';
+import bundle from './factory-output.json';
+
+try {
+  const response = await fetch(bundle.artifacts.effects.url);
+  if (!response.ok) throw new Error(`Recipe request failed (${response.status})`);
+  Object.assign(globalThis, {fxRecipeJSON: await response.text()});
+  const gpu = await initWebGPU('#app');
+  if (!gpu) throw new Error('WebGPU is required.');
+  setupGlobalState(gpu.canvas, gpu.device, gpu.format, gpu.context);
+  installAudioHelpers();
+  installGfxHelpers();
+  // @ts-ignore: vite-plugin-moonbit serves this module.
+  await import('mbt:username/__PROJECT_NAME__');
+} catch (error) {
+  showStartupError('#app', 'Unable to start the game', error instanceof Error ? error.message : String(error));
+  throw error;
+}

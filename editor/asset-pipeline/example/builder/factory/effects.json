@@ -1,0 +1,5 @@
+{
+  "contract": "kagura.fx2d.recipe-file/1",
+  "needs": ["project"],
+  "steps": [{"module": "factory/fx-builder.mjs"}]
+}

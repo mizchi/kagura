@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "brief": "Bake the editable slash into a reusable 2D effect.",
+  "pipelines": {
+    "project": {"use": "factory/project.json", "contract": "kagura.fx2d.builder/1"},
+    "effects": {"use": "factory/effects.json", "contract": "kagura.fx2d.recipe-file/1"}
+  }
+}

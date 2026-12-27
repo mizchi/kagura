@@ -1,4 +1,5 @@
 import { type Effect, createCompiler, paint, presetJSON, projectJSON, recipeJSON, variation } from "kagura-fx-builder";
+import type { FxLayer as Cell, FxProject as Project } from "../fx-builder.mts";
 
 const names = { Slash: "斬撃", Rays: "火花", Ring: "衝撃波", Cloud: "煙", Bolt: "稲妻", Star: "閃光", Seal: "魔法陣" };
 const hex = (color: number) => "#" + color.toString(16).padStart(6, "0");
@@ -10,8 +11,6 @@ const sliders = [
 ] as const;
 
 type SliderKey = typeof sliders[number][0];
-type Cell = { kind: keyof typeof names; color: number } & Record<SliderKey, number>;
-type Project = { format: string; fps: number; seed: number; layers: Cell[] };
 type LoadOptions = { layer?: number; position?: number; record?: boolean; refresh?: boolean };
 
 function $(id: "preview"): HTMLCanvasElement;

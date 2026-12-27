@@ -603,13 +603,22 @@ effect-studio-e2e:
 fx-builder-build:
     node scripts/build-fx-builder.ts
 
+# Portable factory module and a minimal kagura new --factory kit.
+fx-builder-kit:
+    node scripts/build-fx-builder.ts --kit
+
+# Read effect.fx.json on stdin and write an fx2d.Recipe on stdout.
+fx-builder-compile:
+    @moon run editor/asset-pipeline/builder/cli --target js --quiet
+
 fx-builder port="5197": fx-builder-build
     @echo "http://127.0.0.1:{{port}}/"
     python3 -m http.server {{port}} --bind 127.0.0.1 --directory output/fx-builder
 
-fx-builder-test:
+fx-builder-test: fx-builder-kit
     moon test editor/asset-pipeline/builder --target js
     python3 -m unittest discover -s editor/asset-pipeline
+    node --test editor/asset-pipeline/builder/pipeline.test.ts
     pnpm exec playwright test -c editor/asset-pipeline/builder/playwright.config.ts
 
 hacknslash3d-effects-e2e:

@@ -1,0 +1,24 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura/editor/asset-pipeline/builder"
+
+// Values
+pub fn create_compiler() -> (String, (Effect) -> Unit) -> String
+
+pub fn paint(Effect, Int32, (Int32, Int32, Int32, Int32, Double) -> Unit) -> Unit
+
+pub fn preset_json(Int32) -> String
+
+pub fn project_json(Effect) -> String
+
+pub fn recipe_json(Effect) -> String
+
+pub fn variation(String, Int32) -> String
+
+// Errors
+
+// Types and methods
+type Effect
+
+// Type aliases
+
+// Traits

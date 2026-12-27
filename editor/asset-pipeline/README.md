@@ -4,6 +4,63 @@
 
 [制作ツールの使い分け](../README.md)
 
+## FX Builder
+
+GitHub Pages では Kagura Playground の「Studio」→「FX Builder」から開く。編集・再生・書き出しはブラウザ内で完結する。編集データをサーバーに送信する操作はない。
+
+ローカルで起動するにはリポジトリ直下で初回に `pnpm install`、続いて `just fx-builder` を実行し、[編集画面](http://127.0.0.1:5197/) を開く。MoonBit、Node.js 24 以上、Python 3 を使う。ポートは `just fx-builder 5200` のように変更できる。
+
+1. 交差斬り・爆発・雷撃・魔法陣・きらめき・煙から選ぶ。「別案を生成」で現在の組み合わせから4案を作り、サムネイルを押すと採用する。「戻す」で直前の編集に戻る。
+2. 右の一覧は上が手前。色の帯は各レイヤーの表示期間、白い線は現在位置を表す。再生中も形や色、位置、角度、大きさ、太さ、遅延、長さを調整できる。「前後のコマ」は停止中に前を赤、次を緑で重ねる。
+3. 再編集する場合は「編集データを保存」で `effect.fx.json` を残す。「開く」でこのファイルを読み込む。再生用の `recipe.json` と編集データは用途が異なる。
+
+| 出力 | 使い方 |
+| --- | --- |
+| 編集データ `kagura.fx2d.builder/1` | [交差斬りの例](example/builder/effect.fx.json)。シードと奥から順に並べた1〜8層を保存する。`start` はイベントからの遅延（0〜24コマ）、`frames` は長さ（1〜32コマ）。12〜60 fps。 |
+| ゲーム用レシピ `recipe.json` | 各層を単色の `Flipbook` に変換し、`Presentation` 時計で再生する。ゲームで [fx2d.Recipe](../../engine/fx2d/recipe.mbt) にデコードして `sample` を呼ぶ。座標はアンカー中心から右と下が正。 |
+| 透過 PNG シート | 1コマ96×96 px、左上から右へ最大8列。ファイル名に総コマ数と fps が入る。背景・グリッド・前後のコマは入らない。枠の外はすべての出力で切れる。 |
+
+### 編集データをパイプラインで変換する
+
+[グラフの例](example/builder/pipeline.json) の `fx2d-builder/1` は `parameters.file` でグラフからの相対パスを受け取る。ブラウザと同じ [MoonBit の変換処理](builder/project.mbt) で `kagura.fx2d.recipe/1` を作る。パイプラインには Pillow が必要。
+
+~~~sh
+d=editor/asset-pipeline
+asset=$(python3 "$d/pipeline.py" run "$d/example/builder/pipeline.json" effect --out output/assets)
+python3 "$d/pipeline.py" read "$asset" recipe.json | moon run "$d/sample" --target js > output/effect-trace.json
+~~~
+
+付属の交差斬りは24 fpsで18コマ。60 Hz の描画トレースではフレーム0〜44に表示される。マスクは各行の左右から同じ幅の透明部分を省き、空行は `[]` で残す。各行をアンカーの中央に合わせると位置が復元される。この例のレシピは約369 KiB、圧縮を含む `.kasset` は約33 KiB になる。
+
+音やモーションと合わせるには、[着地のグラフ](example/landing/pipeline.json) の `dust` を次のノードに差し替える。既存の `bind-cues/1` の `effect` 入力と型が合う。画面から書き出したレシピを直接使うときは `fx2d-json/1` で取り込む。
+
+~~~json
+{"factory":"fx2d-builder/1","parameters":{"file":"../builder/effect.fx.json"}}
+~~~
+
+### 繰り返し表示する場合
+
+編集画面は必要なコマだけ合成してシートに蓄え、次のループや PNG 書き出しでも使う。ゲームで同じエフェクトを多数再生するときも、透過 PNG を一度アトラスに登録し、[sprite_anim](../../examples/demos-2d/sprite_anim/main.mbt) と同じ `@animation2d.draw_sprite_animation` で描ける。次は交差斬りの `effect-18f-24fps.png` を読み込む例。最終行の空き6マスは再生対象から外す。
+
+~~~moonbit
+let sheet = @atlas.decode_png_image_spec(png_bytes)
+let atlas = @atlas.new_simple_atlas_image_repository(1024, 1024, 1)
+let keys = @animation2d.register_sprite_sheet(
+  atlas, sheet, "slash", sheet.width / 96, sheet.height / 96, 96, 96,
+)
+let clip = @animation2d.SpriteAnimationClip::uniform(
+  "slash", keys[:18].to_owned(), 1.0 / 24,
+)
+let player = @animation2d.SpriteAnimationPlayer::new(clip)
+player.set_looping(false)
+~~~
+
+描画前にアトラスをホストと同期する。単発再生では最後の絵を保持するので、`clip.total_duration` 秒で描画を終了する。
+
+### ビルドと検証
+
+`just fx-builder-test` で MoonBit、パイプライン、Playwright のテストを実行する。Pages は `just studio-install` で準備し、`just pages` で `_site/fx-builder/` を含む静的サイトを作る。`just pages-gallery-e2e` は Chromium で `/kagura/` からの往復とレシピ出力を検証する。
+
 ## 動く例
 
 付属の2枚の透過 PNG からひとつの画像素材を作る。空振り計測から作った2本の発光カーブを、それぞれ同じ画像に接続する。下流の MoonBit サンプラーは、実ゲームと同じ fx2d.Recipe の JSON デコーダーと sample メソッドを呼ぶ。
@@ -36,7 +93,7 @@ python -m unittest discover -s "$d"
 
 共通フィールドは [manifest.schema.json](manifest.schema.json) に記載。format は梱包仕様、kind は内容の意味と版。互換性を壊す変化は新しい kind または format にする。既存版で読めないときは変換ファクトリーを明示的に挟む。たとえば RGB 画像からマスクを推定する処理は、透過 PNG の読み込みとは別工程になる。
 
-素材 ID は **manifest.json そのもののバイト列の SHA-256**。別実装が JSON を再整形してもパッケージとして読めるが、ID は変わる。PNG の元バイト列は保存する。ストアは ID ごとに完成したパッケージを公開する。出力の重複はまとめるが、このランナーは同じグラフを再実行すると各変換を再計算する。
+素材 ID は **manifest.json そのもののバイト列の SHA-256**。別実装が JSON を再整形してもパッケージとして読めるが、ID は変わる。4 KiB 以上の `recipe.json` は ZIP 内で Deflate 圧縮する。ハッシュは展開後のバイト列で検証する。PNG の元バイト列は保存する。ストアは ID ごとに完成したパッケージを公開する。出力の重複はまとめるが、このランナーは同じグラフを再実行すると各変換を再計算する。
 
 | 型 | ペイロードと規約 | 次段に渡す意味 |
 | --- | --- | --- |

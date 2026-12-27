@@ -1,0 +1,14 @@
+{
+  "format": "kagura.fx2d.builder/1",
+  "fps": 24,
+  "seed": 703,
+  "layers": [
+    {"kind":"Ring","color":16730199,"start":0,"frames":12,"x":0,"y":0,"angle":0,"scale":73,"weight":66},
+    {"kind":"Rays","color":16756038,"start":0,"frames":18,"x":0,"y":0,"angle":-12,"scale":100,"weight":100},
+    {"kind":"Slash","color":16266329,"start":0,"frames":13,"x":0,"y":0,"angle":56,"scale":84,"weight":155},
+    {"kind":"Slash","color":16759384,"start":0,"frames":13,"x":0,"y":0,"angle":56,"scale":84,"weight":58},
+    {"kind":"Slash","color":16737570,"start":2,"frames":14,"x":0,"y":0,"angle":-32,"scale":100,"weight":165},
+    {"kind":"Slash","color":16775366,"start":2,"frames":14,"x":0,"y":0,"angle":-32,"scale":100,"weight":75},
+    {"kind":"Star","color":16776936,"start":2,"frames":8,"x":0,"y":0,"angle":0,"scale":56,"weight":70}
+  ]
+}

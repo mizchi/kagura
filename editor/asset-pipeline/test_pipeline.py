@@ -37,6 +37,29 @@ class FactoryContract(unittest.TestCase):
         self.assertEqual(a["images"], b["images"])
         self.assertNotEqual(a["timing"], b["timing"])
 
+    @unittest.skipUnless(shutil.which("moon"), "MoonBit toolchain required")
+    def test_builder_bakes_flipbooks_and_rejects_invalid_edits(self):
+        path = EXAMPLE.parent / "builder"
+        graph = json.loads((path / "pipeline.json").read_bytes())
+        source = json.loads((path / "effect.fx.json").read_bytes())
+        project = self.root / "effect.fx.json"
+        project.write_text(json.dumps(source))
+        target = self.root / "pipeline.json"
+        target.write_text(json.dumps(graph))
+        asset = load(run(target, "effect", self.store), RECIPE)
+        self.assertLess((self.store / (asset.id + ".kasset")).stat().st_size,
+                        len(asset.files["recipe.json"]) // 2)
+        self.assertEqual(asset.manifest["provenance"]["producer"], "fx2d-builder/1")
+        layers = json.loads(asset.files["recipe.json"])["layers"]
+        self.assertEqual(len(layers), len(source["layers"]))
+        self.assertEqual(layers[0]["brush"][0], "Flipbook")
+        self.assertEqual(layers[0]["pulse"]["duration_ms"], 500)
+        source["layers"][0]["frames"] = -1
+        project.write_text(json.dumps(source))
+        with self.assertRaisesRegex(ValueError, "fx2d-builder: レイヤー 1"):
+            run(target, "effect", self.store)
+        self.assertEqual(len(list(self.store.glob("*.kasset"))), 1)
+
     def test_another_recipe_producer_dispatches_by_id(self):
         graph_path = self.root / "pipeline.json"
         source = load(run(EXAMPLE, "tap", self.store), RECIPE)

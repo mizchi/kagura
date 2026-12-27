@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {mkdirSync, writeFileSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {catalog} from '../scripts/example-catalog.ts';
 import {DEMO_PAGES} from '../scripts/web-demo-data.ts';
@@ -44,6 +45,24 @@ test('the former gallery URL opens the top page', async ({page}) => {
   await page.goto('./examples/');
   await expect(page).toHaveURL(/\/kagura\/$/);
   await expect(page.getByRole('heading', {level: 1})).toHaveText('Kagura Playground');
+});
+
+test('FX Builder previews and exports under the Pages prefix and links home', async ({page}) => {
+  await page.goto('./#studio');
+  await page.getByRole('link', {name: 'FX Builder'}).click();
+  await expect(page).toHaveURL(/\/kagura\/fx-builder\/$/);
+  await page.getByRole('button', {name: '雷撃'}).click();
+  await expect(page.locator('#counter')).toHaveText('5 / 17');
+  expect(await page.locator('#preview').evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext('2d')!.getImageData(0, 0, 96, 96).data.some(channel => channel > 0)
+  )).toBe(true);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', {name: /レシピを書き出す/}).click();
+  const recipe = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+  expect(recipe.layers).toHaveLength(5);
+  expect(recipe.layers[0].brush[0]).toBe('Flipbook');
+  await page.getByRole('link', {name: 'Gallery'}).click();
+  await expect(page).toHaveURL(/\/kagura\/#studio$/);
 });
 
 test('ASHEN REALMS and IRON YARD show a way back', async ({page}) => {

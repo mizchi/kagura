@@ -118,9 +118,10 @@ export function renderLandingHtml({catalog, demos = DEMO_PAGES}: LandingOptions)
       </section>`).join('\n      ')}
     </section>
     <section class="collection" id="studio" aria-labelledby="heading-studio">
-      <div class="section-heading"><h2 id="heading-studio">Studio</h2><p>Edit scenes, models and animations in the browser.</p></div>
+      <div class="section-heading"><h2 id="heading-studio">Studio</h2><p>Edit scenes, models, animations and effects in the browser.</p></div>
       <div class="demo-grid">
         ${renderLinkCard('./studio/', 'Kagura Studio', 'The scene editor. Open any example from its Examples menu.')}
+        ${renderLinkCard('./fx-builder/', 'FX Builder', 'Layer 2D effects, preview each frame and export a PNG sprite sheet or a Kagura recipe.')}
         ${renderLinkCard('./studio/?mode=modeling&model=kawaiko', 'Model kawaiko', 'Start the 3D modeling editor with the editable kawaiko model.')}
         ${renderLinkCard('./studio/?example=model_assets', 'Model Assets', 'Preview the bundled GLB, glTF and OBJ models.')}
       </div>

@@ -1,0 +1,7 @@
+import {
+  "mizchi/kagura/editor/asset-pipeline/builder",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

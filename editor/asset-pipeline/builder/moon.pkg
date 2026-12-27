@@ -1,0 +1,14 @@
+import {
+  "mizchi/kagura_core/random",
+  "mizchi/kagura_engine/fx2d",
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+}
+
+pkgtype(kind: "foreign_library")
+
+supported_targets = "js"
+
+options(
+  link: { "js": { "format": "esm" } },
+)

@@ -1,0 +1,6 @@
+{
+  "format": "kagura.pipeline/1",
+  "nodes": {
+    "effect": { "factory": "fx2d-builder/1", "parameters": { "file": "effect.fx.json" } }
+  }
+}

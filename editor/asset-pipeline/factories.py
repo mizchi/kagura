@@ -3,6 +3,7 @@ from fractions import Fraction
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
 from PIL import Image
 from recipe_contract import number
 from alpha_frames import alpha_rows
@@ -11,6 +12,18 @@ from bundle import digest, json_bytes, load, publish
 PULSE = "kagura.fx.pulse/1"
 FRAMES = "kagura.image.rgba-sequence/1"
 RECIPE = "kagura.fx2d.recipe/1"
+
+
+def build_effect(path, out):
+    raw = Path(path).read_bytes()
+    compiled = subprocess.run(
+        ["moon", "run", "editor/asset-pipeline/builder/cli", "--target", "js", "--quiet"],
+        cwd=Path(__file__).resolve().parents[2], input=raw, capture_output=True)
+    if compiled.returncode:
+        raise ValueError(f"fx2d-builder: {compiled.stderr.decode(errors='replace').strip()}")
+    recipe = compiled.stdout.strip()
+    return publish(out, RECIPE, {"recipe.json": recipe}, {}, "fx2d-builder/1",
+                   {"project": {"sha256": digest(raw)}}, {})
 
 
 def make_pulse(profile_path, fps, out):

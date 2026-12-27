@@ -600,6 +600,18 @@ effect-studio-ci:
 effect-studio-e2e:
     pnpm exec playwright test e2e/effect_studio.spec.ts
 
+fx-builder-build:
+    node scripts/build-fx-builder.ts
+
+fx-builder port="5197": fx-builder-build
+    @echo "http://127.0.0.1:{{port}}/"
+    python3 -m http.server {{port}} --bind 127.0.0.1 --directory output/fx-builder
+
+fx-builder-test:
+    moon test editor/asset-pipeline/builder --target js
+    python3 -m unittest discover -s editor/asset-pipeline
+    pnpm exec playwright test -c editor/asset-pipeline/builder/playwright.config.ts
+
 hacknslash3d-effects-e2e:
     pnpm exec playwright test e2e/hacknslash_3d_effects.spec.ts
 

@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from zipfile import ZIP_STORED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 
 FORMAT = "kagura.asset/1"
@@ -52,7 +52,10 @@ def store_asset(store, asset):
     try:
         with ZipFile(temp, "w", compression=ZIP_STORED) as archive:
             for name, data in [("manifest.json", raw), *files.items()]:
-                archive.writestr(ZipInfo(name), data)
+                # The manifest identifies the uncompressed payload. Keep PNGs
+                # and small assets as-is, compress large flipbook recipes.
+                method = ZIP_DEFLATED if name == "recipe.json" and len(data) >= 4096 else ZIP_STORED
+                archive.writestr(ZipInfo(name), data, compress_type=method)
         try:
             os.link(temp, path)
         except FileExistsError:

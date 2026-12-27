@@ -21,6 +21,7 @@
     "cmd/kagura/e2e/*.ts",
     "scripts",
     "e2e",
+    "editor/asset-pipeline/builder",
     "benchmarks/idea-to-game/measure.ts"
   ]
 }

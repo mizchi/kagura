@@ -1,6 +1,7 @@
 import {prepareMoonDeps} from './prepare-moon-deps.ts';
 import {copyWebRuntimeAssets} from './web-runtime-assets.ts';
 import {buildWebRuntime} from './build-web-runtime.ts';
+import {buildFxBuilder} from './build-fx-builder.ts';
 import { emitExamplePage } from './web-demo-package.ts';
 import { emitGameGallery, linkStudioToGallery } from './pages-game-gallery.ts';
 import { catalog } from './example-catalog.ts';
@@ -38,6 +39,7 @@ function buildPages() {
     emitExamplePage({ demo, exampleDir: resolveExampleDir(demo.name), site: SITE, cacheBust: CACHE_BUST });
   }
 
+  buildFxBuilder(join(SITE, "fx-builder"), {gallery: "../#studio", cacheBust: CACHE_BUST});
   buildStudio();
 
   emitGameGallery({ site: SITE, catalog });

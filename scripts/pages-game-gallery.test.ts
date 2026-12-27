@@ -57,6 +57,7 @@ test('each published example appears exactly once, in a listed group', () => {
 
 test('the top page leads to Studio presets and the documentation', () => {
   const html = renderLandingHtml({catalog, demos: DEMO_PAGES});
+  assert.match(section(html, 'studio'), /href="\.\/fx-builder\/">FX Builder<\/a>/);
   assert.match(html, /href="\.\/studio\/"/);
   assert.match(html, /href="\.\/studio\/\?mode=modeling&amp;model=kawaiko"/);
   assert.match(html, /href="\.\/studio\/\?example=model_assets"/);

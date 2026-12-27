@@ -12,7 +12,7 @@ from zipfile import BadZipFile
 from bundle import digest, load, publish, store_asset
 from cues import CUES, MARKERS, PCM, bind_cues, import_pcm, motion_markers
 from recipe_contract import check_recipe
-from factories import FRAMES, PULSE, RECIPE, make_frames, make_pulse, make_recipe
+from factories import FRAMES, PULSE, RECIPE, build_effect, make_frames, make_pulse, make_recipe
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,8 @@ FACTORIES = {
     "bind-cues/1": Factory({"markers": MARKERS, "sound": PCM, "effect": RECIPE}, CUES,
         lambda root, files, p, out: bind_cues(files, p["event"], out)),
     "fx2d-json/1": Factory({}, RECIPE, import_recipe),
+    "fx2d-builder/1": Factory({}, RECIPE, lambda root, files, p, out:
+        build_effect(root / p["file"], out)),
     "reference-profile/1": Factory({}, PULSE, lambda root, files, p, out:
         make_pulse(root / p["profile"], Fraction(p["fps"]), out)),
     "png-sequence/1": Factory({}, FRAMES, lambda root, files, p, out:

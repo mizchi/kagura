@@ -25,6 +25,7 @@ function point(p) {
 export function createKagura(bytes) {
   const module = new WebAssembly.Module(bytes);
   /** @type {WebAssembly.Exports & {
+   *   step_fixed_timestep(rest: number, tick: number, ms: number, tps: number, limit: number): number[],
    *   circle(x: number, y: number, vx: number, vy: number, radius: number, mass: number, friction: number, spin: number): number[],
    *   dynamic_box(x: number, y: number, vx: number, vy: number, hx: number, hy: number, mass: number, friction: number, spin: number): number[],
    *   static_box(x: number, y: number, hx: number, hy: number): number[],
@@ -94,6 +95,112 @@ export function createKagura(bytes) {
     };
   }
 
+  function ecs(capacity = 256) {
+    if (dimension(capacity) > 4096) throw new RangeError('Too many entity slots');
+    const w = new WebAssembly.Instance(module).exports;
+    const slots = [65536, capacity];
+    const offset = slots[0] + capacity * Number(w.entity_stride());
+    const ids = new Uint32Array(w.memory.buffer, offset, capacity);
+    const bits = { position: 1, velocity: 2, health: 4, sprite: 8, body: 16 };
+    function checkId(id) {
+      if (!index(id, 0x100000000)) throw new RangeError('Invalid entity');
+      return id;
+    }
+    function query(components = [], tag = 0) {
+      let mask = 1;
+      for (const key of components) {
+        if (!Object.hasOwn(bits, key)) throw new RangeError('Unknown component');
+        mask |= bits[key];
+      }
+      const count = checked(w.ecs_query(...slots, mask, checkId(tag), offset, capacity, 0, 0));
+      return Array.from(ids.subarray(0, count));
+    }
+    function read(id) {
+      const [hp, sprite, body, tag, mask, x, y, vx, vy] = checked(w.ecs_read(...slots, checkId(id)));
+      return {
+        position: [x, y], velocity: mask & bits.velocity ? [vx, vy] : undefined,
+        health: mask & bits.health ? hp : undefined, sprite: mask & bits.sprite ? sprite >>> 0 : undefined,
+        body: mask & bits.body ? body >>> 0 : undefined, tag: tag >>> 0,
+      };
+    }
+    return {
+      query, read,
+      /** @param {{position?: [number, number], velocity?: [number, number], health?: number,
+       *           sprite?: number, body?: number, tag?: number}} components */
+      spawn({ position = [0, 0], velocity, health, sprite, body, tag = 0 }) {
+        const mask = 1 | (velocity ? bits.velocity : 0) | (health == null ? 0 : bits.health) |
+          (sprite == null ? 0 : bits.sprite) | (body == null ? 0 : bits.body);
+        if (health != null && !index(health, 0x80000000)) throw new RangeError('Invalid health');
+        return checked(w.ecs_spawn(...slots, mask, checkId(tag), ...point(position), ...point(velocity ?? [0, 0]),
+          health ?? 0, checkId(sprite ?? 0), checkId(body ?? 0))) >>> 0;
+      },
+      destroy(id) { checked(w.ecs_destroy(...slots, checkId(id))); },
+      damage(id, amount) { checked(w.ecs_damage(...slots, checkId(id), dimension(amount))); },
+      step(dt) {
+        if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Invalid timestep');
+        checked(w.ecs_step(...slots, dt, 0));
+      },
+      syncTo(world) {
+        for (const id of query(['body', 'velocity'])) {
+          const { body, velocity } = read(id);
+          world.setVelocity(body, ...velocity);
+        }
+      },
+      syncFrom(world) {
+        for (const id of query(['body'])) {
+          const [, x, y, vx, vy] = world.read(read(id).body);
+          checked(w.ecs_sync(...slots, id, x, y, vx, vy));
+        }
+      },
+    };
+  }
+
+  function survivor(width = 320, height = 240) {
+    if (dimension(width) > 960 || dimension(height) > 720) throw new RangeError('Viewport exceeds the arena');
+    const w = new WebAssembly.Instance(module).exports;
+    const base = 65536;
+    const rows = base + Number(w.survival_stride());
+    // One player, up to 100 enemies, 128 gems, 16 orbiters and 6 projectiles.
+    const capacity = 256;
+    const cards = rows + capacity * Number(w.entity_stride());
+    const frame = cards + 8 * 4;
+    const stride = Number(w.sprite_stride());
+    const max = Math.floor((w.memory.buffer.byteLength - frame) / stride);
+    const sprites = new Float64Array(w.memory.buffer, frame, max * stride / 8);
+    const state = [base, 1, rows, capacity];
+    const args = [...state, cards, 8];
+    const phases = ['title', 'playing', 'upgrade', 'over'];
+    let dx = 0, dy = 0, pressed = 0;
+    function reset() {
+      dx = dy = pressed = 0;
+      checked(w.survivor_init(...state, width, height));
+    }
+    reset();
+    return {
+      reset,
+      move(x, y) { [dx, dy] = point([x, y]); },
+      press(action = 1) {
+        if (!index(action - 1, 3)) throw new RangeError('Expected a choice from 1 to 3');
+        pressed = action;
+      },
+      step() {
+        checked(w.survivor_tick(...args, dx, dy, pressed));
+        pressed = 0;
+      },
+      read() {
+        const [phase, tick, score, hp, level, xp, next, enemies, a, b, c, x, y] =
+          checked(w.survivor_status(...args));
+        return { phase: phases[phase], tick, score, hp, level, xp, next, enemies, x, y,
+          choices: phase === 2 ? [a, b, c] : [] };
+      },
+      drawList(alpha = 1) {
+        if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) throw new RangeError('Invalid alpha');
+        const n = checked(w.survivor_draw(...state, frame, max, alpha));
+        return sprites.subarray(0, n * stride / 8);
+      },
+    };
+  }
+
   function grid(width, prices) {
     const size = prices.length;
     if (!size || size % dimension(width)) throw new RangeError('Incomplete grid');
@@ -143,7 +250,7 @@ export function createKagura(bytes) {
   }
 
   return {
-    wasm, rng, buttons,
+    wasm, rng, buttons, ecs, survivor,
     world2d(bodies, {
       gravity = [0, -9.8], hertz = 30, damping = 1,
       substeps = 4, velocityIterations = 1, relaxIterations = 0,

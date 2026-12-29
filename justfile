@@ -689,18 +689,29 @@ lyren-poll: lyren-wasm
     node experiments/lyren/build.mjs --poll
     node experiments/lyren/poll.test.mjs
 
-lyren-test: lyren-poll
-    node experiments/lyren/compare.mjs
-    node --test experiments/lyren/web/draw.test.ts
+lyren-jspi: lyren-wasm
+    wasm-tools parse experiments/lyren/jspi.wat -o output/lyren/jspi.wasm
+    node --test experiments/lyren/jspi.test.mjs
 
-# Build a standalone static site. Only the two Wasm modules and browser assets ship.
-lyren-web: lyren-poll
-    pnpm exec vite build experiments/lyren/web --base ./ --outDir ../../../output/lyren/web --emptyOutDir
+lyren-test: lyren-jspi lyren-poll
+    node experiments/lyren/compare.mjs
+    node --test experiments/lyren/web/draw.test.ts experiments/lyren/web/game.test.ts
+
+# The browser loads only the selected frame loop.
+lyren-web: lyren-jspi lyren-poll
+    pnpm exec vite build experiments/lyren/web --base ./ --assetsInlineLimit 0 --outDir ../../../output/lyren/web --emptyOutDir
+
+# Produce a JSPI-only distribution without generating the poll runtime.
+lyren-web-jspi: lyren-jspi
+    pnpm exec vite build experiments/lyren/web --mode jspi --base ./ --assetsInlineLimit 0 --outDir ../../../output/lyren/jspi-web --emptyOutDir
 
 lyren-dev port="4182": lyren-web
     pnpm exec vite preview --outDir output/lyren/web --host 127.0.0.1 --port {{port}} --strictPort
 
-lyren-e2e: lyren-web
+lyren-dev-jspi port="4183": lyren-web-jspi
+    pnpm exec vite preview --outDir output/lyren/jspi-web --host 127.0.0.1 --port {{port}} --strictPort
+
+lyren-e2e: lyren-web-jspi lyren-web
     node --test experiments/lyren/web/browser.test.ts
 
 bench-gate extra="":

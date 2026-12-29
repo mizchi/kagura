@@ -18,6 +18,6 @@
 ## lyren
 
 [`lyren/`](./lyren/README.md) は乱数、固定時間ステップ、入力、経路探索、幾何、2D 物理などを
-Lyren から Wasm にコンパイルする実験。`just lyren-dev` でブラウザの WebGPU デモを起動する。
-`just lyren-test` で MoonBit 版との比較と
-`wasm-poll` による非同期フレームループの検証を実行する。
+Lyren から Wasm にコンパイルする実験。`just lyren-dev-jspi` で WebGPU の物理デモと
+ECS を使った Survivor を起動する。`just lyren-test` で MoonBit 版との比較と
+JSPI・wasm-poll の両方のフレームループを検証する。

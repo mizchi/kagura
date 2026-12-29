@@ -1,0 +1,136 @@
+// A slot is free iff mask = 0. The low 12 bits of an id select its slot.
+// Components: position (always present), velocity, health, sprite, body link.
+let {pub} entity_fields := (
+  id       : u32,
+  mask     : u32,
+  tag      : u32,
+  hp       : i32,
+  sprite   : u32,
+  link     : u32,
+  p        : vec2,
+  previous : vec2,
+  v        : vec2,
+  age      : u32,
+  value    : u32,
+)
+
+let {pub} entity := layout c entity_fields
+
+let {pub} entity_stride : () -> u64 :=
+  | () -> mem.size_of entity
+
+let locate : slice entity -> u32 -> u32 -> u32 -> u32 / diverge :=
+  | es mask tag i when i < slice.len es -> (
+    let e : entity := es[i];
+    match () with
+      | _
+        when decide_bool ((e.mask & mask) = mask)
+          ∧ (decide_bool (tag = 0) ∨ decide_bool (tag = e.tag)) -> i
+      | _ -> locate es mask tag (i + 1)
+  )
+  | es _ _ _ -> slice.len es
+
+let vacant : slice entity -> u32 -> u32 / diverge :=
+  | es i when i < slice.len es -> (
+    match es[i].mask with
+      | 0 -> i
+      | _ -> vacant es (i + 1)
+  )
+  | es _ -> slice.len es
+
+let {pub} ecs_spawn :
+  mut (slice entity) -> u32 -> u32 -> vec2 -> vec2 -> i32 -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | es mask tag p v hp sprite link -> (
+    let i  := vacant es[0..slice.len es] 0;
+    let id := ((es[i].id + 4096) & 0xfffff000) | i;
+    es[i] := entity (
+      id       := id,
+      mask     := mask | 1,
+      tag      := tag,
+      hp       := hp,
+      sprite   := sprite,
+      link     := link,
+      p        := p,
+      previous := p,
+      v        := v,
+      age      := 0,
+      value    := 0
+    );
+    id
+  )
+
+let slot : slice entity -> u32 -> u32 / fail bounds :=
+  | es id -> (
+    let i := id & 4095;
+    let e : entity := es[i];
+    match () with
+      | _ when e.mask > 0 ∧ decide_bool (e.id = id) -> i
+      | _                                           -> slice.len es
+  )
+
+let {pub} ecs_read :
+  slice entity -> u32 -> (i32, u32, u32, u32, u32, vec2, vec2) / fail bounds :=
+  | es id -> (
+    let e : entity := es[slot es id];
+    (e.hp, e.sprite, e.link, e.tag, e.mask, e.p, e.v)
+  )
+
+let {pub} ecs_destroy : mut (slice entity) -> u32 -> () / state, fail bounds :=
+  | es id -> (
+    let i := slot es[0..slice.len es] id;
+    es[i].mask := 0;
+  )
+
+let {pub} ecs_damage : mut (slice entity) -> u32 -> i32 -> () / state, fail bounds :=
+  | es id amount -> (
+    let i := slot es[0..slice.len es] id;
+    es[i].hp := match es[i].hp with
+      | hp when hp > amount -> hp - amount
+      | _                   -> 0;
+  )
+
+let {pub} ecs_sync :
+  mut (slice entity) -> u32 -> vec2 -> vec2 -> () / state, fail bounds :=
+  | es id p v -> (
+    let i := slot es[0..slice.len es] id;
+    es[i].previous := es[i].p;
+    es[i].p := p;
+    es[i].v := v;
+    es[i].mask := es[i].mask | 2;
+  )
+
+let {pub} ecs_query :
+  slice entity -> u32 -> u32 -> mut (slice u32) -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | es mask tag out start n -> (
+    let i := locate es (mask | 1) tag start;
+    match () with
+      | _ when i < slice.len es -> (
+        out[n] := es[i].id;
+        ecs_query es mask tag out (i + 1) (n + 1)
+      )
+      | _                       -> n
+  )
+
+let {pub} ecs_step :
+  mut (slice entity) -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | es dt i when i < slice.len es -> (
+    let e : entity := es[i];
+    match () with
+      | _ when (e.mask & 4) > 0 ∧ e.hp ≤ 0 -> (
+        es[i].mask := 0;
+      )
+      | _ when e.mask > 0 -> (
+        es[i].age := e.age + 1;
+        es[i].previous := e.p;
+        match () with
+          | _ when decide_bool ((e.mask & 18) = 2) -> (
+            es[i].p := add e.p (scale e.v dt);
+          )
+          | _                                      -> ()
+      )
+      | _                 -> ();
+    ecs_step es dt (i + 1)
+  )
+  | _ _ _ -> ()

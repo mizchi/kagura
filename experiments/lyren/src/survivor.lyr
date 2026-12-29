@@ -1,0 +1,436 @@
+// examples/games/survivor/game.mbt. +Y down in the simulation. The camera
+// and conversion to bottom-left screen coordinates live in survivor_draw.
+let {pub} run_fields := (
+  phase       : u32,
+  ticks       : u32,
+  score       : u32,
+  level       : u32,
+  xp          : u32,
+  seed        : u32,
+  spawn_timer : u32,
+  shot_timer  : u32,
+  interval    : u32,
+  damage      : i32,
+  radius      : f64,
+  power       : i32,
+  speed       : f64,
+  width       : f64,
+  height      : f64,
+)
+
+let {pub} survival := layout c run_fields
+
+let hero : u32 := 1
+
+let foe : u32 := 2
+
+let bolt : u32 := 3
+
+let gem : u32 := 4
+
+let orb : u32 := 5
+
+let xy : f64 -> f64 -> vec2 :=
+  | x y -> vec2 (x := x, y := y)
+
+let {pub} survival_stride : () -> u64 :=
+  | () -> mem.size_of survival
+
+let clear_entities : mut (slice entity) -> u32 -> () / state, diverge, fail bounds :=
+  | es i when i < slice.len es -> (
+    es[i].mask := 0;
+    clear_entities es (i + 1)
+  )
+  | _ _ -> ()
+
+let {pub} survivor_init :
+  mut (slice survival) -> mut (slice entity) -> f64 -> f64 ->
+    () / state, diverge, fail bounds :=
+  | game es w h -> (
+    clear_entities es 0;
+    game[0] := survival (
+      phase       := 0,
+      ticks       := 0,
+      score       := 0,
+      level       := 1,
+      xp          := 0,
+      seed        := rng_seed 42,
+      spawn_timer := 0,
+      shot_timer  := 0,
+      interval    := 45,
+      damage      := 1,
+      radius      := 50.0,
+      power       := 2,
+      speed       := 2.0,
+      width       := w,
+      height      := h
+    );
+    let _ := ecs_spawn es 15 hero (xy 480.0 360.0) zero2 10 1 0;
+    ()
+  )
+
+let camera : survival -> vec2 -> vec2 :=
+  | g p ->
+    xy (clamp (p.x - g.width * 0.5) 0.0 (960.0 - g.width)) (
+      clamp (p.y - g.height * 0.5) 0.0 (720.0 - g.height)
+    )
+
+let count_tag : slice entity -> u32 -> u32 -> u32 -> u32 / diverge :=
+  | es tag start n -> (
+    let i := locate es 1 tag start;
+    match () with
+      | _ when i < slice.len es -> count_tag es tag (i + 1) (n + 1)
+      | _                       -> n
+  )
+
+let enemy_size : u32 -> f64 :=
+  | 3 -> 8.0
+  | 4 -> 16.0
+  | _ -> 10.0
+
+let enemy_speed : u32 -> f64 :=
+  | 3 -> 1.2
+  | 4 -> 0.3
+  | _ -> 0.6
+
+let spawn_wave :
+  mut (slice survival) -> mut (slice entity) -> vec2 ->
+    () / state, diverge, fail bounds :=
+  | game es p -> (
+    let g : survival := game[0];
+    let level    := div g.ticks 600;
+    let interval := match () with
+      | _ when level ≥ 18 -> u32 30
+      | _                 -> 120 - level * 5;
+    match () with
+      | _ when g.spawn_timer + 1 < interval -> (
+        game[0].spawn_timer := g.spawn_timer + 1;
+      )
+      | _ -> (
+        game[0].spawn_timer := 0;
+        let count := count_tag es[0..slice.len es] foe 0 0;
+        match () with
+          | _ when count < 100 -> (
+            let (a, kind) := match () with
+              | _ when level < 3 -> (g.seed, i32 0)
+              | _ when level < 6 -> rng_below g.seed 2
+              | _                -> rng_below g.seed 3;
+            let (b, side) := rng_below a 4;
+            let (seed, t) := rng_unit b;
+            game[0].seed := seed;
+            let offset := match side with
+              | 0 -> xy (t * g.width) (-20.0)
+              | 1 -> xy (g.width + 20.0) (t * g.height)
+              | 2 -> xy (t * g.width) (g.height + 20.0)
+              | _ -> xy (-20.0) (t * g.height);
+            let q   := add (camera g p) offset;
+            let pos := xy (clamp q.x 0.0 960.0) (clamp q.y 0.0 720.0);
+            let (hp, icon) := match kind with
+              | 1 -> (i32 2,  u32 3)
+              | 2 -> (i32 10, u32 4)
+              | _ -> (i32 3,  u32 2);
+            let _ := ecs_spawn es 15 foe pos zero2 hp icon 0;
+            ()
+          )
+          | _                  -> ()
+      )
+  )
+
+let chase : mut (slice entity) -> vec2 -> u32 -> () / state, diverge, fail bounds :=
+  | es p start -> (
+    let i := locate es[0..slice.len es] 3 foe start;
+    match () with
+      | _ when i < slice.len es -> (
+        let e : entity := es[i];
+        es[i].v := scale (normalize (sub p e.p)) (enemy_speed e.sprite);
+        chase es p (i + 1)
+      )
+      | _                       -> ()
+  )
+
+let closest : slice entity -> vec2 -> u32 -> u32 -> f64 -> u32 / diverge, fail bounds :=
+  | es p start best d -> (
+    let i := locate es 1 foe start;
+    match () with
+      | _ when i < slice.len es -> (
+        let r := length_squared (sub es[i].p p);
+        match () with
+          | _ when r < d -> closest es p (i + 1) i    r
+          | _            -> closest es p (i + 1) best d
+      )
+      | _                       -> best
+  )
+
+let shoot :
+  mut (slice survival) -> mut (slice entity) -> vec2 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | game es p -> (
+    let g : survival := game[0];
+    match () with
+      | _ when g.shot_timer + 1 < g.interval -> (
+        game[0].shot_timer := g.shot_timer + 1;
+      )
+      | _ -> (
+        game[0].shot_timer := 0;
+        let i := closest es[0..slice.len es] p 0 (slice.len es) 1e18;
+        match () with
+          | _ when i < slice.len es -> (
+            let v := scale (normalize (sub es[i].p p)) 4.0;
+            // Shots spawn after ECS movement and still travel on their first tick.
+            let id := ecs_spawn es 11 bolt p v 0 5 0;
+            es[id & 4095].value := u32 g.damage;
+            es[id & 4095].p := add p v;
+            es[id & 4095].age := 1;
+          )
+          | _                       -> ()
+      )
+  )
+
+let collides : vec2 -> vec2 -> f64 -> bool :=
+  | a b r -> a.x - b.x < r ∧ b.x - a.x < r ∧ a.y - b.y < r ∧ b.y - a.y < r
+
+// Kills release the slot immediately. Reusing it for a gem also renews its id.
+let hurt :
+  mut (slice survival) -> mut (slice entity) -> u32 -> i32 ->
+    () / state, diverge, fail bounds :=
+  | game es i amount -> (
+    let e : entity := es[i];
+    match () with
+      | _ when e.hp > amount -> (
+        es[i].hp := e.hp - amount;
+      )
+      | _ -> (
+        es[i].mask := 0;
+        game[0].score := game[0].score + 10;
+        let count := count_tag es[0..slice.len es] gem 0 0;
+        match () with
+          | _ when count < 128 -> (
+            let id := ecs_spawn es 9 gem e.p zero2 0 6 0;
+            es[id & 4095].value := e.sprite - 1;
+          )
+          | _                  -> ()
+      )
+  )
+
+let strike :
+  mut (slice survival) -> mut (slice entity) -> vec2 -> f64 -> i32 -> u32 -> u32 ->
+    bool / state, diverge, fail bounds :=
+  | game es p r damage weapon start -> (
+    let i := locate es[0..slice.len es] 1 foe start;
+    match () with
+      | _ when i < slice.len es -> (
+        let e : entity := es[i];
+        let touches := match weapon with
+          | 0 -> length_squared (sub p e.p) < r * r
+          | _ -> collides p e.p (r + 0.5 * enemy_size e.sprite);
+        match touches with
+          | true  -> hurt game es i damage
+          | false -> ();
+        match () with
+          | _ when touches ∧ decide_bool (weapon = bolt) -> true
+          | _ -> strike game es p r damage weapon (i + 1)
+      )
+      | _                       -> false
+  )
+
+let projectiles :
+  mut (slice survival) -> mut (slice entity) -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | game es start -> (
+    let i := locate es[0..slice.len es] 1 bolt start;
+    match () with
+      | _ when i < slice.len es -> (
+        let e : entity := es[i];
+        let done := match () with
+          | _ when e.age ≥ 60 -> true
+          | _                 -> strike game es e.p 2.0 (i32 e.value) bolt 0;
+        match done with
+          | true  -> (
+            es[i].mask := 0;
+          )
+          | false -> ();
+        projectiles game es (i + 1)
+      )
+      | _                       -> ()
+  )
+
+let contacts_and_gems :
+  mut (slice survival) -> mut (slice entity) -> vec2 -> u32 ->
+    () / state, diverge, fail bounds :=
+  | game es p i when i < slice.len es -> (
+    let e : entity := es[i];
+    match () with
+      | _
+        when e.mask > 0
+          ∧ decide_bool (e.tag = foe)
+          ∧ collides p e.p (6.0 + 0.5 * enemy_size e.sprite) -> (
+            es[0].hp := es[0].hp - 1;
+            es[i].p := add e.p (scale (normalize (sub e.p p)) 5.0);
+          )
+      | _
+        when e.mask > 0
+          ∧ decide_bool (e.tag = gem)
+          ∧ length_squared (sub e.p p) < 576.0 -> (
+            game[0].xp := game[0].xp + e.value;
+            game[0].score := game[0].score + e.value;
+            es[i].mask := 0;
+          )
+      | _ -> ();
+    contacts_and_gems game es p (i + 1)
+  )
+  | _ _ _ _ -> ()
+
+let rotate_offset : vec2 -> f64 -> f64 -> vec2 :=
+  | v c s -> xy (v.x * c - v.y * s) (v.x * s + v.y * c)
+
+let orbiters :
+  mut (slice survival) -> mut (slice entity) -> vec2 -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | game es p start -> (
+    let i := locate es[0..slice.len es] 1 orb start;
+    match () with
+      | _ when i < slice.len es -> (
+        let e : entity := es[i];
+        // Rotate the radius vector by 0.05 or 0.08 radians each tick.
+        let (offset, r) := match e.value with
+          | 2 -> (rotate_offset e.v 0.9987502603949663 0.04997916927067833, 4.0)
+          | _ -> (rotate_offset e.v 0.9968017063026194 0.0799146939691727,  3.0);
+        let q := add p offset;
+        es[i].v := offset;
+        es[i].p := q;
+        let _ := strike game es q r (i32 e.value) orb 0;
+        orbiters game es p (i + 1)
+      )
+      | _                       -> ()
+  )
+
+let upgrade :
+  mut (slice survival) -> mut (slice entity) -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | game es choice -> (
+    let g : survival := game[0];
+    match choice with
+      | 0 when g.interval > 10 -> (
+        game[0].interval := g.interval - 5;
+      )
+      | 0 -> ()
+      | 1 -> (
+        game[0].damage := g.damage + 1;
+      )
+      | t when t < 4 -> (
+        let n := count_tag es[0..slice.len es] orb 0 0;
+        match () with
+          | _ when n < 16 -> (
+            let (radius, dmg) := match t with
+              | 2 -> (40.0, i32 2)
+              | _ -> (35.0, i32 1);
+            let offset := scale (normalize (xy 1.0 (number n))) radius;
+            let p      := add es[0].p offset;
+            let id     := ecs_spawn es 9 orb p offset 0 7 0;
+            es[id & 4095].value := u32 dmg;
+          )
+          | _             -> ()
+      )
+      | 4 -> (
+        game[0].radius := g.radius + 15.0;
+      )
+      | 5 -> (
+        game[0].power := g.power + 1;
+      )
+      | 6 -> (
+        es[0].hp := match es[0].hp with
+          | hp when hp < 7 -> hp + 3
+          | _              -> 10;
+      )
+      | _ -> (
+        game[0].speed := g.speed + 0.25;
+      );
+    game[0].phase := 1;
+  )
+
+let deal : mut (slice u32) -> u32 -> () / state, diverge, fail bounds :=
+  | cards i when i < slice.len cards -> (
+    cards[i] := i;
+    deal cards (i + 1)
+  )
+  | _ _ -> ()
+
+let play_tick :
+  mut (slice survival) -> mut (slice entity) -> mut (slice u32) -> vec2 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | game es cards input -> (
+    let g : survival := game[0];
+    let q := add es[0].p (scale (normalize input) g.speed);
+    let p := xy (clamp q.x 6.0 954.0) (clamp q.y 6.0 714.0);
+    es[0].v := sub p es[0].p;
+    game[0].ticks := g.ticks + 1;
+    spawn_wave game es p;
+    chase es p 0;
+    ecs_step es 1.0 0;
+    shoot game es p;
+    orbiters game es p 0;
+    match rem (g.ticks + 1) 180 with
+      | 0 -> (
+        let _ := strike game es p g.radius g.power 0 0;
+        ()
+      )
+      | _ -> ();
+    projectiles game es 0;
+    contacts_and_gems game es p 1;
+    let xp := game[0].xp + 0;
+    let hp := es[0].hp + 0;
+    match () with
+      | _ when hp ≤ 0 -> (
+        game[0].phase := 3;
+      )
+      | _ when xp ≥ 5 + g.level * 3 -> (
+        game[0].level := g.level + 1;
+        game[0].xp := xp - (5 + g.level * 3);
+        game[0].phase := 2;
+        deal cards 0;
+        game[0].seed := rng_shuffle game[0].seed cards;
+      )
+      | _                           -> ()
+  )
+
+// 0 title, 1 playing, 2 upgrade, 3 game over. Action is a one-tick press.
+let {pub} survivor_tick :
+  mut (slice survival) -> mut (slice entity) -> mut (slice u32) -> vec2 -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | game es cards input action -> (
+    let g : survival := game[0];
+    match g.phase with
+      | 1 -> play_tick game es cards input
+      | 2 when action > 0 ∧ action ≤ 3 -> (
+        let choice := cards[action - 1] + 0;
+        upgrade game es choice
+      )
+      | 2 -> ()
+      | _ when action > 0 -> (
+        survivor_init game es g.width g.height;
+        game[0].phase := 1;
+      )
+      | _                 -> ()
+  )
+
+let {pub} survivor_status :
+  slice survival -> slice entity -> slice u32 ->
+    (u32, u32, u32, i32, u32, u32, u32, u32, u32, u32, u32, vec2)
+      / diverge, fail bounds :=
+  | game es cards -> (
+    let g : survival := game[0];
+    (
+      g.phase,
+      g.ticks,
+      g.score,
+      es[0].hp,
+      g.level,
+      g.xp,
+      5 + g.level * 3,
+      count_tag es foe 0 0,
+      cards[0],
+      cards[1],
+      cards[2],
+      es[0].p
+    )
+  )

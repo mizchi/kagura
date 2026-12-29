@@ -7,22 +7,29 @@
 
 ## ブラウザで動かす
 
-Node.js 24 以上、pnpm、just と Lyren を使う。名前付きホスト関数で
-[`f64` を扱える Lyren](https://github.com/ubugeeei-prod/lyren/commit/87ab266633) が必要。
-macOS arm64 で `0e54c12d3e` をソースからビルドして確認した。
+WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、
+[wasm-tools](https://github.com/bytecodealliance/wasm-tools) と Lyren を使う。
+macOS arm64、Node.js 24.24.0、wasm-tools 1.245.1、Lyren `0e54c12d3e` で動作を確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。
 export LYREN_ROOT="$HOME/ghq/github.com/ubugeeei-prod/lyren"
 (cd "$LYREN_ROOT" && ./x boot)
 pnpm install --frozen-lockfile
-just lyren-dev
+just lyren-dev-jspi
 ```
 
-WebGPU が有効なブラウザで [http://127.0.0.1:4182/](http://127.0.0.1:4182/) を開く。
-初期状態は無重力。盤面をクリックまたはタップすると、その地点からボールが弾ける。
-下向き・上向きに重力を切り替えられる。Space で一時停止と再開、R でリセット。
-ポートを変える場合は `just lyren-dev 4183` のように指定する。
+- [Survivor](http://127.0.0.1:4183/?game=survivor) はドラッグ、矢印キー、WASD で移動する。
+  攻撃は自動。緑の宝石を集め、レベルが上がったらボタンか 1〜3 で強化を選ぶ。
+- [物理デモ](http://127.0.0.1:4183/) はクリックまたはタップでボールを弾く。
+  初期状態は無重力で、上向きと下向きにも変えられる。
+- どちらも Space で一時停止と再開、R でリセット。ポートは `just lyren-dev-jspi 4184` のように変更できる。
+
+JSPI 専用ビルドには poll のコードを含めない。JSPI 非対応のブラウザも使う場合は、
+[名前付きホスト関数で f64 を扱える Lyren](https://github.com/ubugeeei-prod/lyren/commit/87ab266633)
+で `just lyren-dev` を実行し、[ポート 4182](http://127.0.0.1:4182/?game=survivor) を開く。
+このビルドは JSPI を優先し、使えなければ poll を読み込む。`?game=survivor&loop=poll` と
+`?game=survivor&loop=jspi` で実行方式を固定できる。
 
 ## ビルドと検証
 
@@ -30,8 +37,10 @@ WebGPU が有効なブラウザで [http://127.0.0.1:4182/](http://127.0.0.1:418
 
 ```sh
 just lyren-wasm   # output/lyren/kagura.wasm を生成
+just lyren-jspi   # JSPI の Wasm を組み立て、2 万フレームと中断処理を検証
+just lyren-web-jspi # JSPI 専用の静的サイトを output/lyren/jspi-web/ に生成
 just lyren-poll   # コアと非同期のフレームループをビルドして実行
-just lyren-test   # lyren-poll、MoonBit JS との比較、描画データのテスト
+just lyren-test   # 両ループ、ECS、ゲーム、MoonBit JS との比較、描画データのテスト
 just lyren-web    # output/lyren/web/ に静的サイトを生成
 pnpm exec playwright install chromium  # 初回のみ
 just lyren-e2e    # 生成したサイトを Chromium で操作して描画結果を確認
@@ -67,7 +76,57 @@ renderer.draw(world.drawList(alpha));
 `renderer.point(clientX, clientY)` で CSS 上の座標をワールド座標に戻せる。
 入力と描画ループの実例は [`main.ts`](web/main.ts) にある。
 
-## Lyren から JS のフレームを待つ
+## スプライトと ECS
+
+[Survivor の更新処理](src/survivor.lyr) は [MoonBit のサンプル](../../examples/games/survivor/game.mbt)
+から移植した。Lyren が敵の出現、追跡、射撃、衛星、衝撃波、衝突、経験値、強化と画面遷移を扱う。
+[描画処理](src/survivor_draw.lyr) がカメラに合わせて地面と草木を描き、画面に合成してから
+光とキャラクターを重ねる。[ブラウザ側](web/survivor.ts) が入力、アトラスの読み込みと HUD 表示を担当する。
+
+`renderer.upload(id, w, h, pixels)` は RGBA8 の画像を登録し、`renderer.renderTarget(id, w, h)`
+は描画先を予約する。画像 ID は 1 以上、画面は 0。同一フレーム内で描いたテクスチャを後続の
+描画で参照できる。最後の描画先は画面にする。
+
+`renderer.sprites(game.drawList(alpha))` に渡す [命令](src/sprite.lyr) は 1 個につき 16 個の
+`f64`。中心座標と幅・高さ、左上原点の正規化 UV とその幅・高さ、回転角（ラジアン）・RGB・
+不透明度・予約語、画像 ID・合成方法・描画先 ID・予約語の順。合成方法は 0 がコピー、1 が
+アルファ合成、2 が加算。画像・合成方法・描画先が一致する連続した命令を最大 240 個ずつ描く。
+
+```js
+const ecs = core.ecs(256);
+const id = ecs.spawn({ position: [1, 2], velocity: [-3, 6], health: 2, tag: 8 });
+ecs.step(0.5);
+console.log(ecs.query(['position', 'velocity'], 8), ecs.read(id).position); // [id], [-0.5, 5]
+ecs.damage(id, 2);
+ecs.step(0); // HP が尽きた実体を回収
+```
+
+[2D ECS](src/ecs.lyr) の実体は位置を持ち、速度・HP・スプライト・物理ボディを任意で付けられる。
+タグ 0 は絞り込みなし。容量は最大 4,096 個。ID は下位 12 ビットがスロット、上位 20 ビットが世代。
+`destroy(id)` は即座にスロットを解放する。`body` に物理ボディの添字を指定した実体には
+`ecs.syncTo(world)`、`world.step(dt)`、`ecs.syncFrom(world)` の順に速度の書き込みと位置・速度の
+読み戻しを行う。二重に移動しないよう `ecs.step` はリンクした実体の位置を進めない。
+
+## JSPI でフレームを待つ
+
+[小さな Wasm ループ](jspi.wat) が Lyren の `step_fixed_timestep` を直接呼び出す。
+[JSPI アダプタ](jspi.mjs) が `next_frame` を `WebAssembly.Suspending` で包み、
+`WebAssembly.promising` でループを起動する。次のフレームの Promise を待つ間も tick と蓄積時間を
+Wasm のローカル変数に保持する。JSPI 経路には 512 フレームごとの再生成はない。
+
+```js
+import { runJSPI } from './experiments/lyren/jspi.mjs';
+// core は createKagura の戻り値。第 3 引数は下の runWorld と同じ形式。
+const game = core.survivor();
+game.press();
+await runJSPI(core.wasm.step_fixed_timestep, game, {
+  wasm: readFileSync('output/lyren/jspi.wasm'),
+  nextFrame: ({ tick }) => tick < 120 ? 1000 / 60 : null,
+});
+console.log(game.read());
+```
+
+## wasm-poll でフレームを待つ
 
 `just lyren-poll` は [`poll.lyr`](poll.lyr) から `lyr build --wasm-poll --js` で
 `output/lyren/frames.wasm`、`frames.js`、`frames.d.ts` を生成する。
@@ -177,8 +236,11 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 - 2D 物理は円 1・16・64・256 個の積み重ね、動く箱、外力や重力の変更、薄い壁や動く円への高速衝突など
   12 シーンで全物体の位置・速度・角度・角速度・スリープ状態を各 120 フレーム比較する。
   全ペアを調べて Kagura のグリッドと同じ順に接触を解くため、大規模なシーンでは計算量が増える。
-  WebGPU 描画は 2D の円と軸に平行な矩形が対象。回転する当たり判定、ジョイント、
+  回転する当たり判定、ジョイント、
   3D の剛体シミュレーション、音声、ネイティブ出力は未対応。
+- Survivor は個別の描画素材を使い、上限を敵 100 体、宝石 128 個、衛星 16 個にした。
+  衛星の初期角度と移動速度強化は元の実装と異なる。
+  [game.test.ts](web/game.test.ts) は無操作での MoonBit 版の実測値と比較し、移動と強化も検証する。
 - [poll.test.mjs](poll.test.mjs) は経過時間を変えながら同期実行と非同期実行の更新回数・補間係数・物理状態を比較する。
 - [build.mjs](build.mjs) が `src/*.lyr` を 1 モジュールの `output/lyren/kagura.lyr` にまとめ、
   `lyr check` の後、Lyren の Library モードでコンパイルする。空の `main` を置き、WASI の呼び出しは行わない。

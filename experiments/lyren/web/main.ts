@@ -1,11 +1,13 @@
 /// <reference types="vite/client" />
 import { createKagura } from '../wasm.mjs';
-import { runWorld } from '../poll.mjs';
+import { hasJSPI, runJSPI } from '../jspi.mjs';
 import { createWebGPU } from './webgpu.ts';
 import material from './glass.wgsl?raw';
 
 const portrait = matchMedia('(max-width: 650px) and (orientation: portrait)').matches;
-const [width, height] = portrait ? [10, 15] : [18, 10];
+const params = new URLSearchParams(location.search);
+const survivor = params.get('game') === 'survivor';
+const [width, height] = survivor ? (portrait ? [240, 320] : [320, 240]) : (portrait ? [10, 15] : [18, 10]);
 const panel = document.querySelector('main')!;
 const canvas = document.querySelector('canvas')!;
 const controls = document.querySelector('fieldset')!;
@@ -52,16 +54,38 @@ function playground(core: Core) {
 
 async function start() {
   if (portrait) panel.classList.add('portrait');
+  const links = document.querySelectorAll<HTMLAnchorElement>('nav a');
+  links[survivor ? 0 : 1].setAttribute('aria-current', 'page');
+  if (survivor) {
+    panel.classList.add('survivor');
+    canvas.setAttribute('aria-label', 'Survivor');
+    document.querySelector('#hint')!.textContent = 'ドラッグ・矢印・WASD で移動 ／ 攻撃は自動';
+  }
   const response = await fetch(new URL('../../../output/lyren/kagura.wasm', import.meta.url));
   if (!response.ok) throw new Error('kagura.wasm HTTP ' + response.status);
   const core = createKagura(await response.arrayBuffer());
+  const loop = params.get('loop');
+  const jspi = import.meta.env.MODE === 'jspi' || loop === 'jspi' || (loop !== 'poll' && hasJSPI);
+  if (jspi && !hasJSPI) throw new Error('WebAssembly JSPI に対応したブラウザで開いてください。');
+  if (loop) for (const link of links) {
+    const url = new URL(link.href);
+    url.searchParams.set('loop', loop);
+    link.href = url.href;
+  }
+  const runWorld = jspi ? runJSPI.bind(null, core.wasm.step_fixed_timestep) : (await import('../poll.mjs')).runWorld;
+  document.querySelector('#loop')!.textContent = jspi ? 'JSPI' : 'poll';
   const renderer = await createWebGPU('#game', width, height, { material, onError: fail });
   const backdrop = new Float64Array([width / 2, height / 2, width / 2, height / 2, 0, 0, 0x0d1023, 3]);
-  let world = playground(core);
+  let world = survivor ? undefined : playground(core);
   let paused: PromiseWithResolvers<void> | undefined;
   let clock = new AbortController();
   const lifetime = new AbortController();
   const { signal } = lifetime;
+  const game = survivor ? core.survivor(width, height) : undefined;
+  const view = game
+    ? await (await import('./survivor.ts')).mountSurvivor(game, renderer, canvas, width, height, signal)
+        .catch(error => { stop(); throw error; })
+    : undefined;
 
   function stop() {
     lifetime.abort();
@@ -79,10 +103,11 @@ async function start() {
   function play() {
     const session = clock.signal;
     let last = 0, measured = 0, frames = 0;
-    runWorld(world, {
+    runWorld(game ?? world!, {
       signal: session,
       async nextFrame({ alpha }) {
-        renderer.draw(backdrop, world.drawList(alpha));
+        if (view) pause.disabled = !view.draw(alpha);
+        else renderer.draw(backdrop, world!.drawList(alpha));
         const now = await new Promise<number>(requestAnimationFrame);
         if (session.aborted) return null;
         // Keep the last image on screen without submitting idle GPU work.
@@ -120,21 +145,21 @@ async function start() {
   }
 
   function gravity(value: number) {
-    world.setGravity(0, value);
+    world!.setGravity(0, value);
     for (const mode of modes) mode.setAttribute('aria-pressed', String(Number(mode.dataset.gravity) === value));
   }
 
   function restart() {
     clock.abort();
     clock = new AbortController();
-    world = playground(core);
-    gravity(0);
+    if (view) view.reset();
+    else { world = playground(core); gravity(0); }
     setPaused(false);
     play();
   }
 
   function burst(x: number, y: number) {
-    world.burst(x, y, 5, 13);
+    world!.burst(x, y, 5, 13);
     setPaused(false);
     ring.style.left = x / width * 100 + '%';
     ring.style.top = (1 - y / height) * 100 + '%';
@@ -143,7 +168,7 @@ async function start() {
   }
 
   for (const mode of modes) mode.addEventListener('click', () => gravity(Number(mode.dataset.gravity)), { signal });
-  canvas.addEventListener('pointerdown', event => {
+  if (!game) canvas.addEventListener('pointerdown', event => {
     if (event.button === 0) burst(...renderer.point(event.clientX, event.clientY));
   }, { signal });
   pause.addEventListener('click', () => setPaused(!paused), { signal });
@@ -151,9 +176,9 @@ async function start() {
   window.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.code === 'KeyR') restart();
-    if (event.target instanceof HTMLButtonElement) return;
-    if (event.code === 'Enter') burst(width / 2, height / 2);
-    if (event.code === 'Space') {
+    if (event.defaultPrevented || event.target instanceof HTMLButtonElement) return;
+    if (!game && event.code === 'Enter') burst(width / 2, height / 2);
+    if (event.code === 'Space' && !pause.disabled) {
       event.preventDefault();
       setPaused(!paused);
     }

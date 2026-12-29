@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="64" viewBox="0 0 512 32">
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/><stop offset=".46" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="shrub">
+      <path fill="#102531" d="M1 18h3v-6h7V7h12v4h5v5h3v8h-4v3H7v-2H1z"/>
+      <path fill="#19504b" d="M2 17h3v-4h7V8h10v4h5v5h3v5h-5v3h-7v-4h-5v3H6v-3H2z"/>
+      <path fill="#28816a" d="M3 17h3v-4h6v4H9v3H3zm10-8h9v4h-5v3h-5zm7 8h4v-3h3v5h-7z"/>
+      <path fill="#68b987" d="M6 13h4v2H6zm7-4h6v2h-6zm10 6h3v2h-3z"/>
+    </g>
+  </defs>
+  <!-- 0 / moss -->
+  <path fill="#183e40" d="M0 0h32v32H0z"/>
+  <path fill="#1a4443" d="M0 4h11v3h3v6H9v4H0zm15 21h5v-3h9v8H15z"/>
+  <path fill="#173a3d" d="M17 1h9v3h-9zM4 22h8v4H4zm17-9h4v3h-4z"/>
+  <path fill="#28564e" d="M6 8h2v1H6zm20 13h2v1h-2zm-14 7h2v1h-2z"/>
+  <!-- 1 / scout in a saffron hood -->
+  <g transform="translate(32)">
+    <path fill="#071627" d="M4 9h3V5h4V3h10v2h4v4h3v11h-3v3h-2v6h-6v-3h-3v3H8v-6H4z"/>
+    <path fill="#ec492e" d="M9 19H4v3H1v5h5v-2h4v-2h12v-5z"/>
+    <path fill="#ff9d2f" d="M5 10h3V6h4V4h8v2h4v4h3v8h-3v3H8v-3H5z"/>
+    <path fill="#ffdf69" d="M7 10h3V7h3V5h6v2h3v3h3v6H7z"/>
+    <path fill="#fffae3" d="M9 9h4V7h4v2h-3v2H9zm2 16h2v3h-2zm7 0h2v3h-2z"/>
+    <path fill="#372338" d="M9 13h3v-2h10v2h3v5h-3v2H12v-2H9z"/>
+    <path fill="#fff6ce" d="M13 14h2v4h-2zm7 0h2v4h-2z"/>
+    <path fill="#f94e39" d="M10 20h13v3H10z"/>
+    <path fill="#ffbf45" d="M11 23h10v3H11z"/>
+    <path fill="#95eade" d="M21 23h3v-3h2v-3h3v4h-2v3h-3v2h-3z"/>
+    <path fill="#fff" d="M24 21h2v-2h2v2h-2v2h-2z"/>
+  </g>
+  <!-- 2 / spore -->
+  <g transform="translate(64)">
+    <path fill="#291f35" d="M2 14h3V9h5V6h12v3h5v5h3v10h-4v3H6v-3H2z"/>
+    <path fill="#dc3e63" d="M4 15h3v-5h4V8h10v2h4v5h3v8h-5v2H9v-2H4z"/>
+    <path fill="#ff7765" d="M6 16h2v-5h4V9h8v2h4v5h2v5H6z"/>
+    <path fill="#fff2be" d="M10 11h5v2h-5zm9 6h3v4h-3zm-9 0h3v4h-3z"/>
+    <path fill="#552036" d="M10 17h2v3h-2zm9 0h2v3h-2z"/>
+  </g>
+  <!-- 3 / bat -->
+  <g transform="translate(96)">
+    <path fill="#392e60" d="M1 7h5v3h5V6l5 5 6-5v4h4V7h5v13h-5v4h-5v3H11v-3H6v-4H1z"/>
+    <path fill="#aa82ff" d="M2 9h3v3h6v6H6v-2H2zm19 3h6V9h3v7h-4v2h-5zM10 15h12v8H10z"/>
+    <path fill="#fff9a0" d="M11 16h4v4h-4zm7 0h4v4h-4z"/>
+  </g>
+  <!-- 4 / guardian -->
+  <g transform="translate(128)">
+    <path fill="#152031" d="M2 11h4V5h20v6h4v15h-8v3H10v-3H2z"/>
+    <path fill="#6682a1" d="M4 13h5v11H4zm19 0h5v11h-5zM8 7h16v6h-3v13H11V13H8z"/>
+    <path fill="#aec5ce" d="M8 7h15v3H8zM4 13h5v4H4zm19 0h5v4h-5z"/>
+    <path fill="#17223c" d="M10 13h12v7H10z"/><path fill="#ff895a" d="M12 15h3v3h-3zm5 0h3v3h-3z"/>
+  </g>
+  <!-- 5–7 / projectile, experience and satellite -->
+  <g transform="translate(160)">
+    <circle cx="16" cy="16" r="14" fill="#ff822e" opacity=".55"/>
+    <circle cx="16" cy="16" r="9" fill="#fff27c"/><circle cx="16" cy="16" r="5" fill="#fff"/>
+    <path fill="#126d74" d="M48 0 60 15 48 32 35 16z"/>
+    <path fill="#42ffd6" d="M48 2 58 15 48 28 38 15z"/>
+    <path fill="#d0ffec" d="M48 3v12H39z"/><path fill="#1ac0b7" d="M48 15h10L48 28z"/>
+    <path fill="#ffec72" d="m80 0 4 11 12 5-12 4-4 12-5-12-11-4 11-5z"/>
+    <circle fill="white" cx="80" cy="16" r="5"/>
+  </g>
+  <!-- 8–11 / woodland details -->
+  <use href="#shrub" x="256"/>
+  <g transform="translate(288)">
+    <path fill="#112e32" d="M2 23h12v3H2zm11-6h17v5H13z"/>
+    <path fill="#e2b683" d="M7 19h4v5H7zm12-5h5v6h-5z"/>
+    <path fill="#de6142" d="M3 17h3v-3h6v3h3v4H3zm11-7h3V7h8v3h3v6H14z"/>
+    <path fill="#ffce87" d="M6 16h3v2H6zm12-7h4v3h-4zm6 4h2v2h-2z"/>
+  </g>
+  <g transform="translate(320)">
+    <path fill="#102a35" d="M1 18h8v-6h5V9h12v4h3v10H1z"/>
+    <path fill="#415a65" d="M2 18h7v3H2zm9-5h4v-3h10v4h3v7H11z"/>
+    <path fill="#73928b" d="M12 13h3v-3h10v3h-4v3h-9zM3 17h5v2H3z"/>
+    <path fill="#4f936f" d="M16 9h5V7h6v5h-7v2h-4z"/>
+  </g>
+  <g transform="translate(352)">
+    <path fill="#34775d" d="M5 10h2v4H5zm3-3h2v6H8zm13 14h3v3h-3zm-4-3h2v5h-2z"/>
+    <path fill="#7fb968" d="M5 9h2v2H5zm3-3h2v2H8zm8 11h2v2h-2z"/>
+    <path fill="#ffd66d" d="M22 18h2v2h-2z"/>
+  </g>
+  <!-- 12–15 / light, pulse, shadow and field edge -->
+  <circle cx="400" cy="16" r="16" fill="url(#light)"/>
+  <circle cx="432" cy="16" r="15" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1"/>
+  <ellipse cx="464" cy="16" rx="12" ry="4" fill="#061a28"/>
+  <g transform="translate(480)">
+    <use href="#shrub" y="-7"/><use href="#shrub" x="-3" y="5"/>
+  </g>
+</svg>

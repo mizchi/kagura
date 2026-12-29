@@ -15,11 +15,22 @@
         <svg fill="currentColor" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M6 3h10v34H6zm11 17L27 3h12L27 20l12 17H27z"/></svg>
         Kagura
       </h1>
-      <span class="edition">Lyren <span>/</span> Wasm</span>
+      <span class="edition">Lyren <span>/</span> <b id="loop">Wasm</b></span>
+      <nav aria-label="デモ"><a href="?game=survivor">Survivor</a><a href="?game=physics">物理デモ</a></nav>
       <div class="stats"><span id="backend">起動中</span><output id="fps" aria-label="フレームレート">— FPS</output></div>
     </header>
     <div class="stage">
       <canvas id="game" width="1440" height="800" aria-label="ボールの物理シミュレーション" aria-describedby="hint" tabindex="0"></canvas>
+      <div id="hud" hidden>
+        <div><label>HP <progress id="hp" max="10"></progress></label>
+          <label><span id="level"></span> <progress id="xp"></progress></label></div>
+        <time id="time"></time><output id="score" aria-label="得点"></output>
+      </div>
+      <div id="info" hidden>
+        <h2 id="title"></h2><p id="prompt"></p>
+        <button id="start"></button>
+        <div id="choices"><button hidden></button><button hidden></button><button hidden></button></div>
+      </div>
       <div id="message" role="alert" hidden></div>
       <div id="ring" aria-hidden="true"></div>
     </div>

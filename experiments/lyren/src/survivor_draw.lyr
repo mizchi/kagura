@@ -1,0 +1,95 @@
+// The atlas contains sixteen square tiles. Compose the field on image 2,
+// present it on image 0, then add the lighting in screen coordinates.
+let tile :
+  mut (slice sprite) -> u32 -> u32 -> vec2 -> f64 -> f64 -> u32 -> f64 -> u32 -> u32 ->
+    u32 / state, fail bounds :=
+  | out n index p size angle tint alpha blend target ->
+    put_sprite out n p (xy size size) (
+      xy (number index / 16.0) 0.0
+    ) (xy 0.0625 1.0) angle tint alpha 1 blend target
+
+let terrain :
+  mut (slice sprite) -> survival -> vec2 -> u32 -> u32 -> u32 -> bool ->
+    u32 / state, diverge, fail bounds :=
+  | _ g cam _ y n _ when number y > cam.y + g.height + 16.0 -> n
+  | out g cam x y n ground when number x > cam.x + g.width + 16.0 ->
+    terrain out g cam (whole (cam.x / 32.0) * 32) (y + 32) n ground
+  | out g cam x y n true  -> (
+    let p    := xy (number x + 16.0 - cam.x) (g.height + cam.y - number y - 16.0);
+    let next := tile out n 0 p 32.0 0.0 0xffffff 1.0 0 2;
+    terrain out g cam (x + 32) y next true
+  )
+  | out g cam x y n false -> (
+    let p    := xy (number x + 16.0 - cam.x) (g.height + cam.y - number y - 16.0);
+    let seed := rng_next (rng_next ((x + 11) * 7919 + (y + 3) * 104729));
+    let id   := match () with
+      | _ when x < 32 ∨ y < 32 ∨ x ≥ 928 ∨ y ≥ 688 -> u32 15
+      | _ -> match (seed & 15) with
+        | 0            -> u32 8
+        | 1            -> u32 9
+        | 2            -> u32 10
+        | a when a < 8 -> u32 11
+        | _            -> u32 0;
+    let q := add p (
+      xy (number ((seed >> 8) & 7) - 3.0) (number ((seed >> 16) & 7) - 3.0)
+    );
+    let count := match id with
+      | 0  -> n
+      | 15 -> tile out n id p 32.0 0.0 0xffffff 1.0 1 2
+      | _  -> tile out n id q 28.0 0.0 0xffffff 1.0 1 2;
+    terrain out g cam (x + 32) y count false
+  )
+
+let draw_actors :
+  slice entity -> mut (slice sprite) -> vec2 -> f64 -> f64 -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | es out cam h alpha start n -> (
+    let i := locate es 9 0 start;
+    match () with
+      | _ when i < slice.len es -> (
+        let e : entity := es[i];
+        let q    := sub (lerp e.previous e.p alpha) cam;
+        let p    := xy q.x (h - q.y);
+        let size := match e.tag with
+          | 1 -> 25.0
+          | 2 -> enemy_size e.sprite * 1.85
+          | 4 -> 12.0
+          | _ -> 11.0;
+        let m := match () with
+          | _ when e.tag ≤ 2 ->
+            tile out n 14 (add p (xy 0.0 (-0.34 * size))) size 0.0 0xffffff 0.7 1 0
+          | _                -> n;
+        let angle := match e.tag with
+          | 5 -> number e.age * 0.08
+          | _ -> 0.0;
+        let k := tile out m e.sprite p size angle 0xffffff 1.0 1 0;
+        draw_actors es out cam h alpha (i + 1) k
+      )
+      | _                       -> n
+  )
+
+let {pub} survivor_draw :
+  slice survival -> slice entity -> mut (slice sprite) -> f64 ->
+    u32 / state, diverge, fail bounds :=
+  | game es out alpha -> (
+    let g : survival := game[0];
+    let p    := lerp es[0].previous es[0].p alpha;
+    let cam  := camera g p;
+    let size := xy g.width g.height;
+    // Keep opaque tiles and foliage in consecutive batches.
+    let x      := whole (cam.x / 32.0) * 32;
+    let y      := whole (cam.y / 32.0) * 32;
+    let ground := terrain out g cam x y 0 true;
+    let n      := terrain out g cam x y ground false;
+    let m      := put_sprite out n (
+      scale size 0.5
+    ) size zero2 (xy 1.0 1.0) 0.0 0xffffff 1.0 2 0 0;
+    let center := xy (p.x - cam.x) (g.height - p.y + cam.y);
+    let k      := tile out m 12 center 144.0 0.0 0xffe07a 0.23 2 0;
+    let j      := draw_actors es out cam g.height alpha 0 k;
+    let age    := rem g.ticks 180;
+    match () with
+      | _ when g.ticks ≥ 180 ∧ age < 8 ->
+        tile out j 13 center (2.1 * g.radius) 0.0 0x86ffec (1.0 - number age / 8.0) 2 0
+      | _                              -> j
+  )

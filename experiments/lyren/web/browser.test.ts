@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import { readdirSync } from 'node:fs';
 import { chromium, expect, type Locator } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { preview } from 'vite';
@@ -20,9 +21,9 @@ async function centerY(canvas: Locator) {
   return sum / (count * height);
 }
 
-test('WebGPU presents the Lyren world and responds to gravity and pointer input', async t => {
+async function setup(t: TestContext, outDir: string) {
   const server = await preview({
-    configFile: false, build: { outDir: 'output/lyren/web' },
+    configFile: false, build: { outDir },
     preview: { host: '127.0.0.1', port: 0 },
   });
   t.after(() => server.close());
@@ -41,12 +42,19 @@ test('WebGPU presents the Lyren world and responds to gravity and pointer input'
   page.on('response', res => {
     if (res.ok() && res.url().endsWith('.wasm')) modules.add(res.url());
   });
-  await page.goto(url);
   const canvas = page.locator('canvas');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
+  return { page, url, canvas, button, modules, errors };
+}
+
+test('WebGPU presents the Lyren world and responds to gravity and pointer input', async t => {
+  const { page, url, canvas, button, modules, errors } = await setup(t, 'output/lyren/web');
+  await page.goto(url);
   await expect(page.getByText('WebGPU', { exact: true })).toBeVisible();
   await expect(page.getByLabel('フレームレート')).toHaveText(/\d+ FPS/);
+  await expect(page.getByText('JSPI', { exact: true })).toBeVisible();
   assert.equal(modules.size, 2);
+  assert([...modules].some(url => url.includes('/jspi-')));
   const middle = await centerY(canvas);
   assert(middle > 0.3 && middle < 0.7);
   await button('下向き').click();
@@ -72,15 +80,70 @@ test('WebGPU presents the Lyren world and responds to gravity and pointer input'
   await expect.poll(() => centerY(canvas)).toBeGreaterThan(0.35);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  modules.clear();
+  await page.addInitScript(() => Object.defineProperty(WebAssembly, 'Suspending', { value: undefined }));
   await page.reload();
+  await expect(page.locator('#loop')).toHaveText('poll');
   await expect(page.getByText('WebGPU', { exact: true })).toBeVisible();
   const portrait = await canvas.boundingBox();
   assert(portrait && portrait.height > portrait.width);
   await expect.poll(() => centerY(canvas)).toBeGreaterThan(0.3);
+  assert([...modules].some(url => url.includes('/frames-')));
   assert.deepEqual(errors, []);
 
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('WebGPU を初期化できません');
   await expect(button('リセット')).toBeDisabled();
+});
+
+test('JSPI-only Survivor renders the forest, shoots, pauses, restarts and scrolls on drag', async t => {
+  const out = 'output/lyren/jspi-web';
+  assert(!readdirSync(out + '/assets').some(name => /^(poll|frames)-/.test(name)));
+  const { page, url, canvas, button, modules, errors } = await setup(t, out);
+  await page.goto(url + '/?game=survivor');
+  await expect(button('スタート')).toBeVisible();
+  await expect(page.locator('#loop')).toHaveText('JSPI');
+  assert.equal(modules.size, 2);
+  assert([...modules].some(url => url.includes('/jspi-')));
+  await button('スタート').click();
+  const score = page.getByLabel('得点');
+  await expect(score).toHaveText('0 点');
+  const shot = PNG.sync.read(await canvas.screenshot({ scale: 'css' }));
+  // Check the sprite, a corner of the offscreen terrain and the additive light.
+  const pixel = (x: number, y: number) => {
+    const i = 4 * (Math.floor(shot.height * y) * shot.width + Math.floor(shot.width * x));
+    return [...shot.data.subarray(i, i + 3)];
+  };
+  const [red, green, blue] = pixel(0.5, 0.48);
+  assert(red > 200 && green > 120 && blue < 180, 'yellow hood');
+  assert(pixel(0.2, 0.65)[1] > 30, 'non-black terrain');
+  assert(pixel(0.60, 0.50)[0] > pixel(0.2, 0.65)[0], 'light around player');
+  await expect(score).toHaveText('10 点', { timeout: 12500 });
+  await page.keyboard.press('Space');
+  await expect(button('再生')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(button('一時停止')).toBeVisible();
+  await page.keyboard.press('r');
+  await expect(button('スタート')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await button('スタート').click();
+  await expect(score).toHaveText('0 点');
+  const rect = await canvas.boundingBox();
+  assert(rect && rect.height > rect.width);
+  const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+  const terrain = { x: rect.x + 14, y: rect.y + rect.height * 0.7, width: 120, height: 84 };
+  const before = await page.screenshot({ clip: terrain });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 65, y);
+  await expect.poll(async () => before.equals(await page.screenshot({ clip: terrain }))).toBe(false);
+  await page.mouse.up();
+  await page.getByRole('link', { name: '物理デモ' }).click();
+  await expect(button('無重力')).toBeEnabled();
+  await page.addInitScript(() => Object.defineProperty(WebAssembly, 'promising', { value: undefined }));
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('WebAssembly JSPI');
+  assert.deepEqual(errors, []);
 });

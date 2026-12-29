@@ -697,6 +697,11 @@ lyren-test: lyren-jspi lyren-poll
     node experiments/lyren/compare.mjs
     node --test experiments/lyren/wasm.test.mjs experiments/lyren/web/draw.test.ts experiments/lyren/web/game.test.ts
 
+# Compare identical Wasm workloads, with Blood when its Kagura package is available.
+lyren-bench:
+    node experiments/lyren/build.mjs --bench
+    node experiments/lyren/bench/run.ts
+
 # The browser loads only the selected frame loop.
 lyren-web: lyren-jspi lyren-poll
     pnpm exec vite build experiments/lyren/web --base ./ --assetsInlineLimit 0 --outDir ../../../output/lyren/web --emptyOutDir

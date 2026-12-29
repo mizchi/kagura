@@ -1,0 +1,9 @@
+import {
+  "mizchi/geom/vector",
+  "mizchi/kagura_core/physics2d",
+  "mizchi/kagura_core/random",
+  "mizchi/pathfind",
+  "mizchi/terrain/types" @terrain,
+}
+
+pkgtype(kind: "foreign_library")

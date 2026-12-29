@@ -1,0 +1,5 @@
+Package {
+  name: "compare"
+  ffi: Ffi { symbols: ["bench_rng", "bench_pile", "bench_path"] }
+  deps: [Dep { name: "kagura", source: .Path { path: "../kagura" } }]
+}

@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "mizchi/kagura_experiments/lyren/bench"
+
+// Values
+pub fn bench_path(Int32) -> Int32
+
+pub fn bench_pile(Int32) -> Double
+
+pub fn bench_rng(Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

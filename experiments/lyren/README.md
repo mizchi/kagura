@@ -8,7 +8,7 @@
 ## ブラウザで動かす
 
 WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、Lyren を使う。
-macOS arm64、Node.js 24.24.0、[Lyren `f62b6d0252`](https://github.com/ubugeeei-prod/lyren/pull/6860) で動作を確認した。
+macOS arm64、Node.js 24.24.0、[Lyren `cbe47ddef8`](https://github.com/ubugeeei-prod/lyren/pull/6923) で動作を確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。
@@ -49,6 +49,34 @@ ghq で両リポジトリを管理していれば `LYREN_ROOT` は省略でき�
 プロジェクト用にコピーした `output/lyren/toolchain/lyr`、ghq の Lyren の `.work/boot-path`、
 `PATH` 上の `lyr` の順に探す。プロジェクト用には `workspace-tools` ディレクトリごとコピーする。
 上流の変更を試すには、更新後に `./x boot` して `LYREN_ROOT` を明示すればよい。
+
+## Wasm の実行時間を比較する
+
+`just lyren-bench` で MoonBit と Lyren をビルドし、同じ Node.js プロセスで実行する。
+Blood 版の Kagura が手元にあれば、`package.blood` があるディレクトリを指定して 3 言語で比較できる。
+
+```sh
+just lyren-bench
+BLOOD_KAGURA=/path/to/kagura just lyren-bench
+```
+
+Blood 版は別途用意する。Blood 0.0.22、wasm32 対応の clang、wasm-ld で確認した。
+必要に応じて `BLOOD_CC` と `BLOOD_WASM_LD` で実行ファイルを指定する。
+macOS では Homebrew の LLVM、リンカーは rustup の stable に同梱されたものも探す。
+毎回同じ場所を使う場合は `output/lyren/blood-kagura.path` にディレクトリのパスを 1 行で保存できる。
+`BLOOD_KAGURA` が優先され、空文字を指定すると Blood を省略する。
+
+| 1 回の Wasm 呼び出しで実行する処理 | 照合する戻り値 |
+| --- | --- |
+| シードを変えて 0 以上 100 未満の乱数を 1 万回生成 | 生成した整数の合計 |
+| 128×128 の空の盤で左上から最下段の 8 通りの終点のうち 1 つまで A* で探索 | 復元した経路のセル番号の合計 |
+| 床と左右の壁に囲まれた円 64 個を 1/60 秒刻みで 120 フレーム更新 | 最後に追加した円の各フレームの高さの合計 |
+
+実行順を毎回ずらし、3 回のウォームアップ後に 9 回測る。全呼び出しの戻り値を計測区間の外で
+MoonBit と照合し、不一致なら失敗する。表示は 1 呼び出しあたりの時間の中央値（µs）。
+各回の時間、Wasm の SHA-256、実行環境は `output/lyren/bench.json` に保存する。
+盤や物体の初期化は含み、ビルド、Wasm のインスタンス化、描画、非同期のフレームループは含まない。
+Lyren は作業領域を使い回し、2D 物理の衝突候補の探し方も各実装で異なる。
 
 ## 初期化時にメモリを渡す
 

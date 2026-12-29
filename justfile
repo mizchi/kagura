@@ -691,6 +691,17 @@ lyren-poll: lyren-wasm
 
 lyren-test: lyren-poll
     node experiments/lyren/compare.mjs
+    node --test experiments/lyren/web/draw.test.ts
+
+# Build a standalone static site. Only the two Wasm modules and browser assets ship.
+lyren-web: lyren-poll
+    pnpm exec vite build experiments/lyren/web --base ./ --outDir ../../../output/lyren/web --emptyOutDir
+
+lyren-dev port="4182": lyren-web
+    pnpm exec vite preview --outDir output/lyren/web --host 127.0.0.1 --port {{port}} --strictPort
+
+lyren-e2e: lyren-web
+    node --test experiments/lyren/web/browser.test.ts
 
 bench-gate extra="":
     node scripts/bench-gate.ts {{target}} {{extra}}

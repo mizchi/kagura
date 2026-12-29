@@ -198,7 +198,8 @@ let {pub} step_2d :
     match changed with
       | true  -> reset_bodies bs true 0
       | false -> ();
-    let n       := gather bs[0..slice.len bs] cs 0 1 0;
+    let n := gather bs[0..slice.len bs] cs 0 1 0;
+    remember_poses bs 0;
     let step_dt := dt / number counts.count;
     let soft    := spring step_dt hz damping;
     prepare bs (mut cs[0..n]) old soft step_dt 0;

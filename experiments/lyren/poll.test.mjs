@@ -7,13 +7,13 @@ import { runWorld } from './poll.mjs';
 const wasm = readFileSync(new URL('../../output/lyren/frames.wasm', import.meta.url));
 const frames = [];
 // Cross one tick by a single microsecond, hit the catch-up limit, then resume.
-const intervals = [16666, 1, 0, 200000, 16666, 1];
+const intervals = [16.666, 0.001, 0, 200, 16.666, 0.001];
 const result = await run({
   wasm,
   imports: {
     async next_frame(tick, updates) {
       frames.push([tick, updates]);
-      return intervals.shift() ?? 0xffffffff;
+      return intervals.shift() ?? -1;
     },
   },
 });
@@ -37,9 +37,11 @@ function update(target, tick) {
   if (tick === 70) target.setGravity(3, -7);
 }
 let rest = 0, tick = 0, updates = 0, alpha = 0, seen = 0;
-const inputs = [0, 16666, 1, 0, 250000, 16666, 1, ...Array.from({ length: 1050 }, (_, i) => i % 2 ? 11501 : 21832)];
+const inputs = [0, 16.666, 0.001, 0, 250, 16.666, 0.001,
+  ...Array.from({ length: 1050 }, (_, i) => i % 2 ? 11.501 : 21.832)];
 // Cross a restart with a burst, and another one with no time elapsed.
-inputs[511] = 80001;
+inputs[510] = 4.215125;
+inputs[511] = 80.00103125;
 inputs[1023] = 0;
 let advanced = 0;
 const finalTick = await runWorld(world, {
@@ -52,7 +54,7 @@ const finalTick = await runWorld(world, {
     assert.deepEqual([frame.tick, frame.updates, frame.alpha], [tick, updates, alpha]);
     bodies.forEach((_, i) => assert.deepEqual(world.read(i), reference.read(i)));
     if (seen === inputs.length) return null;
-    const ms = inputs[seen++] / 1000;
+    const ms = inputs[seen++];
     [updates, alpha, rest, tick] = core.wasm.step_fixed_timestep(rest, tick, ms, 60, 5);
     for (let i = tick - updates; i < tick; i++) {
       update(reference, i);
@@ -68,11 +70,11 @@ console.log('ok wasm-poll world2d', seen, 'frames', tick, 'ticks');
 
 // Rounding each of these frame durations independently would lose one tick.
 const fractions = [16.6664, 0.0004];
-const rounded = await runWorld(core.world2d([]), {
+const precision = await runWorld(core.world2d([]), {
   wasm,
   nextFrame: () => fractions.shift() ?? null,
 });
-assert.equal(rounded, 1);
+assert.equal(precision, 1);
 await assert.rejects(runWorld(core.world2d([]), { wasm, nextFrame: () => -1 }), /Invalid frame duration/);
 
 const controller = new AbortController();

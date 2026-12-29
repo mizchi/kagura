@@ -1,35 +1,24 @@
-// Report the previous step and await the next interval in microseconds.
-// Named poll imports take u32 words for the f64 alpha and accumulator (#6667).
-let next_frame : u32 -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 / async, io
+// Elapsed time, the interpolation factor and accumulated time cross as f64.
+// Negative replies are reserved for stopping (-1) and resuming (-2).
+let next_frame : u32 -> u32 -> f64 -> f64 -> f64 / async, io
 
-let restore_word : u32 -> u32 / async, io
+let restore_tick : () -> u32 / async, io
 
-let next_step : clock -> u32 -> step / diverge :=
-  | c us -> step_fixed_timestep c (number us / 1000.0) (config (tps := 60, limit := 5))
+let restore_accumulator : () -> f64 / async, io
 
-// A new poll instance resumes before consuming the interval of the last frame.
-let restore_step : () -> step / async, io, diverge :=
-  | () -> (
-    let tick := restore_word 0;
-    let low  := u64 (restore_word 1);
-    let high := u64 (restore_word 2);
-    let rest := bits.f64 (low + (high << 32));
-    next_step (clock (accumulator := rest, tick := tick)) (restore_word 3)
-  )
+let restore_elapsed : () -> f64 / async, io
+
+let next_step : clock -> f64 -> step / diverge :=
+  | c ms -> step_fixed_timestep c ms (config (tps := 60, limit := 5))
 
 let frames : step -> u32 / async, io, diverge :=
-  | s -> (
-    let alpha := bits.u64 s.alpha;
-    let rest  := bits.u64 s.next.accumulator;
-    let low   := u32 (alpha & 0xffffffff);
-    let high  := u32 (alpha >> 32);
-    match next_frame s.next.tick s.updates low high (
-      u32 (rest & 0xffffffff)
-    ) (u32 (rest >> 32)) with
-      | 0xffffffff -> s.next.tick
-      | 0xfffffffe -> frames (restore_step ())
-      | us         -> frames (next_step s.next us)
-  )
+  | s -> match next_frame s.next.tick s.updates s.alpha s.next.accumulator with
+    | ms when ms ≥ 0.0 -> frames (next_step s.next ms)
+    | ms when ieee.equal ms (-2.0) -> (
+      let c := clock (accumulator := restore_accumulator (), tick := restore_tick ());
+      frames (next_step c (restore_elapsed ()))
+    )
+    | _                            -> s.next.tick
 
 let main :=
   | () -> (

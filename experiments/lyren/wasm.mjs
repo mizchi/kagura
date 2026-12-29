@@ -24,7 +24,13 @@ function point(p) {
 
 export function createKagura(bytes) {
   const module = new WebAssembly.Module(bytes);
-  const { exports: wasm } = new WebAssembly.Instance(module);
+  /** @type {WebAssembly.Exports & {
+   *   circle(x: number, y: number, vx: number, vy: number, radius: number, mass: number, friction: number, spin: number): number[],
+   *   dynamic_box(x: number, y: number, vx: number, vy: number, hx: number, hy: number, mass: number, friction: number, spin: number): number[],
+   *   static_box(x: number, y: number, hx: number, hy: number): number[],
+   *   static_circle(x: number, y: number, radius: number): number[]
+   * }} */
+  const wasm = new WebAssembly.Instance(module).exports;
   const { buffer } = wasm.memory;
 
   // No Lyren heap allocations. Leave page zero for the compiler and reuse
@@ -155,9 +161,12 @@ export function createKagura(bytes) {
       const base = 65536;
       const count = bodies.length;
       const [bodyBytes, constraintBytes] = w.world_strides().map(Number);
-      const first = base + count * bodyBytes;
+      const drawBase = base + count * bodyBytes;
+      const drawBytes = count * Number(w.draw_stride());
+      const first = drawBase + drawBytes;
       const capacity = Math.floor((w.memory.buffer.byteLength - first) / (2 * constraintBytes));
       if (capacity < 1) throw new RangeError('Too many bodies');
+      const shapes = new Float64Array(w.memory.buffer, drawBase, drawBytes / 8);
       let current = first, old = first + capacity * constraintBytes, contacts = 0;
       for (const [i, body] of bodies.entries()) {
         // The first three parameters are the slice and the body index.
@@ -165,6 +174,7 @@ export function createKagura(bytes) {
           throw new TypeError('Expected a finite circle, dynamic_box or static_box');
         }
         checked(w.put_body(base, count, i, ...body));
+        checked(w.set_paint(drawBase, count, i, 0xffffff, 0));
       }
       function bodyIndex(i) {
         if (!index(i, count)) throw new RangeError('Invalid body index');
@@ -179,6 +189,26 @@ export function createKagura(bytes) {
         applyForce: vectorCommand(w.apply_force),
         applyImpulse: vectorCommand(w.apply_impulse),
         setVelocity: vectorCommand(w.set_velocity),
+        setRestitution(i, value) {
+          if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError('Invalid restitution');
+          checked(w.set_restitution(base, count, bodyIndex(i), value));
+        },
+        burst(x, y, radius, strength) {
+          if (!Number.isFinite(radius) || radius <= 0 || !Number.isFinite(strength)) {
+            throw new RangeError('Invalid radial impulse');
+          }
+          checked(w.radial_impulse(base, count, ...point([x, y]), radius, strength, 0));
+        },
+        setPaint(i, rgb, style = 0) {
+          if (!index(rgb, 0x1000000) || !index(style, 256)) throw new RangeError('Invalid paint');
+          checked(w.set_paint(drawBase, count, bodyIndex(i), rgb, style));
+        },
+        // Borrowed until the next drawList or setPaint call.
+        drawList(alpha = 1) {
+          if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) throw new RangeError('Invalid alpha');
+          checked(w.draw_shapes(base, count, drawBase, count, alpha, 0));
+          return shapes;
+        },
         applyTorque(i, torque) {
           if (!Number.isFinite(torque)) throw new RangeError('Invalid torque');
           checked(w.apply_torque(base, count, bodyIndex(i), torque));

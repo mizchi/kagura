@@ -4,9 +4,19 @@ import { run } from '../../output/lyren/frames.js';
 // End each run at a frame boundary. Only the scheduler needs a checkpoint:
 // the world and input callbacks already live outside the poll instance.
 const framesPerRun = 512;
-const stop = 0xffffffff;
-const resume = 0xfffffffe;
+const stop = -1;
+const resume = -2;
 
+/**
+ * @param {{ step(dt: number): void }} world
+ * @param {{
+ *   wasm?: ArrayBuffer | Uint8Array,
+ *   beforeStep?: (tick: number) => void,
+ *   nextFrame: (frame: {tick: number, updates: number, alpha: number, signal: AbortSignal}) =>
+ *     number | null | Promise<number | null>,
+ *   signal?: AbortSignal
+ * }} options
+ */
 export async function runWorld(world, { wasm, beforeStep, nextFrame, signal }) {
   if (!wasm) {
     const url = new URL('../../output/lyren/frames.wasm', import.meta.url);
@@ -14,8 +24,6 @@ export async function runWorld(world, { wasm, beforeStep, nextFrame, signal }) {
     if (!response.ok) throw new Error('Cannot load frames.wasm (HTTP ' + response.status + ')');
     wasm = await response.arrayBuffer();
   }
-  const bits = new DataView(new ArrayBuffer(8));
-  let remainder = 0;
   let checkpoint;
   let lastTick = 0;
   do {
@@ -24,8 +32,10 @@ export async function runWorld(world, { wasm, beforeStep, nextFrame, signal }) {
     let restoring = Boolean(saved);
     let presented = 0;
     const imports = {
-      restore_word: i => saved[i],
-      async next_frame(tick, updates, low, high, restLow, restHigh, { signal }) {
+      restore_tick: () => saved.tick,
+      restore_accumulator: () => saved.rest,
+      restore_elapsed: () => saved.ms,
+      async next_frame(tick, updates, alpha, rest, { signal }) {
         // The initial callback of a fresh instance must not present frame zero twice.
         if (restoring) {
           restoring = false;
@@ -37,17 +47,11 @@ export async function runWorld(world, { wasm, beforeStep, nextFrame, signal }) {
           beforeStep?.((tick - i) >>> 0);
           world.step(1 / 60);
         }
-        bits.setUint32(0, low, true);
-        bits.setUint32(4, high, true);
-        const alpha = bits.getFloat64(0, true);
         const ms = await nextFrame({ tick, updates, alpha, signal });
         if (ms === null) return stop;
         if (!Number.isFinite(ms) || ms < 0) throw new RangeError('Invalid frame duration');
-        const exact = Math.min(ms * 1000 + remainder, resume - 1);
-        const us = Math.round(exact);
-        remainder = exact - us;
-        if (presented < framesPerRun) return us;
-        checkpoint = [tick, restLow, restHigh, us];
+        if (presented < framesPerRun) return ms;
+        checkpoint = { tick, rest, ms };
         return stop;
       },
     };

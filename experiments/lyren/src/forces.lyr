@@ -43,3 +43,25 @@ let reset_bodies :
     reset_bodies bs waking (i + 1)
   )
   | _ _ _ -> ()
+
+let {pub} set_restitution : mut (slice body) -> u32 -> f64 -> () / state, fail bounds :=
+  | bs i e -> (
+    bs[i].restitution := e;
+  )
+
+// Linear falloff in world units. A direct hit has no preferred direction.
+let {pub} radial_impulse :
+  mut (slice body) -> vec2 -> f64 -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | bs p radius strength i when i < slice.len bs -> (
+    let b : body := bs[i];
+    let d := sub b.p p;
+    let r := length d;
+    match () with
+      | _ when r < radius ∧ b.inv_mass > 0.0 -> (
+        wake bs i;
+        apply_impulse bs i (scale (face d) (strength * (1.0 - r / radius)))
+      )
+      | _                                    -> ();
+    radial_impulse bs p radius strength (i + 1)
+  )
+  | _ _ _ _ _ -> ()

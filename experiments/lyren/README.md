@@ -5,19 +5,36 @@
 このリポジトリの MoonBit 版から期待値を得る。
 公開モジュールやゲーム本体からは使わない。
 
-## ビルドと検証
+## ブラウザで動かす
 
-Node.js 24 以上と just を使う。比較にはこのリポジトリの MoonBit 開発環境も必要。
-macOS arm64 で Lyren `6ad47cdf2e` と `804cace8ef` をソースからビルドして確認した。
+Node.js 24 以上、pnpm、just と Lyren を使う。名前付きホスト関数で
+[`f64` を扱える Lyren](https://github.com/ubugeeei-prod/lyren/commit/87ab266633) が必要。
+macOS arm64 で `0e54c12d3e` をソースからビルドして確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。
 export LYREN_ROOT="$HOME/ghq/github.com/ubugeeei-prod/lyren"
 (cd "$LYREN_ROOT" && ./x boot)
+pnpm install --frozen-lockfile
+just lyren-dev
+```
 
+WebGPU が有効なブラウザで [http://127.0.0.1:4182/](http://127.0.0.1:4182/) を開く。
+初期状態は無重力。盤面をクリックまたはタップすると、その地点からボールが弾ける。
+下向き・上向きに重力を切り替えられる。Space で一時停止と再開、R でリセット。
+ポートを変える場合は `just lyren-dev 4183` のように指定する。
+
+## ビルドと検証
+
+比較にはこのリポジトリの MoonBit 開発環境も必要。
+
+```sh
 just lyren-wasm   # output/lyren/kagura.wasm を生成
 just lyren-poll   # コアと非同期のフレームループをビルドして実行
-just lyren-test   # lyren-poll を実行し、コアを MoonBit JS と照合
+just lyren-test   # lyren-poll、MoonBit JS との比較、描画データのテスト
+just lyren-web    # output/lyren/web/ に静的サイトを生成
+pnpm exec playwright install chromium  # 初回のみ
+just lyren-e2e    # 生成したサイトを Chromium で操作して描画結果を確認
 ```
 
 ghq で両リポジトリを管理していれば `LYREN_ROOT` は省略できる。
@@ -25,6 +42,30 @@ ghq で両リポジトリを管理していれば `LYREN_ROOT` は省略でき�
 プロジェクト用にコピーした `output/lyren/toolchain/lyr`、ghq の Lyren の `.work/boot-path`、
 `PATH` 上の `lyr` の順に探す。プロジェクト用には `workspace-tools` ディレクトリごとコピーする。
 上流の変更を試すには、更新後に `./x boot` して `LYREN_ROOT` を明示すればよい。
+
+## WebGPU アダプタ
+
+[`draw.lyr`](src/draw.lyr) が物理ワールドから描画データを作り、
+[`webgpu.ts`](web/webgpu.ts) が Kagura 共通の `assets/web/kagura-gfx.js` に渡す。
+描画ごとに 1 個の四角形を最大 256 インスタンスずつ描く。
+シェーダーの既定色は単色で、デモは [`glass.wgsl`](web/glass.wgsl) で質感を指定する。
+
+```ts
+// web/ から利用。幅 18、高さ 10 のワールドを左下原点で表示する。
+import { createWebGPU } from './webgpu.ts';
+
+const renderer = await createWebGPU('#game', 18, 10);
+world.setPaint(1, 0xff6248);
+// runWorld の nextFrame で描画する。alpha は直前と現在の tick 間の補間係数。
+renderer.draw(world.drawList(alpha));
+// 終了時に renderer.dispose() を呼ぶ。
+```
+
+`world.drawList(alpha)` は物体の順に `[x, y, hx, hy, angle, radius, rgb, style]` を並べた
+`Float64Array`。矩形は半径 0、色は `0xRRGGBB`、スタイルは 0〜255。
+次の `drawList` や `setPaint` で上書きする。GPU への転送時にまとめて `f32` に変換する。
+`renderer.point(clientX, clientY)` で CSS 上の座標をワールド座標に戻せる。
+入力と描画ループの実例は [`main.ts`](web/main.ts) にある。
 
 ## Lyren から JS のフレームを待つ
 
@@ -68,10 +109,8 @@ console.log(ticks, world.read(1));
 - `runWorld` は最終 tick を返す。`signal` に AbortSignal を指定すると待機中でも中断できる。
   Node.js では `wasm` に `readFileSync('output/lyren/frames.wasm')` を渡す。
 
-名前付きホスト関数では `f64` が使えないため（[Lyren #6667](https://github.com/ubugeeei-prod/lyren/issues/6667)）、
-`next_frame` は補間係数と蓄積時間をそれぞれ 2 個の `u32` で受け取る。
-経過時間はマイクロ秒単位の `u32` で返し、端数は次のフレームに持ち越す。
-また、[名前付きホスト関数を使う場合の命令数上限](https://github.com/ubugeeei-prod/lyren/issues/6667#issuecomment-8185754089)
+`next_frame` は補間係数、蓄積時間と経過時間を `f64` で受け渡す。時間の単位はミリ秒。
+[名前付きホスト関数を使う場合の命令数上限](https://github.com/ubugeeei-prod/lyren/issues/6667#issuecomment-8185754089)
 に対応するため、`runWorld` は 512 フレームごとに `frames.wasm` のインスタンスを作り直す。
 物理ワールドを保持し、次のインスタンスに tick、蓄積時間、未処理の経過時間を渡して再開する。
 
@@ -110,6 +149,8 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 - `applyImpulse(i, x, y)` はその場で速度を変える。`setVelocity(i, x, y)` はスリープも解除する。
   `setGravity(x, y)` で重力を変えると、次の正の時間ステップで全物体が復帰する。
 - `setBullet(i, true)` は高速な円の連続衝突判定を有効にする。動く相手の移動も考慮する。
+- `static_circle(x, y, radius)` で固定した円を作れる。`setRestitution(i, value)` で反発係数を設定する。
+  `burst(x, y, radius, strength)` は半径内の動く物体に距離に応じた力積を加える。
 
 ## 移植した範囲
 
@@ -136,7 +177,8 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 - 2D 物理は円 1・16・64・256 個の積み重ね、動く箱、外力や重力の変更、薄い壁や動く円への高速衝突など
   12 シーンで全物体の位置・速度・角度・角速度・スリープ状態を各 120 フレーム比較する。
   全ペアを調べて Kagura のグリッドと同じ順に接触を解くため、大規模なシーンでは計算量が増える。
-  回転する当たり判定、ジョイント、3D の剛体シミュレーション、描画、音声、ネイティブ出力は未対応。
+  WebGPU 描画は 2D の円と軸に平行な矩形が対象。回転する当たり判定、ジョイント、
+  3D の剛体シミュレーション、音声、ネイティブ出力は未対応。
 - [poll.test.mjs](poll.test.mjs) は経過時間を変えながら同期実行と非同期実行の更新回数・補間係数・物理状態を比較する。
 - [build.mjs](build.mjs) が `src/*.lyr` を 1 モジュールの `output/lyren/kagura.lyr` にまとめ、
   `lyr check` の後、Lyren の Library モードでコンパイルする。空の `main` を置き、WASI の呼び出しは行わない。

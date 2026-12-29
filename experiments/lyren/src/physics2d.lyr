@@ -1,0 +1,297 @@
+// core/physics2d. Circles and axis-aligned boxes, all centred on the body.
+// A body's index is its stable id. Positions and velocities are in world units.
+let {pub} body_fields := (
+  p           : vec2,
+  v           : vec2,
+  angle       : f64,
+  spin        : f64,
+  radius      : f64,
+  half        : vec2,
+  inv_mass    : f64,
+  inv_inertia : f64,
+  friction    : f64,
+  restitution : f64,
+  idle        : f64,
+  sleeping    : u32,
+  island      : u32,
+  bullet      : u32,
+  start       : vec2,
+  force       : vec2,
+  torque      : f64,
+)
+
+let {pub} body := layout c body_fields
+
+let {pub} constraint_fields := (
+  a      : u32,
+  b      : u32,
+  owner  : u32,
+  cx     : f64,
+  cy     : f64,
+  normal : vec2,
+  ra     : vec2,
+  rb     : vec2,
+  depth  : f64,
+  mass_n : f64,
+  mass_t : f64,
+  bounce : f64,
+  jn     : f64,
+  jt     : f64,
+  gamma  : f64,
+  beta   : f64,
+)
+
+let {pub} constraint := layout c constraint_fields
+
+let zero2            := vec2 (x := 0.0, y := 0.0)
+
+let reciprocal : f64 -> f64 :=
+  | x when x > 1e-12 -> 1.0 / x
+  | _                -> 0.0
+
+let make_body : vec2 -> vec2 -> f64 -> vec2 -> f64 -> f64 -> f64 -> f64 -> body :=
+  | p v r half inv_mass inv_inertia friction spin ->
+    body (
+      p           := p,
+      v           := v,
+      angle       := 0.0,
+      spin        := spin,
+      radius      := r,
+      half        := half,
+      inv_mass    := inv_mass,
+      inv_inertia := inv_inertia,
+      friction    := friction,
+      restitution := 0.5,
+      idle        := 0.0,
+      sleeping    := 0,
+      island      := 0,
+      bullet      := 0,
+      start       := p,
+      force       := zero2,
+      torque      := 0.0,
+    )
+
+let {pub} circle : vec2 -> vec2 -> f64 -> f64 -> f64 -> f64 -> body :=
+  | p v r mass friction spin ->
+    make_body p v r (vec2 (x := r, y := r)) (1.0 / mass) (
+      reciprocal (0.5 * mass * r * r)
+    ) friction spin
+
+let {pub} static_box : vec2 -> vec2 -> body :=
+  | p half -> make_body p zero2 0.0 half 0.0 0.0 0.3 0.0
+
+let {pub} dynamic_box : vec2 -> vec2 -> vec2 -> f64 -> f64 -> f64 -> body :=
+  | p v half mass friction spin ->
+    make_body p v 0.0 half (1.0 / mass) (
+      reciprocal (mass / 3.0 * dot half half)
+    ) friction spin
+
+let clamp : f64 -> f64 -> f64 -> f64 :=
+  | x lo hi -> lesser (greater x lo) hi
+
+let face : vec2 -> vec2 :=
+  | v -> match length v with
+    | d when d < 1e-12 -> vec2 (x := 0.0, y := 1.0)
+    | d                -> scale v (1.0 / d)
+
+let touch := (
+  normal : vec2,
+  point  : vec2,
+  depth  : f64
+)
+
+let box_circle : body -> body -> option touch :=
+  | box ball -> (
+    let lo := sub box.p box.half;
+    let hi := add box.p box.half;
+    let p  := ball.p;
+    let q  := vec2 (x := clamp p.x lo.x hi.x, y := clamp p.y lo.y hi.y);
+    let d  := sub p q;
+    let dd := dot d d;
+    match () with
+      | _ when dd ≥ ball.radius * ball.radius -> none
+      | _ when dd > 0.0 ->
+        some (touch (normal := face d, point := q, depth := ball.radius - root dd))
+      | _ -> (
+        let depth := lesser (lesser (p.x - lo.x) (hi.x - p.x)) (
+          lesser (p.y - lo.y) (hi.y - p.y)
+        );
+        let n := match () with
+          | _ when ieee.equal depth (p.x - lo.x) -> vec2 (x := -1.0, y := 0.0)
+          | _ when ieee.equal depth (hi.x - p.x) -> vec2 (x := 1.0,  y := 0.0)
+          | _ when ieee.equal depth (p.y - lo.y) -> vec2 (x := 0.0,  y := -1.0)
+          | _                                    -> vec2 (x := 0.0,  y := 1.0);
+        some (
+          touch (
+            normal := n,
+            point  := add p (scale n depth),
+            depth  := ball.radius + depth
+          )
+        )
+      )
+  )
+
+let direction : f64 -> f64 :=
+  | x when x < 0.0 -> -1.0
+  | _              -> 1.0
+
+let box_box : body -> body -> option touch :=
+  | a b -> (
+    let d := sub b.p a.p;
+    let x := a.half.x + b.half.x - d.x * direction d.x;
+    let y := a.half.y + b.half.y - d.y * direction d.y;
+    let p := scale (add a.p b.p) 0.5;
+    match () with
+      | _ when x ≤ 0.0 ∨ y ≤ 0.0 -> none
+      | _ when x ≤ y ->
+        some (
+          touch (normal := vec2 (x := direction d.x, y := 0.0), point := p, depth := x)
+        )
+      | _ ->
+        some (
+          touch (normal := vec2 (x := 0.0, y := direction d.y), point := p, depth := y)
+        )
+  )
+
+let contact : body -> body -> option touch :=
+  | a b when a.inv_mass < 1e-12 ∧ b.inv_mass < 1e-12 -> none
+  | a b when ieee.equal (a.radius + b.radius) 0.0    -> box_box    a b
+  | a b when ieee.equal a.radius 0.0                 -> box_circle a b
+  | a b when ieee.equal b.radius 0.0 -> (
+    match box_circle b a with
+      | none   -> none
+      | some t ->
+        some (
+          touch (normal := scale t.normal (-1.0), point := t.point, depth := t.depth)
+        )
+  )
+  | a b -> (
+    let diff   := sub b.p a.p;
+    let radius := a.radius + b.radius;
+    match dot diff diff with
+      | dd when dd < radius * radius -> (
+        let n     := face diff;
+        let depth := radius - root dd;
+        let p     := add a.p (scale n (a.radius - depth * 0.5));
+        some (touch (normal := n, point := p, depth := depth))
+      )
+      | _                            -> none
+  )
+
+// Reconstruct the grid's first-touch order without a hash table. Among cells
+// shared by both AABBs, the first body to visit one decides, then x, then y.
+let floor_cell : f64 -> f64 :=
+  | x when x ≥ 0.0 -> number (whole x)
+  | x -> (
+    let toward_zero := 0.0 - number (whole (0.0 - x));
+    match () with
+      | _ when x < toward_zero -> toward_zero - 1.0
+      | _                      -> toward_zero
+  )
+
+let cells := (
+  x     : f64,
+  y     : f64,
+  right : f64,
+  top   : f64
+)
+
+let occupied : body -> cells :=
+  | b ->
+    cells (
+      x     := floor_cell (b.p.x - b.half.x),
+      y     := floor_cell (b.p.y - b.half.y),
+      right := floor_cell (b.p.x + b.half.x),
+      top   := floor_cell (b.p.y + b.half.y),
+    )
+
+let common : cells -> cells -> cells :=
+  | a b ->
+    cells (
+      x     := greater a.x b.x,
+      y     := greater a.y b.y,
+      right := lesser a.right b.right,
+      top   := lesser a.top   b.top,
+    )
+
+let first_cell : slice body -> cells -> u32 -> (u32, f64, f64) / diverge, fail bounds :=
+  | bodies area k -> (
+    let c := common area (occupied bodies[k]);
+    match () with
+      | _ when c.x ≤ c.right ∧ c.y ≤ c.top -> (k, c.x, c.y)
+      | _                                  -> first_cell bodies area (k + 1)
+  )
+
+let precedes : constraint -> constraint -> bool :=
+  | a b when decide_bool (a.owner = b.owner) ∧ ieee.equal a.cx b.cx -> a.cy    < b.cy
+  | a b when a.owner = b.owner -> a.cx    < b.cx
+  | a b -> a.owner < b.owner
+
+let insert_contact :
+  mut (slice constraint) -> u32 -> constraint -> () / state, diverge, fail bounds :=
+  | cs 0 c -> (
+    cs[0] := c;
+  )
+  | cs i c -> (
+    let prev : constraint := cs[i - 1];
+    match precedes c prev with
+      | true  -> (
+        cs[i] := prev;
+        insert_contact cs (i - 1) c
+      )
+      | false -> (
+        cs[i] := c;
+      )
+  )
+
+let gather :
+  slice body -> mut (slice constraint) -> u32 -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | bodies cs i j count when j < slice.len bodies     -> (
+    let a : body := bodies[i];
+    let b : body := bodies[j];
+    let n := match contact a b with
+      | none   -> count
+      | some t -> (
+        let (owner, x, y) := first_cell bodies (common (occupied a) (occupied b)) 0;
+        insert_contact cs count (
+          constraint (
+            a      := i,
+            b      := j,
+            owner  := owner,
+            cx     := x,
+            cy     := y,
+            normal := t.normal,
+            ra     := sub t.point a.p,
+            rb     := sub t.point b.p,
+            depth  := t.depth,
+            mass_n := 0.0,
+            mass_t := 0.0,
+            bounce := 0.0,
+            jn     := 0.0,
+            jt     := 0.0,
+            gamma  := 0.0,
+            beta   := 0.0,
+          )
+        );
+        count + 1
+      );
+    gather bodies cs i (j + 1) n
+  )
+  | bodies cs i _ count when i + 2 < slice.len bodies ->
+    gather bodies cs (i + 1) (i + 2) count
+  | _ _ _ _ count -> count
+
+let {pub} put_body : mut (slice body) -> u32 -> body -> () / state, fail bounds :=
+  | bs i b -> (
+    bs[i] := b;
+  )
+
+let {pub} read_body : slice body -> u32 -> (u32, vec2, vec2, f64, f64) / fail bounds :=
+  | bs i -> (
+    let b : body := bs[i];
+    (b.sleeping, b.p, b.v, b.angle, b.spin)
+  )
+
+let {pub} world_strides : () -> (u64, u64) :=
+  | () -> (mem.size_of body, mem.size_of constraint)

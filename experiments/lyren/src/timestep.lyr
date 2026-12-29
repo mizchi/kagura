@@ -1,0 +1,74 @@
+// core/fixed_timestep.mbt. Milliseconds are carried unrounded between frames.
+let {pub} clock := (
+  accumulator : f64,
+  tick        : u32
+)
+
+let {pub} config := (
+  tps   : i32,
+  limit : i32
+)
+
+let {pub} step := (
+  updates : u32,
+  alpha   : f64,
+  next    : clock
+)
+
+let setting : i32 -> u32 -> u32 :=
+  | n _ when n > 0 -> u32 n
+  | _ fallback     -> fallback
+
+let finish_step : clock -> f64 -> u32 -> f64 -> step :=
+  | c interval n rest -> (
+    let fraction := positive (rest / interval);
+    let alpha    := match () with
+      | _ when fraction > 1.0 -> 1.0
+      | _                     -> fraction;
+    step (
+      updates := n,
+      alpha   := alpha,
+      next    := clock (accumulator := rest, tick := c.tick + n)
+    )
+  )
+
+let {pub} step_fixed_timestep : clock -> f64 -> config -> step / diverge :=
+  | c elapsed cfg -> (
+    let interval := 1000.0 / number (setting cfg.tps 60);
+    advance c interval (setting cfg.limit 1) 0 (c.accumulator + positive elapsed)
+  )
+
+let advance : clock -> f64 -> u32 -> u32 -> f64 -> step / diverge :=
+  | c dt limit n rest when rest < dt -> finish_step c dt n rest
+  | c dt limit n _ when n = limit    -> finish_step c dt n 0.0
+  | c dt limit n rest                -> advance c dt limit (n + 1) (rest - dt)
+
+// Convert a nonnegative frame count. Anything beyond an i32 limit is dropped.
+let whole : f64 -> u32 :=
+  | x when x ≤ 0.0          -> 0
+  | x when x ≥ 2147483648.0 -> 2147483648
+  | x -> (
+    let nearest := u32 (bits.u64 (x + 0x1p52) & 0xffffffff);
+    match () with
+      | _ when number nearest > x -> nearest - 1
+      | _                         -> nearest
+  )
+
+let {pub} pace_updates : clock -> f64 -> config -> step :=
+  | c elapsed cfg -> (
+    let dt     := 1000.0 / number (setting cfg.tps 60);
+    let limit  := setting cfg.limit 1;
+    let owed   := c.accumulator + positive elapsed;
+    let frames := positive elapsed / dt;
+    let base   := whole frames;
+    let usual  := match () with
+      | _ when frames - number base ≥ 0.5 -> base + 1
+      | _                                 -> base;
+    let left := owed - number usual * dt;
+    let due  := match () with
+      | _ when usual ≥ 1 ∧ left ≥ -0.25 * dt ∧ left < 1.25 * dt -> usual
+      | _ -> whole (owed / dt + 0.125);
+    match () with
+      | _ when due > limit -> finish_step c dt limit 0.0
+      | _                  -> finish_step c dt due (owed - number due * dt)
+  )

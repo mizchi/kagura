@@ -1,0 +1,61 @@
+// core/geom/vector. The records flatten to f64 parameters and results.
+let {pub} vec2_fields := (
+  x : f64,
+  y : f64
+)
+
+let {pub} vec2 := layout c vec2_fields
+
+let {pub} add : vec2 -> vec2 -> vec2 :=
+  | a b -> vec2 (x := a.x + b.x, y := a.y + b.y)
+
+let {pub} sub : vec2 -> vec2 -> vec2 :=
+  | a b -> vec2 (x := a.x - b.x, y := a.y - b.y)
+
+let {pub} scale : vec2 -> f64 -> vec2 :=
+  | a s -> vec2 (x := a.x * s, y := a.y * s)
+
+let {pub} dot : vec2 -> vec2 -> f64 :=
+  | a b -> a.x * b.x + a.y * b.y
+
+let {pub} cross : vec2 -> vec2 -> f64 :=
+  | a b -> a.x * b.y - a.y * b.x
+
+let {pub} length_squared : vec2 -> f64 :=
+  | a -> dot a a
+
+let {pub} length : vec2 -> f64 :=
+  | a -> root (length_squared a)
+
+let {pub} distance : vec2 -> vec2 -> f64 :=
+  | a b -> length (sub a b)
+
+let {pub} normalize : vec2 -> vec2 :=
+  | a -> match length a with
+    | n when n < 1e-12 -> vec2 (x := 0.0, y := 0.0)
+    | n                -> scale a (1.0 / n)
+
+let {pub} lerp : vec2 -> vec2 -> f64 -> vec2 :=
+  | a b t -> add a (scale (sub b a) t)
+
+let {pub} reflect : vec2 -> vec2 -> vec2 :=
+  | a normal -> sub a (scale normal (2.0 * dot a normal))
+
+let {pub} perpendicular : vec2 -> vec2 :=
+  | a -> vec2 (x := -0.0 - a.y, y := a.x)
+
+let {pub} segment_intersection : vec2 -> vec2 -> vec2 -> vec2 -> option vec2 :=
+  | a b c d -> (
+    let ab   := sub b a;
+    let cd   := sub d c;
+    let turn := cross ab cd;
+    match () with
+      | _ when ieee.equal turn 0.0 -> none
+      | _ -> (
+        let t := cross (sub c a) cd / turn;
+        let u := cross (sub c a) ab / turn;
+        match () with
+          | _ when t ≥ 0.0 ∧ t ≤ 1.0 ∧ u ≥ 0.0 ∧ u ≤ 1.0 -> some (lerp a b t)
+          | _                                            -> none
+      )
+  )

@@ -1,0 +1,115 @@
+// core/packing2d/maxrects.mbt. Store the right and bottom edges, exclusive.
+let {pub} rect := (
+  x      : u32,
+  y      : u32,
+  right  : u32,
+  bottom : u32
+)
+
+let overlaps : rect -> rect -> bool :=
+  | a b -> a.x < b.right ∧ b.x < a.right ∧ a.y < b.bottom ∧ b.y < a.bottom
+
+let encloses : rect -> rect -> bool :=
+  | a b -> a.x ≤ b.x ∧ a.y ≤ b.y ∧ a.right ≥ b.right ∧ a.bottom ≥ b.bottom
+
+let best_fit :
+  slice rect -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 / diverge, fail bounds :=
+  | free w h i best short long when i < slice.len free -> (
+    let r : rect := free[i];
+    let dx := r.right  - r.x;
+    let dy := r.bottom - r.y;
+    let (a, b) := match () with
+      | _ when dx - w < dy - h -> (dx - w, dy - h)
+      | _                      -> (dy - h, dx - w);
+    match () with
+      | _ when dx ≥ w ∧ dy ≥ h ∧ (a < short ∨ (decide_bool (a = short) ∧ b < long)) ->
+        best_fit free w h (i + 1) i a b
+      | _ -> best_fit free w h (i + 1) best short long
+  )
+  | _ _ _ _ best _ _ -> best
+
+let append_rect : mut (slice rect) -> u32 -> rect -> u32 / state, fail bounds :=
+  | out n r -> (
+    out[n] := r;
+    n + 1
+  )
+
+// Keep the old free rectangles in their original order. New ones follow them.
+let carve :
+  mut (slice rect) -> mut (slice rect) -> rect -> u32 -> u32 -> u32 -> u32 ->
+    (u32, u32) / state, diverge, fail bounds :=
+  | free fresh p n i kept count when i < n -> (
+    let r : rect := free[i];
+    match overlaps r p with
+      | false -> (
+        free[kept] := r;
+        carve free fresh p n (i + 1) (kept + 1) count
+      )
+      | true  -> (
+        let a := match () with
+          | _ when p.x > r.x ->
+            append_rect fresh count (
+              rect (x := r.x, y := r.y, right := p.x, bottom := r.bottom)
+            )
+          | _                -> count;
+        let b := match () with
+          | _ when p.right < r.right ->
+            append_rect fresh a (
+              rect (x := p.right, y := r.y, right := r.right, bottom := r.bottom)
+            )
+          | _                        -> a;
+        let c := match () with
+          | _ when p.y > r.y ->
+            append_rect fresh b (
+              rect (x := r.x, y := r.y, right := r.right, bottom := p.y)
+            )
+          | _                -> b;
+        let d := match () with
+          | _ when p.bottom < r.bottom ->
+            append_rect fresh c (
+              rect (x := r.x, y := p.bottom, right := r.right, bottom := r.bottom)
+            )
+          | _                          -> c;
+        carve free fresh p n (i + 1) kept d
+      )
+  )
+  | _ _ _ _ _ kept count -> (kept, count)
+
+// Only new rectangles can be contained. Of identical splits keep the last.
+let contained : slice rect -> rect -> u32 -> u32 -> bool / diverge, fail bounds :=
+  | list r i j when j < slice.len list -> (
+    let other : rect := list[j];
+    match () with
+      | _ when encloses other r ∧ (j ≥ i ∨ ¬(encloses r other)) -> true
+      | _ -> contained list r i (j + 1)
+  )
+  | _ _ _ _ -> false
+
+let prune :
+  mut (slice rect) -> slice rect -> u32 -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | free fresh kept i n when i < slice.len fresh -> (
+    let r : rect := fresh[i];
+    let next := match contained fresh r (i + 1) 0 ∨ contained free[0..kept] r 0 0 with
+      | true  -> n
+      | false -> append_rect free n r;
+    prune free fresh kept (i + 1) next
+  )
+  | _ _ _ _ n -> n
+
+// Returns (new free count, x, y). Failure to fit leaves the allocator intact.
+let {pub} insert :
+  mut (slice rect) -> mut (slice rect) -> u32 -> u32 -> u32 ->
+    (u32, u32, u32) / state, diverge, fail bounds :=
+  | free fresh n w h -> (
+    let best := best_fit free[0..n] w h 0 nowhere nowhere nowhere;
+    match () with
+      | _ when best = nowhere -> (n, nowhere, nowhere)
+      | _ -> (
+        let x      := free[best].x + 0;
+        let y      := free[best].y + 0;
+        let placed := rect (x := x, y := y, right := x + w, bottom := y + h);
+        let (kept, count) := carve free fresh placed n 0 0 0;
+        (prune free fresh[0..count] kept 0 kept, x, y)
+      )
+  )

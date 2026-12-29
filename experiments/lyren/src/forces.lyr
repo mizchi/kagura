@@ -1,0 +1,45 @@
+// Force and torque last one step, even if dt is zero. An impulse changes velocity now.
+let {pub} apply_force : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
+  | bs i f -> (
+    bs[i].force := add bs[i].force f;
+  )
+
+let {pub} apply_torque : mut (slice body) -> u32 -> f64 -> () / state, fail bounds :=
+  | bs i t -> (
+    bs[i].torque := bs[i].torque + t;
+  )
+
+let {pub} apply_impulse : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
+  | bs i j -> (
+    bs[i].v := add bs[i].v (scale j bs[i].inv_mass);
+  )
+
+let {pub} set_bullet : mut (slice body) -> u32 -> u32 -> () / state, fail bounds :=
+  | bs i flag -> (
+    bs[i].bullet := flag;
+  )
+
+let wake : mut (slice body) -> u32 -> () / state, fail bounds :=
+  | bs i -> (
+    bs[i].sleeping := 0;
+    bs[i].idle := 0.0;
+  )
+
+let {pub} set_velocity : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
+  | bs i v -> (
+    wake bs i;
+    bs[i].v := v;
+  )
+
+let reset_bodies :
+  mut (slice body) -> bool -> u32 -> () / state, diverge, fail bounds :=
+  | bs waking i when i < slice.len bs -> (
+    match waking with
+      | true  -> wake bs i
+      | false -> (
+        bs[i].force := zero2;
+        bs[i].torque := 0.0;
+      );
+    reset_bodies bs waking (i + 1)
+  )
+  | _ _ _ -> ()

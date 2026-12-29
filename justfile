@@ -681,6 +681,17 @@ odin-test:
 odin-compare *args:
     node experiments/odin/compare.mjs "$@"
 
+# Build the Lyren port, then compare the Wasm exports with Kagura.
+lyren-wasm:
+    node experiments/lyren/build.mjs
+
+lyren-poll: lyren-wasm
+    node experiments/lyren/build.mjs --poll
+    node experiments/lyren/poll.test.mjs
+
+lyren-test: lyren-poll
+    node experiments/lyren/compare.mjs
+
 bench-gate extra="":
     node scripts/bench-gate.ts {{target}} {{extra}}
 

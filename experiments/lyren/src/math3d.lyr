@@ -1,0 +1,62 @@
+// core/geom/math3d. Quaternions use (x, y, z, w), with the scalar last.
+let {pub} vec3 := (
+  x : f64,
+  y : f64,
+  z : f64
+)
+
+let {pub} quat := (
+  x : f64,
+  y : f64,
+  z : f64,
+  w : f64
+)
+
+let {pub} add3 : vec3 -> vec3 -> vec3 :=
+  | a b -> vec3 (x := a.x + b.x, y := a.y + b.y, z := a.z + b.z)
+
+let {pub} sub3 : vec3 -> vec3 -> vec3 :=
+  | a b -> vec3 (x := a.x - b.x, y := a.y - b.y, z := a.z - b.z)
+
+let {pub} scale3 : vec3 -> f64 -> vec3 :=
+  | a s -> vec3 (x := a.x * s, y := a.y * s, z := a.z * s)
+
+let {pub} dot3 : vec3 -> vec3 -> f64 :=
+  | a b -> a.x * b.x + a.y * b.y + a.z * b.z
+
+let {pub} cross3 : vec3 -> vec3 -> vec3 :=
+  | a b ->
+    vec3 (
+      x := a.y * b.z - a.z * b.y,
+      y := a.z * b.x - a.x * b.z,
+      z := a.x * b.y - a.y * b.x,
+    )
+
+let {pub} normalize3 : vec3 -> vec3 :=
+  | v -> match root (dot3 v v) with
+    | n when n < 1e-12 -> vec3 (x := 0.0, y := 0.0, z := 0.0)
+    | n                -> scale3 v (1.0 / n)
+
+let {pub} quat_normalize : quat -> quat :=
+  | q -> match root (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w) with
+    | n when n < 1e-12 -> quat (x := 0.0, y := 0.0, z := 0.0, w := 1.0)
+    | n -> (
+      let s := 1.0 / n;
+      quat (x := q.x * s, y := q.y * s, z := q.z * s, w := q.w * s)
+    )
+
+let {pub} quat_multiply : quat -> quat -> quat :=
+  | a b ->
+    quat (
+      x := a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y := a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z := a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+      w := a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    )
+
+let {pub} rotate_vec3 : quat -> vec3 -> vec3 :=
+  | q v -> (
+    let axis := vec3 (x := q.x, y := q.y, z := q.z);
+    let uv   := cross3 axis v;
+    add3 (add3 v (scale3 uv (2.0 * q.w))) (scale3 (cross3 axis uv) 2.0)
+  )

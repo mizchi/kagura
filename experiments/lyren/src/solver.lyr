@@ -1,0 +1,211 @@
+// TGS Soft. Each substep integrates velocity, solves contacts and moves bodies.
+// Optional relaxation removes the velocity added to separate overlaps.
+let {pub} iterations := (
+  count    : u32,
+  velocity : u32,
+  relax    : u32
+)
+
+let slop : f64 := 0.005
+
+let softness := (
+  gamma : f64,
+  beta  : f64
+)
+
+let spring : f64 -> f64 -> f64 -> softness :=
+  | _ hz _ when ieee.equal hz 0.0 -> softness (gamma := 0.0, beta := 0.0)
+  | dt hz damping -> (
+    let omega := 2.0 * 3.141592653589793 * hz;
+    let gamma := 1.0 / (dt * (2.0 * damping * omega + dt * omega * omega));
+    softness (gamma := gamma, beta := dt * omega * omega * gamma)
+  )
+
+let velocity_at : body -> vec2 -> vec2 :=
+  | b r -> add b.v (scale (perpendicular r) b.spin)
+
+let relative : body -> body -> constraint -> vec2 :=
+  | a b c -> sub (velocity_at a c.ra) (velocity_at b c.rb)
+
+let effective : body -> body -> constraint -> vec2 -> f64 :=
+  | a b c axis -> (
+    let x := cross c.ra axis;
+    let y := cross c.rb axis;
+    a.inv_mass + b.inv_mass + x * x * a.inv_inertia + y * y * b.inv_inertia
+  )
+
+let cached :
+  slice constraint -> constraint -> u32 -> (f64, f64) / diverge, fail bounds :=
+  | old c k when k < slice.len old -> (
+    let prev : constraint := old[k];
+    match () with
+      | _
+        when decide_bool (prev.a = c.a)
+          ∧ decide_bool (prev.b = c.b)
+          ∧ dot prev.normal c.normal > 0.9 -> (prev.jn * 0.8, prev.jt * 0.8)
+      | _ -> cached old c (k + 1)
+  )
+  | _ _ _ -> (0.0, 0.0)
+
+let prepare :
+  mut (slice body) -> mut (slice constraint) -> slice constraint -> softness -> f64 ->
+    u32 -> () / state, diverge, fail bounds :=
+  | bs cs old soft dt k when k < slice.len cs -> (
+    let c : constraint := cs[k];
+    let a : body       := bs[c.a];
+    let b : body       := bs[c.b];
+    let t              := perpendicular c.normal;
+    let speed          := dot (relative a b c) c.normal;
+    let contact_spring := match () with
+      | _ when (a.bullet > 0 ∨ b.bullet > 0) ∧ dot (sub a.v b.v) c.normal * dt > slop ->
+        spring dt 0.0 0.0
+      | _ -> soft;
+    cs[k].gamma := contact_spring.gamma;
+    cs[k].beta := contact_spring.beta;
+    cs[k].mass_n := reciprocal (effective a b c c.normal + contact_spring.gamma);
+    cs[k].mass_t := reciprocal (effective a b c t);
+    cs[k].bounce := match () with
+      | _ when speed > 1.0 -> lesser a.restitution b.restitution * speed
+      | _                  -> 0.0;
+    let (jn, jt) := cached old c 0;
+    cs[k].jn := jn;
+    cs[k].jt := jt;
+    match () with
+      | _ when jn < -1e-15 ∨ jn > 1e-15 ∨ jt < -1e-15 ∨ jt > 1e-15 -> (
+        let p := add (scale c.normal jn) (scale t jt);
+        bs[c.a].v := add a.v (scale p a.inv_mass);
+        bs[c.b].v := sub b.v (scale p b.inv_mass);
+        bs[c.a].spin := a.spin + cross c.ra p * a.inv_inertia;
+        bs[c.b].spin := b.spin - cross c.rb p * b.inv_inertia;
+      )
+      | _                                                          -> ();
+    prepare bs cs old soft dt (k + 1)
+  )
+  | _ _ _ _ _ _ -> ()
+
+let impulse :
+  mut (slice body) -> constraint -> vec2 -> f64 -> () / state, fail bounds :=
+  | bs c axis j when j < -1e-15 ∨ j > 1e-15 -> (
+    let a : body := bs[c.a];
+    let b : body := bs[c.b];
+    let p := scale axis j;
+    bs[c.a].v := add a.v (scale p a.inv_mass);
+    bs[c.b].v := sub b.v (scale p b.inv_mass);
+    bs[c.a].spin := clamp (a.spin + cross c.ra axis * j * a.inv_inertia) (-20.0) 20.0;
+    bs[c.b].spin := clamp (b.spin - cross c.rb axis * j * b.inv_inertia) (-20.0) 20.0;
+  )
+  | _ _ _ _ -> ()
+
+let solve :
+  mut (slice body) -> mut (slice constraint) -> bool -> u32 ->
+    () / state, diverge, fail bounds :=
+  | bs cs biased k when k < slice.len cs -> (
+    let c : constraint := cs[k];
+    let a : body       := bs[c.a];
+    let b : body       := bs[c.b];
+    let delta      := sub (add b.p c.rb) (add a.p c.ra);
+    let separation := dot delta c.normal - c.depth + slop;
+    let bias       := match () with
+      | _ when separation < 0.0 -> (0.0 - c.beta) * separation
+      | _                       -> 0.0;
+    let vn         := dot (relative a b c) c.normal;
+    let correction := match biased with
+      | true  -> (0.0 - (vn + c.bounce + bias + c.gamma * c.jn)) * c.mass_n
+      | false -> (0.0 - vn) * reciprocal (effective a b c c.normal);
+    let jn := lesser (c.jn + correction) 0.0;
+    impulse bs c c.normal (jn - c.jn);
+    cs[k].jn := jn;
+    // Re-read the velocities after the normal impulse for Coulomb friction.
+    let t     := perpendicular c.normal;
+    let vt    := dot (relative bs[c.a] bs[c.b] c) t;
+    let limit := (0.0 - jn) * ((a.friction + b.friction) * 0.5);
+    match () with
+      | _ when vt < -1e-8 ∨ vt > 1e-8 -> (
+        let jt := clamp (c.jt - vt * c.mass_t) (0.0 - limit) limit;
+        impulse bs c t (jt - c.jt);
+        cs[k].jt := jt;
+      )
+      | _                             -> ();
+    solve bs cs biased (k + 1)
+  )
+  | _ _ _ _ -> ()
+
+let integrate :
+  mut (slice body) -> vec2 -> f64 -> bool -> u32 -> () / state, diverge, fail bounds :=
+  | bs gravity dt moving i when i < slice.len bs -> (
+    let b : body := bs[i];
+    match moving with
+      | false -> (
+        bs[i].start := b.p;
+      )
+      | true  -> ();
+    match () with
+      | _ when b.inv_mass > 0.0 ∧ decide_bool (b.sleeping = 0) -> (
+        match moving with
+          | true  -> (
+            bs[i].p := move_body bs[0..slice.len bs] i dt;
+            bs[i].angle := b.angle + b.spin * dt;
+          )
+          | false -> (
+            let accel := add gravity (scale b.force b.inv_mass);
+            bs[i].v := scale (add b.v (scale accel dt)) (1.0 - 0.01 * dt);
+            bs[i].spin := (b.spin + b.torque * b.inv_inertia * dt) * (1.0 - 0.05 * dt);
+          )
+      )
+      | _                                                      -> ();
+    integrate bs gravity dt moving (i + 1)
+  )
+  | _ _ _ _ _ -> ()
+
+let passes :
+  mut (slice body) -> mut (slice constraint) -> bool -> u32 ->
+    () / state, diverge, fail bounds :=
+  | _ _ _ 0 -> ()
+  | bs cs biased n -> (
+    solve bs cs biased 0;
+    passes bs cs biased (n - 1)
+  )
+
+let substeps :
+  mut (slice body) -> mut (slice constraint) -> vec2 -> f64 -> iterations -> u32 ->
+    () / state, diverge, fail bounds :=
+  | _ _ _ _ _ 0 -> ()
+  | bs cs gravity dt counts n -> (
+    integrate bs gravity dt false 0;
+    passes bs cs true counts.velocity;
+    integrate bs gravity dt true 0;
+    passes bs cs false counts.relax;
+    substeps bs cs gravity dt counts (n - 1)
+  )
+
+let preserve :
+  mut (slice constraint) -> slice constraint -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | cs old i when i < slice.len old -> (
+    cs[i] := old[i];
+    preserve cs old (i + 1)
+  )
+  | _ _ n -> n
+
+let {pub} step_2d :
+  mut (slice body) -> mut (slice constraint) -> slice constraint -> vec2 -> f64 ->
+    f64 -> f64 -> iterations -> bool -> u32 / state, diverge, fail bounds :=
+  | bs cs old _ dt _ _ _ _ when ieee.equal dt 0.0  -> (
+    reset_bodies bs false 0;
+    preserve cs old 0
+  )
+  | bs cs old gravity dt hz damping counts changed -> (
+    match changed with
+      | true  -> reset_bodies bs true 0
+      | false -> ();
+    let n       := gather bs[0..slice.len bs] cs 0 1 0;
+    let step_dt := dt / number counts.count;
+    let soft    := spring step_dt hz damping;
+    prepare bs (mut cs[0..n]) old soft step_dt 0;
+    substeps bs (mut cs[0..n]) gravity step_dt counts counts.count;
+    reset_bodies bs false 0;
+    timers bs dt 0;
+    connect bs cs[0..n] 0;
+    settle bs 0;
+    n
+  )

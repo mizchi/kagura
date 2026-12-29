@@ -1,0 +1,84 @@
+// core/physics2d/ccd.mbt. A bullet is a moving circle with continuous collision
+// detection. Approach the first contact on a rounded box from below.
+let sweep_point_box :
+  vec2 -> vec2 -> vec2 -> f64 -> f64 -> u32 -> option f64 / diverge :=
+  | _ _ _ _ _ 0              -> none
+  | _ _ _ _ t _ when t > 1.0 -> none
+  | p motion half reach t n -> (
+    let q       := add p (scale motion t);
+    let nearest := vec2 (
+      x := clamp q.x (-0.0 - half.x) half.x,
+      y := clamp q.y (-0.0 - half.y) half.y,
+    );
+    let away    := sub q nearest;
+    let d       := length away;
+    let closing := (-0.0 - dot motion away) / d;
+    let gap     := d - reach;
+    match () with
+      | _ when ¬(closing > slop) -> none
+      | _ when gap < 1e-9        -> some t
+      | _ -> sweep_point_box p motion half reach (t + gap / closing) (n - 1)
+  )
+
+let sweep_hit := (
+  t       : f64,
+  carried : vec2
+)
+
+// Earlier bodies have moved already. Later ones still have their start poses.
+let target_motion : body -> f64 -> bool -> vec2 :=
+  | b _ true -> sub b.p b.start
+  | b dt _ when b.inv_mass > 0.0 ∧ decide_bool (b.sleeping = 0) -> scale b.v dt
+  | _ _ _ -> zero2
+
+let first_hit :
+  slice body -> u32 -> f64 -> vec2 -> vec2 -> f64 -> u32 -> sweep_hit ->
+    sweep_hit / diverge, fail bounds :=
+  | bs id dt p motion left i best when i < slice.len bs -> (
+    let other : body := bs[i];
+    let radius  := bs[id].radius + 0.0;
+    let carried := target_motion other dt (i < id);
+    let target  := add other.start (scale carried (1.0 - left));
+    let half    := match () with
+      | _ when other.radius > 0.0 -> zero2
+      | _                         -> other.half;
+    // Place the bullet slightly inside, so the next step generates a contact.
+    let reach := radius + other.radius - lesser (radius * 0.25) (4.0 * slop);
+    let hit   := match () with
+      | _ when i = id -> none
+      | _ ->
+        sweep_point_box (sub p target) (
+          sub motion (scale carried left)
+        ) half reach 0.0 32;
+    let next := match hit with
+      | some t when t ≤ best.t -> sweep_hit (t := t, carried := carried)
+      | _                      -> best;
+    first_hit bs id dt p motion left (i + 1) next
+  )
+  | _ _ _ _ _ _ _ best -> best
+
+let follow_hit :
+  slice body -> u32 -> f64 -> vec2 -> vec2 -> f64 -> u32 ->
+    vec2 / diverge, fail bounds :=
+  | _ _ _ p _ _ 0 -> p
+  | bs id dt p motion left n -> (
+    let miss  := sweep_hit (t := 2.0, carried := zero2);
+    let found := first_hit bs id dt p motion left 0 miss;
+    match () with
+      | _ when found.t > 1.0 -> add p motion
+      | _ -> (
+        let rest    := left * (1.0 - found.t);
+        let contact := add p (scale motion found.t);
+        follow_hit bs id dt contact (scale found.carried rest) rest (n - 1)
+      )
+  )
+
+let move_body : slice body -> u32 -> f64 -> vec2 / diverge, fail bounds :=
+  | bs i dt -> (
+    let b : body := bs[i];
+    let motion := scale b.v dt;
+    match () with
+      | _ when b.bullet > 0 ∧ b.radius > 0.0 ∧ length motion ≥ b.radius * 0.25 ->
+        follow_hit bs i dt b.p motion 1.0 4
+      | _ -> add b.p motion
+  )

@@ -1,0 +1,38 @@
+// Report the previous step and await the next interval in microseconds.
+// Named poll imports take u32 words for the f64 alpha and accumulator (#6667).
+let next_frame : u32 -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 / async, io
+
+let restore_word : u32 -> u32 / async, io
+
+let next_step : clock -> u32 -> step / diverge :=
+  | c us -> step_fixed_timestep c (number us / 1000.0) (config (tps := 60, limit := 5))
+
+// A new poll instance resumes before consuming the interval of the last frame.
+let restore_step : () -> step / async, io, diverge :=
+  | () -> (
+    let tick := restore_word 0;
+    let low  := u64 (restore_word 1);
+    let high := u64 (restore_word 2);
+    let rest := bits.f64 (low + (high << 32));
+    next_step (clock (accumulator := rest, tick := tick)) (restore_word 3)
+  )
+
+let frames : step -> u32 / async, io, diverge :=
+  | s -> (
+    let alpha := bits.u64 s.alpha;
+    let rest  := bits.u64 s.next.accumulator;
+    let low   := u32 (alpha & 0xffffffff);
+    let high  := u32 (alpha >> 32);
+    match next_frame s.next.tick s.updates low high (
+      u32 (rest & 0xffffffff)
+    ) (u32 (rest >> 32)) with
+      | 0xffffffff -> s.next.tick
+      | 0xfffffffe -> frames (restore_step ())
+      | us         -> frames (next_step s.next us)
+  )
+
+let main :=
+  | () -> (
+    let c := clock (accumulator := 0.0, tick := 0);
+    (future (frames (step (updates := 0, alpha := 0.0, next := c)))).await
+  )

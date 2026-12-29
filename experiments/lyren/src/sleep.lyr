@@ -1,0 +1,56 @@
+// Contacts connect islands, including contacts through a static floor.
+// Use a body that must stay awake as root whenever one exists.
+let awake : body -> bool :=
+  | b -> b.inv_mass > 0.0 ∧ b.idle < 0.5
+
+let timers : mut (slice body) -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | bs dt i when i < slice.len bs -> (
+    let b : body := bs[i];
+    bs[i].island := i;
+    bs[i].idle := match () with
+      | _ when length b.v < 0.5 ∧ b.spin > -0.2 ∧ b.spin < 0.2 -> b.idle + dt
+      | _                                                      -> 0.0;
+    timers bs dt (i + 1)
+  )
+  | _ _ _ -> ()
+
+let island : slice body -> u32 -> u32 / diverge, fail bounds :=
+  | bs i -> match bs[i].island + 0 with
+    | parent when parent = i -> i
+    | parent                 -> island bs parent
+
+let connect :
+  mut (slice body) -> slice constraint -> u32 -> () / state, diverge, fail bounds :=
+  | bs cs i when i < slice.len cs -> (
+    let a := island bs[0..slice.len bs] cs[i].a;
+    let b := island bs[0..slice.len bs] cs[i].b;
+    match awake bs[a] with
+      | true  -> (
+        bs[b].island := a;
+      )
+      | false -> (
+        bs[a].island := b;
+      );
+    connect bs cs (i + 1)
+  )
+  | _ _ _ -> ()
+
+let settle : mut (slice body) -> u32 -> () / state, diverge, fail bounds :=
+  | bs i when i < slice.len bs -> (
+    let b : body := bs[i];
+    let leader := island bs[0..slice.len bs] i;
+    let active := awake bs[leader];
+    match () with
+      | _ when b.inv_mass > 0.0 ∧ ¬active ∧ decide_bool (b.sleeping = 0) -> (
+        bs[i].sleeping := 1;
+        bs[i].v := zero2;
+        bs[i].spin := 0.0;
+      )
+      | _ when active ∧ b.sleeping > 0 -> (
+        bs[i].sleeping := 0;
+        bs[i].idle := 0.0;
+      )
+      | _                              -> ();
+    settle bs (i + 1)
+  )
+  | _ _ -> ()

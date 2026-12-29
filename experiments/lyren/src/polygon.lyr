@@ -1,0 +1,147 @@
+// core/geom/vector/polygon.mbt. The closing edge is implicit.
+let point : slice vec2 -> u32 -> vec2 / fail bounds :=
+  | ps i -> ps[i]
+
+let after : u32 -> u32 -> u32 :=
+  | i n when i + 1 = n -> 0
+  | i _                -> i + 1
+
+let {pub} polygon_area : slice vec2 -> f64 / diverge, fail bounds :=
+  | ps -> area_sum ps 0 0.0 / 2.0
+
+let area_sum : slice vec2 -> u32 -> f64 -> f64 / diverge, fail bounds :=
+  | ps i sum when i < slice.len ps -> (
+    let term := cross (point ps i) (point ps (after i (slice.len ps)));
+    area_sum ps (i + 1) (sum + term)
+  )
+  | _ _ sum -> sum
+
+let {pub} polygon_contains : slice vec2 -> vec2 -> bool / diverge, fail bounds :=
+  | ps p -> inside_edges ps p 0 false
+
+let inside_edges : slice vec2 -> vec2 -> u32 -> bool -> bool / diverge, fail bounds :=
+  | ps p i inside when i < slice.len ps -> (
+    let a    := point ps i;
+    let b    := point ps (after i (slice.len ps));
+    let next := match () with
+      | _
+        when ((a.y > p.y ∧ b.y ≤ p.y) ∨ (a.y ≤ p.y ∧ b.y > p.y))
+          ∧ p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x) -> ¬inside
+      | _ -> inside;
+    inside_edges ps p (i + 1) next
+  )
+  | _ _ _ inside -> inside
+
+let side : vec2 -> vec2 -> vec2 -> f64 :=
+  | a b c -> cross (sub b a) (sub c a)
+
+let corner : slice u32 -> u32 -> u32 -> (u32, u32, u32) / fail bounds :=
+  | ids n i -> (
+    let prev := match i with
+      | 0 -> n - 1
+      | _ -> i - 1;
+    (ids[prev], ids[i], ids[after i n])
+  )
+
+let index_points :
+  mut (slice u32) -> u32 -> bool -> u32 -> () / state, diverge, fail bounds :=
+  | ids n reverse i when i < n -> (
+    ids[i] := match reverse with
+      | true  -> n - 1 - i
+      | false -> i;
+    index_points ids n reverse (i + 1)
+  )
+  | _ _ _ _ -> ()
+
+// A star can turn in the same direction at every corner but wind more than once.
+let convex :
+  slice vec2 -> slice u32 -> u32 -> u32 -> f64 -> u32 -> bool / diverge, fail bounds :=
+  | ps ids n i prev turns when i < n -> (
+    let (a, b, c) := corner ids n i;
+    let dx   := ps[c].x - ps[b].x;
+    let turn := side (point ps a) (point ps b) (point ps c);
+    match () with
+      | _ when turn < 0.0        -> false
+      | _ when ieee.equal dx 0.0 -> convex ps ids n (i + 1) prev turns
+      | _ when dx * prev < 0.0   -> convex ps ids n (i + 1) dx (turns + 1)
+      | _                        -> convex ps ids n (i + 1) dx turns
+  )
+  | _ _ _ _ _ turns -> turns ≤ 2
+
+let blocked :
+  slice vec2 -> slice u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    bool / diverge, fail bounds :=
+  | ps ids n a b c j when j < n -> (
+    let k  := ids[j] + 0;
+    let p  := point ps k;
+    let va := point ps a;
+    let vb := point ps b;
+    let vc := point ps c;
+    match () with
+      | _
+        when ¬decide_bool (k = a)
+          ∧ ¬decide_bool (k = b)
+          ∧ ¬decide_bool (k = c)
+          ∧ side va vb p ≥ 0.0
+          ∧ side vb vc p ≥ 0.0
+          ∧ side vc va p ≥ 0.0 -> true
+      | _ -> blocked ps ids n a b c (j + 1)
+  )
+  | _ _ _ _ _ _ _ -> false
+
+let ear : slice vec2 -> slice u32 -> u32 -> u32 -> u32 / diverge, fail bounds :=
+  | ps ids n i when i < n -> (
+    let (a, b, c) := corner ids n i;
+    let turn := side (point ps a) (point ps b) (point ps c);
+    match turn > 0.0 ∧ ¬(blocked ps ids n a b c 0) with
+      | true -> i
+      | _    -> ear ps ids n (i + 1)
+  )
+  // A self-intersecting outline can have no ear. Still remove one corner.
+  | _ _ _ _ -> 0
+
+let remove_index : mut (slice u32) -> u32 -> u32 -> () / state, diverge, fail bounds :=
+  | ids n i when i + 1 < n -> (
+    ids[i] := ids[i + 1];
+    remove_index ids n (i + 1)
+  )
+  | _ _ _ -> ()
+
+let emit : mut (slice u32) -> u32 -> (u32, u32, u32) -> () / state, fail bounds :=
+  | out at (a, b, c) -> (
+    out[at] := a;
+    out[at + 1] := b;
+    out[at + 2] := c;
+  )
+
+let fan :
+  slice u32 -> mut (slice u32) -> u32 -> u32 -> () / state, diverge, fail bounds :=
+  | ids out n i when i < n -> (
+    emit out ((i - 2) * 3) (ids[0], ids[i - 1], ids[i]);
+    fan ids out n (i + 1)
+  )
+  | _ _ _ _ -> ()
+
+let clip :
+  slice vec2 -> mut (slice u32) -> mut (slice u32) -> u32 -> u32 ->
+    () / state, diverge, fail bounds :=
+  | _ ids out 3 at  -> emit out at (corner ids[0..3] 3 1)
+  | ps ids out n at -> (
+    let i := ear ps ids[0..n] n 0;
+    emit out at (corner ids[0..n] n i);
+    remove_index ids n i;
+    clip ps ids out (n - 1) (at + 3)
+  )
+
+let {pub} triangulate :
+  slice vec2 -> mut (slice u32) -> mut (slice u32) ->
+    u32 / state, diverge, fail bounds :=
+  | ps _ _ when slice.len ps < 3 -> 0
+  | ps ids out -> (
+    let n := slice.len ps;
+    index_points ids n (polygon_area ps < 0.0) 0;
+    match convex ps ids[0..n] n 0 0.0 0 with
+      | true  -> fan ids[0..n] out n 2
+      | false -> clip ps ids out n 0;
+    (n - 2) * 3
+  )

@@ -9,12 +9,15 @@ const wasm = readFileSync('output/lyren/jspi.wasm');
 const clock = core.wasm.step_fixed_timestep;
 
 test('one JSPI stack keeps fractional time and the world past the poll fuel limit', async () => {
-  assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(wasm)).map(x => x.name),
-    ['step_fixed_timestep', 'next_frame']);
+  const module = new WebAssembly.Module(wasm);
+  assert.deepEqual(WebAssembly.Module.imports(module), [
+    { module: 'lyren:jspi', name: 'next_frame', kind: 'function' },
+  ]);
+  assert.deepEqual(WebAssembly.Module.exports(module), [{ name: 'main', kind: 'function' }]);
   const body = core.wasm.circle(0, 0, 1, 0, 0.1, 1, 0, 0);
   const actual = core.world2d([body]), reference = core.world2d([body]);
   let total = 0, steps = 0, rest = 0, updates = 0, alpha = 0, frame = 0;
-  const end = await runJSPI(clock, actual, {
+  const end = await runJSPI(actual, {
     wasm,
     beforeStep(i) {
       assert.equal(i, steps++);
@@ -39,10 +42,10 @@ test('one JSPI stack keeps fractional time and the world past the poll fuel limi
 
 test('JSPI propagates errors and cancels an outstanding frame without another tick', async () => {
   const world = { step() { assert.fail('unexpected step'); } };
-  await assert.rejects(runJSPI(clock, world, { wasm, nextFrame: () => NaN }), /Invalid frame duration/);
-  await assert.rejects(runJSPI(clock, world, { wasm, nextFrame() { throw Error('broken'); } }), /broken/);
+  await assert.rejects(runJSPI(world, { wasm, nextFrame: () => NaN }), /Invalid frame duration/);
+  await assert.rejects(runJSPI(world, { wasm, nextFrame() { throw Error('broken'); } }), /broken/);
   const controller = new AbortController();
-  await assert.rejects(runJSPI(clock, world, {
+  await assert.rejects(runJSPI(world, {
     wasm, signal: controller.signal,
     nextFrame() {
       queueMicrotask(() => controller.abort(new Error('cancelled')));

@@ -11,15 +11,25 @@
 /**
  * @param {{ step(dt: number): void }} world
  * @param {FrameOptions} options
+ * @param {URL} url Static URL for Vite, which hashes the JS and Wasm separately.
  */
-export function presenter(world, { beforeStep, nextFrame }) {
-  return async (tick, updates, alpha, signal) => {
+export async function frameHost(world, options, url) {
+  const { beforeStep, nextFrame, signal } = options;
+  let { wasm } = options;
+  if (!wasm) {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error('Cannot load ' + url + ' (HTTP ' + response.status + ')');
+    wasm = await response.arrayBuffer();
+  }
+  async function next_frame(tick, updates, alpha, { signal }) {
     for (let i = updates; i > 0; i--) {
       beforeStep?.((tick - i) >>> 0);
       world.step(1 / 60);
     }
     const ms = await nextFrame({ tick, updates, alpha, signal });
-    if (ms !== null && (!Number.isFinite(ms) || ms < 0)) throw new RangeError('Invalid frame duration');
+    if (ms === null) return -1;
+    if (!Number.isFinite(ms) || ms < 0) throw new RangeError('Invalid frame duration');
     return ms;
-  };
+  }
+  return { wasm, imports: { next_frame }, signal };
 }

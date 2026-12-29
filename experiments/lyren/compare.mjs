@@ -151,7 +151,7 @@ assert.equal(reach.nearest(i => i === 8), null);
 assert.deepEqual(core.rng(5).shuffle(['a', 'b', 'c']).sort(), ['a', 'b', 'c']);
 assert.deepEqual(core.triangulate([]), []);
 assert.throws(() => core.spread(3, cells, 0, { budget: -1 }), RangeError);
-assert.throws(() => core.spread(256, new Uint8Array(256 * 256), 0), RangeError);
+assert.throws(() => core.spread(257, new Uint8Array(257 * 257), 0), RangeError);
 assert.equal(core.findPath(3, cells, 2 ** 32, 6), null);
 assert.throws(() => core.walkLine(3, cells, 0, 1.5), RangeError);
 assert.throws(() => core.polygonArea([[0, 0], [1], [0, 1]]), TypeError);

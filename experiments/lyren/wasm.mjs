@@ -22,26 +22,42 @@ function point(p) {
   return p;
 }
 
-export function createKagura(bytes) {
-  const module = new WebAssembly.Module(bytes);
-  /** @type {WebAssembly.Exports & {
-   *   step_fixed_timestep(rest: number, tick: number, ms: number, tps: number, limit: number): number[],
-   *   circle(x: number, y: number, vx: number, vy: number, radius: number, mass: number, friction: number, spin: number): number[],
-   *   dynamic_box(x: number, y: number, vx: number, vy: number, hx: number, hy: number, mass: number, friction: number, spin: number): number[],
-   *   static_box(x: number, y: number, hx: number, hy: number): number[],
-   *   static_circle(x: number, y: number, radius: number): number[]
-   * }} */
-  const wasm = new WebAssembly.Instance(module).exports;
-  const { buffer } = wasm.memory;
+/**
+ * @param {BufferSource | WebAssembly.Module} bytes
+ * @param {{ memory?: WebAssembly.Memory }} [options] Exclusive memory for synchronous scratch calls.
+ */
+export function createKagura(bytes, { memory } = {}) {
+  const module = bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes);
+  const [layout] = WebAssembly.Module.customSections(module, 'lyren.memory');
+  if (layout?.byteLength !== 4) throw new TypeError('Rebuild kagura.wasm with --import-memory');
+  const initial = new DataView(layout).getUint32(0, true);
 
-  // No Lyren heap allocations. Leave page zero for the compiler and reuse
-  // the rest for one synchronous call. Returned arrays own their contents.
+  // Each persistent world owns its guest state and its host buffer.
+  function instantiate(memory = new WebAssembly.Memory({ initial })) {
+    const instance = new WebAssembly.Instance(module, { env: { memory } });
+    const wasm = /** @type {import('../../output/lyren/kagura.js').CoreExports} */ (instance.exports);
+    const [base, length] = wasm.host_buffer().map(n => n >>> 0);
+    return { wasm, base, length };
+  }
+
+  const { wasm, base, length } = instantiate(memory);
+  // Extra pages are contiguous with our page-aligned host buffer. Never
+  // include padding if a different build requests a partial final page.
+  function scratchBytes() {
+    return base + length === initial * 65536 ? wasm.memory.buffer.byteLength - base : length;
+  }
+
   function scratch() {
-    let cursor = 65536;
+    // A grow between calls detaches the previous buffer and its views.
+    const buffer = wasm.memory.buffer;
+    const end = base + scratchBytes();
+    let cursor = base;
     return (size, stride = 1, Type = Uint32Array) => {
+      const bytes = size * stride * Type.BYTES_PER_ELEMENT;
+      if (cursor + bytes > end) throw new RangeError('Lyren host buffer exhausted');
       const view = new Type(buffer, cursor, size * stride);
       const args = [cursor, size];
-      cursor += Math.ceil(view.byteLength / 8) * 8;
+      cursor += Math.ceil(bytes / 8) * 8;
       return { view, args };
     };
   }
@@ -97,9 +113,10 @@ export function createKagura(bytes) {
 
   function ecs(capacity = 256) {
     if (dimension(capacity) > 4096) throw new RangeError('Too many entity slots');
-    const w = new WebAssembly.Instance(module).exports;
-    const slots = [65536, capacity];
-    const offset = slots[0] + capacity * Number(w.entity_stride());
+    const { wasm: w, base, length } = instantiate();
+    const slots = [base, capacity];
+    const offset = base + capacity * Number(w.entity_stride());
+    if (offset + capacity * 4 > base + length) throw new RangeError('Too many entity slots');
     const ids = new Uint32Array(w.memory.buffer, offset, capacity);
     const bits = { position: 1, velocity: 2, health: 4, sprite: 8, body: 16 };
     function checkId(id) {
@@ -157,15 +174,15 @@ export function createKagura(bytes) {
 
   function survivor(width = 320, height = 240) {
     if (dimension(width) > 960 || dimension(height) > 720) throw new RangeError('Viewport exceeds the arena');
-    const w = new WebAssembly.Instance(module).exports;
-    const base = 65536;
+    const { wasm: w, base, length } = instantiate();
     const rows = base + Number(w.survival_stride());
     // One player, up to 100 enemies, 128 gems, 16 orbiters and 6 projectiles.
     const capacity = 256;
     const cards = rows + capacity * Number(w.entity_stride());
     const frame = cards + 8 * 4;
     const stride = Number(w.sprite_stride());
-    const max = Math.floor((w.memory.buffer.byteLength - frame) / stride);
+    const max = Math.floor((base + length - frame) / stride);
+    if (max < 1) throw new RangeError('Not enough sprite storage');
     const sprites = new Float64Array(w.memory.buffer, frame, max * stride / 8);
     const state = [base, 1, rows, capacity];
     const args = [...state, cards, 8];
@@ -235,9 +252,13 @@ export function createKagura(bytes) {
       nearest: wanted => orderCopy.find(wanted) ?? null,
       path(to) {
         if (!index(to, size)) return [];
-        seen.view.set(visits);
-        const n = checked(wasm.path(...seen.args, to, false, ...order.args));
-        return Array.from(order.view.subarray(0, n));
+        // The caller may have grown or reused scratch memory since the search.
+        const alloc = scratch();
+        const saved = alloc(size, 2, Int32Array);
+        const route = alloc(size);
+        saved.view.set(visits);
+        const n = checked(wasm.path(...saved.args, to, false, ...route.args));
+        return Array.from(route.view.subarray(0, n));
       },
     };
   }
@@ -257,7 +278,7 @@ export function createKagura(bytes) {
     } = {}) {
       // A world owns its memory across ticks. The two constraint arrays
       // alternate as the solver's current contacts and warm-start cache.
-      const w = new WebAssembly.Instance(module).exports;
+      const { wasm: w, base, length } = instantiate();
       let [gx, gy] = point(gravity);
       let lastX = gx, lastY = gy;
       if (![hertz, damping].every(n => Number.isFinite(n) && n >= 0)) throw new RangeError('Invalid spring');
@@ -265,13 +286,12 @@ export function createKagura(bytes) {
       if (![velocityIterations, relaxIterations].every(n => index(n, 0x80000000))) {
         throw new RangeError('Invalid solver iterations');
       }
-      const base = 65536;
       const count = bodies.length;
       const [bodyBytes, constraintBytes] = w.world_strides().map(Number);
       const drawBase = base + count * bodyBytes;
       const drawBytes = count * Number(w.draw_stride());
       const first = drawBase + drawBytes;
-      const capacity = Math.floor((w.memory.buffer.byteLength - first) / (2 * constraintBytes));
+      const capacity = Math.floor((base + length - first) / (2 * constraintBytes));
       if (capacity < 1) throw new RangeError('Too many bodies');
       const shapes = new Float64Array(w.memory.buffer, drawBase, drawBytes / 8);
       let current = first, old = first + capacity * constraintBytes, contacts = 0;
@@ -356,7 +376,7 @@ export function createKagura(bytes) {
     },
     pack(width, height, sizes) {
       const alloc = scratch();
-      const capacity = Math.floor((buffer.byteLength - 65536) / (5 * 16));
+      const capacity = Math.floor(scratchBytes() / (5 * 16));
       const free = alloc(capacity, 4);
       const fresh = alloc(capacity * 4, 4);
       free.view.set([0, 0, dimension(width), dimension(height)]);

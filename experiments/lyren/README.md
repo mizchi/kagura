@@ -1,15 +1,14 @@
 # Kagura のコアを Lyren で動かす
 
 [Lyren](https://github.com/ubugeeei-prod/lyren) で Kagura の計算部分を実装し、
-外部 import のない `kagura.wasm` を生成する。比較のたびにテスト入力を生成し、
+`env.memory` だけをインポートする `kagura.wasm` を生成する。比較のたびにテスト入力を生成し、
 このリポジトリの MoonBit 版から期待値を得る。
 公開モジュールやゲーム本体からは使わない。
 
 ## ブラウザで動かす
 
-WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、
-[wasm-tools](https://github.com/bytecodealliance/wasm-tools) と Lyren を使う。
-macOS arm64、Node.js 24.24.0、wasm-tools 1.245.1、Lyren `0e54c12d3e` で動作を確認した。
+WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、Lyren を使う。
+macOS arm64、Node.js 24.24.0、[Lyren `f62b6d0252`](https://github.com/ubugeeei-prod/lyren/pull/6860) で動作を確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。
@@ -26,8 +25,7 @@ just lyren-dev-jspi
 - どちらも Space で一時停止と再開、R でリセット。ポートは `just lyren-dev-jspi 4184` のように変更できる。
 
 JSPI 専用ビルドには poll のコードを含めない。JSPI 非対応のブラウザも使う場合は、
-[名前付きホスト関数で f64 を扱える Lyren](https://github.com/ubugeeei-prod/lyren/commit/87ab266633)
-で `just lyren-dev` を実行し、[ポート 4182](http://127.0.0.1:4182/?game=survivor) を開く。
+`just lyren-dev` を実行し、[ポート 4182](http://127.0.0.1:4182/?game=survivor) を開く。
 このビルドは JSPI を優先し、使えなければ poll を読み込む。`?game=survivor&loop=poll` と
 `?game=survivor&loop=jspi` で実行方式を固定できる。
 
@@ -36,10 +34,10 @@ JSPI 専用ビルドには poll のコードを含めない。JSPI 非対応の�
 比較にはこのリポジトリの MoonBit 開発環境も必要。
 
 ```sh
-just lyren-wasm   # output/lyren/kagura.wasm を生成
-just lyren-jspi   # JSPI の Wasm を組み立て、2 万フレームと中断処理を検証
+just lyren-wasm   # output/lyren/ に kagura.wasm と kagura.d.ts を生成
+just lyren-jspi   # JSPI 版をビルドし、2 万フレームと中断処理を検証
 just lyren-web-jspi # JSPI 専用の静的サイトを output/lyren/jspi-web/ に生成
-just lyren-poll   # コアと非同期のフレームループをビルドして実行
+just lyren-poll   # poll 版をビルドし、2 万フレームと中断処理を検証
 just lyren-test   # 両ループ、ECS、ゲーム、MoonBit JS との比較、描画データのテスト
 just lyren-web    # output/lyren/web/ に静的サイトを生成
 pnpm exec playwright install chromium  # 初回のみ
@@ -51,6 +49,32 @@ ghq で両リポジトリを管理していれば `LYREN_ROOT` は省略でき�
 プロジェクト用にコピーした `output/lyren/toolchain/lyr`、ghq の Lyren の `.work/boot-path`、
 `PATH` 上の `lyr` の順に探す。プロジェクト用には `workspace-tools` ディレクトリごとコピーする。
 上流の変更を試すには、更新後に `./x boot` して `LYREN_ROOT` を明示すればよい。
+
+## 初期化時にメモリを渡す
+
+[`build.mjs`](build.mjs) は `lyr build --wasm-core --import-memory --host-buffer 2621440 --types`
+でライブラリを生成する。`createKagura(bytes)` は必要なページ数を `lyren.memory` から読み、
+専用のメモリを確保する。呼び出し側で上限や初期サイズを決める場合は次のように渡す。
+
+```js
+import { readFileSync } from 'node:fs';
+import { createKagura } from './experiments/lyren/wasm.mjs';
+
+const module = new WebAssembly.Module(readFileSync('output/lyren/kagura.wasm'));
+const [layout] = WebAssembly.Module.customSections(module, 'lyren.memory');
+const initial = new DataView(layout).getUint32(0, true);
+const memory = new WebAssembly.Memory({ initial, maximum: initial + 1 });
+const core = createKagura(module, { memory });
+console.log(core.wasm.memory === memory, core.wasm.host_buffer()); // true [1048576, 2621440]
+```
+
+- このビルドの最小サイズは 56 ページ。先頭の 1 MiB は Lyren 専用で、初期値をゼロに保つ。
+  `host_buffer()` は作業領域の開始位置と長さをバイト単位で返す。
+- 2.5 MiB の作業領域で 256×256 セルの経路探索ができる。足りない場合は `RangeError` になる。
+  呼び出しの間に `memory.grow(1)` で 64 KiB 追加すると、257×257 セルも探索できる。
+  `host_buffer()` の返り値は変わらず、アダプタが追加ページを作業領域に含める。
+- 渡すメモリはこのコア専用の非共有メモリにする。`ecs()`、`world2d()`、`survivor()` は
+  フレーム間で状態を保持するため、それぞれ独立したインスタンスとメモリを確保する。
 
 ## WebGPU アダプタ
 
@@ -109,17 +133,20 @@ ecs.step(0); // HP が尽きた実体を回収
 
 ## JSPI でフレームを待つ
 
-[小さな Wasm ループ](jspi.wat) が Lyren の `step_fixed_timestep` を直接呼び出す。
-[JSPI アダプタ](jspi.mjs) が `next_frame` を `WebAssembly.Suspending` で包み、
-`WebAssembly.promising` でループを起動する。次のフレームの Promise を待つ間も tick と蓄積時間を
-Wasm のローカル変数に保持する。JSPI 経路には 512 フレームごとの再生成はない。
+[`frames.lyr`](frames.lyr) が `step_fixed_timestep` で 60 Hz の時計を進める。
+`just lyren-jspi` は `lyr build --wasm-jspi --js` で `jspi.wasm`、`jspi.js`、`jspi.d.ts`
+を生成する。Wasm が呼ぶホスト関数は `next_frame` だけで、待機中の tick と蓄積時間も Wasm に保持する。
+[`runJSPI`](jspi.mjs) の引数と戻り値は下の `runWorld` と同じ。
 
 ```js
+import { readFileSync } from 'node:fs';
+import { createKagura } from './experiments/lyren/wasm.mjs';
 import { runJSPI } from './experiments/lyren/jspi.mjs';
-// core は createKagura の戻り値。第 3 引数は下の runWorld と同じ形式。
+
+const core = createKagura(readFileSync('output/lyren/kagura.wasm'));
 const game = core.survivor();
 game.press();
-await runJSPI(core.wasm.step_fixed_timestep, game, {
+await runJSPI(game, {
   wasm: readFileSync('output/lyren/jspi.wasm'),
   nextFrame: ({ tick }) => tick < 120 ? 1000 / 60 : null,
 });
@@ -128,7 +155,7 @@ console.log(game.read());
 
 ## wasm-poll でフレームを待つ
 
-`just lyren-poll` は [`poll.lyr`](poll.lyr) から `lyr build --wasm-poll --js` で
+`just lyren-poll` は同じ [`frames.lyr`](frames.lyr) から `lyr build --wasm-poll --js` で
 `output/lyren/frames.wasm`、`frames.js`、`frames.d.ts` を生成する。
 `frames.wasm` が 60 Hz の固定時間ステップを進め、[`runWorld`](poll.mjs) が更新回数に応じて
 `kagura.wasm` の物理ワールドを進める。次の例はリポジトリのルートを配信し、
@@ -168,10 +195,8 @@ console.log(ticks, world.read(1));
 - `runWorld` は最終 tick を返す。`signal` に AbortSignal を指定すると待機中でも中断できる。
   Node.js では `wasm` に `readFileSync('output/lyren/frames.wasm')` を渡す。
 
-`next_frame` は補間係数、蓄積時間と経過時間を `f64` で受け渡す。時間の単位はミリ秒。
-[名前付きホスト関数を使う場合の命令数上限](https://github.com/ubugeeei-prod/lyren/issues/6667#issuecomment-8185754089)
-に対応するため、`runWorld` は 512 フレームごとに `frames.wasm` のインスタンスを作り直す。
-物理ワールドを保持し、次のインスタンスに tick、蓄積時間、未処理の経過時間を渡して再開する。
+`next_frame` は補間係数と経過時間を `f64` で受け渡す。`runWorld` は `fuel: 'per-poll'` を指定し、
+poll のたびに命令数の上限をリセットする。ループ終了まで同じ Wasm インスタンスを使う。
 
 ## Node.js から使う
 
@@ -241,10 +266,9 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 - Survivor は個別の描画素材を使い、上限を敵 100 体、宝石 128 個、衛星 16 個にした。
   衛星の初期角度と移動速度強化は元の実装と異なる。
   [game.test.ts](web/game.test.ts) は無操作での MoonBit 版の実測値と比較し、移動と強化も検証する。
-- [poll.test.mjs](poll.test.mjs) は経過時間を変えながら同期実行と非同期実行の更新回数・補間係数・物理状態を比較する。
+- [jspi.test.mjs](jspi.test.mjs) と [poll.test.mjs](poll.test.mjs) は経過時間を変えながら同期実行と非同期実行の更新回数・補間係数・物理状態を比較する。
 - [build.mjs](build.mjs) が `src/*.lyr` を 1 モジュールの `output/lyren/kagura.lyr` にまとめ、
-  `lyr check` の後、Lyren の Library モードでコンパイルする。空の `main` を置き、WASI の呼び出しは行わない。
+  `main` を持たないライブラリにコンパイルする。
   Wasm の SIMD、末尾呼び出し、複数戻り値に対応するランタイムが必要。
 - [wasm.mjs](wasm.mjs) はスライスをバイトオフセットと要素数、レコードをフィールド順の引数に変換する。
-  線形メモリは 1 インスタンス 1 MiB で、先頭の 64 KiB を予約する。作業領域を超えた場合は `RangeError` になる。
-  物理ワールドは個別のインスタンスに状態を保持する。
+  [wasm.test.mjs](wasm.test.mjs) がメモリの受け渡し、容量の境界と拡張後の経路復元を検証する。

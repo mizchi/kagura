@@ -1,3 +1,0 @@
-// compile_wasi requires this entry. The library itself needs no I/O.
-let {pub} main : () -> () :=
-  | () -> ()

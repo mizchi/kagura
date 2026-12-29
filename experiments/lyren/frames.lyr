@@ -1,0 +1,14 @@
+// Both hosts await the next frame duration in milliseconds. A negative reply stops.
+let next_frame : u32 -> u32 -> f64 -> f64 / async, io
+
+let frames : step -> u32 / async, io, diverge :=
+  | s -> match next_frame s.next.tick s.updates s.alpha with
+    | ms when ms ≥ 0.0 ->
+      frames (step_fixed_timestep s.next ms (config (tps := 60, limit := 5)))
+    | _                -> s.next.tick
+
+let main :=
+  | () -> (
+    let c := clock (accumulator := 0.0, tick := 0);
+    (future (frames (step (updates := 0, alpha := 0.0, next := c)))).await
+  )

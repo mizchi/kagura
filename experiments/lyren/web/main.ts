@@ -72,7 +72,7 @@ async function start() {
     url.searchParams.set('loop', loop);
     link.href = url.href;
   }
-  const runWorld = jspi ? runJSPI.bind(null, core.wasm.step_fixed_timestep) : (await import('../poll.mjs')).runWorld;
+  const runWorld = jspi ? runJSPI : (await import('../poll.mjs')).runWorld;
   document.querySelector('#loop')!.textContent = jspi ? 'JSPI' : 'poll';
   const renderer = await createWebGPU('#game', width, height, { material, onError: fail });
   const backdrop = new Float64Array([width / 2, height / 2, width / 2, height / 2, 0, 0, 0x0d1023, 3]);

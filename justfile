@@ -690,12 +690,12 @@ lyren-poll: lyren-wasm
     node experiments/lyren/poll.test.mjs
 
 lyren-jspi: lyren-wasm
-    wasm-tools parse experiments/lyren/jspi.wat -o output/lyren/jspi.wasm
+    node experiments/lyren/build.mjs --jspi
     node --test experiments/lyren/jspi.test.mjs
 
 lyren-test: lyren-jspi lyren-poll
     node experiments/lyren/compare.mjs
-    node --test experiments/lyren/web/draw.test.ts experiments/lyren/web/game.test.ts
+    node --test experiments/lyren/wasm.test.mjs experiments/lyren/web/draw.test.ts experiments/lyren/web/game.test.ts
 
 # The browser loads only the selected frame loop.
 lyren-web: lyren-jspi lyren-poll

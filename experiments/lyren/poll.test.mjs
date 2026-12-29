@@ -39,7 +39,7 @@ function update(target, tick) {
 let rest = 0, tick = 0, updates = 0, alpha = 0, seen = 0;
 const inputs = [0, 16.666, 0.001, 0, 250, 16.666, 0.001,
   ...Array.from({ length: 1050 }, (_, i) => i % 2 ? 11.501 : 21.832)];
-// Cross a restart with a burst, and another one with no time elapsed.
+// Keep fractional carry through catch-up and zero-duration frames.
 inputs[510] = 4.215125;
 inputs[511] = 80.00103125;
 inputs[1023] = 0;
@@ -67,6 +67,16 @@ assert.equal(finalTick, tick);
 assert.equal(advanced, tick);
 assert.equal(seen, inputs.length);
 console.log('ok wasm-poll world2d', seen, 'frames', tick, 'ticks');
+
+// The total fuel budget used to end this loop before the host asked it to stop.
+let calls = 0;
+const longRun = await runWorld({ step() {} }, {
+  wasm,
+  nextFrame: () => calls++ < 20000 ? 1000 / 60 : null,
+});
+assert.equal(calls, 20001);
+assert.equal(longRun, 20000);
+console.log('ok wasm-poll long run', longRun, 'ticks');
 
 // Rounding each of these frame durations independently would lose one tick.
 const fractions = [16.6664, 0.0004];

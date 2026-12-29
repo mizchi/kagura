@@ -236,6 +236,8 @@ import {
 | [`mizchi/kagura_modeling3d/native`](../../editor/modeling3d/native/) | ネイティブ環境で制作中のモデルを撮影する。 | [chair_authoring](../../editor/modeling3d/examples/chair_authoring/) |
 | [`mizchi/studio_model_viewer`](../../editor/model-viewer/) | Studio の Models ペーンで読み込んだモデルを表示する JS 向け実行用パッケージ。 | [テスト](../../editor/model-viewer/model_wbtest.mbt) |
 | [`mizchi/kagura_effect_studio`](../../editor/effect-studio/) | 3D エフェクトの粒子の発生をタイムライン上で編集し、プレビューする。 | [解説](../../editor/effect-studio/README.md) · [effect_studio](../../editor/effect-studio/examples/effect_studio/) |
+| [`mizchi/kagura/editor/asset-pipeline/builder`](../../editor/asset-pipeline/builder/) | FX Builder の編集データを検証し、描画や再生用レシピの生成に使う。 | [解説](../../editor/asset-pipeline/README.md) · [API](../../editor/asset-pipeline/builder/pkg.generated.mbti) |
+| [`mizchi/kagura/editor/asset-pipeline/builder/cli`](../../editor/asset-pipeline/builder/cli/) | 標準入力から FX Builder の編集データを読み、再生用レシピを JSON で出力する。 | [実装](../../editor/asset-pipeline/builder/cli/main.mbt) |
 
 ## 実行基盤とホストの接続
 
@@ -280,6 +282,7 @@ import {
 | --- | --- | --- |
 | [`mizchi/kagura_experiments/webgpu`](../../experiments/webgpu/) | 旧 WebGPU 実装との比較用。現行のブラウザ描画は [JS ホスト](../../platform_web/host/kagura-gfx.js) にある。 | [解説](../../experiments/README.md) |
 | [`mizchi/kagura_experiments/odin/moonbit`](../../experiments/odin/moonbit/) | Odin へ移植した `physics2d` と `physics3d` を、MoonBit 版と計算結果と速度で比べる。 | [解説](../../experiments/odin/README.md) |
+| [`mizchi/kagura_experiments/lyren/moonbit`](../../experiments/lyren/moonbit/) | Lyren 版の乱数、経路探索、2D 物理などの計算結果を MoonBit 版と照合する。 | [解説](../../experiments/lyren/README.md) |
 | [`mizchi/kagura_benchmarks/landscape`](../../benchmarks/landscape/) | 地形、カメラ、姿勢の焼き込み、描画コマンド作成の CPU コストを個別に測る。 | [解説](../../benchmarks/landscape/README.md) |
 | [`mizchi/kagura_benchmarks/spatial3d/convex_check`](../../benchmarks/spatial3d/convex_check/) | 凸形状の距離計算を spatial3d の既知の正解と突き合わせる。 | [テスト](../../benchmarks/spatial3d/convex_check/check_wbtest.mbt) |
 

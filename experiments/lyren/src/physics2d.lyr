@@ -28,6 +28,7 @@ let {pub} constraint_fields := (
   a      : u32,
   b      : u32,
   owner  : u32,
+  next   : u32,
   cx     : f64,
   cy     : f64,
   normal : vec2,
@@ -185,15 +186,18 @@ let contact : body -> body -> option touch :=
       | _                            -> none
   )
 
-// Reconstruct the grid's first-touch order without a hash table. Among cells
-// shared by both AABBs, the first body to visit one decides, then x, then y.
+// Adding 1.5 * 2^52 rounds either sign to an integer. Correct upward
+// rounding, keeping the coordinate limits of the unsigned conversion.
+let cell_bias : f64 := 0x1.8p52
+
 let floor_cell : f64 -> f64 :=
-  | x when x ≥ 0.0 -> number (whole x)
+  | x when x ≥ 2147483648.0  -> 2147483648.0
+  | x when x < -2147483648.0 -> -2147483649.0
   | x -> (
-    let toward_zero := 0.0 - number (whole (0.0 - x));
+    let rounded := (x + cell_bias) - cell_bias;
     match () with
-      | _ when x < toward_zero -> toward_zero - 1.0
-      | _                      -> toward_zero
+      | _ when rounded > x -> rounded - 1.0
+      | _                  -> rounded
   )
 
 let cells := (
@@ -212,6 +216,8 @@ let occupied : body -> cells :=
       top   := floor_cell (b.p.y + b.half.y),
     )
 
+// The all-pairs fallback reconstructs the same order as the grid. Among
+// shared cells, the first body to visit one decides, then x, then y.
 let common : cells -> cells -> cells :=
   | a b ->
     cells (
@@ -251,6 +257,30 @@ let insert_contact :
       )
   )
 
+let make_contact :
+  slice body -> u32 -> u32 -> touch -> u32 -> u32 -> f64 -> f64 ->
+    constraint / fail bounds :=
+  | bs i j t next owner x y ->
+    constraint (
+      a      := i,
+      b      := j,
+      owner  := owner,
+      next   := next,
+      cx     := x,
+      cy     := y,
+      normal := t.normal,
+      ra     := sub t.point bs[i].p,
+      rb     := sub t.point bs[j].p,
+      depth  := t.depth,
+      mass_n := 0.0,
+      mass_t := 0.0,
+      bounce := 0.0,
+      jn     := 0.0,
+      jt     := 0.0,
+      gamma  := 0.0,
+      beta   := 0.0,
+    )
+
 let gather :
   slice body -> mut (slice constraint) -> u32 -> u32 -> u32 ->
     u32 / state, diverge, fail bounds :=
@@ -261,26 +291,7 @@ let gather :
       | none   -> count
       | some t -> (
         let (owner, x, y) := first_cell bodies (common (occupied a) (occupied b)) 0;
-        insert_contact cs count (
-          constraint (
-            a      := i,
-            b      := j,
-            owner  := owner,
-            cx     := x,
-            cy     := y,
-            normal := t.normal,
-            ra     := sub t.point a.p,
-            rb     := sub t.point b.p,
-            depth  := t.depth,
-            mass_n := 0.0,
-            mass_t := 0.0,
-            bounce := 0.0,
-            jn     := 0.0,
-            jt     := 0.0,
-            gamma  := 0.0,
-            beta   := 0.0,
-          )
-        );
+        insert_contact cs count (make_contact bodies i j t 0 owner x y);
         count + 1
       );
     gather bodies cs i (j + 1) n
@@ -288,6 +299,38 @@ let gather :
   | bodies cs i _ count when i + 2 < slice.len bodies ->
     gather bodies cs (i + 1) (i + 2) count
   | _ _ _ _ count -> count
+
+// Without grid scratch space, scan for each pair in the previous frame.
+let find_previous :
+  slice constraint -> u32 -> u32 -> u32 -> u32 / diverge, fail bounds :=
+  | old i j k when k < slice.len old -> (
+    let c : constraint := old[k];
+    match decide_bool (c.a = i) ∧ decide_bool (c.b = j) with
+      | true  -> k
+      | false -> find_previous old i j (k + 1)
+  )
+  | _ _ _ k -> k
+
+let warm_all :
+  mut (slice constraint) -> slice constraint -> u32 ->
+    () / state, diverge, fail bounds :=
+  | cs old i when i < slice.len cs -> (
+    let k := find_previous old cs[i].a cs[i].b 0;
+    match () with
+      | _ when k < slice.len old -> warm_contact cs i old[k]
+      | _                        -> ();
+    warm_all cs old (i + 1)
+  )
+  | _ _ _ -> ()
+
+let gather_all :
+  slice body -> mut (slice constraint) -> slice constraint ->
+    u32 / state, diverge, fail bounds :=
+  | bs cs old -> (
+    let n := gather bs cs 0 1 0;
+    warm_all (mut cs[0..n]) old 0;
+    n
+  )
 
 let {pub} put_body : mut (slice body) -> u32 -> body -> () / state, fail bounds :=
   | bs i b -> (

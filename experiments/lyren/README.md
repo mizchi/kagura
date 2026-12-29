@@ -273,7 +273,7 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 | [packing](src/packing.lyr) | MaxRects による矩形配置 |
 | [vector](src/vector.lyr)、[polygon](src/polygon.lyr)、[math3d](src/math3d.lyr) | 2D・3D ベクトル、線分交差、多角形の面積・内外判定・三角形分割、クォータニオン |
 | [sweep](src/sweep.lyr) | 移動する円・球と同種の形状または AABB の衝突時刻、3D のレイと球・AABB の交差 |
-| [physics2d](src/physics2d.lyr)、[solver](src/solver.lyr)、[sleep](src/sleep.lyr) | 円と静止・移動する AABB、TGS Soft、前フレームの接触力積の再利用、摩擦、反発、接触でつながる物体のスリープと復帰 |
+| [physics2d](src/physics2d.lyr)、[broadphase](src/broadphase.lyr)、[solver](src/solver.lyr)、[sleep](src/sleep.lyr) | 円と静止・移動する AABB、空間ハッシュによる衝突候補の抽出、TGS Soft、前フレームの接触力積の再利用、摩擦、反発、接触でつながる物体のスリープと復帰 |
 | [forces](src/forces.lyr)、[ccd](src/ccd.lyr) | 外力、力積、トルク、円と円・AABB の連続衝突判定 |
 
 グリッドは行優先の一次元配列で、セル番号は `y * width + x`。0 は壁、正の整数は進入コスト。
@@ -288,9 +288,11 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
   浮動小数点数の許容誤差は設けない。JSON で区別できない `0` と `-0` は同一とする。
 - 2D 物理は円 1・16・64・256 個の積み重ね、動く箱、外力や重力の変更、薄い壁や動く円への高速衝突など
   12 シーンで全物体の位置・速度・角度・角速度・スリープ状態を各 120 フレーム比較する。
-  全ペアを調べて Kagura のグリッドと同じ順に接触を解くため、大規模なシーンでは計算量が増える。
-  回転する当たり判定、ジョイント、
-  3D の剛体シミュレーション、音声、ネイティブ出力は未対応。
+  `world2d()` は `step_2d_grid` を使い、1×1 のセルを共有する物体だけを調べる。
+  セルは最初に訪れた順に処理し、複数のセルを共有する組の接触は一度だけ解く。
+  物体が占めるセル数の合計が作業領域（物体数 × 8 + 64）を超えたフレームでは、
+  従来の `step_2d` と同じ全ペア探索に切り替える。大きな床や壁を置くとこの処理が増える。
+  回転する当たり判定、ジョイント、3D の剛体シミュレーション、音声、ネイティブ出力は未対応。
 - Survivor は個別の描画素材を使い、上限を敵 100 体、宝石 128 個、衛星 16 個にした。
   衛星の初期角度と移動速度強化は元の実装と異なる。
   [game.test.ts](web/game.test.ts) は無操作での MoonBit 版の実測値と比較し、移動と強化も検証する。

@@ -45,3 +45,51 @@ test('a 256 by 256 path fits and scratch views follow the caller’s memory afte
   assert.deepEqual(core.pack(1, 1, [[1, 1]]), [[0, 0]]);
   assert.deepEqual(path(256), route);
 });
+
+test('multi-cell contacts keep the reference order, including hash collisions and oversized walls', () => {
+  const { wasm: w, world2d } = createKagura(module);
+  const [base] = w.host_buffer();
+  const [bodyBytes, constraintBytes] = w.world_strides().map(Number);
+  for (const half of [2, 1_000_000]) {
+    // The two groups hash to the same slots. The wider floors exhaust the
+    // grid budget and must take the all-pairs path without losing contacts.
+    const bodies = [0, 256].flatMap(x => [
+      w.static_box(x, -0.5, half, 0.5),
+      w.circle(x - 0.25, 0.55, 0, 0, 0.7, 1, 0.4, 0),
+      w.circle(x + 0.7, 0.55, 0, 0, 0.7, 1, 0.4, 0),
+      w.circle(x, 1.6, 0, 0, 0.7, 1, 0.4, 0),
+    ]);
+    const world = world2d(bodies);
+    const size = bodies.length;
+    bodies.forEach((body, i) => assert.equal(w.put_body(base, size, i, ...body), 0));
+    const capacity = size * (size - 1) / 2;
+    let current = base + size * bodyBytes;
+    let old = current + capacity * constraintBytes;
+    let contacts = 0;
+    for (let frame = 0; frame < 60; frame++) {
+      const dt = frame === 4 ? 0 : 1 / 60;
+      const [status, count] = w.step_2d(base, size, current, capacity, old, contacts,
+        0, -9.8, dt, 30, 1, 4, 1, 0, false);
+      assert.equal(status, 0);
+      assert.equal(world.step(dt), count);
+      if (frame === 0) assert.equal(count, half === 2 ? 10 : 14);
+      for (let i = 0; i < size; i++) {
+        assert.deepEqual([0, ...world.read(i)], w.read_body(base, size, i));
+      }
+      contacts = count;
+      [old, current] = [current, old];
+    }
+  }
+});
+
+test('large sparse worlds retain valid draw views and detect the last pair', () => {
+  const { wasm, world2d } = createKagura(module);
+  const bodies = Array.from({ length: 1024 }, (_, i) => wasm.circle(i * 8, 0, 0, 0, 0.5, 1, 0, 0));
+  bodies.push(wasm.circle(1023 * 8 + 0.9, 0, 0, 0, 0.5, 1, 0, 0));
+  const world = world2d(bodies);
+  const view = world.drawList();
+  assert.equal(world.step(1 / 60), 1);
+  assert.equal(world.drawList(), view);
+  assert.equal(view[1], world.read(0)[2]);
+  assert.ok(world.read(1024)[3] > 0);
+});

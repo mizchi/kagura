@@ -50,26 +50,30 @@ let pile_rows : mut (slice body) -> u32 -> u32 -> () / state, diverge, fail boun
   | _ _ _ -> ()
 
 let pile_frames :
-  mut (slice body) -> mut (slice constraint) -> mut (slice constraint) -> u32 -> u32 ->
-    f64 -> f64 / state, diverge, fail bounds :=
-  | _ _ _ _ 0 total -> total
-  | bs cs old n left total -> (
+  mut (slice body) -> mut (slice constraint) -> mut (slice constraint) ->
+    mut (slice u32) -> mut (slice cell_node) -> u32 -> u32 -> f64 ->
+    f64 / state, diverge, fail bounds :=
+  | _ _ _ _ _ _ 0 total -> total
+  | bs cs old table nodes n left total -> (
     let gravity := vec2 (x := 0.0, y := -9.8);
     let counts  := iterations (count := 4, velocity := 1, relax := 0);
-    let count   := step_2d bs cs old[0..n] gravity (1.0 / 60.0) 30.0 1.0 counts false;
+    let count   := step_2d_grid bs cs old[0..n] table nodes gravity (
+      1.0 / 60.0
+    ) 30.0 1.0 counts false;
     let last : body := bs[66];
-    pile_frames bs old cs count (left - 1) (total + last.p.y)
+    pile_frames bs old cs table nodes count (left - 1) (total + last.p.y)
   )
 
 let {pub} bench_pile :
-  mut (slice body) -> mut (slice constraint) -> mut (slice constraint) -> u32 ->
+  mut (slice body) -> mut (slice constraint) -> mut (slice constraint) ->
+    mut (slice u32) -> mut (slice cell_node) -> u32 ->
     f64 / state, diverge, fail bounds :=
-  | bs cs old frames -> (
+  | bs cs old table nodes frames -> (
     let half := 8.0 * 0.98 * 0.5;
     let wall := vec2 (x := 0.5, y := half);
     bs[0] := static_box (vec2 (x := 0.0, y := -0.5)) (vec2 (x := half + 2.0, y := 0.5));
     bs[1] := static_box (vec2 (x := 0.0 - half - 0.5, y := half)) wall;
     bs[2] := static_box (vec2 (x := half + 0.5, y := half)) wall;
     pile_rows bs 0 0x5eed2d01;
-    pile_frames bs cs old 0 frames 0.0
+    pile_frames bs cs old table nodes 0 frames 0.0
   )

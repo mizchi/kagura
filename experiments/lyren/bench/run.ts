@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
-import { createKagura } from '../wasm.mjs';
+import { contactGrid, createKagura } from '../wasm.mjs';
 import { buildBlood, buildMoonBit, out } from './build.ts';
 
 type Workload = 'bench_rng' | 'bench_path' | 'bench_pile';
@@ -10,6 +10,7 @@ type Kernels = Record<Workload, (input: number) => number>;
 type Lyren = {
   host_buffer(): [number, number];
   world_strides(): [bigint, bigint];
+  cell_node_stride(): bigint;
   bench_rng(seed: number): number;
   bench_path(...args: number[]): [number, number];
   bench_pile(...args: number[]): [number, number];
@@ -29,7 +30,8 @@ function lyren(module: WebAssembly.Module): Kernels {
   const capacity = 1024;
   const current = base + bodies * body;
   const previous = current + capacity * constraint;
-  if (cells * 40 > length || previous + capacity * constraint > base + length) {
+  const grid = contactGrid(previous + capacity * constraint, bodies, Number(w.cell_node_stride()));
+  if (cells * 40 > length || grid.end > base + length) {
     throw new RangeError('Lyren benchmark exceeds the host buffer');
   }
   return {
@@ -37,7 +39,8 @@ function lyren(module: WebAssembly.Module): Kernels {
     // Reuse the same scratch layout as wasm.mjs. Each call initializes its own scene.
     bench_path: goal => checked(w.bench_path(base, cells, base + 4 * cells, cells,
       base + 12 * cells, 2 * cells, base + 36 * cells, cells, goal)),
-    bench_pile: frames => checked(w.bench_pile(base, bodies, current, capacity, previous, capacity, frames)),
+    bench_pile: frames => checked(w.bench_pile(base, bodies, current, capacity, previous, capacity,
+      grid.table, grid.slots, grid.nodes, grid.visits, frames)),
   };
 }
 

@@ -22,6 +22,15 @@ function point(p) {
   return p;
 }
 
+// One node per body/cell overlap, plus an open-addressed hash table. Budget
+// extra cells for walls. The solver falls back to all pairs on larger shapes.
+export function contactGrid(offset, count, nodeBytes) {
+  const visits = 8 * count + 64;
+  const slots = 2 ** Math.ceil(Math.log2(visits + 1));
+  const nodes = offset + slots * 4;
+  return { table: offset, slots, nodes, visits, end: nodes + visits * nodeBytes };
+}
+
 /**
  * @param {BufferSource | WebAssembly.Module} bytes
  * @param {{ memory?: WebAssembly.Memory }} [options] Exclusive memory for synchronous scratch calls.
@@ -291,8 +300,14 @@ export function createKagura(bytes, { memory } = {}) {
       const drawBase = base + count * bodyBytes;
       const drawBytes = count * Number(w.draw_stride());
       const first = drawBase + drawBytes;
-      const capacity = Math.floor((base + length - first) / (2 * constraintBytes));
-      if (capacity < 1) throw new RangeError('Too many bodies');
+      const available = Math.floor((base + length - first) / (2 * constraintBytes));
+      if (available < 1) throw new RangeError('Too many bodies');
+      // No pair can produce more than one constraint. Reuse the remaining
+      // space for the grid and grow only before creating any borrowed views.
+      const capacity = Math.min(available, Math.max(1, count * (count - 1) / 2));
+      const grid = contactGrid(first + 2 * capacity * constraintBytes, count, Number(w.cell_node_stride()));
+      const extra = grid.end - w.memory.buffer.byteLength;
+      if (extra > 0) w.memory.grow(Math.ceil(extra / 65536));
       const shapes = new Float64Array(w.memory.buffer, drawBase, drawBytes / 8);
       let current = first, old = first + capacity * constraintBytes, contacts = 0;
       for (const [i, body] of bodies.entries()) {
@@ -348,7 +363,8 @@ export function createKagura(bytes, { memory } = {}) {
         },
         step(dt) {
           if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Invalid timestep');
-          contacts = checked(w.step_2d(base, count, current, capacity, old, contacts,
+          contacts = checked(w.step_2d_grid(base, count, current, capacity, old, contacts,
+            grid.table, grid.slots, grid.nodes, grid.visits,
             gx, gy, dt, hertz, damping, substeps, velocityIterations, relaxIterations,
             gx !== lastX || gy !== lastY));
           if (dt > 0) [lastX, lastY] = [gx, gy];

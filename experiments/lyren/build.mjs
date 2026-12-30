@@ -41,17 +41,19 @@ switch (process.argv[2]) {
   case '--poll':
     build('frames', loop, ['--wasm-poll', '--js']);
     break;
+  case '--profile':
   case '--bench':
   case undefined: {
     // Per cell: price, two visit words, two three-word heap entries and path index.
     const bytes = 256 * 256 * 40;
     const files = readdirSync(src).filter(f => f !== 'core.lyr' && f.endsWith('.lyr')).sort();
-    const bench = process.argv[2] === '--bench';
-    if (bench) files.push('../bench/bench.lyr');
-    build(bench ? 'bench' : 'kagura', files,
-      ['--wasm-core', '--import-memory', '--host-buffer', String(bytes), '--types']);
+    const name = process.argv[2]?.slice(2) ?? 'kagura';
+    if (name !== 'kagura') files.push('../bench/bench.lyr');
+    const flags = ['--wasm-core', '--import-memory', '--host-buffer', String(bytes), '--types'];
+    if (name === 'profile') flags.push('--names');
+    build(name, files, flags);
     break;
   }
   default:
-    throw new Error('Usage: node experiments/lyren/build.mjs [--jspi|--poll|--bench]');
+    throw new Error('Usage: node experiments/lyren/build.mjs [--jspi|--poll|--bench|--profile]');
 }

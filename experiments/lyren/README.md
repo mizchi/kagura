@@ -8,7 +8,7 @@
 ## ブラウザで動かす
 
 WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、Lyren を使う。
-macOS arm64、Node.js 24.24.0、[Lyren `cbe47ddef8`](https://github.com/ubugeeei-prod/lyren/pull/6923) で動作を確認した。
+macOS arm64、Node.js 24.24.0、[Lyren `ef4dbb4a94`](https://github.com/ubugeeei-prod/lyren/commit/ef4dbb4a94b523dd0d1ab977be0f740ac02516906fa41d06a6641b9bab5ae6fb) で動作を確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。
@@ -77,6 +77,18 @@ MoonBit と照合し、不一致なら失敗する。表示は 1 呼び出しあ
 各回の時間、Wasm の SHA-256、実行環境は `output/lyren/bench.json` に保存する。
 盤や物体の初期化は含み、ビルド、Wasm のインスタンス化、描画、非同期のフレームループは含まない。
 Lyren は作業領域を使い回し、2D 物理の衝突候補の探し方も各実装で異なる。
+
+### 2D 物理の CPU プロファイル
+
+`just lyren-profile` は [Lyren の `--names`](https://github.com/ubugeeei-prod/lyren/pull/7202) を使い、
+関数名を含む `output/lyren/profile.wasm` を生成する。通常のベンチとブラウザ用の Wasm は変更しない。
+円 64 個を 120 フレーム更新する処理で 12 回ウォームアップし、続く 512 回を Node.js で計測する。
+毎回、最後の円の高さの合計が MoonBit 版と一致することを確認する。
+
+サンプリング間隔は 200 µs に設定している。表の `self` は、Wasm の関数内で採れたサンプルのうち、
+その関数がスタックの先頭にあった割合を示す。インライン化された `solve` の処理は呼び出し元の
+`passes` に含まれる。呼び出し経路は `output/lyren/pile.cpuprofile` を Chrome DevTools の
+Performance パネルに読み込むと確認できる。
 
 ## 初期化時にメモリを渡す
 

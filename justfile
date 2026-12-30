@@ -702,6 +702,11 @@ lyren-bench:
     node experiments/lyren/build.mjs --bench
     node experiments/lyren/bench/run.ts
 
+# Sample the Lyren 2D solver with Wasm function names after warm-up.
+lyren-profile:
+    node experiments/lyren/build.mjs --profile
+    node experiments/lyren/bench/profile.ts
+
 # The browser loads only the selected frame loop.
 lyren-web: lyren-jspi lyren-poll
     pnpm exec vite build experiments/lyren/web --base ./ --assetsInlineLimit 0 --outDir ../../../output/lyren/web --emptyOutDir

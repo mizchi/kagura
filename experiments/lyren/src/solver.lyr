@@ -44,6 +44,10 @@ let effective : body -> body -> constraint -> vec2 -> f64 :=
     a.inv_mass + b.inv_mass + x * x * a.inv_inertia + y * y * b.inv_inertia
   )
 
+// Clear the sign bit for a single comparison. NaN still fails the f64 test.
+let magnitude : f64 -> f64 :=
+  | x -> bits.f64 (bits.u64 x & 0x7fffffffffffffff)
+
 let warm_contact :
   mut (slice constraint) -> u32 -> constraint -> () / state, fail bounds :=
   | cs i prev -> (
@@ -78,20 +82,20 @@ let prepare :
     let jn := c.jn;
     let jt := c.jt;
     match () with
-      | _ when jn < -1e-15 ∨ jn > 1e-15 ∨ jt < -1e-15 ∨ jt > 1e-15 -> (
+      | _ when magnitude jn > 1e-15 ∨ magnitude jt > 1e-15 -> (
         let p := add (scale c.normal jn) (scale t jt);
         bs[c.a].v := add a.v (scale p a.inv_mass);
         bs[c.b].v := sub b.v (scale p b.inv_mass);
         bs[c.a].spin := a.spin + cross c.ra p * a.inv_inertia;
         bs[c.b].spin := b.spin - cross c.rb p * b.inv_inertia;
       )
-      | _                                                          -> ();
+      | _                                                  -> ();
     prepare bs cs soft dt (k + 1)
   )
   | _ _ _ _ _ -> ()
 
 let impulse : velocities -> body -> body -> constraint -> vec2 -> f64 -> velocities :=
-  | v a b c axis j when j < -1e-15 ∨ j > 1e-15 -> (
+  | v a b c axis j when magnitude j > 1e-15 -> (
     let p := scale axis j;
     velocities (
       va := add v.va (scale p a.inv_mass),
@@ -125,11 +129,11 @@ let solve :
     let t      := perpendicular c.normal;
     let vt     := dot (relative normal c) t;
     let jt     := match () with
-      | _ when vt < -1e-8 ∨ vt > 1e-8 -> (
+      | _ when magnitude vt > 1e-8 -> (
         let limit := (0.0 - jn) * ((a.friction + b.friction) * 0.5);
         clamp (c.jt - vt * c.mass_t) (0.0 - limit) limit
       )
-      | _                             -> c.jt;
+      | _                          -> c.jt;
     let v := impulse normal a b c t (jt - c.jt);
     bs[c.a].v := v.va;
     bs[c.b].v := v.vb;

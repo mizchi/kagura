@@ -8,7 +8,7 @@
 ## ブラウザで動かす
 
 WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、Lyren を使う。
-macOS arm64、Node.js 24.24.0、[Lyren `ef4dbb4a94`](https://github.com/ubugeeei-prod/lyren/commit/ef4dbb4a94b523dd0d1ab977be0f740ac02516906fa41d06a6641b9bab5ae6fb) で動作を確認した。
+macOS arm64、Node.js 24.24.0、[Lyren `f6217be1fc`](https://github.com/ubugeeei-prod/lyren/commit/f6217be1fc810ebaa5553492be20fd13a8d97ebca5295e0d141cd0b5eb09fb20) で動作を確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。

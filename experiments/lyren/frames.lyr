@@ -1,4 +1,11 @@
 // Both hosts await the next frame duration in milliseconds. A negative reply stops.
+let env.core.(
+  effect.(diverge),
+  num.(f64, u32),
+  task.(async, future),
+)
+let env.deps.kagura_core.timestep.(clock, config, step, step_fixed_timestep)
+
 let next_frame : u32 -> u32 -> f64 -> f64 / async, io
 
 let frames : step -> u32 / async, io, diverge :=

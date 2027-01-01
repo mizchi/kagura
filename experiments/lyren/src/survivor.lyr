@@ -1,5 +1,21 @@
 // examples/games/survivor/game.mbt. +Y down in the simulation. The camera
 // and conversion to bottom-left screen coordinates live in survivor_draw.
+let env.core.(
+  arith.(div, rem),
+  array.(slice),
+  bool.(bool, decide_bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, out_of_range),
+  mem.(mem, mut),
+  num.(f64, i32, u32, u64),
+)
+let env.deps.(
+  kagura_core.ecs.(ecs_spawn, ecs_step, entity, locate),
+  kagura_core.numbers.(clamp, number),
+  kagura_core.random.(rng_below, rng_seed, rng_shuffle, rng_unit),
+  kagura_core.vector.(add, length_squared, normalize, scale, sub, vec2, zero2),
+)
+
 let {pub} run_fields := (
   phase       : u32,
   ticks       : u32,
@@ -30,7 +46,7 @@ let gem : u32 := 4
 
 let orb : u32 := 5
 
-let xy : f64 -> f64 -> vec2 :=
+let {package} xy : f64 -> f64 -> vec2 :=
   | x y -> vec2 (x := x, y := y)
 
 let {pub} survival_stride : () -> u64 :=
@@ -69,7 +85,7 @@ let {pub} survivor_init :
     ()
   )
 
-let camera : survival -> vec2 -> vec2 :=
+let {package} camera : survival -> vec2 -> vec2 :=
   | g p ->
     xy (clamp (p.x - g.width * 0.5) 0.0 (960.0 - g.width)) (
       clamp (p.y - g.height * 0.5) 0.0 (720.0 - g.height)
@@ -83,7 +99,7 @@ let count_tag : slice entity -> u32 -> u32 -> u32 -> u32 / diverge :=
       | _                       -> n
   )
 
-let enemy_size : u32 -> f64 :=
+let {package} enemy_size : u32 -> f64 :=
   | 3 -> 8.0
   | 4 -> 16.0
   | _ -> 10.0

@@ -1,5 +1,25 @@
 // The atlas contains sixteen square tiles. Compose the field on image 2,
 // present it on image 0, then add the lighting in screen coordinates.
+let env.core.(
+  arith.(rem),
+  array.(slice),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(mut),
+  num.(f64, u32),
+)
+let env.deps.(
+  kagura_core.ecs.(entity,     locate),
+  kagura_core.numbers.(number, whole),
+  kagura_core.random.(rng_next),
+  kagura_core.vector.(add, lerp, scale, sub, vec2, zero2),
+)
+let env.package.(
+  sprite.(put_sprite, sprite),
+  survivor.(camera, enemy_size, survival, xy),
+)
+
 let tile :
   mut (slice sprite) -> u32 -> u32 -> vec2 -> f64 -> f64 -> u32 -> f64 -> u32 -> u32 ->
     u32 / state, fail bounds :=

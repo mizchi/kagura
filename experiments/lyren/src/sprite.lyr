@@ -1,5 +1,14 @@
 // web/sprite.wgsl reads four vec4f per sprite. Coordinates are world units,
 // UV rectangles are fractions of the source image measured from the top left.
+let env.core.(
+  array.(slice),
+  effect.(fail, state),
+  failure.(bounds),
+  mem.(mem, mut),
+  num.(f64, u32, u64),
+)
+let env.deps.(kagura_core.numbers.(number), kagura_core.vector.(vec2))
+
 let {pub} sprite_fields := (
   center   : vec2,
   size     : vec2,

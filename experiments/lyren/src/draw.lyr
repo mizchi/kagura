@@ -1,5 +1,18 @@
 // World coordinates, +y up. One shape per record, in painter's order.
 // The host can change paint independently of the interpolated pose.
+let env.core.(
+  array.(slice),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(mem, mut),
+  num.(f64, u32, u64),
+)
+let env.deps.(
+  kagura_core.numbers.(number),
+  kagura_core.physics2d.(body),
+  kagura_core.vector.(lerp, vec2),
+)
+
 let {pub} draw_fields := (
   center : vec2,
   half   : vec2,
@@ -20,15 +33,6 @@ let {pub} set_paint :
     shapes[i].rgb := number rgb;
     shapes[i].style := number style;
   )
-
-// Capture once per tick. The CCD start position changes at each substep.
-let remember_poses : mut (slice body) -> u32 -> () / state, diverge, fail bounds :=
-  | bs i when i < slice.len bs -> (
-    bs[i].previous := bs[i].p;
-    bs[i].prev_angle := bs[i].angle;
-    remember_poses bs (i + 1)
-  )
-  | _ _ -> ()
 
 let {pub} draw_shapes :
   slice body -> mut (slice shape2d) -> f64 -> u32 -> () / state, diverge, fail bounds :=

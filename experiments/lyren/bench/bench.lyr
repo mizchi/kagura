@@ -1,4 +1,31 @@
 // All three workloads cross the Wasm boundary only once per invocation.
+let env.core.(
+  array.(slice),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, zero_divisor),
+  mem.(mut),
+  num.(f64, i32, u32, u64),
+)
+let env.deps.(
+  kagura_core.broadphase, kagura_core.physics2d,
+  kagura_core.broadphase.(cell_node),
+  kagura_core.grid.(nowhere),
+  kagura_core.numbers.(number),
+  kagura_core.pathfind.(entry, path, search, search_grid, visit),
+  kagura_core.physics2d.(body, circle, constraint, static_box),
+  kagura_core.random.(rng_below,  rng_seed),
+  kagura_core.solver.(iterations, step_2d_grid),
+  kagura_core.vector.(vec2,       zero2),
+)
+
+// The host lays out its scratch memory with these.
+let {pub} world_strides : () -> (u64, u64) :=
+  | () -> physics2d.world_strides ()
+
+let {pub} cell_node_stride : () -> u64 :=
+  | () -> broadphase.cell_node_stride ()
+
 let {pub} bench_rng : u32 -> i32 / diverge :=
   | seed -> rng_batch (rng_seed seed) 10000 0
 

@@ -1,0 +1,3 @@
+let env.std.build.(package)
+
+let {pub} game := package (targets := [],)

@@ -1,0 +1,331 @@
+// The public functions of the last file become the exports of the Wasm library. Names
+// that a file only passes on do not count, and a binding without inputs would export a
+// function that returns the function. So each one is called here.
+let env.core.(
+  array.(slice),
+  bool.(bool),
+  effect.(diverge, fail, state),
+  failure.(bounds, out_of_range, zero_divisor),
+  mem.(mut),
+  num.(f64, i32, u32, u64),
+  option.(option),
+)
+let env.deps.(
+  kagura_core.random, kagura_core.timestep, kagura_core.input, kagura_core.grid,
+  kagura_core.pathfind, kagura_core.packing, kagura_core.vector, kagura_core.polygon,
+  kagura_core.math3d, kagura_core.sweep, kagura_core.physics2d, kagura_core.broadphase,
+  kagura_core.solver, kagura_core.forces, kagura_core.ecs,
+  kagura_core.timestep.(clock, config, step),
+  kagura_core.input.(button),
+  kagura_core.pathfind.(entry, search, visit),
+  kagura_core.packing.(rect),
+  kagura_core.vector.(vec2),
+  kagura_core.math3d.(quat, vec3),
+  kagura_core.sweep.(hit),
+  kagura_core.physics2d.(body, constraint),
+  kagura_core.broadphase.(cell_node),
+  kagura_core.solver.(iterations),
+  kagura_core.ecs.(entity),
+)
+let env.package.draw
+let env.package.sprite
+let env.package.survivor
+let env.package.(
+  survivor_draw.(draw_run := survivor_draw),
+  draw.(shape2d),
+  sprite.(sprite),
+  survivor.(survival),
+)
+
+let {pub} rng_next : u32 -> u32 :=
+  | a -> random.rng_next a
+
+let {pub} rng_seed : u32 -> u32 :=
+  | a -> random.rng_seed a
+
+let {pub} rng_below : u32 -> i32 -> (u32, i32) :=
+  | a b -> random.rng_below a b
+
+let {pub} rng_range : u32 -> i32 -> i32 -> (u32, i32) :=
+  | a b c -> random.rng_range a b c
+
+let {pub} rng_between : u32 -> f64 -> f64 -> (u32, f64) :=
+  | a b c -> random.rng_between a b c
+
+let {pub} rng_unit : u32 -> (u32, f64) :=
+  | a -> random.rng_unit a
+
+let {pub} rng_chance : u32 -> f64 -> (u32, bool) :=
+  | a b -> random.rng_chance a b
+
+let {pub} rng_percent : u32 -> i32 -> (u32, bool) :=
+  | a b -> random.rng_percent a b
+
+let {pub} rng_shuffle : u32 -> mut (slice u32) -> u32 / state, diverge, fail bounds :=
+  | a b -> random.rng_shuffle a b
+
+let {pub} rng_weighted : u32 -> slice i32 -> (u32, u32) / diverge :=
+  | a b -> random.rng_weighted a b
+
+let {pub} step_fixed_timestep : clock -> f64 -> config -> step / diverge :=
+  | a b c -> timestep.step_fixed_timestep a b c
+
+let {pub} pace_updates : clock -> f64 -> config -> step :=
+  | a b c -> timestep.pace_updates a b c
+
+let {pub} update_buttons :
+  mut (slice button) -> slice u32 -> slice u32 -> () / state, diverge, fail bounds :=
+  | a b c -> input.update_buttons a b c
+
+let {pub} manhattan : u32 -> u32 -> u32 -> u32 / fail zero_divisor :=
+  | a b c -> grid.manhattan a b c
+
+let {pub} chebyshev : u32 -> u32 -> u32 -> u32 / fail zero_divisor :=
+  | a b c -> grid.chebyshev a b c
+
+let {pub} walk_line :
+  u32 -> slice u32 -> u32 -> u32 -> mut (slice u32) ->
+    (u32, bool) / state, diverge, fail bounds, fail zero_divisor, fail out_of_range :=
+  | a b c d e -> grid.walk_line a b c d e
+
+let {pub} search_grid :
+  search -> slice u32 -> u32 -> mut (slice visit) -> mut (slice entry) ->
+    mut (slice u32) -> u32 / state, diverge, fail bounds, fail zero_divisor :=
+  | a b c d e f -> pathfind.search_grid a b c d e f
+
+let {pub} path :
+  slice visit -> u32 -> bool -> mut (slice u32) -> u32 / state, diverge, fail bounds :=
+  | a b c d -> pathfind.path a b c d
+
+let {pub} insert :
+  mut (slice rect) -> mut (slice rect) -> u32 -> u32 -> u32 ->
+    (u32, u32, u32) / state, diverge, fail bounds :=
+  | a b c d e -> packing.insert a b c d e
+
+let {pub} add : vec2 -> vec2 -> vec2 :=
+  | a b -> vector.add a b
+
+let {pub} sub : vec2 -> vec2 -> vec2 :=
+  | a b -> vector.sub a b
+
+let {pub} scale : vec2 -> f64 -> vec2 :=
+  | a b -> vector.scale a b
+
+let {pub} dot : vec2 -> vec2 -> f64 :=
+  | a b -> vector.dot a b
+
+let {pub} cross : vec2 -> vec2 -> f64 :=
+  | a b -> vector.cross a b
+
+let {pub} length_squared : vec2 -> f64 :=
+  | a -> vector.length_squared a
+
+let {pub} length : vec2 -> f64 :=
+  | a -> vector.length a
+
+let {pub} distance : vec2 -> vec2 -> f64 :=
+  | a b -> vector.distance a b
+
+let {pub} normalize : vec2 -> vec2 :=
+  | a -> vector.normalize a
+
+let {pub} lerp : vec2 -> vec2 -> f64 -> vec2 :=
+  | a b c -> vector.lerp a b c
+
+let {pub} reflect : vec2 -> vec2 -> vec2 :=
+  | a b -> vector.reflect a b
+
+let {pub} perpendicular : vec2 -> vec2 :=
+  | a -> vector.perpendicular a
+
+let {pub} segment_intersection : vec2 -> vec2 -> vec2 -> vec2 -> option vec2 :=
+  | a b c d -> vector.segment_intersection a b c d
+
+let {pub} polygon_area : slice vec2 -> f64 / diverge, fail bounds :=
+  | a -> polygon.polygon_area a
+
+let {pub} polygon_contains : slice vec2 -> vec2 -> bool / diverge, fail bounds :=
+  | a b -> polygon.polygon_contains a b
+
+let {pub} triangulate :
+  slice vec2 -> mut (slice u32) -> mut (slice u32) ->
+    u32 / state, diverge, fail bounds :=
+  | a b c -> polygon.triangulate a b c
+
+let {pub} add3 : vec3 -> vec3 -> vec3 :=
+  | a b -> math3d.add3 a b
+
+let {pub} sub3 : vec3 -> vec3 -> vec3 :=
+  | a b -> math3d.sub3 a b
+
+let {pub} scale3 : vec3 -> f64 -> vec3 :=
+  | a b -> math3d.scale3 a b
+
+let {pub} dot3 : vec3 -> vec3 -> f64 :=
+  | a b -> math3d.dot3 a b
+
+let {pub} cross3 : vec3 -> vec3 -> vec3 :=
+  | a b -> math3d.cross3 a b
+
+let {pub} normalize3 : vec3 -> vec3 :=
+  | a -> math3d.normalize3 a
+
+let {pub} quat_normalize : quat -> quat :=
+  | a -> math3d.quat_normalize a
+
+let {pub} quat_multiply : quat -> quat -> quat :=
+  | a b -> math3d.quat_multiply a b
+
+let {pub} rotate_vec3 : quat -> vec3 -> vec3 :=
+  | a b -> math3d.rotate_vec3 a b
+
+let {pub} sweep_circle_circle :
+  vec2 -> vec2 -> f64 -> vec2 -> vec2 -> f64 -> option f64 :=
+  | a b c d e f -> sweep.sweep_circle_circle a b c d e f
+
+let {pub} sweep_sphere_sphere :
+  vec3 -> vec3 -> f64 -> vec3 -> vec3 -> f64 -> option f64 :=
+  | a b c d e f -> sweep.sweep_sphere_sphere a b c d e f
+
+let {pub} sweep_circle_aabb : vec2 -> vec2 -> f64 -> vec2 -> vec2 -> option f64 :=
+  | a b c d e -> sweep.sweep_circle_aabb a b c d e
+
+let {pub} sweep_sphere_aabb : vec3 -> vec3 -> f64 -> vec3 -> vec3 -> option f64 :=
+  | a b c d e -> sweep.sweep_sphere_aabb a b c d e
+
+let {pub} ray_aabb : vec3 -> vec3 -> vec3 -> vec3 -> option hit :=
+  | a b c d -> sweep.ray_aabb a b c d
+
+let {pub} ray_sphere : vec3 -> vec3 -> vec3 -> f64 -> option hit :=
+  | a b c d -> sweep.ray_sphere a b c d
+
+let {pub} circle : vec2 -> vec2 -> f64 -> f64 -> f64 -> f64 -> body :=
+  | a b c d e f -> physics2d.circle a b c d e f
+
+let {pub} static_box : vec2 -> vec2 -> body :=
+  | a b -> physics2d.static_box a b
+
+let {pub} static_circle : vec2 -> f64 -> body :=
+  | a b -> physics2d.static_circle a b
+
+let {pub} dynamic_box : vec2 -> vec2 -> vec2 -> f64 -> f64 -> f64 -> body :=
+  | a b c d e f -> physics2d.dynamic_box a b c d e f
+
+let {pub} put_body : mut (slice body) -> u32 -> body -> () / state, fail bounds :=
+  | a b c -> physics2d.put_body a b c
+
+let {pub} read_body : slice body -> u32 -> (u32, vec2, vec2, f64, f64) / fail bounds :=
+  | a b -> physics2d.read_body a b
+
+let {pub} world_strides : () -> (u64, u64) :=
+  | () -> physics2d.world_strides ()
+
+let {pub} cell_node_stride : () -> u64 :=
+  | () -> broadphase.cell_node_stride ()
+
+let {pub} step_2d :
+  mut (slice body) -> mut (slice constraint) -> slice constraint -> vec2 -> f64 ->
+    f64 -> f64 -> iterations -> bool -> u32 / state, diverge, fail bounds :=
+  | a b c d e f g h i -> solver.step_2d a b c d e f g h i
+
+let {pub} step_2d_grid :
+  mut (slice body) -> mut (slice constraint) -> slice constraint -> mut (slice u32) ->
+    mut (slice cell_node) -> vec2 -> f64 -> f64 -> f64 -> iterations -> bool ->
+    u32 / state, diverge, fail bounds :=
+  | a b c d e f g h i j k -> solver.step_2d_grid a b c d e f g h i j k
+
+let {pub} apply_force : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
+  | a b c -> forces.apply_force a b c
+
+let {pub} apply_torque : mut (slice body) -> u32 -> f64 -> () / state, fail bounds :=
+  | a b c -> forces.apply_torque a b c
+
+let {pub} apply_impulse : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
+  | a b c -> forces.apply_impulse a b c
+
+let {pub} set_bullet : mut (slice body) -> u32 -> u32 -> () / state, fail bounds :=
+  | a b c -> forces.set_bullet a b c
+
+let {pub} set_velocity : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
+  | a b c -> forces.set_velocity a b c
+
+let {pub} set_restitution : mut (slice body) -> u32 -> f64 -> () / state, fail bounds :=
+  | a b c -> forces.set_restitution a b c
+
+let {pub} radial_impulse :
+  mut (slice body) -> vec2 -> f64 -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | a b c d e -> forces.radial_impulse a b c d e
+
+let {pub} entity_stride : () -> u64 :=
+  | () -> ecs.entity_stride ()
+
+let {pub} ecs_spawn :
+  mut (slice entity) -> u32 -> u32 -> vec2 -> vec2 -> i32 -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | a b c d e f g h -> ecs.ecs_spawn a b c d e f g h
+
+let {pub} ecs_read :
+  slice entity -> u32 -> (i32, u32, u32, u32, u32, vec2, vec2) / fail bounds :=
+  | a b -> ecs.ecs_read a b
+
+let {pub} ecs_destroy : mut (slice entity) -> u32 -> () / state, fail bounds :=
+  | a b -> ecs.ecs_destroy a b
+
+let {pub} ecs_damage : mut (slice entity) -> u32 -> i32 -> () / state, fail bounds :=
+  | a b c -> ecs.ecs_damage a b c
+
+let {pub} ecs_sync :
+  mut (slice entity) -> u32 -> vec2 -> vec2 -> () / state, fail bounds :=
+  | a b c d -> ecs.ecs_sync a b c d
+
+let {pub} ecs_query :
+  slice entity -> u32 -> u32 -> mut (slice u32) -> u32 -> u32 ->
+    u32 / state, diverge, fail bounds :=
+  | a b c d e f -> ecs.ecs_query a b c d e f
+
+let {pub} ecs_step :
+  mut (slice entity) -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | a b c -> ecs.ecs_step a b c
+
+let {pub} draw_stride : () -> u64 :=
+  | () -> draw.draw_stride ()
+
+let {pub} set_paint :
+  mut (slice shape2d) -> u32 -> u32 -> u32 -> () / state, fail bounds :=
+  | a b c d -> draw.set_paint a b c d
+
+let {pub} draw_shapes :
+  slice body -> mut (slice shape2d) -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | a b c d -> draw.draw_shapes a b c d
+
+let {pub} sprite_stride : () -> u64 :=
+  | () -> sprite.sprite_stride ()
+
+let {pub} put_sprite :
+  mut (slice sprite) -> u32 -> vec2 -> vec2 -> vec2 -> vec2 -> f64 -> u32 -> f64 ->
+    u32 -> u32 -> u32 -> u32 / state, fail bounds :=
+  | a b c d e f g h i j k l -> sprite.put_sprite a b c d e f g h i j k l
+
+let {pub} survival_stride : () -> u64 :=
+  | () -> survivor.survival_stride ()
+
+let {pub} survivor_init :
+  mut (slice survival) -> mut (slice entity) -> f64 -> f64 ->
+    () / state, diverge, fail bounds :=
+  | a b c d -> survivor.survivor_init a b c d
+
+let {pub} survivor_tick :
+  mut (slice survival) -> mut (slice entity) -> mut (slice u32) -> vec2 -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | a b c d e -> survivor.survivor_tick a b c d e
+
+let {pub} survivor_status :
+  slice survival -> slice entity -> slice u32 ->
+    (u32, u32, u32, i32, u32, u32, u32, u32, u32, u32, u32, vec2)
+      / diverge, fail bounds :=
+  | a b c -> survivor.survivor_status a b c
+
+let {pub} survivor_draw :
+  slice survival -> slice entity -> mut (slice sprite) -> f64 ->
+    u32 / state, diverge, fail bounds :=
+  | a b c d -> draw_run a b c d

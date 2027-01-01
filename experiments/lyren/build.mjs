@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 
 const here = import.meta.dirname;
@@ -18,40 +18,58 @@ if (!binary || !existsSync(binary)) {
   throw new Error(`Run ./x boot in ${checkout}, or set LYR to the path of a bootstrapped lyr`);
 }
 const lyr = resolve(binary);
-const src = join(here, 'src');
+
+// Fetch the library at the commit in xlibs.commit. It cannot be a submodule, because its
+// repository uses SHA-256 and this one SHA-1. Lyren only takes packages inside the workspace.
+const xlibs = join(here, 'xlibs');
+const pinned = readFileSync(join(here, 'xlibs.commit'), 'utf8').trim();
+const git = (...args) => execFileSync('git', ['-C', xlibs, ...args],
+  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+function fetchLibrary() {
+  if (!existsSync(join(xlibs, '.git'))) {
+    mkdirSync(xlibs, { recursive: true });
+    git('init', '-q', '--object-format=sha256');
+    git('remote', 'add', 'origin', 'https://github.com/lyren-lang/xlibs');
+  }
+  // No commit at all means that an earlier fetch failed.
+  if (git('log', '--all', '-1', '--format=%H')) {
+    const branch = git('branch', '--show-current');
+    if (branch || git('status', '--porcelain')) {
+      console.warn(`Using the local xlibs${branch && ' on ' + branch}, not the pinned ${pinned.slice(0, 10)}`);
+      return;
+    }
+    if (git('rev-parse', 'HEAD') === pinned) return;
+  }
+  git('fetch', '-q', '--depth', '1', 'origin', pinned);
+  git('checkout', '-q', '--detach', pinned);
+}
+fetchLibrary();
+
 mkdirSync(out, { recursive: true });
 
-// Only the last module's functions are exported. Keep one unit, split by concern.
-function unit(files) {
-  return ['core.lyr', ...files].map(f => '// ' + f + '\n' + readFileSync(join(src, f), 'utf8')).join('\n');
+// The workspace in .config.lyr resolves the imports of each entry file.
+function build(name, entry, flags) {
+  execFileSync(lyr, ['build', '--dialect', 'full', ...flags, entry, '--out', join(out, name + '.wasm')],
+    { cwd: here, stdio: 'inherit' });
 }
 
-function build(name, files, flags) {
-  const input = name + '.lyr';
-  writeFileSync(join(out, input), unit(files));
-  execFileSync(lyr, ['build', '--dialect', 'full', ...flags, input, '--out', name + '.wasm'],
-    { cwd: out, stdio: 'inherit' });
-}
-
-const loop = ['timestep.lyr', '../frames.lyr'];
 switch (process.argv[2]) {
   case '--jspi':
-    build('jspi', loop, ['--wasm-jspi', '--js']);
+    build('jspi', 'frames.lyr', ['--wasm-jspi', '--js']);
     break;
   case '--poll':
-    build('frames', loop, ['--wasm-poll', '--js']);
+    build('frames', 'frames.lyr', ['--wasm-poll', '--js']);
     break;
   case '--profile':
   case '--bench':
   case undefined: {
     // Per cell: price, two visit words, two three-word heap entries and path index.
     const bytes = 256 * 256 * 40;
-    const files = readdirSync(src).filter(f => f !== 'core.lyr' && f.endsWith('.lyr')).sort();
     const name = process.argv[2]?.slice(2) ?? 'kagura';
-    if (name !== 'kagura') files.push('../bench/bench.lyr');
+    const entry = name === 'kagura' ? 'src/kagura.lyr' : 'bench/bench.lyr';
     const flags = ['--wasm-core', '--import-memory', '--host-buffer', String(bytes), '--types'];
     if (name === 'profile') flags.push('--names');
-    build(name, files, flags);
+    build(name, entry, flags);
     break;
   }
   default:

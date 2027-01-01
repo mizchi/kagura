@@ -1,14 +1,16 @@
 # Kagura のコアを Lyren で動かす
 
-[Lyren](https://github.com/ubugeeei-prod/lyren) で Kagura の計算部分を実装し、
-`env.memory` だけをインポートする `kagura.wasm` を生成する。比較のたびにテスト入力を生成し、
+[Lyren](https://github.com/lyren-lang/lyren) で実装した Kagura の計算部分から、
+`env.memory` だけをインポートする `kagura.wasm` を生成する。
+計算部分は [lyren-lang/xlibs](https://github.com/lyren-lang/xlibs) のパッケージ `kagura_core` にあり、
+ここにはゲーム、描画データ、フレームループと Wasm の入口を置く。比較のたびにテスト入力を生成し、
 このリポジトリの MoonBit 版から期待値を得る。
 公開モジュールやゲーム本体からは使わない。
 
 ## ブラウザで動かす
 
 WebGPU 対応のブラウザ、Node.js 24 以上、pnpm、just、Lyren を使う。
-macOS arm64、Node.js 24.24.0、[Lyren `f6217be1fc`](https://github.com/ubugeeei-prod/lyren/commit/f6217be1fc810ebaa5553492be20fd13a8d97ebca5295e0d141cd0b5eb09fb20) で動作を確認した。
+macOS arm64、Node.js 24.24.0、[Lyren `f6217be1fc`](https://github.com/lyren-lang/lyren/commit/f6217be1fc810ebaa5553492be20fd13a8d97ebca5295e0d141cd0b5eb09fb20) で動作を確認した。
 
 ```sh
 # Kagura のルートから実行。Lyren のチェックアウト先に合わせて変更する。
@@ -50,6 +52,19 @@ ghq で両リポジトリを管理していれば `LYREN_ROOT` は省略でき�
 `PATH` 上の `lyr` の順に探す。プロジェクト用には `workspace-tools` ディレクトリごとコピーする。
 上流の変更を試すには、更新後に `./x boot` して `LYREN_ROOT` を明示すればよい。
 
+### kagura_core を変更する
+
+最初のビルドで、[`xlibs.commit`](xlibs.commit) に書いたコミットの xlibs を `experiments/lyren/xlibs/` に取得する。
+このディレクトリは git の管理対象外。xlibs は SHA-256、このリポジトリは SHA-1 を使うため、submodule にはできない。
+
+1. `experiments/lyren/xlibs/` でブランチを作って編集する。ブランチ上か未コミットの変更がある間は、
+   ビルドがその内容をそのまま使い、警告を表示する。
+2. `just lyren-test` で MoonBit 版と比較し、xlibs に push する。
+3. `xlibs.commit` を新しいコミットに書き換え、`git -C experiments/lyren/xlibs switch --detach` で固定に戻す。
+
+Lyren のほかのプログラムからは `env.deps.kagura_core.random` のようにモジュールごとにインポートできる。
+新しい公開関数を JS から呼ぶには、[`src/kagura.lyr`](src/kagura.lyr) にも呼び出しを加える。
+
 ## Wasm の実行時間を比較する
 
 `just lyren-bench` で MoonBit と Lyren をビルドし、同じ Node.js プロセスで実行する。
@@ -80,14 +95,15 @@ Lyren は作業領域を使い回し、2D 物理の衝突候補の探し方も�
 
 ### 2D 物理の CPU プロファイル
 
-`just lyren-profile` は [Lyren の `--names`](https://github.com/ubugeeei-prod/lyren/pull/7202) を使い、
+`just lyren-profile` は [Lyren の `--names`](https://github.com/lyren-lang/lyren/pull/7202) を使い、
 関数名を含む `output/lyren/profile.wasm` を生成する。通常のベンチとブラウザ用の Wasm は変更しない。
 円 64 個を 120 フレーム更新する処理で 12 回ウォームアップし、続く 512 回を Node.js で計測する。
 毎回、最後の円の高さの合計が MoonBit 版と一致することを確認する。
 
 サンプリング間隔は 200 µs に設定している。表の `self` は、Wasm の関数内で採れたサンプルのうち、
-その関数がスタックの先頭にあった割合を示す。インライン化された `solve` の処理は呼び出し元の
-`passes` に含まれる。呼び出し経路は `output/lyren/pile.cpuprofile` を Chrome DevTools の
+その関数がスタックの先頭にあった割合を示す。名前が残るのは `bench.lyr` の関数だけで、`kagura_core` の関数は `fn_119` のような
+番号で表示される。Lyren は import したモジュールの関数名を結合時に番号へ置き換える。
+呼び出し経路は `output/lyren/pile.cpuprofile` を Chrome DevTools の
 Performance パネルに読み込むと確認できる。
 
 ## 初期化時にメモリを渡す
@@ -165,7 +181,7 @@ ecs.damage(id, 2);
 ecs.step(0); // HP が尽きた実体を回収
 ```
 
-[2D ECS](src/ecs.lyr) の実体は位置を持ち、速度・HP・スプライト・物理ボディを任意で付けられる。
+[2D ECS](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/ecs.lyr) の実体は位置を持ち、速度・HP・スプライト・物理ボディを任意で付けられる。
 タグ 0 は絞り込みなし。容量は最大 4,096 個。ID は下位 12 ビットがスロット、上位 20 ビットが世代。
 `destroy(id)` は即座にスロットを解放する。`body` に物理ボディの添字を指定した実体には
 `ecs.syncTo(world)`、`world.step(dt)`、`ecs.syncFrom(world)` の順に速度の書き込みと位置・速度の
@@ -280,13 +296,13 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 
 | Lyren のソース | 計算内容 |
 |---|---|
-| [random](src/random.lyr)、[timestep](src/timestep.lyr)、[input](src/input.lyr) | シード付き乱数、重み付き抽選、シャッフル、固定時間ステップ、表示間隔に合わせた更新、押下・長押し・解放と PressLatch |
-| [grid](src/grid.lyr)、[pathfind](src/pathfind.lyr) | 距離、直線走査、4 方向の A*、4・8 方向の重み付き探索と経路復元 |
-| [packing](src/packing.lyr) | MaxRects による矩形配置 |
-| [vector](src/vector.lyr)、[polygon](src/polygon.lyr)、[math3d](src/math3d.lyr) | 2D・3D ベクトル、線分交差、多角形の面積・内外判定・三角形分割、クォータニオン |
-| [sweep](src/sweep.lyr) | 移動する円・球と同種の形状または AABB の衝突時刻、3D のレイと球・AABB の交差 |
-| [physics2d](src/physics2d.lyr)、[broadphase](src/broadphase.lyr)、[solver](src/solver.lyr)、[sleep](src/sleep.lyr) | 円と静止・移動する AABB、空間ハッシュによる衝突候補の抽出、TGS Soft、前フレームの接触力積の再利用、摩擦、反発、接触でつながる物体のスリープと復帰 |
-| [forces](src/forces.lyr)、[ccd](src/ccd.lyr) | 外力、力積、トルク、円と円・AABB の連続衝突判定 |
+| [random](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/random.lyr)、[timestep](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/timestep.lyr)、[input](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/input.lyr) | シード付き乱数、重み付き抽選、シャッフル、固定時間ステップ、表示間隔に合わせた更新、押下・長押し・解放と PressLatch |
+| [grid](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/grid.lyr)、[pathfind](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/pathfind.lyr) | 距離、直線走査、4 方向の A*、4・8 方向の重み付き探索と経路復元 |
+| [packing](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/packing.lyr) | MaxRects による矩形配置 |
+| [vector](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/vector.lyr)、[polygon](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/polygon.lyr)、[math3d](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/math3d.lyr) | 2D・3D ベクトル、線分交差、多角形の面積・内外判定・三角形分割、クォータニオン |
+| [sweep](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/sweep.lyr) | 移動する円・球と同種の形状または AABB の衝突時刻、3D のレイと球・AABB の交差 |
+| [physics2d](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/physics2d.lyr)、[broadphase](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/broadphase.lyr)、[solver](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/solver.lyr)、[sleep](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/sleep.lyr) | 円と静止・移動する AABB、空間ハッシュによる衝突候補の抽出、TGS Soft、前フレームの接触力積の再利用、摩擦、反発、接触でつながる物体のスリープと復帰 |
+| [forces](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/forces.lyr)、[ccd](https://github.com/lyren-lang/xlibs/blob/3b05d87462af92530ea573cf7c5da667e6d045dc7833b24526ea3f4f165b5ba8/pkgs/kagura_core/ccd.lyr) | 外力、力積、トルク、円と円・AABB の連続衝突判定 |
 
 グリッドは行優先の一次元配列で、セル番号は `y * width + x`。0 は壁、正の整数は進入コスト。
 `findPath` は各歩をコスト 1 として両端を含む経路を返し、到達不能なら `null` を返す。
@@ -309,8 +325,8 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
   衛星の初期角度と移動速度強化は元の実装と異なる。
   [game.test.ts](web/game.test.ts) は無操作での MoonBit 版の実測値と比較し、移動と強化も検証する。
 - [jspi.test.mjs](jspi.test.mjs) と [poll.test.mjs](poll.test.mjs) は経過時間を変えながら同期実行と非同期実行の更新回数・補間係数・物理状態を比較する。
-- [build.mjs](build.mjs) が `src/*.lyr` を 1 モジュールの `output/lyren/kagura.lyr` にまとめ、
-  `main` を持たないライブラリにコンパイルする。
+- [build.mjs](build.mjs) が [`src/kagura.lyr`](src/kagura.lyr) を `main` を持たないライブラリにコンパイルする。
+  Wasm に出るのはこのファイルの公開関数だけなので、ライブラリの関数を 1 つずつ呼び出している。
   Wasm の SIMD、末尾呼び出し、複数戻り値に対応するランタイムが必要。
 - [wasm.mjs](wasm.mjs) はスライスをバイトオフセットと要素数、レコードをフィールド順の引数に変換する。
   [wasm.test.mjs](wasm.test.mjs) がメモリの受け渡し、容量の境界と拡張後の経路復元を検証する。

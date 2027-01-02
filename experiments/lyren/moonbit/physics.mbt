@@ -35,6 +35,10 @@ fn simulate(
   bullets~ : Array[Int32] = [],
   controls~ : Bool = false,
   iterations~ : (Int32, Int32, Int32) = (4, 1, 0),
+  rods~ : Array[
+    (Int32, Int32, Double, Double, Double, Double, Double, Double, Double),
+  ] = [],
+  pins~ : Array[(Int32, Int32, Double, Double, Double, Double, Double, Double)] = [],
 ) -> Unit {
   let v = @vector.Vec2::new
   let zero = @vector.Vec2::zero()
@@ -79,6 +83,27 @@ fn simulate(
   }
   for i in bullets {
     world.bodies[i] = world.bodies[i].with_bullet()
+  }
+  for (a, b, ax, ay, bx, by, rest_length, hertz, damping_ratio) in rods {
+    world.add_distance_joint({
+      body_a_id: a,
+      body_b_id: b,
+      local_anchor_a: v(ax, ay),
+      local_anchor_b: v(bx, by),
+      rest_length,
+      hertz,
+      damping_ratio,
+    })
+  }
+  for (a, b, ax, ay, bx, by, hertz, damping_ratio) in pins {
+    world.add_revolute_joint({
+      body_a_id: a,
+      body_b_id: b,
+      local_anchor_a: v(ax, ay),
+      local_anchor_b: v(bx, by),
+      hertz,
+      damping_ratio,
+    })
   }
   let frames = []
   for frame in 1..<=120 {
@@ -129,6 +154,8 @@ fn simulate(
       Json(bullets),
       Json(controls),
       Json(iterations),
+      Json(rods),
+      Json(pins),
     ],
     Json(frames),
   )
@@ -157,4 +184,95 @@ fn moving_bodies() -> Unit {
   simulate(wall, [shot], 30.0, bullets=[1])
   simulate([], [shot, target], 30.0, bullets=[0])
   simulate([], [target, shot], 30.0, bullets=[1])
+}
+
+///|
+/// The anchors sit beside the centres, so every body turns and the solver needs
+/// the sine and cosine of its angle.
+fn joints() -> Unit {
+  let floor = [(0.0, -0.5, 9.0, 0.5)]
+  // A soft and a rigid rod on two pendulums, and a rod without length.
+  let bobs = [
+    (2.0, 5.0, 0.0, 0.0, 0.2, 1.0, 0.4, 0.0),
+    (-2.0, 6.0, 0.0, 3.0, 0.3, 2.0, 0.4, 1.5),
+    (-2.0, 6.0, 1.0, 0.0, 0.25, 0.5, 0.4, 0.0),
+  ]
+  simulate([(0.0, 5.0, 0.1, 0.1)], bobs, 30.0, rods=[
+    (0, 1, 0.0, 0.0, 0.1, 0.05, 1.5, 4.0, 0.3),
+    (0, 2, -0.1, 0.1, 0.0, -0.2, 2.0, 0.0, 0.0),
+    (2, 3, 0.0, 0.0, 0.0, 0.0, 0.0, 8.0, 0.7),
+  ])
+  // A chain of planks between two posts falls onto a ball.
+  let posts = [
+    (0.0, -0.5, 9.0, 0.5),
+    (-3.0, 3.0, 0.1, 0.1),
+    (3.0, 3.0, 0.1, 0.1),
+  ]
+  let planks = Array::makei(6, i => {
+    (-2.5 + i.to_double(), 3.0, 0.0, 0.0, 0.4, 0.1, 0.5, 0.3, 0.0)
+  })
+  let links = Array::makei(7, i => {
+    let a = if i == 0 { 1 } else { i + 2 }
+    let b = if i == 6 { 2 } else { i + 3 }
+    let ax = if i == 0 { 0.0 } else { 0.5 }
+    let bx = if i == 6 { 0.0 } else { -0.5 }
+    (a, b, ax, 0.0, bx, 0.0, 0.0, 0.0)
+  })
+  let ball = [(0.3, 4.5, 0.0, -2.0, 0.4, 1.5, 0.4, 2.0)]
+  for iterations in [(4, 1, 0), (3, 2, 1), (1, 4, 0)] {
+    simulate(posts, ball, 30.0, moving_boxes=planks, pins=links, iterations~)
+  }
+  // Both kinds on the same bodies, with forces, another gravity and a bullet.
+  let pair = [
+    (-1.0, 2.0, 4.0, 0.0, 0.3, 0.3, 1.0, 0.3, -6.0),
+    (1.0, 2.0, 0.0, 0.0, 0.5, 0.2, 2.0, 0.3, 9.0),
+  ]
+  for iterations in [(4, 1, 0), (4, 2, 2)] {
+    simulate(
+      floor,
+      [(0.0, 3.0, 0.0, 0.0, 0.25, 0.7, 0.2, 0.0)],
+      30.0,
+      moving_boxes=pair,
+      controls=true,
+      bullets=[3],
+      rods=[(1, 2, 0.3, 0.3, -0.5, 0.0, 1.2, 12.0, 0.5)],
+      pins=[(3, 2, 0.0, -0.6, 0.5, 0.2, 20.0, 1.0)],
+      iterations~,
+    )
+  }
+  // Two bodies that cannot move.
+  simulate(
+    [(0.0, 0.0, 0.5, 0.5), (4.0, 0.0, 0.5, 0.5)],
+    [],
+    30.0,
+    rods=[(0, 1, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0)],
+    pins=[(0, 1, 0.5, 0.0, -0.5, 0.0, 5.0, 1.0)],
+  )
+}
+
+///|
+/// The limit of the reduction in Lyren is 2^19 quarter turns.
+fn angles() -> Unit {
+  let rng = @random.Rng::new(7)
+  let quarter = @math.PI / 2.0
+  let xs = [0.0, 1.0e-300, 1.0e-9, 7.450580596923828e-9, 0.3, 0.78125, 823549.6]
+  for limit in [0.7853981633974483, 3.2, 20.0, 1000.0, 823549.0] {
+    for _ in 0..<800 {
+      xs.push(rng.between(0.0, limit))
+    }
+  }
+  // Close to a multiple of a quarter turn the reduction needs more digits.
+  for n in 1..<400 {
+    let x = n.to_double() * quarter
+    xs.push(x)
+    xs.push(x * (1.0 + 1.0e-15))
+    xs.push(x + 0.7853981633974483)
+  }
+  for n in [1000, 4096, 65535, 354, 103993, 208341, 312689, 524287] {
+    xs.push(n.to_double() * quarter)
+  }
+  for i in 0..<xs.length() {
+    xs.push(-xs[i])
+  }
+  example("angles", Json(xs), Json(xs.map(x => [@math.sin(x), @math.cos(x)])))
 }

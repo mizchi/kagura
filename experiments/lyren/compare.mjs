@@ -55,14 +55,18 @@ function run(name, args) {
     }
     case 'pack': return core.pack(...args);
     case 'world2d': {
-      const [boxes, circles, hertz, moving, bullets, controls, iterations] = args;
+      const [boxes, circles, hertz, moving, bullets, controls, iterations, rods, pins] = args;
       const [substeps, velocityIterations, relaxIterations] = iterations;
       const bodies = [
         ...boxes.map(box => wasm.static_box(...box)),
         ...moving.map(box => wasm.dynamic_box(...box)),
         ...circles.map(circle => wasm.circle(...circle)),
       ];
-      const world = core.world2d(bodies, { hertz, substeps, velocityIterations, relaxIterations });
+      const joints = [
+        ...pins.map(pin => wasm.revolute_joint(...pin)),
+        ...rods.map(rod => wasm.distance_joint(...rod)),
+      ];
+      const world = core.world2d(bodies, { hertz, substeps, velocityIterations, relaxIterations, joints });
       for (const i of bullets) world.setBullet(i, true);
       const last = bodies.length - 1;
       return Array.from({ length: 120 }, (_, i) => {
@@ -84,6 +88,7 @@ function run(name, args) {
         return bodies.map((_, index) => world.read(index));
       });
     }
+    case 'angles': return args.map(x => wasm.sin_cos(x));
     case 'polygon': {
       const [points, probes] = args;
       const crossings = points.slice(3).map((_, i) =>
@@ -127,7 +132,8 @@ function compare(actual, expected, where) {
   expected.forEach((value, i) => compare(actual[i], value, where + '[' + i + ']'));
 }
 
-const output = execFileSync('moon', ['run', 'experiments/lyren/moonbit', '--target', 'js', '--release'], {
+// MoonBit takes the sine from the host on the js target. On Wasm it has its own, as Lyren does.
+const output = execFileSync('moon', ['run', 'experiments/lyren/moonbit', '--target', 'wasm-gc', '--release'], {
   cwd: root, encoding: 'utf8', maxBuffer: 16 << 20,
 });
 const counts = new Map();

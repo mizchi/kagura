@@ -14,7 +14,8 @@ let env.deps.(
   kagura_core.random, kagura_core.timestep, kagura_core.input, kagura_core.grid,
   kagura_core.pathfind, kagura_core.packing, kagura_core.vector, kagura_core.polygon,
   kagura_core.math3d, kagura_core.sweep, kagura_core.physics2d, kagura_core.broadphase,
-  kagura_core.solver, kagura_core.forces, kagura_core.ecs,
+  kagura_core.angle, kagura_core.joints, kagura_core.solver, kagura_core.forces,
+  kagura_core.ecs,
   kagura_core.timestep.(clock, config, step),
   kagura_core.input.(button),
   kagura_core.pathfind.(entry, search, visit),
@@ -24,6 +25,7 @@ let env.deps.(
   kagura_core.sweep.(hit),
   kagura_core.physics2d.(body, constraint),
   kagura_core.broadphase.(cell_node),
+  kagura_core.joints.(joint),
   kagura_core.solver.(iterations),
   kagura_core.ecs.(entity),
 )
@@ -223,16 +225,32 @@ let {pub} world_strides : () -> (u64, u64) :=
 let {pub} cell_node_stride : () -> u64 :=
   | () -> broadphase.cell_node_stride ()
 
+let {pub} sin_cos : f64 -> (f64, f64) / diverge :=
+  | a -> angle.sin_cos a
+
+let {pub} distance_joint : u32 -> u32 -> vec2 -> vec2 -> f64 -> f64 -> f64 -> joint :=
+  | a b c d e f g -> joints.distance_joint a b c d e f g
+
+let {pub} revolute_joint : u32 -> u32 -> vec2 -> vec2 -> f64 -> f64 -> joint :=
+  | a b c d e f -> joints.revolute_joint a b c d e f
+
+let {pub} put_joint : mut (slice joint) -> u32 -> joint -> () / state, fail bounds :=
+  | a b c -> joints.put_joint a b c
+
+let {pub} joint_stride : () -> u64 :=
+  | () -> joints.joint_stride ()
+
 let {pub} step_2d :
-  mut (slice body) -> mut (slice constraint) -> slice constraint -> vec2 -> f64 ->
-    f64 -> f64 -> iterations -> bool -> u32 / state, diverge, fail bounds :=
-  | a b c d e f g h i -> solver.step_2d a b c d e f g h i
+  mut (slice body) -> mut (slice constraint) -> slice constraint -> mut (slice joint) ->
+    vec2 -> f64 -> f64 -> f64 -> iterations -> bool ->
+    u32 / state, diverge, fail bounds :=
+  | a b c d e f g h i j -> solver.step_2d a b c d e f g h i j
 
 let {pub} step_2d_grid :
   mut (slice body) -> mut (slice constraint) -> slice constraint -> mut (slice u32) ->
-    mut (slice cell_node) -> vec2 -> f64 -> f64 -> f64 -> iterations -> bool ->
-    u32 / state, diverge, fail bounds :=
-  | a b c d e f g h i j k -> solver.step_2d_grid a b c d e f g h i j k
+    mut (slice cell_node) -> mut (slice joint) -> vec2 -> f64 -> f64 -> f64 ->
+    iterations -> bool -> u32 / state, diverge, fail bounds :=
+  | a b c d e f g h i j k l -> solver.step_2d_grid a b c d e f g h i j k l
 
 let {pub} apply_force : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
   | a b c -> forces.apply_force a b c

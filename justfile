@@ -681,6 +681,49 @@ odin-test:
 odin-compare *args:
     node experiments/odin/compare.mjs "$@"
 
+# Build the Lyren port, then compare the Wasm exports with Kagura.
+lyren-wasm:
+    node experiments/lyren/build.mjs
+
+lyren-poll: lyren-wasm
+    node experiments/lyren/build.mjs --poll
+    node experiments/lyren/poll.test.mjs
+
+lyren-jspi: lyren-wasm
+    node experiments/lyren/build.mjs --jspi
+    node --test experiments/lyren/jspi.test.mjs
+
+lyren-test: lyren-jspi lyren-poll
+    node experiments/lyren/compare.mjs
+    node --test experiments/lyren/wasm.test.mjs experiments/lyren/web/draw.test.ts experiments/lyren/web/game.test.ts
+
+# Compare identical Wasm workloads, with Blood when its Kagura package is available.
+lyren-bench:
+    node experiments/lyren/build.mjs --bench
+    node experiments/lyren/bench/run.ts
+
+# Sample the Lyren 2D solver with Wasm function names after warm-up.
+lyren-profile:
+    node experiments/lyren/build.mjs --profile
+    node experiments/lyren/bench/profile.ts
+
+# The browser loads only the selected frame loop.
+lyren-web: lyren-jspi lyren-poll
+    pnpm exec vite build experiments/lyren/web --base ./ --assetsInlineLimit 0 --outDir ../../../output/lyren/web --emptyOutDir
+
+# Produce a JSPI-only distribution without generating the poll runtime.
+lyren-web-jspi: lyren-jspi
+    pnpm exec vite build experiments/lyren/web --mode jspi --base ./ --assetsInlineLimit 0 --outDir ../../../output/lyren/jspi-web --emptyOutDir
+
+lyren-dev port="4182": lyren-web
+    pnpm exec vite preview --outDir output/lyren/web --host 127.0.0.1 --port {{port}} --strictPort
+
+lyren-dev-jspi port="4183": lyren-web-jspi
+    pnpm exec vite preview --outDir output/lyren/jspi-web --host 127.0.0.1 --port {{port}} --strictPort
+
+lyren-e2e: lyren-web-jspi lyren-web
+    node --test experiments/lyren/web/browser.test.ts
+
 bench-gate extra="":
     node scripts/bench-gate.ts {{target}} {{extra}}
 

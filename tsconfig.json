@@ -21,6 +21,8 @@
     "cmd/kagura/e2e/*.ts",
     "scripts",
     "e2e",
+    "experiments/lyren/bench/*.ts",
+    "experiments/lyren/web/*.ts",
     "editor/asset-pipeline/builder",
     "benchmarks/idea-to-game/measure.ts"
   ]

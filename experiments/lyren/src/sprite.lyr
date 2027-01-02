@@ -1,0 +1,51 @@
+// web/sprite.wgsl reads four vec4f per sprite. Coordinates are world units,
+// UV rectangles are fractions of the source image measured from the top left.
+let env.core.(
+  array.(slice),
+  effect.(fail, state),
+  failure.(bounds),
+  mem.(mem, mut),
+  num.(f64, u32, u64),
+)
+let env.deps.(kagura_core.numbers.(number), kagura_core.vector.(vec2))
+
+let {pub} sprite_fields := (
+  center   : vec2,
+  size     : vec2,
+  uv       : vec2,
+  extent   : vec2,
+  angle    : f64,
+  rgb      : f64,
+  alpha    : f64,
+  reserved : f64,
+  source   : f64,
+  blend    : f64,
+  target   : f64,
+  padding  : f64,
+)
+
+let {pub} sprite := layout c sprite_fields
+
+let {pub} sprite_stride : () -> u64 :=
+  | () -> mem.size_of sprite
+
+let {pub} put_sprite :
+  mut (slice sprite) -> u32 -> vec2 -> vec2 -> vec2 -> vec2 -> f64 -> u32 -> f64 ->
+    u32 -> u32 -> u32 -> u32 / state, fail bounds :=
+  | out n p size uv extent angle tint alpha source blend target -> (
+    out[n] := sprite (
+      center   := p,
+      size     := size,
+      uv       := uv,
+      extent   := extent,
+      angle    := angle,
+      rgb      := number tint,
+      alpha    := alpha,
+      reserved := 0.0,
+      source   := number source,
+      blend    := number blend,
+      target   := number target,
+      padding  := 0.0
+    );
+    n + 1
+  )

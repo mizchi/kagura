@@ -1,0 +1,49 @@
+// World coordinates, +y up. One shape per record, in painter's order.
+// The host can change paint independently of the interpolated pose.
+let env.core.(
+  array.(slice),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(mem, mut),
+  num.(f64, u32, u64),
+)
+let env.deps.(
+  kagura_core.numbers.(number),
+  kagura_core.physics2d.(body),
+  kagura_core.vector.(lerp, vec2),
+)
+
+let {pub} draw_fields := (
+  center : vec2,
+  half   : vec2,
+  angle  : f64,
+  radius : f64,
+  rgb    : f64,
+  style  : f64,
+)
+
+let {pub} shape2d := layout c draw_fields
+
+let {pub} draw_stride : () -> u64 :=
+  | () -> mem.size_of shape2d
+
+let {pub} set_paint :
+  mut (slice shape2d) -> u32 -> u32 -> u32 -> () / state, fail bounds :=
+  | shapes i rgb style -> (
+    shapes[i].rgb := number rgb;
+    shapes[i].style := number style;
+  )
+
+let {pub} draw_shapes :
+  slice body -> mut (slice shape2d) -> f64 -> u32 -> () / state, diverge, fail bounds :=
+  | bs shapes alpha i when i < slice.len bs -> (
+    let b : body := bs[i];
+    shapes[i].center := lerp b.previous b.p alpha;
+    shapes[i].half := b.half;
+    shapes[i].radius := b.radius;
+    shapes[i].angle := match () with
+      | _ when b.radius > 0.0 -> b.prev_angle + (b.angle - b.prev_angle) * alpha
+      | _                     -> 0.0;
+    draw_shapes bs shapes alpha (i + 1)
+  )
+  | _ _ _ _ -> ()

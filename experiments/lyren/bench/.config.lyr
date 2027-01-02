@@ -1,0 +1,3 @@
+let env.std.build.(package)
+
+let {pub} bench := package (targets := [],)

@@ -1,0 +1,13 @@
+let env.std.build.(full, member, native, profile, workspace)
+
+let dev := profile (name := "dev", backend := native)
+
+let {pub} root := workspace (
+  members := [
+    member (name := "game",        path := "src"),
+    member (name := "bench",       path := "bench"),
+    member (name := "kagura_core", path := "xlibs/pkgs/kagura_core"),
+  ],
+  profiles := [dev],
+  dialect  := full,
+)

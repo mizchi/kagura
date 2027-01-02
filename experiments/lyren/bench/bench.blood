@@ -1,0 +1,29 @@
+namespace compare
+
+@export("bench_rng")
+pub fn bench_rng(seed: i32) -> u32 {
+    let rng = kagura.Rng.new(seed)
+    let sum: u32 = 0
+    for _ in 0..10000u32 { sum += rng.below(100) }
+    sum
+}
+
+@export("bench_pile")
+pub fn bench_pile(frames: u32) -> f64 {
+    let w = kagura.physics2d.pile(64)
+    let sum = 0.0
+    for _ in 0..frames {
+        w.step(kagura.physics2d.FRAME)
+        sum += w.motion[66].y
+    }
+    sum
+}
+
+@export("bench_path")
+pub fn bench_path(goal: u32) -> u32 {
+    let finder = kagura.Pathfinder.new()
+    let path = finder.find(kagura.Grid2D.new(128, 128), 0, goal, { c => true }) ?? []
+    let sum: u32 = 0
+    for c in path { sum += c }
+    sum
+}

@@ -1,0 +1,106 @@
+// All three workloads cross the Wasm boundary only once per invocation.
+let env.core.(
+  array.(slice),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, zero_divisor),
+  mem.(mut),
+  num.(f64, i32, u32, u64),
+)
+let env.deps.(
+  kagura_core.broadphase, kagura_core.physics2d,
+  kagura_core.broadphase.(cell_node),
+  kagura_core.grid.(nowhere),
+  kagura_core.numbers.(number),
+  kagura_core.pathfind.(entry, path, search, search_grid, visit),
+  kagura_core.physics2d.(body, circle, constraint, static_box),
+  kagura_core.random.(rng_below,  rng_seed),
+  kagura_core.solver.(iterations, step_2d_grid),
+  kagura_core.vector.(vec2,       zero2),
+)
+
+// The host lays out its scratch memory with these.
+let {pub} world_strides : () -> (u64, u64) :=
+  | () -> physics2d.world_strides ()
+
+let {pub} cell_node_stride : () -> u64 :=
+  | () -> broadphase.cell_node_stride ()
+
+let {pub} bench_rng : u32 -> i32 / diverge :=
+  | seed -> rng_batch (rng_seed seed) 10000 0
+
+let rng_batch : u32 -> u32 -> i32 -> i32 / diverge :=
+  | _ 0 total -> total
+  | s n total -> (
+    let (next, value) := rng_below s 100;
+    rng_batch next (n - 1) (total + value)
+  )
+
+let {pub} bench_path :
+  mut (slice u32) -> mut (slice visit) -> mut (slice entry) -> mut (slice u32) -> u32 ->
+    u32 / state, diverge, fail bounds, fail zero_divisor :=
+  | grid seen heap order goal -> (
+    open_grid grid 0;
+    let cfg := search (width := 128, goal := goal, budget := nowhere, directions := 4);
+    let _   := search_grid cfg grid[0..slice.len grid] 0 seen heap order;
+    let n   := path seen[0..slice.len seen] goal true order;
+    sum_path order[0..n] 0 0
+  )
+
+let open_grid : mut (slice u32) -> u32 -> () / state, diverge, fail bounds :=
+  | grid i when i < slice.len grid -> (
+    grid[i] := 1;
+    open_grid grid (i + 1)
+  )
+  | _ _ -> ()
+
+let sum_path : slice u32 -> u32 -> u32 -> u32 / diverge :=
+  | cells i total when i < slice.len cells -> sum_path cells (i + 1) (total + cells[i])
+  | _ _ total -> total
+
+// Same initial positions as the MoonBit and Blood pile fixtures.
+let pile_jitter : u32 -> (u32, f64) :=
+  | seed -> (
+    let s := seed * 1664525 + 1013904223;
+    (s, (number (s >> 8) / 8388608.0 - 1.0) * 0.02)
+  )
+
+let pile_rows : mut (slice body) -> u32 -> u32 -> () / state, diverge, fail bounds :=
+  | bs i seed when i < 64 -> (
+    let (s, dx) := pile_jitter seed;
+    let (t, dy) := pile_jitter s;
+    let x := (number (i & 7) - 3.5) * 0.98 + dx;
+    let y := 0.5 + number (i >> 3) * 0.98 + dy;
+    bs[i + 3] := circle (vec2 (x := x, y := y)) zero2 0.5 1.0 0.4 0.0;
+    pile_rows bs (i + 1) t
+  )
+  | _ _ _ -> ()
+
+let pile_frames :
+  mut (slice body) -> mut (slice constraint) -> mut (slice constraint) ->
+    mut (slice u32) -> mut (slice cell_node) -> u32 -> u32 -> f64 ->
+    f64 / state, diverge, fail bounds :=
+  | _ _ _ _ _ _ 0 total -> total
+  | bs cs old table nodes n left total -> (
+    let gravity := vec2 (x := 0.0, y := -9.8);
+    let counts  := iterations (count := 4, velocity := 1, relax := 0);
+    let count   := step_2d_grid bs cs old[0..n] table nodes gravity (
+      1.0 / 60.0
+    ) 30.0 1.0 counts false;
+    let last : body := bs[66];
+    pile_frames bs old cs table nodes count (left - 1) (total + last.p.y)
+  )
+
+let {pub} bench_pile :
+  mut (slice body) -> mut (slice constraint) -> mut (slice constraint) ->
+    mut (slice u32) -> mut (slice cell_node) -> u32 ->
+    f64 / state, diverge, fail bounds :=
+  | bs cs old table nodes frames -> (
+    let half := 8.0 * 0.98 * 0.5;
+    let wall := vec2 (x := 0.5, y := half);
+    bs[0] := static_box (vec2 (x := 0.0, y := -0.5)) (vec2 (x := half + 2.0, y := 0.5));
+    bs[1] := static_box (vec2 (x := 0.0 - half - 0.5, y := half)) wall;
+    bs[2] := static_box (vec2 (x := half + 0.5, y := half)) wall;
+    pile_rows bs 0 0x5eed2d01;
+    pile_frames bs cs old table nodes 0 frames 0.0
+  )

@@ -24,3 +24,5 @@ __pycache__/
 # Generated runtime bundles for per-game editor projects.
 /examples/**/editor/dist/
 .env
+/experiments/lyren/.work/
+/experiments/lyren/xlibs/

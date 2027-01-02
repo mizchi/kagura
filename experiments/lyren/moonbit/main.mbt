@@ -196,6 +196,7 @@ fn main {
   rotated_boxes()
   kinematics()
   worlds3d()
+  turning_worlds3d()
   pile(1, 30.0)
   pile(4, 0.0)
   pile(8, 30.0)

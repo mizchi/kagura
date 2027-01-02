@@ -244,3 +244,26 @@ test('a 3D world checks its input and wakes for a push but not for an empty one'
   assert.throws(() => world.setRestitution(0, 2), RangeError);
   assert.throws(() => world.step(-1), RangeError);
 });
+
+test('a crate in a 3D world comes to lie on a face, slides down a slope and makes room', () => {
+  const { wasm, world3d } = createKagura(module);
+  const floor = wasm.static_block(0, -0.5, 0, 10, 0.5, 10);
+  const half = Math.sin(0.25), turn = [0, 0, half, Math.cos(0.25)];
+  const crate = (x, y) => wasm.crate(x, y, 0, 0, 0, 0, 0.5, 0.5, 0.5, 1, 0.3, ...turn, 0, 0, 0);
+
+  const world = world3d([floor, crate(0, 2)]);
+  for (let i = 0; i < 300; i++) world.step(1 / 60);
+  const rest = world.read(1);
+  assert(Math.abs(rest[2] - 0.5) < 0.02);
+  assert(Math.hypot(...rest.slice(4, 7), ...rest.slice(11)) < 0.05);
+
+  const slope = world3d([wasm.static_crate(0, 0, 0, 10, 0.5, 10, ...turn), crate(0, 1.2)]);
+  for (let i = 0; i < 60; i++) slope.step(1 / 60);
+  assert(slope.read(1)[1] < -0.5);
+  assert(slope.read(1)[2] < 1);
+
+  // One pair of bodies has more contacts than there are pairs.
+  const pair = world3d([crate(0, 0), crate(0.1, 0.9)], { gravity: [0, 0, 0] });
+  assert(pair.step(1 / 60) > 1);
+  assert.throws(() => world3d([crate(0, 0).slice(1)]), TypeError);
+});

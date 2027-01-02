@@ -15,7 +15,8 @@ let env.deps.(
   kagura_core.pathfind, kagura_core.packing, kagura_core.vector, kagura_core.polygon,
   kagura_core.math3d, kagura_core.sweep, kagura_core.physics2d, kagura_core.broadphase,
   kagura_core.angle, kagura_core.joints, kagura_core.solver, kagura_core.forces,
-  kagura_core.ecs, kagura_core.walls,
+  kagura_core.ecs, kagura_core.walls, kagura_core.physics3d, kagura_core.grid3d,
+  kagura_core.solver3d,
   kagura_core.timestep.(clock, config, step),
   kagura_core.input.(button),
   kagura_core.pathfind.(entry, search, visit),
@@ -29,6 +30,8 @@ let env.deps.(
   kagura_core.solver.(iterations),
   kagura_core.ecs.(entity),
   kagura_core.walls.(board),
+  kagura_core.physics3d.(body3, constraint3),
+  kagura_core.grid3d.(cell_node3),
 )
 let env.package.draw
 let env.package.sprite
@@ -311,6 +314,57 @@ let {pub} set_restitution : mut (slice body) -> u32 -> f64 -> () / state, fail b
 let {pub} radial_impulse :
   mut (slice body) -> vec2 -> f64 -> f64 -> u32 -> () / state, diverge, fail bounds :=
   | a b c d e -> forces.radial_impulse a b c d e
+
+let {pub} ball : vec3 -> vec3 -> f64 -> f64 -> f64 -> vec3 -> body3 :=
+  | a b c d e f -> physics3d.ball a b c d e f
+
+let {pub} static_ball : vec3 -> f64 -> body3 :=
+  | a b -> physics3d.static_ball a b
+
+let {pub} block : vec3 -> vec3 -> vec3 -> f64 -> f64 -> body3 :=
+  | a b c d e -> physics3d.block a b c d e
+
+let {pub} static_block : vec3 -> vec3 -> body3 :=
+  | a b -> physics3d.static_block a b
+
+let {pub} put_body3 : mut (slice body3) -> u32 -> body3 -> () / state, fail bounds :=
+  | a b c -> physics3d.put_body3 a b c
+
+let {pub} read_body3 :
+  slice body3 -> u32 -> (u32, vec3, vec3, quat, vec3) / fail bounds :=
+  | a b -> physics3d.read_body3 a b
+
+let {pub} world3_strides : () -> (u64, u64) :=
+  | () -> physics3d.world3_strides ()
+
+let {pub} cell_node3_stride : () -> u64 :=
+  | () -> grid3d.cell_node3_stride ()
+
+let {pub} apply_force3 : mut (slice body3) -> u32 -> vec3 -> () / state, fail bounds :=
+  | a b c -> physics3d.apply_force3 a b c
+
+let {pub} apply_torque3 : mut (slice body3) -> u32 -> vec3 -> () / state, fail bounds :=
+  | a b c -> physics3d.apply_torque3 a b c
+
+let {pub} apply_impulse3 :
+  mut (slice body3) -> u32 -> vec3 -> () / state, fail bounds :=
+  | a b c -> physics3d.apply_impulse3 a b c
+
+let {pub} set_velocity3 : mut (slice body3) -> u32 -> vec3 -> () / state, fail bounds :=
+  | a b c -> physics3d.set_velocity3 a b c
+
+let {pub} set_spin3 : mut (slice body3) -> u32 -> vec3 -> () / state, fail bounds :=
+  | a b c -> physics3d.set_spin3 a b c
+
+let {pub} set_restitution3 :
+  mut (slice body3) -> u32 -> f64 -> () / state, fail bounds :=
+  | a b c -> physics3d.set_restitution3 a b c
+
+let {pub} step_3d :
+  mut (slice body3) -> mut (slice constraint3) -> mut (slice constraint3) ->
+    mut (slice u32) -> mut (slice cell_node3) -> f64 -> vec3 -> f64 -> f64 -> f64 ->
+    iterations -> bool -> u32 / state, diverge, fail bounds :=
+  | a b c d e f g h i j k l -> solver3d.step_3d a b c d e f g h i j k l
 
 let {pub} entity_stride : () -> u64 :=
   | () -> ecs.entity_stride ()

@@ -204,3 +204,43 @@ test('large sparse worlds retain valid draw views and detect the last pair', () 
   assert.equal(view[1], world.read(0)[2]);
   assert.ok(world.read(1024)[3] > 0);
 });
+
+test('a 3D world grows for a wide floor and refuses one that covers too many cells', () => {
+  const { wasm, world3d } = createKagura(module);
+  const ball = wasm.ball(20, 0.5, -20, 0, 0, 0, 0.5, 1, 0.4, 0, 0, 0);
+  const world = world3d([wasm.static_block(0, -0.5, 0, 50, 0.5, 50), ball]);
+  const contacts = Array.from({ length: 60 }, () => world.step(1 / 60));
+  assert.equal(Math.max(...contacts), 1);
+  assert.equal(contacts.at(-1), 0); // The ball sleeps.
+  assert.equal(world.read(1)[0], 1);
+  assert(Math.abs(world.read(1)[2] - 0.5) < 0.01);
+
+  const vast = world3d([wasm.static_block(0, -0.5, 0, 5000, 0.5, 5000), ball]);
+  const before = vast.read(1);
+  assert.throws(() => vast.step(1 / 60), RangeError);
+  assert.deepEqual(vast.read(1), before);
+  const coarse = world3d([wasm.static_block(0, -0.5, 0, 5000, 0.5, 5000), ball], { cell: 100 });
+  coarse.step(1 / 60);
+  assert.equal(coarse.step(1 / 60), 1);
+});
+
+test('a 3D world checks its input and wakes for a push but not for an empty one', () => {
+  const { wasm, world3d } = createKagura(module);
+  const ball = wasm.ball(0, 0, 0, 0, 0, 0, 0.5, 1, 0, 0, 0, 0);
+  const world = world3d([ball], { gravity: [0, 0, 0] });
+  for (let i = 0; i < 60; i++) world.step(1 / 60);
+  world.applyForce(0, [0, 0, 0]);
+  assert.equal(world.read(0)[0], 1);
+  world.applyTorque(0, [0, 1, 0]);
+  world.step(1 / 60);
+  assert.equal(world.read(0)[0], 0);
+  assert(world.read(0)[12] > 0);
+  assert.equal(world.step(0), 0);
+  assert.throws(() => world3d([ball], { cell: 0 }), RangeError);
+  assert.throws(() => world3d([ball], { substeps: 0 }), RangeError);
+  assert.throws(() => world3d([[1, 2, 3]]), TypeError);
+  assert.throws(() => world.applyForce(1, [1, 0, 0]), RangeError);
+  assert.throws(() => world.setVelocity(0, [NaN, 0, 0]), TypeError);
+  assert.throws(() => world.setRestitution(0, 2), RangeError);
+  assert.throws(() => world.step(-1), RangeError);
+});

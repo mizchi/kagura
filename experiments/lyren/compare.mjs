@@ -113,6 +113,37 @@ function run(name, args) {
         return bodies.map((_, index) => world.read(index));
       });
     }
+    case 'world3d': {
+      const [blocks, rocks, crates, balls, settings, controls, stores] = args;
+      const [gravity, cell, hertz, substeps, velocityIterations, relaxIterations] = settings;
+      const bodies = [
+        ...blocks.map(b => wasm.static_block(...b)), ...rocks.map(b => wasm.static_ball(...b)),
+        ...crates.map(b => wasm.block(...b)), ...balls.map(b => wasm.ball(...b)),
+      ];
+      const world = core.world3d(bodies, { gravity, cell, hertz, substeps, velocityIterations, relaxIterations });
+      const last = bodies.length - 1;
+      const frames = [];
+      for (let frame = 1; frame <= 180; frame++) {
+        if (controls) {
+          switch (frame) {
+            case 1:
+              world.applyForce(last, [25, 42, -8]);
+              world.applyForce(last, [-5, 1, 3]);
+              world.applyTorque(last, [3.5, -1, 2]);
+              world.setSpin(last - 1, [0.6, 0, 0.2]);
+              break;
+            case 4: world.applyImpulse(last, [-0.25, 1.2, 0.5]); break;
+            case 20: world.applyForce(last, [500, 1000, 1]); break;
+            case 130: world.setGravity([2, 4, -1]); break;
+            case 142: world.setVelocity(last, [-3, 1.5, 2]); break;
+          }
+        }
+        if (frame === 20) world.step(0);
+        world.step(1 / 60);
+        if (frame % stores === 0) frames.push(bodies.map((_, i) => world.read(i)));
+      }
+      return frames;
+    }
     case 'angles': return args.map(x => wasm.sin_cos(x));
     case 'polygon': {
       const [points, probes] = args;
@@ -159,7 +190,7 @@ function compare(actual, expected, where) {
 
 // MoonBit takes the sine from the host on the js target. On Wasm it has its own, as Lyren does.
 const output = execFileSync('moon', ['run', 'experiments/lyren/moonbit', '--target', 'wasm-gc', '--release'], {
-  cwd: root, encoding: 'utf8', maxBuffer: 16 << 20,
+  cwd: root, encoding: 'utf8', maxBuffer: 32 << 20,
 });
 const counts = new Map();
 for (const line of output.trim().split('\n')) {

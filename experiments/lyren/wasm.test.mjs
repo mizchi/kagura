@@ -267,3 +267,25 @@ test('a crate in a 3D world comes to lie on a face, slides down a slope and make
   assert(pair.step(1 / 60) > 1);
   assert.throws(() => world3d([crate(0, 0).slice(1)]), TypeError);
 });
+
+test('3D joints hold bodies together in any order and refuse bodies that do not exist', () => {
+  const { wasm: w, world3d } = createKagura(module);
+  const ball = (x, y) => w.ball(x, y, 0, 0, 0, 0, 0.3, 1, 0.3, 0, 0, 0);
+  const bodies = [w.static_ball(0, 5, 0, 0.1), ball(2, 5), ball(3, 5)];
+  const rod = w.distance_joint3(0, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0);
+  const pin = w.ball_joint3(1, 2, 0.5, 0, 0, -0.5, 0, 0, 0, 0);
+  const worlds = [[rod, pin], [pin, rod]].map(joints => world3d(bodies, { joints }));
+  for (const world of worlds) for (let i = 0; i < 120; i++) world.step(1 / 60);
+  const [first, second] = worlds.map(world => bodies.map((_, i) => world.read(i)));
+  assert.deepEqual(first, second);
+  const [, x, y, z] = first[1];
+  assert(Math.abs(Math.hypot(x, y - 5, z) - 2) < 0.05);
+
+  const joints = (...list) => () => world3d(bodies, { joints: list });
+  assert.throws(joints(w.distance_joint3(0, 3, 0, 0, 0, 0, 0, 0, 2, 0, 0)), RangeError);
+  assert.throws(joints(w.distance_joint3(1, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0)), RangeError);
+  assert.throws(joints(w.distance_joint3(0, 1, 0, 0, 0, 0, 0, 0, -2, 0, 0)), RangeError);
+  assert.throws(joints(w.ball_joint3(0, 1, 0, 0, 0, 0, 0, 0, -1, 0)), RangeError);
+  assert.throws(joints(w.ball_joint3(0, 1, NaN, 0, 0, 0, 0, 0, 0, 0)), TypeError);
+  assert.throws(joints(bodies[1]), TypeError);
+});

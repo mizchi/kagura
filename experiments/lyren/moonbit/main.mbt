@@ -197,6 +197,7 @@ fn main {
   kinematics()
   worlds3d()
   turning_worlds3d()
+  joints3d()
   pile(1, 30.0)
   pile(4, 0.0)
   pile(8, 30.0)

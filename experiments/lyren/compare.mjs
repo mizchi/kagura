@@ -114,14 +114,15 @@ function run(name, args) {
       });
     }
     case 'world3d': {
-      const [blocks, rocks, crates, balls, slopes, turning, settings, controls, stores] = args;
+      const [blocks, rocks, crates, balls, slopes, turning, rods, pins, settings, controls, stores] = args;
       const [gravity, cell, hertz, substeps, velocityIterations, relaxIterations] = settings;
       const bodies = [
         ...blocks.map(b => wasm.static_block(...b)), ...rocks.map(b => wasm.static_ball(...b)),
         ...crates.map(b => wasm.block(...b)), ...balls.map(b => wasm.ball(...b)),
         ...slopes.map(b => wasm.static_crate(...b)), ...turning.map(b => wasm.crate(...b)),
       ];
-      const world = core.world3d(bodies, { gravity, cell, hertz, substeps, velocityIterations, relaxIterations });
+      const joints = [...pins.map(pin => wasm.ball_joint3(...pin)), ...rods.map(rod => wasm.distance_joint3(...rod))];
+      const world = core.world3d(bodies, { gravity, cell, hertz, substeps, velocityIterations, relaxIterations, joints });
       const last = bodies.length - 1;
       const frames = [];
       for (let frame = 1; frame <= 180; frame++) {

@@ -1,5 +1,6 @@
 type Point = readonly [number, number, number];
 type Body = readonly number[];
+type Joint = readonly number[];
 type Command = (...args: number[]) => number;
 type Query = (...args: number[]) => readonly number[];
 /** The exports used here. The generated types are not in the repository. */
@@ -7,6 +8,8 @@ interface Exports {
   memory: WebAssembly.Memory;
   world3_strides(): readonly [bigint, bigint];
   cell_node3_stride(): bigint;
+  joint3_stride(): bigint;
+  put_joint3: Command;
   put_body3: Command;
   read_body3: Query;
   apply_force3: Command;
@@ -27,6 +30,8 @@ interface Options {
   substeps?: number;
   velocityIterations?: number;
   relaxIterations?: number;
+  /** Of distance_joint3 and ball_joint3. Bodies with a joint still collide. */
+  joints?: readonly Joint[];
 }
 
 const NOWHERE = 0xffffffff;
@@ -52,7 +57,7 @@ function count(n: number, least: number): number {
 /** A world of bodies such as ball, block and crate with its own memory. */
 export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
   gravity = [0, -9.8, 0], cell = 1, hertz = 30, damping = 1,
-  substeps = 4, velocityIterations = 1, relaxIterations = 0,
+  substeps = 4, velocityIterations = 1, relaxIterations = 0, joints = [],
 }: Options = {}) {
   let [gx, gy, gz] = triple(gravity);
   let last = [gx, gy, gz];
@@ -66,7 +71,8 @@ export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
   const [bodyBytes, contactBytes] = wasm.world3_strides().map(Number);
   const nodeBytes = Number(wasm.cell_node3_stride());
   // Two lists of contacts take turns as those of this step and of the one before.
-  const first = base + size * bodyBytes;
+  const jointBase = base + size * bodyBytes;
+  const first = jointBase + joints.length * Number(wasm.joint3_stride());
   // Two crates can touch at four points.
   const most = Math.max(1, 2 * size * (size - 1));
   let pairs = Math.min(most, 8 * size + 16);
@@ -104,6 +110,18 @@ export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
     checked(wasm.put_body3(base, size, i, ...body));
   }
 
+  // Like MoonBit, solve the rods before the pins.
+  const links = [...joints].sort((a, b) => a[2] - b[2]);
+  for (const [i, joint] of links.entries()) {
+    if (joint?.length !== wasm.put_joint3.length - 3 || !Array.from(joint).every(Number.isFinite)) {
+      throw new TypeError('Expected a finite distance_joint3 or ball_joint3');
+    }
+    const [a, b] = joint;
+    if (body(a) === body(b)) throw new RangeError('A joint needs two bodies');
+    if (joint.slice(9, 12).some(n => n < 0)) throw new RangeError('Invalid joint spring');
+    checked(wasm.put_joint3(jointBase, links.length, i, ...joint));
+  }
+
   function body(i: number): number {
     if (!Number.isInteger(i) || i < 0 || i >= size) throw new RangeError('Invalid body index');
     return i;
@@ -132,7 +150,7 @@ export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
       for (;;) {
         const { table, slots, nodes } = layout();
         const [n] = checked(wasm.step_3d(base, size, list(front), pairs, list(1 - front), contacts,
-          table, slots, nodes, cells, cell, gx, gy, gz, dt, hertz, damping,
+          table, slots, nodes, cells, jointBase, links.length, cell, gx, gy, gz, dt, hertz, damping,
           substeps, velocityIterations, relaxIterations, Number(turned)));
         if (n >>> 0 !== NOWHERE) {
           contacts = n;

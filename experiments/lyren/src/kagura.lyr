@@ -16,7 +16,7 @@ let env.deps.(
   kagura_core.math3d, kagura_core.sweep, kagura_core.physics2d, kagura_core.broadphase,
   kagura_core.angle, kagura_core.joints, kagura_core.solver, kagura_core.forces,
   kagura_core.ecs, kagura_core.walls, kagura_core.physics3d, kagura_core.grid3d,
-  kagura_core.solver3d,
+  kagura_core.joints3d, kagura_core.solver3d,
   kagura_core.timestep.(clock, config, step),
   kagura_core.input.(button),
   kagura_core.pathfind.(entry, search, visit),
@@ -32,6 +32,7 @@ let env.deps.(
   kagura_core.walls.(board),
   kagura_core.physics3d.(body3, constraint3),
   kagura_core.grid3d.(cell_node3),
+  kagura_core.joints3d.(joint3),
 )
 let env.package.draw
 let env.package.sprite
@@ -368,9 +369,21 @@ let {pub} set_restitution3 :
 
 let {pub} step_3d :
   mut (slice body3) -> mut (slice constraint3) -> mut (slice constraint3) ->
-    mut (slice u32) -> mut (slice cell_node3) -> f64 -> vec3 -> f64 -> f64 -> f64 ->
-    iterations -> bool -> u32 / state, diverge, fail bounds :=
-  | a b c d e f g h i j k l -> solver3d.step_3d a b c d e f g h i j k l
+    mut (slice u32) -> mut (slice cell_node3) -> mut (slice joint3) -> f64 -> vec3 ->
+    f64 -> f64 -> f64 -> iterations -> bool -> u32 / state, diverge, fail bounds :=
+  | a b c d e f g h i j k l m -> solver3d.step_3d a b c d e f g h i j k l m
+
+let {pub} distance_joint3 : u32 -> u32 -> vec3 -> vec3 -> f64 -> f64 -> f64 -> joint3 :=
+  | a b c d e f g -> joints3d.distance_joint3 a b c d e f g
+
+let {pub} ball_joint3 : u32 -> u32 -> vec3 -> vec3 -> f64 -> f64 -> joint3 :=
+  | a b c d e f -> joints3d.ball_joint3 a b c d e f
+
+let {pub} put_joint3 : mut (slice joint3) -> u32 -> joint3 -> () / state, fail bounds :=
+  | a b c -> joints3d.put_joint3 a b c
+
+let {pub} joint3_stride : () -> u64 :=
+  | () -> joints3d.joint3_stride ()
 
 let {pub} entity_stride : () -> u64 :=
   | () -> ecs.entity_stride ()

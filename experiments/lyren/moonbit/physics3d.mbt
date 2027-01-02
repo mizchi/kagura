@@ -14,6 +14,13 @@ type Crate3 = (
 )
 
 ///|
+/// Two bodies and an anchor in each, then for a rod its length, and last hertz and damping.
+type Rod3 = (Int32, Int32, Point3, Point3, Double, Double, Double)
+
+///|
+type Pin3 = (Int32, Int32, Point3, Point3, Double, Double)
+
+///|
 priv struct Scene3D {
   blocks : Array[(Point3, Point3)]
   rocks : Array[(Point3, Double)]
@@ -23,6 +30,8 @@ priv struct Scene3D {
   balls : Array[(Point3, Point3, Double, Double, Double, Point3)]
   slopes : Array[(Point3, Point3, @math3d.Quaternion)]
   turning : Array[Crate3]
+  rods : Array[Rod3]
+  pins : Array[Pin3]
   gravity : Point3
   cell : Double
   hertz : Double
@@ -41,6 +50,8 @@ fn Scene3D::new(
   balls~ : Array[(Point3, Point3, Double, Double, Double, Point3)] = [],
   slopes~ : Array[(Point3, Point3, @math3d.Quaternion)] = [],
   turning~ : Array[Crate3] = [],
+  rods~ : Array[Rod3] = [],
+  pins~ : Array[Pin3] = [],
   gravity~ : Point3 = (0.0, -9.8, 0.0),
   cell~ : Double = 1.0,
   hertz~ : Double = 30.0,
@@ -55,6 +66,8 @@ fn Scene3D::new(
     balls,
     slopes,
     turning,
+    rods,
+    pins,
     gravity,
     cell,
     hertz,
@@ -155,6 +168,27 @@ fn Scene3D::world(self : Scene3D) -> @physics3d.PhysicsWorld {
       .with_velocity(vec3(v))
     world.add_body({ ..b, rotation, angular_velocity: vec3(spin), })
   }
+  for (a, b, at_a, at_b, rest_length, hertz, damping_ratio) in self.rods {
+    world.add_distance_joint({
+      body_a_id: a,
+      body_b_id: b,
+      local_anchor_a: vec3(at_a),
+      local_anchor_b: vec3(at_b),
+      rest_length,
+      hertz,
+      damping_ratio,
+    })
+  }
+  for (a, b, at_a, at_b, hertz, damping_ratio) in self.pins {
+    world.add_ball_joint({
+      body_a_id: a,
+      body_b_id: b,
+      local_anchor_a: vec3(at_a),
+      local_anchor_b: vec3(at_b),
+      hertz,
+      damping_ratio,
+    })
+  }
   world
 }
 
@@ -243,6 +277,24 @@ fn Scene3D::run(self : Scene3D) -> Unit {
             ..turn(b.5),
             ..flat(b.6),
           ]
+        }),
+      ),
+      Json(
+        self.rods.map(j => {
+          [
+            j.0.to_double(),
+            j.1.to_double(),
+            ..flat(j.2),
+            ..flat(j.3),
+            j.4,
+            j.5,
+            j.6,
+          ]
+        }),
+      ),
+      Json(
+        self.pins.map(j => {
+          [j.0.to_double(), j.1.to_double(), ..flat(j.2), ..flat(j.3), j.4, j.5]
         }),
       ),
       [
@@ -594,4 +646,125 @@ fn turning_worlds3d() -> Unit {
   for speed in [5.0, 6.0, 7.0] {
     crush(speed)
   }
+}
+
+///|
+fn joints3d() -> Unit {
+  let still = (0.0, 0.0, 0.0)
+  let floor = [((0.0, -0.5, 0.0), (12.0, 0.5, 12.0))]
+  let post = (x : Double) => ((x, 6.0, 0.0), 0.1)
+  let ball = (x : Double, y : Double, z : Double, mass : Double) => {
+    ((x, y, z), still, 0.3, mass, 0.4, still)
+  }
+  // From three posts: a rigid rod, a spring, and a rod that starts without a length.
+  for iterations in [(4, 1, 0), (3, 2, 1)] {
+    Scene3D::new(
+      rocks=[post(-4.0), post(0.0), post(4.0)],
+      balls=[
+        ball(-2.0, 6.0, 0.5, 1.0),
+        ball(0.5, 4.0, 1.0, 2.0),
+        ball(4.0, 6.0, 0.0, 1.0),
+      ],
+      rods=[
+        (0, 3, still, still, 2.0, 0.0, 0.0),
+        (1, 4, still, (0.1, 0.3, -0.1), 2.0, 2.0, 0.3),
+        (2, 5, still, still, 1.5, 4.0, 1.0),
+      ],
+      iterations~,
+      controls=true,
+    ).run()
+    // Pins beside the centre, rigid and soft, with a light and a heavy body.
+    Scene3D::new(
+      rocks=[post(-4.0), post(0.0), post(4.0)],
+      balls=[ball(-2.0, 6.0, 0.5, 0.05), ball(1.0, 5.0, 1.0, 8.0)],
+      turning=[
+        (
+          (5.0, 5.0, 0.3),
+          still,
+          (0.9, 0.2, 0.4),
+          1.0,
+          0.4,
+          around((1.0, 2.0, 0.3), 0.8),
+          (1.0, -2.0, 3.0),
+        ),
+      ],
+      pins=[
+        (0, 3, still, (-2.0, 0.1, 0.0), 0.0, 0.0),
+        (1, 4, (0.0, -0.3, 0.0), (-1.0, 0.5, -1.0), 3.0, 0.2),
+        (2, 5, still, (-0.9, 0.2, 0.4), 0.0, 1.0),
+      ],
+      iterations~,
+      controls=true,
+    ).run()
+  }
+  // A rod and two pins that pull on the same bodies: the rods come first.
+  Scene3D::new(
+    rocks=[post(0.0), post(4.0)],
+    balls=[ball(1.5, 5.0, 0.0, 1.0), ball(3.0, 4.5, 0.4, 0.3)],
+    rods=[(2, 3, (0.1, 0.0, 0.2), still, 1.2, 0.0, 0.0)],
+    pins=[
+      (0, 2, still, (-1.5, 1.0, 0.0), 0.0, 0.0),
+      (1, 3, still, (1.0, 1.5, -0.4), 0.0, 0.0),
+    ],
+  ).run()
+  // A chain of boxes between two posts falls slack on a ball, and a loose one on the floor.
+  let link = (i : Int32, y : Double, z : Double) => {
+    (
+      (i.to_double() * 0.9 - 3.15, y, z),
+      still,
+      (0.4, 0.1, 0.15),
+      0.5,
+      0.5,
+      upright3,
+      still,
+    )
+  }
+  let hinge = (a : Int32) => {
+    (a, a + 1, (0.45, 0.0, 0.0), (-0.45, 0.0, 0.0), 0.0, 0.0)
+  }
+  let chain = Array::makei(7, i => hinge(i + 4))
+  Scene3D::new(
+    blocks=floor,
+    rocks=[((-3.6, 4.0, 0.0), 0.05), ((3.3, 4.0, 0.0), 0.05)],
+    balls=[((0.2, 2.5, 0.1), still, 0.6, 1.0, 0.4, still)],
+    turning=[
+      ..Array::makei(8, i => link(i, 4.0, 0.0)),
+      ..Array::makei(5, i => link(i, 2.0 + 0.3 * i.to_double(), 3.0)),
+    ],
+    pins=[
+      (1, 4, still, (-0.45, 0.0, 0.0), 0.0, 0.0),
+      ..chain,
+      (11, 2, (0.45, 0.0, 0.0), still, 5.0, 0.7),
+      ..Array::makei(4, i => hinge(i + 12)),
+    ],
+    every=3,
+  ).run()
+  // Joints that hold nothing or cannot turn what they hold: two fixed bodies, two blocks,
+  // and a block on a ball. A pair that sleeps is pulled by a third body.
+  Scene3D::new(
+    blocks=floor,
+    rocks=[((-8.0, 3.0, 0.0), 0.2), ((-7.0, 3.0, 0.0), 0.2)],
+    crates=[
+      ((-4.0, 1.5, 0.0), still, (0.4, 0.4, 0.4), 1.0, 0.3),
+      ((-3.0, 2.5, 0.0), still, (0.3, 0.4, 0.3), 2.0, 0.3),
+      ((0.0, 2.0, 0.0), still, (0.4, 0.2, 0.4), 1.0, 0.3),
+    ],
+    balls=[
+      ball(0.0, 3.0, 0.2, 1.0),
+      ball(5.0, 0.3, 0.0, 1.0),
+      ball(6.0, 0.3, 0.0, 1.0),
+      ((6.0, 9.0, 0.0), (1.0, 0.0, 0.5), 0.3, 3.0, 0.4, still),
+    ],
+    rods=[
+      (1, 2, still, still, 1.5, 0.0, 0.0),
+      (3, 4, (0.4, 0.4, 0.0), still, 1.0, 0.0, 0.0),
+      (7, 8, still, still, 1.0, 0.0, 0.0),
+      (8, 9, still, still, 8.0, 1.0, 0.1),
+    ],
+    pins=[
+      (2, 1, (0.5, 0.0, 0.0), (-0.5, 0.0, 0.0), 0.0, 0.0),
+      (5, 6, (0.0, 0.5, 0.0), (0.0, -0.5, 0.0), 0.0, 0.0),
+    ],
+    controls=true,
+  ).run()
 }

@@ -327,6 +327,12 @@ let {pub} block : vec3 -> vec3 -> vec3 -> f64 -> f64 -> body3 :=
 let {pub} static_block : vec3 -> vec3 -> body3 :=
   | a b -> physics3d.static_block a b
 
+let {pub} crate : vec3 -> vec3 -> vec3 -> f64 -> f64 -> quat -> vec3 -> body3 :=
+  | a b c d e f g -> physics3d.crate a b c d e f g
+
+let {pub} static_crate : vec3 -> vec3 -> quat -> body3 :=
+  | a b c -> physics3d.static_crate a b c
+
 let {pub} put_body3 : mut (slice body3) -> u32 -> body3 -> () / state, fail bounds :=
   | a b c -> physics3d.put_body3 a b c
 

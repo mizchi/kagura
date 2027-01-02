@@ -49,7 +49,7 @@ function count(n: number, least: number): number {
   return n;
 }
 
-/** A world of ball, static_ball, block and static_block bodies with its own memory. */
+/** A world of bodies such as ball, block and crate with its own memory. */
 export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
   gravity = [0, -9.8, 0], cell = 1, hertz = 30, damping = 1,
   substeps = 4, velocityIterations = 1, relaxIterations = 0,
@@ -67,8 +67,9 @@ export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
   const nodeBytes = Number(wasm.cell_node3_stride());
   // Two lists of contacts take turns as those of this step and of the one before.
   const first = base + size * bodyBytes;
-  const allPairs = Math.max(1, size * (size - 1) / 2);
-  let pairs = Math.min(allPairs, 8 * size + 16);
+  // Two crates can touch at four points.
+  const most = Math.max(1, 2 * size * (size - 1));
+  let pairs = Math.min(most, 8 * size + 16);
   let cells = 16 * size + 64;
   let contacts = 0;
   let front = 0;
@@ -87,7 +88,7 @@ export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
   function expand() {
     if (cells * 2 > MAX_CELLS) throw new RangeError('The bodies cover too many cells');
     const from = list(1 - front);
-    pairs = Math.min(allPairs, pairs * 2);
+    pairs = Math.min(most, pairs * 2);
     cells *= 2;
     reserve();
     const to = list(1 - front);

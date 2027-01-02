@@ -2,6 +2,18 @@
 type Point3 = (Double, Double, Double)
 
 ///|
+/// Position, velocity, half size, mass, friction, rotation and spin of a box that turns.
+type Crate3 = (
+  Point3,
+  Point3,
+  Point3,
+  Double,
+  Double,
+  @math3d.Quaternion,
+  Point3,
+)
+
+///|
 priv struct Scene3D {
   blocks : Array[(Point3, Point3)]
   rocks : Array[(Point3, Double)]
@@ -9,6 +21,8 @@ priv struct Scene3D {
   crates : Array[(Point3, Point3, Point3, Double, Double)]
   /// Position, velocity, radius, mass, friction and spin.
   balls : Array[(Point3, Point3, Double, Double, Double, Point3)]
+  slopes : Array[(Point3, Point3, @math3d.Quaternion)]
+  turning : Array[Crate3]
   gravity : Point3
   cell : Double
   hertz : Double
@@ -25,6 +39,8 @@ fn Scene3D::new(
   rocks~ : Array[(Point3, Double)] = [],
   crates~ : Array[(Point3, Point3, Point3, Double, Double)] = [],
   balls~ : Array[(Point3, Point3, Double, Double, Double, Point3)] = [],
+  slopes~ : Array[(Point3, Point3, @math3d.Quaternion)] = [],
+  turning~ : Array[Crate3] = [],
   gravity~ : Point3 = (0.0, -9.8, 0.0),
   cell~ : Double = 1.0,
   hertz~ : Double = 30.0,
@@ -37,6 +53,8 @@ fn Scene3D::new(
     rocks,
     crates,
     balls,
+    slopes,
+    turning,
     gravity,
     cell,
     hertz,
@@ -54,6 +72,11 @@ fn vec3(p : Point3) -> @math3d.Vec3 {
 ///|
 fn flat(p : Point3) -> Array[Double] {
   [p.0, p.1, p.2]
+}
+
+///|
+fn turn(q : @math3d.Quaternion) -> Array[Double] {
+  [q.x, q.y, q.z, q.w]
 }
 
 ///|
@@ -109,6 +132,28 @@ fn Scene3D::world(self : Scene3D) -> @physics3d.PhysicsWorld {
       .with_friction(friction)
       .with_velocity(vec3(v))
     world.add_body({ ..b, angular_velocity: vec3(spin), })
+  }
+  let turning = half => {
+    @physics3d.ColliderShape::BoxShape(half_extents=vec3(half), offset=zero)
+  }
+  for (p, half, rotation) in self.slopes {
+    let b = @physics3d.RigidBody::new_static(
+      world.body_count(),
+      vec3(p),
+      turning(half),
+    )
+    world.add_body({ ..b, rotation, })
+  }
+  for (p, v, half, mass, friction, rotation, spin) in self.turning {
+    let b = @physics3d.RigidBody::new_dynamic(
+        world.body_count(),
+        vec3(p),
+        mass,
+        turning(half),
+      )
+      .with_friction(friction)
+      .with_velocity(vec3(v))
+    world.add_body({ ..b, rotation, angular_velocity: vec3(spin), })
   }
   world
 }
@@ -184,6 +229,20 @@ fn Scene3D::run(self : Scene3D) -> Unit {
       Json(
         self.balls.map(b => {
           [..flat(b.0), ..flat(b.1), b.2, b.3, b.4, ..flat(b.5)]
+        }),
+      ),
+      Json(self.slopes.map(b => [..flat(b.0), ..flat(b.1), ..turn(b.2)])),
+      Json(
+        self.turning.map(b => {
+          [
+            ..flat(b.0),
+            ..flat(b.1),
+            ..flat(b.2),
+            b.3,
+            b.4,
+            ..turn(b.5),
+            ..flat(b.6),
+          ]
         }),
       ),
       [
@@ -365,4 +424,174 @@ fn worlds3d() -> Unit {
     ],
     gravity=still,
   ).run()
+}
+
+///|
+let upright3 : @math3d.Quaternion = @math3d.Quaternion::identity()
+
+///|
+fn around(axis : Point3, angle : Double) -> @math3d.Quaternion {
+  @math3d.Quaternion::from_axis_angle(vec3(axis).normalize(), angle)
+}
+
+///|
+/// Boxes of random size and turn, some long and thin, thrown with balls and blocks into
+/// a pit with a sloping rock in it.
+fn tumble(seed : Int32, speed~ : Double, every~ : Int32 = 5) -> Unit {
+  let r = @random.Rng::new(seed)
+  let point = (size : Double) => {
+    let x = r.between(-size, size)
+    let y = r.between(-size, size)
+    let z = r.between(-size, size)
+    (x, y, z)
+  }
+  let above = () => {
+    let (x, y, z) = point(3.0)
+    (x, y + 4.0, z)
+  }
+  let size = () => {
+    let x = r.between(0.1, 0.9)
+    let y = r.between(0.1, 0.5)
+    let z = r.between(0.1, 1.4)
+    (x, y, z)
+  }
+  let turning = Array::makei(18, _ => {
+    let (p, v, half, spin) = (above(), point(speed), size(), point(12.0))
+    let rotation = around(point(1.0), r.between(-3.0, 3.0))
+    let mass = r.between(0.2, 4.0)
+    (p, v, half, mass, r.between(0.0, 1.0), rotation, spin)
+  })
+  let crates = Array::makei(4, _ => {
+    let (p, v, half) = (above(), point(speed), size())
+    (p, v, half, r.between(0.2, 4.0), r.between(0.0, 1.0))
+  })
+  let balls = Array::makei(8, _ => {
+    let (p, v, spin) = (above(), point(speed), point(20.0))
+    let radius = r.between(0.15, 0.7)
+    (p, v, radius, r.between(0.2, 4.0), r.between(0.0, 1.0), spin)
+  })
+  Scene3D::new(
+    blocks=[
+      ((0.0, -0.5, 0.0), (5.0, 0.5, 5.0)),
+      ((-4.5, 2.0, 0.0), (0.5, 2.0, 5.0)),
+      ((4.5, 2.0, 0.0), (0.5, 2.0, 5.0)),
+      ((0.0, 2.0, -4.5), (5.0, 2.0, 0.5)),
+    ],
+    slopes=[
+      // The fourth wall leans, and a wedge stands on the floor.
+      ((0.0, 2.0, 4.5), (5.0, 2.5, 0.5), around((1.0, 0.0, 0.0), 0.3)),
+      ((1.0, 0.3, -1.0), (1.2, 0.3, 0.8), around((0.3, 0.2, 1.0), 0.6)),
+    ],
+    crates~,
+    balls~,
+    turning~,
+    controls=seed % 2 == 0,
+    every~,
+  ).run()
+}
+
+///|
+/// Boxes that fly to one point, where most of them touch most others at four points.
+fn crush(speed : Double) -> Unit {
+  let r = @random.Rng::new(11)
+  let turning = Array::makei(24, _ => {
+    let x = r.between(-4.0, 4.0)
+    let y = r.between(-4.0, 4.0)
+    let z = r.between(-4.0, 4.0)
+    let rotation = around((x, z, y), r.between(-0.2, 0.2))
+    let v = (-speed * x, -speed * y, -speed * z)
+    ((x, y, z), v, (1.2, 1.0, 1.1), 1.0, 0.5, rotation, (0.0, 0.0, 0.0))
+  })
+  Scene3D::new(turning~, gravity=(0.0, 0.0, 0.0), cell=4.0, hertz=1.0, every=6).run()
+}
+
+///|
+fn turning_worlds3d() -> Unit {
+  let still = (0.0, 0.0, 0.0)
+  let cube = (0.5, 0.5, 0.5)
+  let floor = [((0.0, -0.5, 0.0), (12.0, 0.5, 12.0))]
+  let crate = (p, half, rotation) => (p, still, half, 1.0, 0.4, rotation, still)
+  // Dropped on a face, on an edge and on a corner. The last one is pushed.
+  Scene3D::new(blocks=floor, controls=true, turning=[
+    crate((-5.0, 1.0, 0.0), cube, upright3),
+    crate((0.0, 2.0, 0.0), cube, around((0.0, 0.0, 1.0), 0.7)),
+    crate((5.0, 2.0, 0.0), (0.8, 0.3, 0.5), around((1.0, 0.4, 0.7), 0.9)),
+  ]).run()
+  // Stacks: in line, turned on each other, and with other solver settings.
+  let stack = (twist : Double) => {
+    Array::makei(6, i => {
+      let y = 0.5 + i.to_double()
+      crate(
+        (3.0 + 0.05 * (i % 2).to_double(), y, -2.0),
+        cube,
+        around((0.0, 1.0, 0.0), twist * i.to_double()),
+      )
+    })
+  }
+  Scene3D::new(blocks=floor, turning=stack(0.0)).run()
+  Scene3D::new(blocks=floor, turning=stack(0.35)).run()
+  Scene3D::new(
+    blocks=floor,
+    turning=stack(0.35),
+    hertz=0.0,
+    iterations=(3, 2, 1),
+  ).run()
+  // Down a slope: one slides, one tumbles, a ball rolls and a block only slides.
+  Scene3D::new(
+    blocks=floor,
+    slopes=[((0.0, 1.5, 0.0), (4.0, 0.2, 4.0), around((0.0, 0.0, 1.0), 0.45))],
+    balls=[((2.0, 4.0, 3.0), still, 0.4, 1.0, 0.6, still)],
+    crates=[((2.0, 4.0, -3.0), still, cube, 1.0, 0.2)],
+    turning=[
+      ((2.0, 3.5, 0.0), still, cube, 1.0, 0.05, upright3, still),
+      ((2.0, 4.5, 1.5), still, (0.3, 0.9, 0.3), 1.0, 0.9, upright3, still),
+    ],
+  ).run()
+  // Crossed beams meet edge to edge.
+  Scene3D::new(blocks=floor, turning=[
+    crate((0.0, 1.0, 0.0), (2.0, 0.2, 0.2), around((1.0, 0.0, 0.0), 0.785)),
+    crate((0.2, 2.0, 0.1), (0.2, 0.2, 2.0), around((0.0, 0.0, 1.0), 0.785)),
+    crate((0.1, 3.0, 0.0), (1.5, 0.15, 0.15), around((1.0, 0.6, 0.0), 0.9)),
+  ]).run()
+  // A long beam comes down edge on edge on another. The two are as good as parallel, so
+  // the crossed edges give no usable normal, though they overlap least.
+  let lying = around((1.0, 0.0, 0.0), 0.7853981)
+  for yaw in [0.0, 5.0e-4, 2.0e-3] {
+    let above = lying.then(around((0.0, 1.0, 0.0), yaw))
+    Scene3D::new(
+      slopes=[((0.0, 0.0, 0.0), (300.0, 0.3, 0.3), lying)],
+      turning=[crate((0.1, 0.9, 0.0), (280.0, 0.3, 0.3), above)],
+      cell=50.0,
+      every=3,
+    ).run()
+  }
+  // A ball and a box come down on boxes that sleep by then.
+  Scene3D::new(
+    blocks=floor,
+    balls=[((0.3, 14.0, 0.2), still, 0.5, 1.0, 0.3, still)],
+    turning=[
+      crate((0.0, 0.5, 0.0), cube, upright3),
+      crate((6.0, 0.5, 0.0), cube, upright3),
+      crate((6.6, 14.0, 0.3), cube, around((1.0, 0.0, 1.0), 0.4)),
+    ],
+  ).run()
+  // One in the other, a ball in a box, and one that only spins.
+  Scene3D::new(
+    balls=[((0.3, 0.2, -0.6), still, 0.25, 1.0, 0.3, still)],
+    turning=[
+      crate((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), around((1.0, 2.0, 0.5), 0.5)),
+      crate((5.0, 0.0, 0.0), cube, upright3),
+      crate((5.0, 0.0, 0.0), cube, upright3),
+      ((-6.0, 1.0, 2.0), still, cube, 1.0, 0.3, upright3, (0.3, -2.0, 1.1)),
+    ],
+    gravity=still,
+  ).run()
+  for seed in 1..<=4 {
+    tumble(seed, speed=3.0)
+    tumble(seed + 4, speed=150.0)
+  }
+  // The memory grows while either of the two contact lists is the old one.
+  for speed in [5.0, 6.0, 7.0] {
+    crush(speed)
+  }
 }

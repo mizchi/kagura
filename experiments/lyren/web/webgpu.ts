@@ -18,9 +18,13 @@ struct Vertex {
   @location(1) @interpolate(flat) id: u32,
 }
 @vertex fn vs_main(@location(0) corner: vec2f, @builtin(instance_index) id: u32) -> Vertex {
-  let rect = frame.shapes[id].rect;
+  let s = frame.shapes[id];
+  let rect = s.rect;
+  // A circle keeps its highlight in place, so only boxes turn.
+  let angle = select(s.paint.x, 0.0, s.paint.y > 0.0);
   let local = corner * (rect.zw + frame.view.zw * 1.5);
-  let clip = (rect.xy + local) * 2.0 / frame.view.xy - 1.0;
+  let turned = mat2x2f(cos(angle), sin(angle), -sin(angle), cos(angle)) * local;
+  let clip = (rect.xy + turned) * 2.0 / frame.view.xy - 1.0;
   return Vertex(vec4f(clip, 0.0, 1.0), local, id);
 }
 @fragment fn fs_main(v: Vertex) -> @location(0) vec4f {

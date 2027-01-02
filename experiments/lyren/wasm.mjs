@@ -316,7 +316,7 @@ export function createKagura(bytes, { memory } = {}) {
       for (const [i, body] of bodies.entries()) {
         // The first three parameters are the slice and the body index.
         if (body?.length !== w.put_body.length - 3 || !Array.from(body).every(Number.isFinite)) {
-          throw new TypeError('Expected a finite circle, dynamic_box or static_box');
+          throw new TypeError('Expected a finite body such as circle or dynamic_box');
         }
         checked(w.put_body(base, count, i, ...body));
         checked(w.set_paint(drawBase, count, i, 0xffffff, 0));

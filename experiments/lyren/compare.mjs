@@ -55,12 +55,14 @@ function run(name, args) {
     }
     case 'pack': return core.pack(...args);
     case 'world2d': {
-      const [boxes, circles, hertz, moving, bullets, controls, iterations, rods, pins] = args;
+      const [boxes, circles, hertz, moving, bullets, controls, iterations, rods, pins, slabs, crates] = args;
       const [substeps, velocityIterations, relaxIterations] = iterations;
       const bodies = [
         ...boxes.map(box => wasm.static_box(...box)),
         ...moving.map(box => wasm.dynamic_box(...box)),
         ...circles.map(circle => wasm.circle(...circle)),
+        ...slabs.map(box => wasm.static_rotated_box(...box)),
+        ...crates.map(box => wasm.rotated_box(...box)),
       ];
       const joints = [
         ...pins.map(pin => wasm.revolute_joint(...pin)),

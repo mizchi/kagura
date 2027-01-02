@@ -42,8 +42,9 @@ let {pub} draw_shapes :
     shapes[i].half := b.half;
     shapes[i].radius := b.radius;
     shapes[i].angle := match () with
-      | _ when b.radius > 0.0 -> b.prev_angle + (b.angle - b.prev_angle) * alpha
-      | _                     -> 0.0;
+      | _ when b.radius > 0.0 ∨ b.turns > 0 ->
+        b.prev_angle + (b.angle - b.prev_angle) * alpha
+      | _                                   -> 0.0;
     draw_shapes bs shapes alpha (i + 1)
   )
   | _ _ _ _ -> ()

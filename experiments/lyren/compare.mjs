@@ -54,8 +54,21 @@ function run(name, args) {
         near.contains(goal), nearest === null ? null : [nearest], lines];
     }
     case 'pack': return core.pack(...args);
+    case 'walls': {
+      const [width, tile, cells, spots, moves, lines, views, blocks] = args;
+      const walls = core.walls(width, cells, tile);
+      const answers = [
+        spots.map(([x, y]) => walls.at(x, y)), spots.map(spot => walls.touches(...spot)),
+        moves.map(move => walls.slide(...move)),
+        lines.map(([ax, ay, bx, by, size]) => walls.sees([ax, ay], [bx, by], size)),
+        views.map(([x, y, size, range, others]) =>
+          walls.nearestVisible([x, y], others.map(([x, y, valid]) => valid ? [x, y] : null), range, size) ?? -1),
+      ];
+      for (const block of blocks) walls.block(...block);
+      return [...answers, Array.from(walls.cells(), cell => cell === 0)];
+    }
     case 'world2d': {
-      const [boxes, circles, hertz, moving, bullets, controls, iterations, rods, pins, slabs, crates] = args;
+      const [boxes, circles, hertz, moving, bullets, controls, iterations, rods, pins, slabs, crates, movers] = args;
       const [substeps, velocityIterations, relaxIterations] = iterations;
       const bodies = [
         ...boxes.map(box => wasm.static_box(...box)),
@@ -70,8 +83,18 @@ function run(name, args) {
       ];
       const world = core.world2d(bodies, { hertz, substeps, velocityIterations, relaxIterations, joints });
       for (const i of bullets) world.setBullet(i, true);
+      for (const [i, vx, vy, spin] of movers) {
+        world.setVelocity(i, vx, vy);
+        world.setSpin(i, spin);
+      }
+      const origins = bodies.map((_, i) => world.read(i));
       const last = bodies.length - 1;
       return Array.from({ length: 120 }, (_, i) => {
+        const t = (i + 1) / 60;
+        for (const [body, vx, vy, spin] of movers) {
+          const [, x, y] = origins[body];
+          world.setPose(body, x + (i + 1 < 90 ? vx * t : vx * 1.5), y + vy * t, spin * t);
+        }
         if (controls) {
           switch (i + 1) {
             case 1:

@@ -15,7 +15,7 @@ let env.deps.(
   kagura_core.pathfind, kagura_core.packing, kagura_core.vector, kagura_core.polygon,
   kagura_core.math3d, kagura_core.sweep, kagura_core.physics2d, kagura_core.broadphase,
   kagura_core.angle, kagura_core.joints, kagura_core.solver, kagura_core.forces,
-  kagura_core.ecs,
+  kagura_core.ecs, kagura_core.walls,
   kagura_core.timestep.(clock, config, step),
   kagura_core.input.(button),
   kagura_core.pathfind.(entry, search, visit),
@@ -28,6 +28,7 @@ let env.deps.(
   kagura_core.joints.(joint),
   kagura_core.solver.(iterations),
   kagura_core.ecs.(entity),
+  kagura_core.walls.(board),
 )
 let env.package.draw
 let env.package.sprite
@@ -103,6 +104,30 @@ let {pub} insert :
   mut (slice rect) -> mut (slice rect) -> u32 -> u32 -> u32 ->
     (u32, u32, u32) / state, diverge, fail bounds :=
   | a b c d e -> packing.insert a b c d e
+
+let {pub} wall_at : board -> slice u32 -> vec2 -> bool / fail bounds :=
+  | a b c -> walls.wall_at a b c
+
+let {pub} touches_wall :
+  board -> slice u32 -> vec2 -> f64 -> bool / diverge, fail bounds :=
+  | a b c d -> walls.touches_wall a b c d
+
+let {pub} segment_hits_wall :
+  board -> slice u32 -> vec2 -> vec2 -> f64 -> bool / diverge, fail bounds :=
+  | a b c d e -> walls.segment_hits_wall a b c d e
+
+let {pub} nearest_visible :
+  board -> slice u32 -> vec2 -> f64 -> f64 -> slice vec2 ->
+    u32 / diverge, fail bounds :=
+  | a b c d e f -> walls.nearest_visible a b c d e f
+
+let {pub} slide_move :
+  board -> slice u32 -> vec2 -> vec2 -> f64 -> vec2 / diverge, fail bounds :=
+  | a b c d e -> walls.slide_move a b c d e
+
+let {pub} block_circle :
+  board -> mut (slice u32) -> vec2 -> f64 -> () / state, diverge, fail bounds :=
+  | a b c d -> walls.block_circle a b c d
 
 let {pub} add : vec2 -> vec2 -> vec2 :=
   | a b -> vector.add a b
@@ -272,6 +297,13 @@ let {pub} set_bullet : mut (slice body) -> u32 -> u32 -> () / state, fail bounds
 
 let {pub} set_velocity : mut (slice body) -> u32 -> vec2 -> () / state, fail bounds :=
   | a b c -> forces.set_velocity a b c
+
+let {pub} set_pose :
+  mut (slice body) -> u32 -> vec2 -> f64 -> () / state, fail bounds :=
+  | a b c d -> forces.set_pose a b c d
+
+let {pub} set_spin : mut (slice body) -> u32 -> f64 -> () / state, fail bounds :=
+  | a b c -> forces.set_spin a b c
 
 let {pub} set_restitution : mut (slice body) -> u32 -> f64 -> () / state, fail bounds :=
   | a b c -> forces.set_restitution a b c

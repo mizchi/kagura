@@ -184,11 +184,17 @@ fn main {
   board(9, 17, 41)
   board(1, 1, 1)
   packing()
+  for seed in 1..<=4 {
+    walls(24, 18, 1.0, seed)
+    walls(13, 9, 16.0, seed)
+    walls(7, 11, 0.3, seed)
+  }
   geometry()
   moving_bodies()
   angles()
   joints()
   rotated_boxes()
+  kinematics()
   pile(1, 30.0)
   pile(4, 0.0)
   pile(8, 30.0)

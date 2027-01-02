@@ -69,7 +69,7 @@ test('multi-cell contacts keep the reference order, including hash collisions an
     for (let frame = 0; frame < 60; frame++) {
       const dt = frame === 4 ? 0 : 1 / 60;
       const [status, count] = w.step_2d(base, size, current, capacity, old, contacts,
-        0, -9.8, dt, 30, 1, 4, 1, 0, false);
+        0, 0, 0, -9.8, dt, 30, 1, 4, 1, 0, false);
       assert.equal(status, 0);
       assert.equal(world.step(dt), count);
       if (frame === 0) assert.equal(count, half === 2 ? 10 : 14);
@@ -80,6 +80,50 @@ test('multi-cell contacts keep the reference order, including hash collisions an
       [old, current] = [current, old];
     }
   }
+});
+
+test('a rod holds its length, a pin holds its point and the order of the two does not matter', () => {
+  const { wasm: w, world2d } = createKagura(module);
+  const bodies = [
+    w.static_circle(0, 5, 0.1),
+    w.circle(2, 5, 0, 0, 0.2, 1, 0.4, 0),
+    w.circle(3, 5, 0, 0, 0.2, 1, 0.4, 0),
+  ];
+  const rod = w.distance_joint(0, 1, 0, 0, 0, 0, 2, 0, 0);
+  const pin = w.revolute_joint(1, 2, 0.5, 0, -0.5, 0, 0, 0);
+  const worlds = [[rod, pin], [pin, rod]].map(joints => world2d(bodies, { joints }));
+  const view = worlds[0].drawList();
+  for (let frame = 0; frame < 240; frame++) {
+    for (const world of worlds) world.step(1 / 60);
+    const [[, ax, ay], [, bx, by, , , turnB], [, cx, cy, , , turnC]] = [0, 1, 2].map(worlds[0].read);
+    assert(Math.abs(Math.hypot(bx - ax, by - ay) - 2) < 0.05);
+    const gap = Math.hypot(bx + 0.5 * Math.cos(turnB) - cx + 0.5 * Math.cos(turnC),
+      by + 0.5 * Math.sin(turnB) - cy + 0.5 * Math.sin(turnC));
+    assert(gap < 0.05, `frame ${frame}: ${gap}`);
+    for (const i of [1, 2]) assert.deepEqual(worlds[1].read(i), worlds[0].read(i));
+  }
+  assert.equal(worlds[0].drawList(), view);
+  const joints = (...list) => () => world2d(bodies, { joints: list });
+  assert.throws(joints(w.distance_joint(0, 3, 0, 0, 0, 0, 2, 0, 0)), RangeError);
+  assert.throws(joints(w.distance_joint(1, 1, 0, 0, 0, 0, 2, 0, 0)), RangeError);
+  assert.throws(joints(w.distance_joint(0, 1, 0, 0, 0, 0, -2, 0, 0)), RangeError);
+  assert.throws(joints(w.revolute_joint(0, 1, 0, 0, 0, 0, -1, 0)), RangeError);
+  assert.throws(joints(w.revolute_joint(0, 1, NaN, 0, 0, 0, 0, 0)), TypeError);
+  assert.throws(joints(bodies[1]), TypeError);
+});
+
+test('sine and cosine stay accurate and bounded past the range that matches MoonBit', () => {
+  const { wasm } = createKagura(module);
+  for (const x of [823550, 1e6, -12345678.9, 1e9]) {
+    const [s, c] = wasm.sin_cos(x);
+    const error = Math.abs(x) * 2 ** -51;
+    assert(Math.abs(s - Math.sin(x)) < error && Math.abs(c - Math.cos(x)) < error, String(x));
+  }
+  for (const x of [1e16, -1e22, 1e300]) {
+    const [s, c] = wasm.sin_cos(x);
+    assert(Math.abs(s * s + c * c - 1) < 1e-12, String(x));
+  }
+  for (const x of [Infinity, -Infinity, NaN]) assert.deepEqual(wasm.sin_cos(x), [NaN, NaN]);
 });
 
 test('large sparse worlds retain valid draw views and detect the last pair', () => {

@@ -12,6 +12,7 @@ import {
   "mizchi/pathfind",
   "mizchi/terrain/types" @terrain,
   "moonbitlang/core/json",
+  "moonbitlang/core/math",
 }
 
 pkgtype(kind: "executable")

@@ -8,7 +8,7 @@ let env.core.(
   num.(f64, i32, u32, u64),
 )
 let env.deps.(
-  kagura_core.broadphase, kagura_core.physics2d,
+  kagura_core.broadphase, kagura_core.joints, kagura_core.physics2d,
   kagura_core.broadphase.(cell_node),
   kagura_core.grid.(nowhere),
   kagura_core.numbers.(number),
@@ -82,11 +82,13 @@ let pile_frames :
     f64 / state, diverge, fail bounds :=
   | _ _ _ _ _ _ 0 total -> total
   | bs cs old table nodes n left total -> (
-    let gravity := vec2 (x := 0.0, y := -9.8);
-    let counts  := iterations (count := 4, velocity := 1, relax := 0);
-    let count   := step_2d_grid bs cs old[0..n] table nodes gravity (
-      1.0 / 60.0
-    ) 30.0 1.0 counts false;
+    let gravity   := vec2 (x := 0.0, y := -9.8);
+    let nothing   := joints.revolute_joint 0 0 zero2 zero2 0.0 0.0;
+    let no_joints := mut [nothing];
+    let counts    := iterations (count := 4, velocity := 1, relax := 0);
+    let count     := step_2d_grid bs cs old[0..n] table nodes (
+      mut no_joints[0..0]
+    ) gravity (1.0 / 60.0) 30.0 1.0 counts false;
     let last : body := bs[66];
     pile_frames bs old cs table nodes count (left - 1) (total + last.p.y)
   )

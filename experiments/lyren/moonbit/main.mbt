@@ -186,6 +186,8 @@ fn main {
   packing()
   geometry()
   moving_bodies()
+  angles()
+  joints()
   pile(1, 30.0)
   pile(4, 0.0)
   pile(8, 30.0)

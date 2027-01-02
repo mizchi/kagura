@@ -283,7 +283,7 @@ export function createKagura(bytes, { memory } = {}) {
     wasm, rng, buttons, ecs, survivor,
     world2d(bodies, {
       gravity = [0, -9.8], hertz = 30, damping = 1,
-      substeps = 4, velocityIterations = 1, relaxIterations = 0,
+      substeps = 4, velocityIterations = 1, relaxIterations = 0, joints = [],
     } = {}) {
       // A world owns its memory across ticks. The two constraint arrays
       // alternate as the solver's current contacts and warm-start cache.
@@ -299,7 +299,10 @@ export function createKagura(bytes, { memory } = {}) {
       const [bodyBytes, constraintBytes] = w.world_strides().map(Number);
       const drawBase = base + count * bodyBytes;
       const drawBytes = count * Number(w.draw_stride());
-      const first = drawBase + drawBytes;
+      // As MoonBit does, solve all rods before the pins. The third field tells them apart.
+      const links = [...joints].sort((a, b) => a[2] - b[2]);
+      const jointBase = drawBase + drawBytes;
+      const first = jointBase + links.length * Number(w.joint_stride());
       const available = Math.floor((base + length - first) / (2 * constraintBytes));
       if (available < 1) throw new RangeError('Too many bodies');
       // No pair can produce more than one constraint. Reuse the remaining
@@ -317,6 +320,15 @@ export function createKagura(bytes, { memory } = {}) {
         }
         checked(w.put_body(base, count, i, ...body));
         checked(w.set_paint(drawBase, count, i, 0xffffff, 0));
+      }
+      for (const [i, joint] of links.entries()) {
+        if (joint?.length !== w.put_joint.length - 3 || !Array.from(joint).every(Number.isFinite)) {
+          throw new TypeError('Expected a finite distance_joint or revolute_joint');
+        }
+        const [a, b, , , , , , rest, frequency, ratio] = joint;
+        if (!index(a, count) || !index(b, count) || a === b) throw new RangeError('Invalid joint bodies');
+        if (rest < 0 || frequency < 0 || ratio < 0) throw new RangeError('Invalid joint spring');
+        checked(w.put_joint(jointBase, links.length, i, ...joint));
       }
       function bodyIndex(i) {
         if (!index(i, count)) throw new RangeError('Invalid body index');
@@ -364,7 +376,7 @@ export function createKagura(bytes, { memory } = {}) {
         step(dt) {
           if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Invalid timestep');
           contacts = checked(w.step_2d_grid(base, count, current, capacity, old, contacts,
-            grid.table, grid.slots, grid.nodes, grid.visits,
+            grid.table, grid.slots, grid.nodes, grid.visits, jointBase, links.length,
             gx, gy, dt, hertz, damping, substeps, velocityIterations, relaxIterations,
             gx !== lastX || gy !== lastY));
           if (dt > 0) [lastX, lastY] = [gx, gy];

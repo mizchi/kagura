@@ -54,6 +54,7 @@ fn simulate(
       Double,
     ),
   ] = [],
+  movers~ : Array[(Int32, Double, Double, Double)] = [],
 ) -> Unit {
   let v = @vector.Vec2::new
   let zero = @vector.Vec2::zero()
@@ -139,8 +140,30 @@ fn simulate(
       damping_ratio,
     })
   }
+  for (i, vx, vy, spin) in movers {
+    world.bodies[i] = {
+      ..world.bodies[i],
+      body_type: Kinematic,
+      velocity: v(vx, vy),
+      angular_velocity: spin,
+    }
+  }
+  let origins = world.bodies.map(b => b.position)
   let frames = []
   for frame in 1..<=120 {
+    // The solver does not move a kinematic body. The game does.
+    for (i, vx, vy, spin) in movers {
+      let b = world.bodies[i]
+      let t = frame.to_double() / 60.0
+      world.bodies[i] = {
+        ..b,
+        position: v(
+          origins[i].x + (if frame < 90 { vx * t } else { vx * 1.5 }),
+          origins[i].y + vy * t,
+        ),
+        angle: spin * t,
+      }
+    }
     if controls {
       let i = world.body_count() - 1
       match frame {
@@ -192,6 +215,7 @@ fn simulate(
       Json(pins),
       Json(slabs),
       Json(crates),
+      Json(movers),
     ],
     Json(frames),
   )
@@ -401,5 +425,33 @@ fn rotated_boxes() -> Unit {
       let (a, ax) = if i == 0 { (0, 0.0) } else { (i + 1, 0.5) }
       (a, i + 2, ax, 0.0, -0.5, 0.0, 0.0, 0.0)
     }),
+  )
+}
+
+///|
+fn kinematics() -> Unit {
+  let riders = [
+    (0.0, 1.2, 0.0, 0.0, 0.4, 1.0, 0.6, 0.0),
+    (5.5, 2.0, 0.0, 0.0, 0.3, 2.0, 0.5, 1.0),
+  ]
+  // A platform that stops moving but keeps its speed, as a conveyor belt does, and a lift.
+  simulate(
+    [(0.0, 0.0, 2.0, 0.5), (6.0, 0.0, 1.5, 0.5), (0.0, -6.0, 30.0, 0.5)],
+    riders,
+    30.0,
+    crates=[(0.8, 1.4, 0.0, 0.0, 0.4, 0.3, 1.0, 0.7, 0.0, 0.3)],
+    movers=[(0, 1.5, 0.0, 0.0), (1, 0.0, 0.8, 0.0)],
+  )
+  // A turning paddle with a pendulum on it.
+  simulate(
+    [(0.0, -3.0, 9.0, 0.5)],
+    [
+      (0.5, 2.0, 0.0, 0.0, 0.4, 1.0, 0.3, 0.0),
+      (3.0, 2.0, 0.0, 0.0, 0.2, 1.0, 0.3, 0.0),
+    ],
+    30.0,
+    slabs=[(0.0, 0.0, 2.0, 0.2, 0.0)],
+    movers=[(3, 0.0, 0.0, 2.5)],
+    rods=[(3, 2, 1.8, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0)],
   )
 }

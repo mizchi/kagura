@@ -135,6 +135,50 @@ test('a rotated box slides down a ramp that holds it up, and comes to rest on a 
   assert(Math.abs(rest - 0.5) < 0.05 && tilt < 0.05, `${rest} ${angle}`);
 });
 
+test('a board of walls keeps its cells, answers in tiles of any size and rejects bad input', () => {
+  const core = createKagura(module);
+  const cells = [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1];
+  const walls = core.walls(4, cells, 16);
+  const other = core.walls(1, [0]);
+  assert(walls.at(40, 24));
+  assert(!walls.at(8, 8));
+  assert(walls.at(-0.1, 8) && walls.at(64, 8) && other.at(0, 0));
+  assert(walls.touches(24, 24, 18) && !walls.touches(24, 24, 14));
+  assert.deepEqual(walls.slide(24, 20, 6, 5, 8), [24, 25]);
+  assert(!walls.sees([8, 8], [56, 40]));
+  assert.equal(walls.nearestVisible([8, 8], [[56, 40], null, [24, 40]], 64), 2);
+  assert.equal(walls.nearestVisible([8, 8], [[56, 40]], 64), null);
+  assert.equal(walls.nearestVisible([8, 8], [], 64), null);
+
+  walls.block(8, 24, 8);
+  assert.deepEqual(Array.from(walls.cells(), cell => cell && 1), [0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1]);
+  walls.set(5, 2);
+  assert(!walls.at(24, 24));
+  assert.equal(cells[0], 1);
+  assert.deepEqual(core.findPath(4, walls.cells(), 1, 9), [1, 5, 9]);
+
+  assert.throws(() => core.walls(4, [1, 1, 1]), RangeError);
+  assert.throws(() => core.walls(1, [1], 0), RangeError);
+  assert.throws(() => walls.touches(0, 0, -1), RangeError);
+  assert.throws(() => walls.at(NaN, 0), TypeError);
+  assert.throws(() => walls.set(12, 1), RangeError);
+});
+
+test('a platform without mass carries a body and moves only when it is told to', () => {
+  const { wasm: w, world2d } = createKagura(module);
+  const world = world2d([w.static_box(0, 0, 3, 0.5), w.circle(0, 1, 0, 0, 0.5, 1, 1, 0)]);
+  world.setVelocity(0, 1, 0);
+  for (let i = 1; i <= 60; i++) {
+    world.setPose(0, i / 60, 0);
+    world.step(1 / 60);
+  }
+  assert(world.read(1)[1] > 0.2);
+  world.step(1 / 60);
+  assert.deepEqual(world.read(0).slice(1, 3), [1, 0]);
+  assert.throws(() => world.setPose(0, 0, 0, NaN), RangeError);
+  assert.throws(() => world.setSpin(2, 1), RangeError);
+});
+
 test('sine and cosine stay accurate and bounded past the range that matches MoonBit', () => {
   const { wasm } = createKagura(module);
   for (const x of [823550, 1e6, -12345678.9, 1e9]) {

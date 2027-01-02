@@ -227,17 +227,66 @@ export function createKagura(bytes, { memory } = {}) {
     };
   }
 
-  function grid(width, prices) {
+  function fillGrid(alloc, width, prices) {
     const size = prices.length;
     if (!size || size % dimension(width)) throw new RangeError('Incomplete grid');
-    const alloc = scratch();
     const map = alloc(size);
     for (let i = 0; i < size; i++) {
       const price = prices[i];
       if (!index(price, 0x80000000)) throw new RangeError('Invalid cell price');
       map.view[i] = price;
     }
-    return { size, alloc, map };
+    return map;
+  }
+
+  function grid(width, prices) {
+    const alloc = scratch();
+    return { size: prices.length, alloc, map: fillGrid(alloc, width, prices) };
+  }
+
+  // The board stays in its own memory, so a query does not copy it.
+  function walls(width, prices, tile = 1) {
+    if (!Number.isFinite(tile) || tile <= 0) throw new RangeError('Invalid tile size');
+    const { wasm: w, base, length } = instantiate();
+    const map = fillGrid(size => {
+      if (size * 4 > length) throw new RangeError('Too many cells');
+      return { view: new Uint32Array(w.memory.buffer, base, size), args: [base, size] };
+    }, width, prices);
+    const size = prices.length;
+    const offset = base + Math.ceil(size / 2) * 8;
+    const points = new Float64Array(w.memory.buffer, offset, Math.floor((base + length - offset) / 8));
+    const board = [width, size / width, tile, ...map.args];
+    function extent(n) {
+      if (!Number.isFinite(n) || n < 0) throw new RangeError('Invalid size');
+      return n;
+    }
+    return {
+      at: (x, y) => Boolean(checked(w.wall_at(...board, ...point([x, y])))),
+      touches: (x, y, size) => Boolean(checked(w.touches_wall(...board, ...point([x, y]), extent(size)))),
+      sees: (a, b, size = 0) => !checked(w.segment_hits_wall(...board, ...point(a), ...point(b), extent(size))),
+      slide: (x, y, dx, dy, size) =>
+        checked(w.slide_move(...board, ...point([x, y]), ...point([dx, dy]), extent(size))),
+      /** @param {[number, number]} from @param {([number, number] | null)[]} targets null is skipped */
+      nearestVisible(from, targets, range, size = 0) {
+        const ids = [];
+        for (const [i, target] of targets.entries()) {
+          if (!target) continue;
+          if (ids.length * 2 + 2 > points.length) throw new RangeError('Too many targets');
+          points.set(point(target), ids.length * 2);
+          ids.push(i);
+        }
+        const found = checked(w.nearest_visible(...board, ...point(from), extent(size), extent(range),
+          offset, ids.length));
+        return ids[found >>> 0] ?? null;
+      },
+      block(x, y, radius) { checked(w.block_circle(...board, ...point([x, y]), extent(radius))); },
+      set(cell, price) {
+        if (!index(cell, size)) throw new RangeError('Invalid cell');
+        if (!index(price, 0x80000000)) throw new RangeError('Invalid cell price');
+        map.view[cell] = price;
+      },
+      cells: () => map.view.slice(),
+    };
   }
 
   function search(width, prices, start, goal, budget, directions) {
@@ -280,7 +329,7 @@ export function createKagura(bytes, { memory } = {}) {
   }
 
   return {
-    wasm, rng, buttons, ecs, survivor,
+    wasm, rng, buttons, ecs, survivor, walls,
     world2d(bodies, {
       gravity = [0, -9.8], hertz = 30, damping = 1,
       substeps = 4, velocityIterations = 1, relaxIterations = 0, joints = [],
@@ -343,6 +392,14 @@ export function createKagura(bytes, { memory } = {}) {
         applyForce: vectorCommand(w.apply_force),
         applyImpulse: vectorCommand(w.apply_impulse),
         setVelocity: vectorCommand(w.set_velocity),
+        setSpin(i, spin) {
+          if (!Number.isFinite(spin)) throw new RangeError('Invalid spin');
+          checked(w.set_spin(base, count, bodyIndex(i), spin));
+        },
+        setPose(i, x, y, angle = 0) {
+          if (!Number.isFinite(angle)) throw new RangeError('Invalid angle');
+          checked(w.set_pose(base, count, bodyIndex(i), ...point([x, y]), angle));
+        },
         setRestitution(i, value) {
           if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError('Invalid restitution');
           checked(w.set_restitution(base, count, bodyIndex(i), value));

@@ -188,6 +188,7 @@ fn main {
   moving_bodies()
   angles()
   joints()
+  rotated_boxes()
   pile(1, 30.0)
   pile(4, 0.0)
   pile(8, 30.0)

@@ -213,6 +213,12 @@ let {pub} static_circle : vec2 -> f64 -> body :=
 let {pub} dynamic_box : vec2 -> vec2 -> vec2 -> f64 -> f64 -> f64 -> body :=
   | a b c d e f -> physics2d.dynamic_box a b c d e f
 
+let {pub} static_rotated_box : vec2 -> vec2 -> f64 -> body :=
+  | a b c -> physics2d.static_rotated_box a b c
+
+let {pub} rotated_box : vec2 -> vec2 -> vec2 -> f64 -> f64 -> f64 -> f64 -> body :=
+  | a b c d e f g -> physics2d.rotated_box a b c d e f g
+
 let {pub} put_body : mut (slice body) -> u32 -> body -> () / state, fail bounds :=
   | a b c -> physics2d.put_body a b c
 

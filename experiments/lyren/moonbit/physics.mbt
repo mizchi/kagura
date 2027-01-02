@@ -39,6 +39,21 @@ fn simulate(
     (Int32, Int32, Double, Double, Double, Double, Double, Double, Double),
   ] = [],
   pins~ : Array[(Int32, Int32, Double, Double, Double, Double, Double, Double)] = [],
+  slabs~ : Array[(Double, Double, Double, Double, Double)] = [],
+  crates~ : Array[
+    (
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+      Double,
+    ),
+  ] = [],
 ) -> Unit {
   let v = @vector.Vec2::new
   let zero = @vector.Vec2::zero()
@@ -80,6 +95,25 @@ fn simulate(
       .with_friction(friction)
       .with_velocity(v(vx, vy))
     world.add_body({ ..b, angular_velocity: spin, })
+  }
+  for (x, y, hx, hy, angle) in slabs {
+    let b = @physics2d.RigidBody2D::new_static(
+      world.body_count(),
+      v(x, y),
+      OBBShape2D(v(hx, hy), zero),
+    )
+    world.add_body({ ..b, angle, })
+  }
+  for (x, y, vx, vy, hx, hy, mass, friction, spin, angle) in crates {
+    let b = @physics2d.RigidBody2D::new_dynamic(
+        world.body_count(),
+        v(x, y),
+        mass,
+        OBBShape2D(v(hx, hy), zero),
+      )
+      .with_friction(friction)
+      .with_velocity(v(vx, vy))
+    world.add_body({ ..b, angle, angular_velocity: spin, })
   }
   for i in bullets {
     world.bodies[i] = world.bodies[i].with_bullet()
@@ -156,6 +190,8 @@ fn simulate(
       Json(iterations),
       Json(rods),
       Json(pins),
+      Json(slabs),
+      Json(crates),
     ],
     Json(frames),
   )
@@ -275,4 +311,95 @@ fn angles() -> Unit {
     xs.push(-xs[i])
   }
   example("angles", Json(xs), Json(xs.map(x => [@math.sin(x), @math.cos(x)])))
+}
+
+///|
+fn rotated_boxes() -> Unit {
+  let floor = [(0.0, -0.5, 9.0, 0.5)]
+  let rng = @random.Rng::new(11)
+  let crates = Array::makei(14, i => {
+    (
+      (i % 4).to_double() * 1.1 - 1.7 + rng.between(-0.1, 0.1),
+      0.8 + (i / 4).to_double() * 1.2,
+      rng.between(-1.0, 1.0),
+      0.0,
+      rng.between(0.2, 0.6),
+      rng.between(0.2, 0.5),
+      rng.between(0.5, 2.0),
+      0.4,
+      rng.between(-4.0, 4.0),
+      rng.between(-7.0, 7.0),
+    )
+  })
+  let balls = [
+    (-3.0, 3.0, 3.0, 0.0, 0.4, 1.0, 0.3, 0.0),
+    (0.4, 6.0, 0.0, -4.0, 0.3, 2.0, 0.1, 5.0),
+  ]
+  // A heap with other shapes among it. The wide floor exhausts the grid of Lyren.
+  for width in [9.0, 2000.0] {
+    for iterations in [(4, 1, 0), (2, 3, 1)] {
+      simulate(
+        [(0.0, -0.5, width, 0.5)],
+        balls,
+        30.0,
+        crates~,
+        moving_boxes=[(0.0, 7.0, 0.0, 0.0, 0.5, 0.3, 1.0, 0.4, 1.0)],
+        iterations~,
+      )
+    }
+  }
+  // Two ramps, one turned by more than a whole turn.
+  simulate(
+    floor,
+    [(-3.0, 5.0, 0.0, 0.0, 0.35, 1.0, 0.1, 0.0)],
+    30.0,
+    controls=true,
+    slabs=[(-2.5, 2.5, 2.0, 0.15, -0.5), (2.5, 1.2, 2.0, 0.15, 6.8)],
+    crates=[
+      (-2.5, 4.0, 0.0, 0.0, 0.4, 0.25, 1.0, 0.2, 0.0, -0.5),
+      (2.0, 4.0, 0.0, 0.0, 0.3, 0.3, 1.5, 0.05, 2.0, 0.7853981633974483),
+    ],
+  )
+  // Crossed beams without a corner in each other, equal centres, and a ball inside.
+  simulate(
+    [],
+    [
+      (4.1, 0.05, 0.0, 0.0, 0.2, 1.0, 0.3, 0.0),
+      (8.0, 0.0, 0.0, 0.0, 0.3, 1.0, 0.3, 0.0),
+    ],
+    30.0,
+    crates=[
+      (0.0, 0.0, 0.0, 0.0, 2.0, 0.1, 1.0, 0.3, 0.0, 0.2),
+      (0.3, 0.05, 0.0, 0.0, 0.1, 2.0, 1.0, 0.3, 0.0, 0.3),
+      (-5.0, 0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 0.3, 0.0, 0.4),
+      (-5.0, 0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 0.3, 0.0, 1.1),
+      (4.0, 0.0, 0.0, 0.0, 0.6, 0.4, 1.0, 0.3, 0.0, -0.9),
+      (8.0, 0.0, 0.0, 0.0, 0.6, 0.6, 1.0, 0.3, 0.0, 0.0),
+    ],
+  )
+  // Bullets against a thin slanted wall and a crate that turns.
+  simulate(
+    [],
+    [
+      (-3.0, 0.0, 900.0, 0.0, 0.1, 1.0, 0.2, 0.0),
+      (-3.0, 4.0, 700.0, -20.0, 0.1, 1.0, 0.2, 0.0),
+    ],
+    30.0,
+    bullets=[0, 1],
+    slabs=[(0.0, 0.0, 0.02, 3.0, 0.6)],
+    crates=[(1.0, 4.0, -5.0, 0.0, 0.5, 0.2, 3.0, 0.4, 9.0, 1.0)],
+  )
+  // A chain of crates, whose joints turn with them.
+  simulate(
+    [(0.0, 4.0, 0.1, 0.1), (0.0, 0.0, 6.0, 0.5)],
+    [],
+    30.0,
+    crates=Array::makei(5, i => {
+      (0.5 + i.to_double(), 4.0, 0.0, 0.0, 0.4, 0.15, 0.5, 0.3, 0.0, 0.0)
+    }),
+    pins=Array::makei(5, i => {
+      let (a, ax) = if i == 0 { (0, 0.0) } else { (i + 1, 0.5) }
+      (a, i + 2, ax, 0.0, -0.5, 0.0, 0.0, 0.0)
+    }),
+  )
 }

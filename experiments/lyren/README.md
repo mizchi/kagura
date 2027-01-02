@@ -151,7 +151,7 @@ renderer.draw(world.drawList(alpha));
 ```
 
 `world.drawList(alpha)` は物体の順に `[x, y, hx, hy, angle, radius, rgb, style]` を並べた
-`Float64Array`。矩形は半径 0、色は `0xRRGGBB`、スタイルは 0〜255。
+`Float64Array`。矩形は半径 0、回らない箱の角度は 0、色は `0xRRGGBB`、スタイルは 0〜255。
 次の `drawList` や `setPaint` で上書きする。GPU への転送時にまとめて `f32` に変換する。
 `renderer.point(clientX, clientY)` で CSS 上の座標をワールド座標に戻せる。
 入力と描画ループの実例は [`main.ts`](web/main.ts) にある。
@@ -181,7 +181,7 @@ ecs.damage(id, 2);
 ecs.step(0); // HP が尽きた実体を回収
 ```
 
-[2D ECS](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/ecs.lyr) の実体は位置を持ち、速度・HP・スプライト・物理ボディを任意で付けられる。
+[2D ECS](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/ecs.lyr) の実体は位置を持ち、速度・HP・スプライト・物理ボディを任意で付けられる。
 タグ 0 は絞り込みなし。容量は最大 4,096 個。ID は下位 12 ビットがスロット、上位 20 ビットが世代。
 `destroy(id)` は即座にスロットを解放する。`body` に物理ボディの添字を指定した実体には
 `ecs.syncTo(world)`、`world.step(dt)`、`ecs.syncFrom(world)` の順に速度の書き込みと位置・速度の
@@ -279,7 +279,9 @@ console.log(world.read(1)); // [sleeping, x, y, vx, vy, angle, spin]
 ```
 
 物体の識別子は配列の添字。`dynamic_box(x, y, vx, vy, hx, hy, mass, friction, spin)` の
-`hx`、`hy` は幅と高さの半分。箱の当たり判定は角度によらず軸に平行。
+`hx`、`hy` は幅と高さの半分。`static_box` と `dynamic_box` の当たり判定は角度によらず軸に平行。
+角度に合わせて回る箱は `rotated_box(x, y, vx, vy, hx, hy, mass, friction, spin, angle)` と
+`static_rotated_box(x, y, hx, hy, angle)` で作る。角度は反時計回りのラジアン。
 `world2d(bodies, options)` の既定値は重力 `gravity: [0, -9.8]`、接触のばねの
 `hertz: 30` と `damping: 1`、分割数 `substeps: 4`、各分割での反復回数
 `velocityIterations: 1` と `relaxIterations: 0`。
@@ -309,14 +311,14 @@ const world = core.world2d(bodies, { joints: [
 
 | Lyren のソース | 計算内容 |
 |---|---|
-| [random](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/random.lyr)、[timestep](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/timestep.lyr)、[input](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/input.lyr) | シード付き乱数、重み付き抽選、シャッフル、固定時間ステップ、表示間隔に合わせた更新、押下・長押し・解放と PressLatch |
-| [grid](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/grid.lyr)、[pathfind](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/pathfind.lyr) | 距離、直線走査、4 方向の A*、4・8 方向の重み付き探索と経路復元 |
-| [packing](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/packing.lyr) | MaxRects による矩形配置 |
-| [vector](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/vector.lyr)、[polygon](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/polygon.lyr)、[math3d](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/math3d.lyr) | 2D・3D ベクトル、線分交差、多角形の面積・内外判定・三角形分割、クォータニオン |
-| [sweep](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/sweep.lyr) | 移動する円・球と同種の形状または AABB の衝突時刻、3D のレイと球・AABB の交差 |
-| [physics2d](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/physics2d.lyr)、[broadphase](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/broadphase.lyr)、[solver](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/solver.lyr)、[sleep](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/sleep.lyr) | 円と静止・移動する AABB、空間ハッシュによる衝突候補の抽出、TGS Soft、前フレームの接触力積の再利用、摩擦、反発、接触でつながる物体のスリープと復帰 |
-| [forces](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/forces.lyr)、[ccd](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/ccd.lyr) | 外力、力積、トルク、円と円・AABB の連続衝突判定 |
-| [joints](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/joints.lyr)、[angle](https://github.com/lyren-lang/xlibs/blob/335a7e9dbf24024d5bc5d5e7d13ddcf556c2876f497a639c6ceb1d5397d3fe01/pkgs/kagura_core/angle.lyr) | 2 つの物体を一定の距離か 1 点でつなぐジョイント、正弦と余弦 |
+| [random](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/random.lyr)、[timestep](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/timestep.lyr)、[input](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/input.lyr) | シード付き乱数、重み付き抽選、シャッフル、固定時間ステップ、表示間隔に合わせた更新、押下・長押し・解放と PressLatch |
+| [grid](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/grid.lyr)、[pathfind](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/pathfind.lyr) | 距離、直線走査、4 方向の A*、4・8 方向の重み付き探索と経路復元 |
+| [packing](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/packing.lyr) | MaxRects による矩形配置 |
+| [vector](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/vector.lyr)、[polygon](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/polygon.lyr)、[math3d](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/math3d.lyr) | 2D・3D ベクトル、線分交差、多角形の面積・内外判定・三角形分割、クォータニオン |
+| [sweep](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/sweep.lyr) | 移動する円・球と同種の形状または AABB の衝突時刻、3D のレイと球・AABB の交差 |
+| [physics2d](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/physics2d.lyr)、[obb](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/obb.lyr)、[broadphase](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/broadphase.lyr)、[solver](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/solver.lyr)、[sleep](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/sleep.lyr) | 円、静止・移動する AABB と回転する箱、空間ハッシュによる衝突候補の抽出、TGS Soft、前フレームの接触力積の再利用、摩擦、反発、接触でつながる物体のスリープと復帰 |
+| [forces](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/forces.lyr)、[ccd](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/ccd.lyr) | 外力、力積、トルク、円と円・AABB の連続衝突判定 |
+| [joints](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/joints.lyr)、[angle](https://github.com/lyren-lang/xlibs/blob/5a72c6456496dd368c9f8827c057c29be6715818baafb408e48324c8cc8a23d9/pkgs/kagura_core/angle.lyr) | 2 つの物体を一定の距離か 1 点でつなぐジョイント、正弦と余弦 |
 
 グリッドは行優先の一次元配列で、セル番号は `y * width + x`。0 は壁、正の整数は進入コスト。
 `findPath` は各歩をコスト 1 として両端を含む経路を返し、到達不能なら `null` を返す。
@@ -330,13 +332,13 @@ const world = core.world2d(bodies, { joints: [
   浮動小数点数の許容誤差は設けない。MoonBit は Wasm で実行する。JS 版の正弦と余弦は
   `Math.sin` などの結果なので、エンジンによって最後の桁が変わるため。
   JSON で区別できない `0` と `-0` は同一とする。
-- 2D 物理は円 1・16・64・256 個の積み重ね、動く箱、外力や重力の変更、振り子、板をつないだ橋、薄い壁や動く円への高速衝突など
-  19 シーンで全物体の位置・速度・角度・角速度・スリープ状態を各 120 フレーム比較する。
+- 2D 物理は円 1・16・64・256 個の積み重ね、動く箱、外力や重力の変更、振り子、板をつないだ橋、傾いた箱の山と坂、薄い壁や動く円への高速衝突など
+  27 シーンで全物体の位置・速度・角度・角速度・スリープ状態を各 120 フレーム比較する。
   `world2d()` は `step_2d_grid` を使い、1×1 のセルを共有する物体だけを調べる。
   セルは最初に訪れた順に処理し、複数のセルを共有する組の接触は一度だけ解く。
   物体が占めるセル数の合計が作業領域（物体数 × 8 + 64）を超えたフレームでは、
   従来の `step_2d` と同じ全ペア探索に切り替える。大きな床や壁を置くとこの処理が増える。
-  回転する当たり判定、3D の剛体シミュレーション、音声、ネイティブ出力は未対応。
+  3D の剛体シミュレーション、音声、ネイティブ出力は未対応。
 - Survivor は個別の描画素材を使い、上限を敵 100 体、宝石 128 個、衛星 16 個にした。
   衛星の初期角度と移動速度強化は元の実装と異なる。
   [game.test.ts](web/game.test.ts) は無操作での MoonBit 版の実測値と比較し、移動と強化も検証する。

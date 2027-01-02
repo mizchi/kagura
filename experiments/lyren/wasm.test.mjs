@@ -112,6 +112,29 @@ test('a rod holds its length, a pin holds its point and the order of the two doe
   assert.throws(joints(bodies[1]), TypeError);
 });
 
+test('a rotated box slides down a ramp that holds it up, and comes to rest on a flat side', () => {
+  const { wasm: w, world2d } = createKagura(module);
+  const ramp = world2d([
+    w.static_rotated_box(0, 0, 10, 0.5, -0.5),
+    w.rotated_box(-3, 3, 0, 0, 0.5, 0.5, 1, 0, 0, -0.5),
+  ]);
+  for (let i = 0; i < 90; i++) ramp.step(1 / 60);
+  const [, x, y] = ramp.read(1);
+  assert(x > 0);
+  const height = x * Math.sin(0.5) + y * Math.cos(0.5);
+  assert(Math.abs(height - 1) < 0.1, String(height));
+
+  const floor = world2d([
+    w.static_box(0, -0.5, 9, 0.5),
+    w.rotated_box(0, 2, 0, 0, 0.5, 0.5, 1, 0.5, 0, 0.4),
+  ]);
+  for (let i = 0; i < 600; i++) floor.step(1 / 60);
+  const [sleeping, , rest, , , angle] = floor.read(1);
+  const tilt = Math.abs(angle / (Math.PI / 2) - Math.round(angle / (Math.PI / 2)));
+  assert.equal(sleeping, 1);
+  assert(Math.abs(rest - 0.5) < 0.05 && tilt < 0.05, `${rest} ${angle}`);
+});
+
 test('sine and cosine stay accurate and bounded past the range that matches MoonBit', () => {
   const { wasm } = createKagura(module);
   for (const x of [823550, 1e6, -12345678.9, 1e9]) {

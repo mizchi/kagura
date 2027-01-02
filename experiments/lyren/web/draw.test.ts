@@ -27,6 +27,21 @@ test('draw records interpolate one tick, including after multiple substeps', () 
   assert.throws(() => world.setPaint(0, 0x1000000), RangeError);
 });
 
+test('only rotated boxes show their angle', () => {
+  const world = core.world2d([
+    wasm.rotated_box(0, 0, 0, 0, 1, 0.5, 1, 0.3, 3, 0.25),
+    wasm.dynamic_box(9, 0, 0, 0, 1, 0.5, 1, 0.3, 3),
+    wasm.static_rotated_box(0, 9, 1, 0.5, -0.5),
+  ], { gravity: [0, 0] });
+  const angles = (alpha: number) => [4, 12, 20].map(i => world.drawList(alpha)[i]);
+  assert.deepEqual(angles(1), [0.25, 0, -0.5]);
+  world.step(1 / 60);
+  const now = world.read(0)[5];
+  assert(now > 0.25);
+  assert.deepEqual(angles(0), [0.25, 0, -0.5]);
+  assert.deepEqual(angles(1), [now, 0, -0.5]);
+});
+
 test('a radial impulse wakes only nearby dynamic bodies', () => {
   const world = core.world2d([
     wasm.static_circle(0, 0, 0.3),

@@ -1,8 +1,23 @@
-import type { CoreExports } from '../../output/lyren/kagura.js';
-
 type Point = readonly [number, number, number];
 type Body = readonly number[];
-interface Guest { wasm: CoreExports; base: number; length: number }
+type Command = (...args: number[]) => number;
+type Query = (...args: number[]) => readonly number[];
+/** The exports used here. The generated types are not in the repository. */
+interface Exports {
+  memory: WebAssembly.Memory;
+  world3_strides(): readonly [bigint, bigint];
+  cell_node3_stride(): bigint;
+  put_body3: Command;
+  read_body3: Query;
+  apply_force3: Command;
+  apply_torque3: Command;
+  apply_impulse3: Command;
+  set_velocity3: Command;
+  set_spin3: Command;
+  set_restitution3: Command;
+  step_3d: Query;
+}
+interface Guest { wasm: Exports; base: number }
 interface Options {
   gravity?: Point;
   /** Edge of a broadphase cell. About the size of a common body is best. */
@@ -85,14 +100,14 @@ export function createWorld3d({ wasm, base }: Guest, bodies: readonly Body[], {
     if (body?.length !== wasm.put_body3.length - 3 || !Array.from(body).every(Number.isFinite)) {
       throw new TypeError('Expected a finite body such as ball or static_block');
     }
-    checked((wasm.put_body3 as (...args: number[]) => number)(base, size, i, ...body));
+    checked(wasm.put_body3(base, size, i, ...body));
   }
 
   function body(i: number): number {
     if (!Number.isInteger(i) || i < 0 || i >= size) throw new RangeError('Invalid body index');
     return i;
   }
-  const command = (fn: typeof wasm.apply_force3) => (i: number, value: Point) => {
+  const command = (fn: Command) => (i: number, value: Point) => {
     checked(fn(base, size, body(i), ...triple(value)));
   };
 

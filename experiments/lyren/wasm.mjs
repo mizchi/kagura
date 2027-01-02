@@ -1,3 +1,5 @@
+import { createWorld3d } from './world3d.ts';
+
 // No Node dependencies. A slice is (byte offset, element count), a record is
 // flattened in field order. Fallible calls return a status before their value.
 function checked(result) {
@@ -330,6 +332,7 @@ export function createKagura(bytes, { memory } = {}) {
 
   return {
     wasm, rng, buttons, ecs, survivor, walls,
+    world3d: (bodies, options) => createWorld3d(instantiate(), bodies, options),
     world2d(bodies, {
       gravity = [0, -9.8], hertz = 30, damping = 1,
       substeps = 4, velocityIterations = 1, relaxIterations = 0, joints = [],
